@@ -1,11 +1,13 @@
 import {
-  ConceptSearch, compact, pickLiterals, showValue, triplesAbout, triplesReferring, turtleFor, valuesOf,
-  type RdfTerm, type ShownValue, type Tree, type ViewResult, type Vocab,
+  ConceptSearch, EndpointRunner, SparqlError, compact, pickLiterals, showValue, table, toTurtle, triplesAbout, triplesReferring, valuesOf,
+  wellKnownPrefixes, type Quad, type RdfTerm, type ShownValue, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import '@wrybill/canvas';
 import {
-  conceptHref, html, renderConceptPage, renderListResults, type ConceptSection, type ListColumn, type ListRow,
+  html, renderListResults, renderResourcePage, resourceHref, type ListColumn, type ListRow, type ResourceSection,
 } from '@wrybill/render';
+import { labelsFor } from './labels.ts';
+import { DARK, LIGHT, RADIUS, SPACE, TEXT } from '@wrybill/style';
 import { exportViews, importViews, loadViews, deleteView, type SavedView } from './views.ts';
 
 /** What the list and concept pages draw from: the scheme currently loaded in the app. */
@@ -19,8 +21,6 @@ export interface Dataset {
 
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
-const SHOWN_ELSEWHERE = new Set([RDF_TYPE, ...['prefLabel', 'definition', 'broader', 'narrower', 'related', 'inScheme', 'topConceptOf'].map(k => SKOS + k)]);
-const STRUCTURAL_REFS = new Set(['broader', 'narrower', 'related', 'inScheme', 'topConceptOf', 'hasTopConcept'].map(k => SKOS + k));
 
 const key = (vocab: Vocab, p: string) => compact(p, vocab.prefixes) ?? p;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -111,47 +111,109 @@ export function showList(el: HTMLElement, d: Dataset | undefined) {
   renderList(el, d);
 }
 
-// ---------- concept ----------
+// ---------- resource ----------
 
-export function showConcept(el: HTMLElement, d: Dataset | undefined, iri: string) {
-  if (!d) return noData(el);
-  const n = d.tree.nodes.get(iri);
-  const c = d.vocab.concepts.get(iri);
-  if (!n || !c) {
-    el.innerHTML = String(html`<div class="doc"><p class="empty">Not in this scheme</p><div class="iri-line">${iri}</div><a class="btn" href="/list" data-nav>Open list</a></div>`);
+const LABEL_PROPS = new Set(['prefLabel', 'altLabel', 'hiddenLabel'].map(k => SKOS + k).concat([
+  'http://www.w3.org/2000/01/rdf-schema#label', 'http://purl.org/dc/terms/title', 'https://schema.org/name']));
+const RELATION_PROPS = ['broader', 'narrower', 'related'].map(k => SKOS + k);
+const DEFINITION_PROPS = [SKOS + 'definition', 'http://purl.org/dc/terms/description', 'https://schema.org/description'];
+
+export interface ResourceSource {
+  /** The SPARQL endpoint to describe from; without one, the loaded Turtle is used. */
+  endpoint?: string;
+}
+
+const described = new Map<string, Promise<{ quads: Quad[]; referrers: { s: string; p: string }[] }>>();
+
+/** The default view of a resource: DESCRIBE, plus what refers to it, cached for the session. */
+function describe(endpoint: string, iri: string) {
+  const key = `${endpoint} ${iri}`;
+  let p = described.get(key);
+  if (!p) {
+    const runner = new EndpointRunner(endpoint);
+    const arg = { tables: [table('resource', [iri])] };
+    p = Promise.all([
+      runner.construct('wrybill-describe', arg),
+      runner.select('wrybill-referrers', { ...arg, limits: { 1: 200 } }),
+    ]).then(([quads, rows]) => ({
+      quads,
+      referrers: rows.filter(r => r.s && r.p).map(r => ({ s: r.s!.value, p: r.p!.value })),
+    }));
+    p.catch(() => described.delete(key));
+    described.set(key, p);
+  }
+  return p;
+}
+
+let resourceTicket = 0;
+
+/** One resource: what the source says about it, grouped, with labels from the label cache. */
+export async function showResource(el: HTMLElement, d: Dataset | undefined, iri: string, src: ResourceSource) {
+  const my = ++resourceTicket;
+  if (!d && !src.endpoint) return noData(el);
+  el.innerHTML = String(html`<div class="doc"><p class="empty">Loading…</p></div>`);
+
+  let quads: Quad[];
+  let referrers: { s: string; p: string }[];
+  try {
+    if (src.endpoint) ({ quads, referrers } = await describe(src.endpoint, iri));
+    else {
+      quads = triplesAbout(d!.vocab, iri);
+      referrers = triplesReferring(d!.vocab, iri).filter(q => q.subject.termType === 'NamedNode').map(q => ({ s: q.subject.value, p: q.predicate.value }));
+    }
+  } catch (e) {
+    if (my !== resourceTicket) return;
+    el.innerHTML = String(html`<div class="doc"><p class="empty">${e instanceof SparqlError ? e.message : String(e)}</p></div>`);
     return;
   }
-  const concept = (id: string) => showValue({ termType: 'NamedNode', value: id } as RdfTerm, d.vocab);
-  const root = d.tree.nodes.get(d.tree.root)!;
-  const path: ShownValue[] = [{ kind: 'concept', id: root.id, text: root.label, unlabelled: root.unlabelled }];
-  const ancestors: string[] = [];
-  for (let p = n.parent; p && p !== d.tree.root; p = d.tree.nodes.get(p)!.parent) ancestors.unshift(p);
-  path.push(...ancestors.map(concept));
+  const lang = d?.lang ?? 'en';
+  const about = quads.filter(q => q.subject.value === iri);
+  const vocab = d?.vocab ?? emptyVocab(quads);
+  const iris = [iri, ...about.map(q => q.predicate.value), ...about.filter(q => q.object.termType === 'NamedNode').map(q => q.object.value),
+    ...referrers.flatMap(r => [r.s, r.p])];
+  const labels = src.endpoint ? await labelsFor(src.endpoint, iris.filter(i => !vocab.concepts.has(i)), lang) : new Map<string, string>();
+  if (my !== resourceTicket) return;
 
-  const types = valuesOf(d.vocab, iri, RDF_TYPE).map(t => key(d.vocab, t.value));
-  const sections: ConceptSection[] = [];
-  const rel = (label: string, ids: string[]) => ({ key: label, values: ids.filter(i => d.tree.nodes.has(i)).map(concept) });
-  sections.push({ title: 'Relations', rows: [rel('broader', c.broader), rel('narrower', c.narrower), rel('related', c.related)].filter(r => r.values.length) });
+  const show = (t: RdfTerm) => showValue(t, vocab, labels);
+  const named = (id: string) => show({ termType: 'NamedNode', value: id } as RdfTerm);
+  const keyOf = (p: string) => labels.get(p) ?? key(vocab, p);
+  const values = (p: string) => about.filter(q => q.predicate.value === p).map(q => show(q.object));
+  const props = [...new Set(about.map(q => q.predicate.value))];
+  const row = (p: string) => ({ key: keyOf(p), title: p, values: values(p) });
 
-  // The view's detail properties, or, with no view, every property not shown elsewhere.
-  const props = d.view
-    ? d.view.details.filter(p => !SHOWN_ELSEWHERE.has(p))
-    : [...new Set(triplesAbout(d.vocab, iri).map(q => q.predicate.value))].filter(p => !SHOWN_ELSEWHERE.has(p)).sort();
-  sections.push({ title: 'Properties', rows: props.map(p => ({ key: key(d.vocab, p), title: p, values: d.view ? shown(d, iri, p) : valuesOf(d.vocab, iri, p).map(t => showValue(t, d.vocab)) })).filter(r => r.values.length) });
+  const n = d?.tree.nodes.get(iri);
+  const c = vocab.concepts.get(iri);
+  const ownLabel = c && !c.unlabelled ? c.label : n && !n.unlabelled ? n.label : labels.get(iri);
+  const path: ShownValue[] = [];
+  if (n && d) {
+    const root = d.tree.nodes.get(d.tree.root)!;
+    if (iri !== root.id) path.push({ kind: 'concept', id: root.id, text: root.label, unlabelled: root.unlabelled });
+    const ancestors: string[] = [];
+    for (let p = n.parent; p && p !== d.tree.root; p = d.tree.nodes.get(p)!.parent) ancestors.unshift(p);
+    path.push(...ancestors.map(named));
+  }
+  const definition = DEFINITION_PROPS.map(p => pickLiterals(about.filter(q => q.predicate.value === p).map(q => q.object), lang)[0]).find(Boolean);
+  const types = about.filter(q => q.predicate.value === RDF_TYPE).map(q => named(q.object.value).text);
 
   const refs = new Map<string, string[]>();
-  for (const q of triplesReferring(d.vocab, iri)) {
-    if (STRUCTURAL_REFS.has(q.predicate.value) || q.subject.termType !== 'NamedNode' || q.subject.value === iri) continue;
-    refs.set(q.predicate.value, [...new Set([...(refs.get(q.predicate.value) ?? []), q.subject.value])]);
-  }
-  sections.push({ title: 'Referred to by', rows: [...refs].map(([p, ids]) => ({ key: key(d.vocab, p), title: p, values: ids.map(concept) })) });
+  for (const r of referrers) if (r.s !== iri) refs.set(r.p, [...new Set([...(refs.get(r.p) ?? []), r.s])]);
 
-  el.innerHTML = String(renderConceptPage({
-    id: iri, label: c.label, unlabelled: !!c.unlabelled,
-    eyebrow: types.length ? types.join(' · ') : 'skos:Concept',
-    path, definition: c.definition, missing: n.missing ?? [], sections, turtle: turtleFor(d.vocab, iri),
+  const sections: ResourceSection[] = [
+    { title: 'Labels', rows: props.filter(p => LABEL_PROPS.has(p)).map(row) },
+    { title: 'Relations', rows: RELATION_PROPS.filter(p => props.includes(p)).map(row) },
+    { title: 'Properties', rows: props.filter(p => !LABEL_PROPS.has(p) && !RELATION_PROPS.includes(p) && p !== RDF_TYPE && !DEFINITION_PROPS.includes(p)).sort((a, b) => keyOf(a).localeCompare(keyOf(b))).map(row) },
+    { title: 'Referred to by', rows: [...refs].map(([p, ids]) => ({ key: keyOf(p), title: p, values: ids.map(named) })) },
+  ];
+  el.innerHTML = String(renderResourcePage({
+    id: iri, label: ownLabel ?? iri, unlabelled: !ownLabel,
+    eyebrow: types.length ? types.join(' · ') : 'Resource',
+    path, definition, missing: n?.missing ?? [], context: !!n,
+    actions: d && iri === d.tree.root ? [{ href: '/list', label: 'List concepts' }] : [],
+    sections, turtle: toTurtle(quads, vocab.prefixes),
+    source: src.endpoint ? `DESCRIBE · ${src.endpoint}` : 'Loaded Turtle',
   }));
-  const slot = el.querySelector<HTMLElement>('[data-context-canvas]')!;
+  const slot = el.querySelector<HTMLElement>('[data-context-canvas]');
+  if (!slot || !d) return;
   const canvas = document.createElement('wrybill-canvas');
   canvas.setAttribute('view', 'nested');
   slot.appendChild(canvas);
@@ -159,8 +221,13 @@ export function showConcept(el: HTMLElement, d: Dataset | undefined, iri: string
   canvas.showPosition(iri);
   canvas.addEventListener('select', e => {
     const id = (e as CustomEvent<{ id: string }>).detail.id;
-    if (id !== iri) slot.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: id === d.tree.root ? '/list' : conceptHref(id) } }));
+    if (id !== iri) slot.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: resourceHref(id) } }));
   });
+}
+
+/** A vocabulary holding only prefixes, for showing values when no scheme is loaded. */
+function emptyVocab(quads: Quad[]): Vocab {
+  return { schemes: [], concepts: new Map(), prefixes: wellKnownPrefixes(), languages: [], quads };
 }
 
 // ---------- saved views ----------
@@ -188,7 +255,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
         <input type="file" accept=".json,application/json" hidden data-import>
         ${message && html`<span class="b-msg" role="status">${message}</span>`}
       </div>
-      ${views.length ? html`<table class="list">
+      ${views.length ? html`<table class="table">
         <thead><tr><th>View</th><th>Scheme</th><th>Endpoint</th><th>Saved</th><th></th></tr></thead>
         <tbody>${views.map(v => html`<tr>
           <td class="name">${v.name}</td>
@@ -231,4 +298,89 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
     try { const n = importViews(JSON.parse(await f.text())); msg = `Imported ${n}`; } catch (e) { msg = (e as Error).message; }
     showViews(el, hooks, msg);
   };
+}
+
+// ---------- styles ----------
+
+/**
+ * Every token and primitive from @wrybill/style, in the light and the dark theme side by side,
+ * with a small canvas in each. Labels are the token and class names, for anyone theming an embed.
+ */
+export function showStyles(el: HTMLElement, sample: Tree) {
+  const column = (theme: 'light' | 'dark') => {
+    const c = theme === 'light' ? LIGHT : DARK;
+    const { branches, ...colors } = c;
+    const kebab = (s: string) => s.replace(/[A-Z]/g, ch => `-${ch.toLowerCase()}`);
+    return html`
+      <div class="specimen" data-theme="${theme}">
+        <h2>${theme === 'light' ? 'Light' : 'Dark'}</h2>
+        <section><div class="eyebrow">Colour</div>
+          <div class="swatches">${Object.entries(colors).map(([k, v]) => html`
+            <div class="swatch"><span style="${`background:${v}`}"></span><code>--wb-${kebab(k)}</code><code class="muted">${v}</code></div>`)}
+          </div>
+          <div class="swatches branches">${branches.map((v, i) => html`
+            <div class="swatch"><span style="${`background:${v}`}"></span><code>--wb-b${i}</code></div>`)}
+          </div>
+        </section>
+        <section><div class="eyebrow">Type</div>
+          ${Object.entries(TEXT).reverse().map(([k, v]) => html`<div class="type-row"><code class="muted">--wb-text-${k} · ${v}px</code><span style="${`font-size:${v}px`}">Sedimentary rock</span></div>`)}
+          <div class="type-row"><code class="muted">--wb-mono</code><span class="mono">rt:sedimentary</span></div>
+        </section>
+        <section><div class="eyebrow">Space and corners</div>
+          ${Object.entries(SPACE).sort((a, b) => a[1] - b[1]).map(([k, v]) => html`<div class="space-row"><code class="muted">--wb-space-${k}</code><i style="${`width:${v}px`}"></i></div>`)}
+          <div class="radii">${Object.entries(RADIUS).map(([k, v]) => html`<div><span style="${`border-radius:${Math.min(v, 24)}px`}"></span><code class="muted">${k}</code></div>`)}</div>
+        </section>
+        <section><div class="eyebrow">Controls</div>
+          <div class="demo">
+            <button class="btn" type="button">.btn</button>
+            <button class="btn primary" type="button">.btn.primary</button>
+            <button class="btn" type="button" disabled>disabled</button>
+            <button class="btn icon" type="button" aria-label="Next">↓</button>
+            <button class="link" type="button">.link</button>
+            <button class="link danger" type="button">.link.danger</button>
+          </div>
+          <div class="demo">
+            <div class="seg" role="group" aria-label="Layout"><button aria-pressed="true">Nested</button><button aria-pressed="false">Compact</button><button aria-pressed="false">Layered</button></div>
+          </div>
+          <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Turtle</button><button role="tab" aria-selected="false">SPARQL</button></div>
+          <div class="demo">
+            <input type="search" placeholder="Filter" aria-label="Filter">
+            <select aria-label="Order"><option>Label</option><option>Notation</option></select>
+            <label class="tog"><input type="checkbox" checked> Related</label>
+          </div>
+          <label class="field-stack"><span>.field-stack</span><input type="text" value="Provenance check"></label>
+        </section>
+        <section><div class="eyebrow">Labels and counts</div>
+          <div class="chips">
+            <a class="chip" href="#" style="--branch: var(--wb-b0)"><span class="dot"></span>.chip</a>
+            <a class="chip" href="#" style="--branch: var(--wb-b2)"><span class="dot"></span>Sedimentary rock</a>
+            <a class="chip iri" href="#">.chip.iri https://example.org/x</a>
+          </div>
+          <div class="demo">
+            <span class="pill">12</span><span class="pill accent">3</span><span class="pill warn">2 missing</span>
+            <span class="pill branch" style="--branch: var(--wb-b1)">+4</span><span class="tag">@en</span><span class="tag">xsd:date</span>
+          </div>
+          <div><div class="eyebrow">.eyebrow</div><div class="meta">.meta · 77 concepts</div><p class="empty">.empty</p></div>
+        </section>
+        <section><div class="eyebrow">Card and table</div>
+          <div class="card">.card</div>
+          <table class="table"><thead><tr><th>Concept</th><th>Broader</th></tr></thead>
+            <tbody><tr><td>Granite</td><td>Plutonic rock</td></tr><tr><td>Basalt</td><td>Volcanic rock</td></tr></tbody></table>
+        </section>
+        <section><div class="eyebrow">Canvas</div><div class="ctx-canvas" data-specimen-canvas="${theme}"></div></section>
+      </div>`;
+  };
+  el.innerHTML = String(html`
+    <div class="doc wide">
+      <header class="doc-head"><div class="eyebrow">@wrybill/style</div><h1>Styles</h1></header>
+      <div class="specimens">${column('light')}${column('dark')}</div>
+    </div>`);
+  for (const slot of el.querySelectorAll<HTMLElement>('[data-specimen-canvas]')) {
+    const c = document.createElement('wrybill-canvas');
+    c.setAttribute('theme', slot.dataset.specimenCanvas!);
+    c.setAttribute('view', 'compact');
+    slot.appendChild(c);
+    c.tree = sample;
+    c.collapseAll();
+  }
 }

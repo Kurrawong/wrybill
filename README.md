@@ -39,10 +39,12 @@ The bar at the top switches between pages, all drawn from the scheme currently l
 | --- | --- | --- |
 | Canvas | `/` | The sources, the canvas and the details panel |
 | List | `/list` | The scheme's concepts as a table of 50 per page, with a filter and a choice of order. With a view, its card properties and missing properties are columns. |
-| Concept | `/concept?iri=…` | One concept: where it sits in the hierarchy (a small canvas), its definition and relations, the view's detail properties or, without a view, every property, what refers to it, and its Turtle. **Open page** in the details panel goes here. |
+| Resource | `/resource?iri=…` | Any resource. With the SPARQL source it is what the endpoint returns for `DESCRIBE`, plus what refers to it; with Turtle, the triples in the file. Properties are grouped into labels, relations and other properties, with labels for predicates and other IRIs looked up as described below. A concept in the loaded scheme also shows where it sits in the hierarchy as a small canvas. IRIs link to their own resource pages. **Open page** in the details panel goes here. |
 | Views | `/views` | Every view saved in this browser, for any endpoint and scheme, with **Canvas**, **List**, **Edit** and **Delete**, and **Export** and **Import…** to move views between browsers as a JSON file |
 
 These paths are handled in the page; a static host must serve `index.html` for them.
+
+Labels for predicates, types and other IRIs follow the pattern of [RDF Label Cache](https://github.com/recalcitrantsupplant/rdf-label-cache): [@rdf-label-cache/client](https://www.npmjs.com/package/@rdf-label-cache/client) makes one request per IRI, at most six at a time, and applies its label-property order and language fallback. There is no label-cache deployment yet, so each request is answered by one SPARQL query for that IRI's `skos:prefLabel`, `rdfs:label`, `dcterms:title` and `schema:name` at the current endpoint ([packages/app/src/labels.ts](packages/app/src/labels.ts)). Answers are kept in the browser's Cache API for seven days, and IRIs with no label for one day, so a label is fetched from the endpoint once per browser. A deployed label cache would replace the SPARQL queries by changing the client's `base` URL.
 
 ## Write an SVG from the command line
 
@@ -95,6 +97,7 @@ The repository is a pnpm workspace:
 | `packages/core` | Parsing, tree building, layouts, edge geometry, search and SPARQL access. No DOM, so it runs in Node and browsers. |
 | `packages/render` | Static SVG and Markdown output. No DOM. |
 | `packages/canvas` | The `<wrybill-canvas>` web component. |
+| `packages/style` | Design tokens and shared CSS. [docs/design.md](docs/design.md) describes them. |
 | `packages/cli` | The command-line tool. |
 | `packages/app` | The web app. |
 

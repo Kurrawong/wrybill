@@ -15,6 +15,7 @@
       <a href="/" data-nav data-route="canvas">Canvas</a>
       <a href="/list" data-nav data-route="list">List</a>
       <a href="/views" data-nav data-route="views">Views</a>
+      <a href="/styles" data-nav data-route="styles">Styles</a>
     </nav>
     <div class="context" id="context"></div>
   </header>
@@ -64,8 +65,8 @@
         <div class="filter" role="search">
           <input type="search" id="q" placeholder="Filter" aria-label="Filter concepts" autocomplete="off" spellcheck="false" title="Enter: next match · Shift+Enter: previous · Esc: clear">
           <output id="qcount" aria-live="polite"></output>
-          <button class="icon" id="qprev" title="Previous match" aria-label="Previous match" disabled>↑</button>
-          <button class="icon" id="qnext" title="Next match" aria-label="Next match" disabled>↓</button>
+          <button class="btn icon" id="qprev" title="Previous match" aria-label="Previous match" disabled>↑</button>
+          <button class="btn icon" id="qnext" title="Next match" aria-label="Next match" disabled>↓</button>
           <label class="tog" title="Also search skos:definition"><input type="checkbox" id="qdefs"> Definitions</label>
           <button class="btn" id="qshow" title="Collapse everything except the paths to matches" disabled>Show matches</button>
         </div>

@@ -1,0 +1,57 @@
+/* Element defaults. Layered, so any unlayered rule of a page or embedder wins. */
+@layer wb.tokens, wb.base, wb.primitives;
+
+@layer wb.base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--wb-bg);
+    color: var(--wb-fg);
+    font: var(--wb-weight-regular) var(--wb-text-md) / 1.45 var(--wb-sans);
+  }
+
+  h1, h2, h3 { margin: 0; line-height: 1.2; font-weight: var(--wb-weight-bold); text-wrap: balance; }
+  h1 { font-size: var(--wb-text-2xl); }
+  h2 { font-size: var(--wb-text-xl); }
+  h3 { font-size: var(--wb-text-lg); }
+  p { margin: 0; }
+  a { color: var(--wb-accent); }
+
+  button, select, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
+
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select {
+    height: var(--wb-control-h);
+    padding: 0 var(--wb-space-2-5);
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-sm);
+    background: var(--wb-canvas);
+    min-width: 0;
+  }
+  select { background: var(--wb-surface); padding-right: var(--wb-space-1-5); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--wb-accent); margin: 0; }
+  textarea {
+    padding: var(--wb-space-2-5) var(--wb-space-3);
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-md);
+    background: var(--wb-canvas);
+    font: var(--wb-text-sm) / 1.55 var(--wb-mono);
+  }
+
+  pre {
+    margin: 0;
+    padding: var(--wb-space-2-5) var(--wb-space-3);
+    background: var(--wb-canvas);
+    border: 1px solid var(--wb-border);
+    border-radius: var(--wb-radius-sm);
+    font: var(--wb-text-xs) / 1.55 var(--wb-mono);
+    overflow-x: auto;
+  }
+  details > summary { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); cursor: pointer; }
+  details[open] > summary { margin-bottom: var(--wb-space-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+}

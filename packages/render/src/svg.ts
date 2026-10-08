@@ -1,4 +1,5 @@
 import { H, LH, buildEdges, edgePath, rowAnchorWidth, type Layout, type Tree } from '@wrybill/core';
+import { FONT, TEXT as T } from '@wrybill/style';
 import { DARK, LIGHT, branchColor, mix, tint, type Palette } from './theme.ts';
 
 /** Returns the rendered width in px of `text` at `size` px and the given font weight. */
@@ -20,8 +21,8 @@ export interface SvgOptions {
   margin?: number;
 }
 
-const SANS = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
-const MONO = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
+const SANS = FONT.sans.replace(/"/g, "'");
+const MONO = FONT.mono.replace(/"/g, "'");
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -58,7 +59,7 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
   const anchors = new Map(boxes);
   for (const [id, b] of boxes) if (b.shape === 'row') {
     const n = tree.nodes.get(id)!;
-    const w = n.unlabelled ? measure(n.label, 10.5, 400, true) : measure(n.label, 12.5, 400, false);
+    const w = n.unlabelled ? measure(n.label, T['2xs'], 400, true) : measure(n.label, T.sm, 400, false);
     anchors.set(id, { ...b, w: rowAnchorWidth(tree, layout, id, w) });
   }
   const edgeAttrs = {
@@ -86,9 +87,9 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
       g.push(`<rect x="${b.x + 8}" y="${cy - 3}" width="6" height="6" rx="1.5" fill="${c}"/>`);
       const right = collapsed ? 30 : 8;
       g.push(n.unlabelled
-        ? `<text x="${b.x + 21}" y="${cy + 3.8}" font-size="10.5" font-family="${MONO}" fill="${p.muted}">${xml(fit(n.label, b.w - 21 - right, 10.5, 400, true, measure))}</text>`
-        : `<text x="${b.x + 21}" y="${cy + 4.3}" font-size="12.5" fill="${p.fg}">${xml(fit(n.label, b.w - 21 - right, 12.5, 400, false, measure))}</text>`);
-      if (collapsed) g.push(`<text x="${b.x + b.w - 8}" y="${cy + 3.8}" font-size="10.5" font-weight="600" font-family="${MONO}" fill="${mix(c, p.fg, .8)}" text-anchor="end">+${n.kids.length}</text>`);
+        ? `<text x="${b.x + 21}" y="${cy + 3.8}" font-size="${T['2xs']}" font-family="${MONO}" fill="${p.muted}">${xml(fit(n.label, b.w - 21 - right, T['2xs'], 400, true, measure))}</text>`
+        : `<text x="${b.x + 21}" y="${cy + 4.3}" font-size="${T.sm}" fill="${p.fg}">${xml(fit(n.label, b.w - 21 - right, T.sm, 400, false, measure))}</text>`);
+      if (collapsed) g.push(`<text x="${b.x + b.w - 8}" y="${cy + 3.8}" font-size="${T['2xs']}" font-weight="600" font-family="${MONO}" fill="${mix(c, p.fg, .8)}" text-anchor="end">+${n.kids.length}</text>`);
       out.push(`<g>${g.join('')}</g>`);
       continue;
     }
@@ -113,19 +114,19 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
       : `<rect x="${b.x + 12}" y="${b.y + H / 2 - 4}" width="8" height="8" rx="2" fill="${c}"/>`);
     if (n.unlabelled) {
       // No label in the source: the full IRI in monospace, over two lines when there is no notation.
-      const max = b.w - 29 - chip, per = Math.max(1, Math.floor(max / (10.5 * .6)));
-      const lines = n.sub ? [fit(n.label, max, 10.5, 400, true, measure)] : [n.label.slice(0, per), n.label.slice(per)].filter(Boolean);
-      if (lines[1]) lines[1] = fit(lines[1], max, 10.5, 400, true, measure);
+      const max = b.w - 29 - chip, per = Math.max(1, Math.floor(max / (T['2xs'] * .6)));
+      const lines = n.sub ? [fit(n.label, max, T['2xs'], 400, true, measure)] : [n.label.slice(0, per), n.label.slice(per)].filter(Boolean);
+      if (lines[1]) lines[1] = fit(lines[1], max, T['2xs'], 400, true, measure);
       const y0 = n.sub ? 22 : lines.length > 1 ? 21 : 29;
-      lines.forEach((l, i) => g.push(`<text x="${b.x + 29}" y="${b.y + y0 + i * 13}" font-size="10.5" font-family="${MONO}" fill="${muted}">${xml(l)}</text>`));
+      lines.forEach((l, i) => g.push(`<text x="${b.x + 29}" y="${b.y + y0 + i * 13}" font-size="${T['2xs']}" font-family="${MONO}" fill="${muted}">${xml(l)}</text>`));
     } else {
-      g.push(`<text x="${b.x + 29}" y="${b.y + 22}" font-size="13" font-weight="${weight}" fill="${fg}">${xml(fit(n.label, b.w - 29 - chip, 13, weight, false, measure))}</text>`);
+      g.push(`<text x="${b.x + 29}" y="${b.y + 22}" font-size="${T.md}" font-weight="${weight}" fill="${fg}">${xml(fit(n.label, b.w - 29 - chip, T.md, weight, false, measure))}</text>`);
     }
-    g.push(`<text x="${b.x + 29}" y="${b.y + 37}" font-size="10.5" font-family="${MONO}" fill="${muted}">${xml(fit(n.sub, b.w - 29 - chip, 10.5, 400, true, measure))}</text>`);
+    g.push(`<text x="${b.x + 29}" y="${b.y + 37}" font-size="${T['2xs']}" font-family="${MONO}" fill="${muted}">${xml(fit(n.sub, b.w - 29 - chip, T['2xs'], 400, true, measure))}</text>`);
     if (collapsed) {
       const label = `+${n.kids.length}`, w = label.length * 6.6 + 14, x = b.x + b.w - 8 - w;
       g.push(`<rect x="${x}" y="${b.y + H / 2 - 11}" width="${w}" height="22" rx="11" fill="${mix(c, p.surface, .14)}"/>`);
-      g.push(`<text x="${x + w / 2}" y="${b.y + H / 2 + 4}" font-size="11" font-weight="600" font-family="${MONO}" fill="${mix(c, p.fg, .8)}" text-anchor="middle">${label}</text>`);
+      g.push(`<text x="${x + w / 2}" y="${b.y + H / 2 + 4}" font-size="${T.xs}" font-weight="600" font-family="${MONO}" fill="${mix(c, p.fg, .8)}" text-anchor="middle">${label}</text>`);
     }
     out.push(`<g>${g.join('')}</g>`);
   }

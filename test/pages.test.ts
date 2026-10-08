@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { buildTree, parseTurtle, showValue, triplesReferring, valuesOf, type ShownValue } from '@wrybill/core';
-import { conceptHref, renderConceptPage, renderListResults, renderValue } from '@wrybill/render';
+import { renderListResults, renderResourcePage, renderValue, resourceHref } from '@wrybill/render';
 import { DataFactory } from 'n3';
 import { describe, expect, it } from 'vitest';
 
@@ -32,9 +32,12 @@ describe('page rendering', () => {
     expect(out).not.toMatch(/onclick="x/);
   });
 
-  it('does not link to javascript: IRIs', () => {
-    const out = String(renderValue({ kind: 'iri', iri: 'javascript:alert(1)', text: 'x' }));
-    expect(out).toContain('href="#"');
+  it('links other IRIs to their resource page, never straight to a javascript: URL', () => {
+    const out = String(renderValue({ kind: 'iri', iri: 'javascript:alert(1)', text: 'x', labelled: false }));
+    expect(out).toContain(`href="${resourceHref('javascript:alert(1)')}"`);
+    expect(out).not.toMatch(/href="javascript:/);
+    const page = String(renderResourcePage({ id: 'javascript:alert(1)', label: 'x', unlabelled: false, eyebrow: '', path: [], missing: [], context: false, actions: [], sections: [], turtle: '', source: '' }));
+    expect(page).not.toMatch(/href="javascript:/);
   });
 
   it('renders a list page with paging state', () => {
@@ -48,12 +51,12 @@ describe('page rendering', () => {
     expect(out).toContain('1–3 of 49');
     expect(out).toMatch(/data-page="-1" disabled/);
     expect(out).not.toMatch(/data-page="1" disabled/);
-    expect(out).toContain(`href="${conceptHref(ids[0])}"`);
+    expect(out).toContain(`href="${resourceHref(ids[0])}"`);
   });
 
-  it('renders a concept page with its sections and a slot for the canvas', () => {
-    const out = String(renderConceptPage({
-      id: `${RT}granite`, label: 'Granite', unlabelled: false, eyebrow: 'skos:Concept', path: [], missing: ['skos:scopeNote'],
+  it('renders a resource page with its sections and a slot for the canvas', () => {
+    const out = String(renderResourcePage({
+      id: `${RT}granite`, label: 'Granite', unlabelled: false, eyebrow: 'skos:Concept', path: [], missing: ['skos:scopeNote'], context: true, actions: [], source: 'Loaded Turtle',
       sections: [{ title: 'Relations', rows: [{ key: 'related', values: [{ kind: 'concept', id: `${RT}rhyolite`, text: 'Rhyolite', unlabelled: false }] }] }, { title: 'Empty', rows: [] }],
       turtle: '@prefix rt: <x>.',
     }));

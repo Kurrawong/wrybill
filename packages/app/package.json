@@ -9,9 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@wrybill/core": "workspace:*",
+    "@rdf-label-cache/client": "^0.1.1",
     "@wrybill/canvas": "workspace:*",
+    "@wrybill/core": "workspace:*",
     "@wrybill/render": "workspace:*",
+    "@wrybill/style": "workspace:*",
     "lit-html": "^3.3.3"
   }
 }

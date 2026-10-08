@@ -3,6 +3,8 @@ import {
   type Box, type Edge, type Hit, type Layout, type Tree, type View,
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
+import tokens from '@wrybill/style/tokens.css?inline';
+import { TEXT } from '@wrybill/style';
 import css from './wrybill-canvas.css?inline';
 
 type Anim = Omit<Box, 'shape'> & { o: number };
@@ -96,7 +98,7 @@ export class WrybillCanvas extends HTMLElement {
   constructor() {
     super();
     this.#shadow = this.attachShadow({ mode: 'open' });
-    this.#shadow.innerHTML = `<style>${css}</style>${TEMPLATE}`;
+    this.#shadow.innerHTML = `<style>${tokens}\n${css}</style>${TEMPLATE}`;
     const q = <T extends Element>(s: string) => this.#shadow.querySelector(s) as T;
     this.#stage = q('.stage');
     this.#world = q('.world');
@@ -317,7 +319,7 @@ export class WrybillCanvas extends HTMLElement {
     let w = this.#labelWidths.get(id);
     if (w === undefined) {
       const n = this.#tree!.nodes.get(id)!;
-      w = n.unlabelled ? canvasMeasure(n.label, 10.5, 400, true) : canvasMeasure(n.label, 12.5, 400, false);
+      w = n.unlabelled ? canvasMeasure(n.label, TEXT['2xs'], 400, true) : canvasMeasure(n.label, TEXT.sm, 400, false);
       this.#labelWidths.set(id, w);
     }
     return w;

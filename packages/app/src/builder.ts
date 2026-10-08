@@ -122,7 +122,7 @@ function row(p: Profile['properties'][number], sampled: number) {
     <td class="prop" title=${p.property}>${short(p.property)}</td>
     <td class="cov"><span class="bar"><i style=${`width:${pct(p.concepts, sampled)}%`}></i></span><span class="pc">${pct(p.concepts, sampled)}%</span></td>
     <td class="num" title=${`${p.concepts} concepts, ${p.values} values`}>${p.values > p.concepts ? `${p.values} on ${p.concepts}` : p.concepts}</td>
-    <td><div class="kinds">${p.kinds.map(k => html`<span class="kind" title=${k}>${short(k)}</span>`)}</div></td>
+    <td><div class="kinds">${p.kinds.map(k => html`<span class="tag" title=${k}>${short(k)}</span>`)}</div></td>
     <td>${options.length === 1
       ? html`<span class="fixed" title=${ROLE_TIP[role]}>${ROLE_LABEL[role]}</span>`
       : html`<select aria-label=${`Role of ${short(p.property)}`} @change=${(e: Event) => setRole(p.property, (e.target as HTMLSelectElement).value as Role)}>
@@ -131,7 +131,7 @@ function row(p: Profile['properties'][number], sampled: number) {
     <td class="req"><label title="Mark concepts that lack this property">
       <input type="checkbox" .checked=${required} ?disabled=${role === 'ignore' || role === 'structure'}
         @change=${(e: Event) => setRequired(p.property, (e.target as HTMLInputElement).checked)}>
-      ${required && missing > 0 ? html`<span class="missing">${missing} missing</span>` : nothing}
+      ${required && missing > 0 ? html`<span class="pill warn">${missing} missing</span>` : nothing}
     </label></td>
   </tr>`;
 }
@@ -148,7 +148,7 @@ function draw() {
       <div class="b-title">
         <div class="eyebrow">View builder</div>
         <h1>${s.target.schemeLabel}</h1>
-        <div class="b-meta">${profile
+        <div class="meta">${profile
           ? `${profile.sampled >= profile.sampleSize ? `First ${profile.sampled}` : profile.sampled} concepts · ${profile.properties.length} properties · ${s.target.endpoint}`
           : s.error ? '' : `Profiling ${s.target.endpoint}…`}</div>
       </div>
@@ -156,7 +156,7 @@ function draw() {
     <div class="b-body">
       <section class="b-main">
         ${s.error ? html`<p class="b-error">${s.error}</p>` : nothing}
-        ${profile ? html`<table class="props">
+        ${profile ? html`<table class="table props">
           <thead><tr>
             <th>Property</th><th>Coverage</th><th title="Concepts with a value, or values on concepts">Concepts</th>
             <th>Value types</th><th>Role</th><th>Required</th>
@@ -164,7 +164,7 @@ function draw() {
           <tbody>${profile.properties.map(p => row(p, profile.sampled))}</tbody>
         </table>` : nothing}
       </section>
-      <aside class="b-side">
+      <aside class="b-side card">
         <label class="field-stack"><span>Name</span>
           <input type="text" .value=${s.settings.name} placeholder="Provenance and dates"
             @input=${(e: Event) => { s.settings.name = (e.target as HTMLInputElement).value; s.message = undefined; draw(); }}>

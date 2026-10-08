@@ -46,19 +46,21 @@ export const triplesReferring = (vocab: Vocab, iri: string): Quad[] =>
 /** A value ready to show: a concept in the vocabulary, another IRI, or a literal. */
 export type ShownValue =
   | { kind: 'concept'; id: string; text: string; unlabelled: boolean }
-  | { kind: 'iri'; iri: string; text: string }
+  | { kind: 'iri'; iri: string; text: string; labelled: boolean }
   | { kind: 'literal'; text: string; lang?: string; datatype?: string }
   | { kind: 'blank'; text: string };
 
 /**
- * How a value reads. A concept shows its label; another IRI shows a prefixed name when one of
- * the vocabulary's prefixes fits, else the full IRI. Nothing is derived from part of an IRI.
+ * How a value reads. A concept shows its label. Another IRI shows its label from `labels` (for
+ * example from a label cache), else a prefixed name when one of the vocabulary's prefixes fits,
+ * else the full IRI. Nothing is derived from part of an IRI.
  */
-export function showValue(t: RdfTerm, vocab: Vocab): ShownValue {
+export function showValue(t: RdfTerm, vocab: Vocab, labels?: ReadonlyMap<string, string>): ShownValue {
   if (t.termType === 'NamedNode') {
     const c = vocab.concepts.get(t.value);
     if (c) return { kind: 'concept', id: c.iri, text: c.label, unlabelled: !!c.unlabelled };
-    return { kind: 'iri', iri: t.value, text: compact(t.value, vocab.prefixes) ?? t.value };
+    const label = labels?.get(t.value);
+    return { kind: 'iri', iri: t.value, text: label ?? compact(t.value, vocab.prefixes) ?? t.value, labelled: !!label };
   }
   if (t.termType === 'Literal') {
     const l = t as RdfTerm & { language: string; datatype: { value: string } };

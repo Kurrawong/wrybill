@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@wrybill/core": "workspace:*"
+    "@wrybill/core": "workspace:*",
+    "@wrybill/style": "workspace:*"
   }
 }

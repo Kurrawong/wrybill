@@ -11,7 +11,7 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
   const inTree = (ids: string[]) => ids.filter(i => tree.nodes.has(i));
   const chips = (ids: string[]) => `<div class="chips">${ids.map(i => {
     const m = tree.nodes.get(i)!;
-    const color = m.branch < 0 ? 'var(--fg)' : `var(--b${m.branch % 8})`;
+    const color = m.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${m.branch % 8})`;
     return `<button class="chip" data-go="${esc(i)}" style="--branch:${color}" title="${esc(i)}"><span class="dot"></span>${esc(m.label)}</button>`;
   }).join('')}</div>`;
   const row = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`;
@@ -53,7 +53,7 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
   el.innerHTML =
     `<div><div class="eyebrow">${n.scheme ? 'skos:ConceptScheme' : 'skos:Concept'}</div>` +
     `<h2>${esc(n.label)}</h2><div class="iri">${esc(id)}</div>` +
-    `<a class="open-page" href="${n.scheme ? '/list' : `/concept?iri=${encodeURIComponent(id)}`}" data-nav>${n.scheme ? 'Open list' : 'Open page'}</a></div>` +
+    `<a class="open-page" href="${n.scheme ? '/list' : `/resource?iri=${encodeURIComponent(id)}`}" data-nav>${n.scheme ? 'Open list' : 'Open page'}</a></div>` +
     (def ? `<p class="def">${esc(def)}</p>` : '') +
     `<dl>${dl}</dl>` +
     (ttl ? `<details><summary>Turtle</summary><pre>${esc(ttl)}</pre></details>` : '');

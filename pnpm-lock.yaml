@@ -20,6 +20,9 @@ importers:
       '@wrybill/render':
         specifier: workspace:*
         version: link:packages/render
+      '@wrybill/style':
+        specifier: workspace:*
+        version: link:packages/style
       n3:
         specifier: ^2.13.9
         version: 2.13.9
@@ -35,6 +38,9 @@ importers:
 
   packages/app:
     dependencies:
+      '@rdf-label-cache/client':
+        specifier: ^0.1.1
+        version: 0.1.1
       '@wrybill/canvas':
         specifier: workspace:*
         version: link:../canvas
@@ -44,6 +50,9 @@ importers:
       '@wrybill/render':
         specifier: workspace:*
         version: link:../render
+      '@wrybill/style':
+        specifier: workspace:*
+        version: link:../style
       lit-html:
         specifier: ^3.3.3
         version: 3.3.3
@@ -56,6 +65,9 @@ importers:
       '@wrybill/render':
         specifier: workspace:*
         version: link:../render
+      '@wrybill/style':
+        specifier: workspace:*
+        version: link:../style
 
   packages/cli:
     dependencies:
@@ -83,6 +95,11 @@ importers:
       '@wrybill/core':
         specifier: workspace:*
         version: link:../core
+      '@wrybill/style':
+        specifier: workspace:*
+        version: link:../style
+
+  packages/style: {}
 
 packages:
 
@@ -98,6 +115,10 @@ packages:
 
   '@oxc-project/types@0.153.0':
     resolution: {integrity: sha512-jSNrRIyvPVLL5E1z/tS5zLAprosGz/FuI1PWwEOz59j3E4TTTzSpqKb/RDGqJhhW0QHYISGXxq582wGx6T11Tw==}
+
+  '@rdf-label-cache/client@0.1.1':
+    resolution: {integrity: sha512-+bUQ5b8ynquFPXhN4Hubb2oCxSRno20Q/JDlF/jJ3EZlGJ6LjbBsiRwII4J64ej+1CQKc9cFCAUEFld/ruesog==}
+    engines: {node: '>=18'}
 
   '@rdfjs/types@2.0.1':
     resolution: {integrity: sha512-uyAzpugX7KekAXAHq26m3JlUIZJOC0uSBhpnefGV5i15bevDyyejoB7I+9MKeUrzXD8OOUI3+4FeV1wwQr5ihA==}
@@ -667,6 +688,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@oxc-project/types@0.153.0': {}
+
+  '@rdf-label-cache/client@0.1.1': {}
 
   '@rdfjs/types@2.0.1':
     dependencies:

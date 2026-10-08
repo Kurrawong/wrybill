@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@wrybill/core": "workspace:*",
-    "@wrybill/render": "workspace:*"
+    "@wrybill/render": "workspace:*",
+    "@wrybill/style": "workspace:*"
   }
 }

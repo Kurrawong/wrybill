@@ -1,0 +1,13 @@
+{
+  "name": "@wrybill/style",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Design tokens and shared CSS for wrybill: tokens.css, base.css, primitives.css.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./tokens.css",
+    "./base.css": "./base.css",
+    "./primitives.css": "./primitives.css"
+  }
+}

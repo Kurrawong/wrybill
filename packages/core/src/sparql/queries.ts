@@ -95,6 +95,30 @@ SELECT (COUNT(?c) AS ?n) WHERE {
     } ORDER BY ?c LIMIT 0001
   }
 }`,
+
+  /** The default view of one resource: whatever the endpoint returns for DESCRIBE. Parameter: ?resource. */
+  'wrybill-describe': `DESCRIBE ?resource WHERE {
+  VALUES ?resource { UNDEF }
+}`,
+
+  /** Resources that refer to one resource, and by which property. Parameters: ?resource; LIMIT 0001. */
+  'wrybill-referrers': `SELECT DISTINCT ?s ?p WHERE {
+  VALUES ?resource { UNDEF }
+  ?s ?p ?resource .
+  FILTER(isIRI(?s))
+} LIMIT 0001`,
+
+  /**
+   * The label properties of one resource, for the label cache. Answers one IRI at a time, like
+   * the label cache's GET /label. Parameter: ?resource.
+   */
+  'wrybill-labels': `${PREFIXES}
+SELECT ?p ?label WHERE {
+  VALUES ?resource { UNDEF }
+  VALUES ?p { skos:prefLabel rdfs:label dcterms:title schema:name skos:definition }
+  ?resource ?p ?label .
+  FILTER(isLiteral(?label))
+}`,
 } as const;
 
 export type QueryName = keyof typeof QUERIES;
