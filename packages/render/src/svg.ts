@@ -100,7 +100,7 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
         : `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${mix(c, p.surface, tint(n.depth))}" stroke="${mix(c, p.border, .26)}"/>`);
     } else {
       const stroke = dark ? p.fg : n.depth === 1 ? mix(c, p.border, .45) : p.border;
-      // A collapsed card is drawn as a stack of three, as in the interactive map.
+      // A collapsed card is drawn as a stack of three, as in the interactive canvas.
       if (collapsed) for (const d of [6, 3])
         out.push(`<rect x="${b.x + d}" y="${b.y + d}" width="${b.w}" height="${H}" rx="8" fill="${p.surface}" stroke="${p.border}"/>`);
       out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${H}" rx="8" fill="${dark ? p.fg : p.surface}" stroke="${stroke}"/>`);

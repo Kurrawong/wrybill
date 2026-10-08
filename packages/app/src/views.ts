@@ -8,6 +8,8 @@ export interface SavedView {
   name: string;
   endpoint: string;
   scheme: string;
+  /** The scheme's label when the view was saved, for listing views without contacting the endpoint. */
+  schemeLabel?: string;
   query: string;
   saved: string;
 }
@@ -36,6 +38,24 @@ export function saveView(view: Omit<SavedView, 'id' | 'saved'> & { id?: string }
 
 export function deleteView(id: string): void {
   store(loadViews().filter(v => v.id !== id));
+}
+
+export interface ViewsFile { wrybill: 'views'; version: 1; views: SavedView[] }
+
+export const exportViews = (views = loadViews()): ViewsFile => ({ wrybill: 'views', version: 1, views });
+
+/**
+ * Adds the views in an exported file, replacing saved views with the same id. Returns how many
+ * were imported, or throws when the file is not a wrybill views file.
+ */
+export function importViews(file: unknown): number {
+  const f = file as Partial<ViewsFile>;
+  if (!f || f.wrybill !== 'views' || f.version !== 1 || !Array.isArray(f.views)) throw new Error('Not a wrybill views file');
+  const ok = f.views.filter(v => v && typeof v.id === 'string' && typeof v.name === 'string' && typeof v.endpoint === 'string'
+    && typeof v.scheme === 'string' && typeof v.query === 'string');
+  const views = loadViews().filter(v => !ok.some(n => n.id === v.id));
+  if (!store([...views, ...ok.map(v => ({ ...v, saved: typeof v.saved === 'string' ? v.saved : new Date().toISOString() }))])) throw new Error('Storage unavailable');
+  return ok.length;
 }
 
 export const viewsFor = (endpoint: string, scheme: string) =>

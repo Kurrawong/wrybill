@@ -17,7 +17,7 @@ The builder profiles the scheme first: for up to 1,000 of its concepts, in IRI o
 | Search only | Searched by the filter, not shown. |
 | Ignore | Not fetched. |
 
-**Required** marks a property every concept should have. A concept without it keeps its place in the map and gets a badge with the number of required properties it lacks; the details panel names them. The builder shows how many sampled concepts lack each required property.
+**Required** marks a property every concept should have. A concept without it keeps its place in the canvas and gets a badge with the number of required properties it lacks; the details panel names them. The builder shows how many sampled concepts lack each required property.
 
 ## The query
 
@@ -32,4 +32,4 @@ The `wb:` triples are removed before the data is shown, so they do not appear as
 
 ## Storage
 
-Saved views are kept in the browser's `localStorage` under `wrybill:views`, each with its name, endpoint, scheme and query. They do not leave the browser, and clearing the site's data removes them. Because a view is only its query text, it can also be stored as a query in [sqlib](https://github.com/recalcitrantsupplant/sqlib) and run through its API or a static export.
+Saved views are kept in the browser's `localStorage` under `wrybill:views`, each with its name, endpoint, scheme and query. They do not leave the browser, and clearing the site's data removes them. Storage is separate for each address, including the port, so views saved at `localhost:5178` are not listed at `localhost:5180`. **Export** on the Views page writes them all to `wrybill-views.json`, a file of the form `{"wrybill": "views", "version": 1, "views": [...]}`; **Import…** adds the views in such a file, replacing any saved view with the same id. Because a view is only its query text, it can also be stored as a query in [sqlib](https://github.com/recalcitrantsupplant/sqlib) and run through its API or a static export.

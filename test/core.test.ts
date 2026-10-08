@@ -124,7 +124,7 @@ describe('layout', () => {
     const rel = buildEdges(tree, l).filter(e => e.type === 'rel');
     // limestone–marble becomes sedimentary–metamorphic once both branches are collapsed.
     expect(rel.some(e => [e.a, e.b].sort().join() === [`${RT}metamorphic`, `${RT}sedimentary`].join())).toBe(true);
-    // Drawn to ancestors, so the map shows it only while one of its concepts is in focus.
+    // Drawn to ancestors, so the canvas shows it only while one of its concepts is in focus.
     expect(rel.every(e => e.indirect)).toBe(true);
     const all = await layout('nested', tree, expandAll(tree));
     expect(buildEdges(tree, all).filter(e => e.type !== 'tree').some(e => e.indirect)).toBe(false);

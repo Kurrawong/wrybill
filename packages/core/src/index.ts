@@ -9,3 +9,4 @@ export * from './view.ts';
 export * from './sparql/params.ts';
 export * from './sparql/queries.ts';
 export * from './sparql/client.ts';
+export * from './values.ts';

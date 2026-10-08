@@ -35,18 +35,27 @@ importers:
 
   packages/app:
     dependencies:
+      '@wrybill/canvas':
+        specifier: workspace:*
+        version: link:../canvas
       '@wrybill/core':
         specifier: workspace:*
         version: link:../core
-      '@wrybill/map':
-        specifier: workspace:*
-        version: link:../map
       '@wrybill/render':
         specifier: workspace:*
         version: link:../render
       lit-html:
         specifier: ^3.3.3
         version: 3.3.3
+
+  packages/canvas:
+    dependencies:
+      '@wrybill/core':
+        specifier: workspace:*
+        version: link:../core
+      '@wrybill/render':
+        specifier: workspace:*
+        version: link:../render
 
   packages/cli:
     dependencies:
@@ -68,15 +77,6 @@ importers:
       n3:
         specifier: ^2.13.9
         version: 2.13.9
-
-  packages/map:
-    dependencies:
-      '@wrybill/core':
-        specifier: workspace:*
-        version: link:../core
-      '@wrybill/render':
-        specifier: workspace:*
-        version: link:../render
 
   packages/render:
     dependencies:

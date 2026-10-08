@@ -3,7 +3,7 @@ import {
   type Box, type Edge, type Hit, type Layout, type Tree, type View,
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
-import css from './wrybill-map.css?inline';
+import css from './wrybill-canvas.css?inline';
 
 type Anim = Omit<Box, 'shape'> & { o: number };
 
@@ -41,7 +41,7 @@ const canvasMeasure: Measure = (text, size, weight, mono) => {
 };
 
 /**
- * `<wrybill-map>`: an interactive card map of one SKOS concept scheme.
+ * `<wrybill-canvas>`: an interactive canvas of one SKOS concept scheme.
  *
  * Set `tree` (from `buildTree`) or the `src` attribute (a Turtle URL). Attributes: `view`
  * (nested | compact | layered), `related` (boolean), `filter` (a search query), `theme`
@@ -53,7 +53,7 @@ const canvasMeasure: Measure = (text, size, weight, mono) => {
  * as they are, and everything else fades. A collapsed concept with matches inside it shows
  * their count.
  */
-export class WrybillMap extends HTMLElement {
+export class WrybillCanvas extends HTMLElement {
   static observedAttributes = ['view', 'related', 'src', 'filter'];
 
   #shadow: ShadowRoot;
@@ -172,6 +172,20 @@ export class WrybillMap extends HTMLElement {
     this.select(id);
     await this.#relayout(false);
     this.#centerOn(id);
+  }
+
+  /**
+   * Shows where `id` sits: only the path from the scheme down to it is expanded, and its own
+   * narrower concepts if it has any. Selects it and fits the view. Does not fire `select`.
+   */
+  async showPosition(id: string) {
+    const t = this.#tree;
+    if (!t?.nodes.has(id)) return;
+    this.#expanded = new Set([t.root]);
+    for (let p = t.nodes.get(id)!.parent; p; p = t.nodes.get(p)!.parent) this.#expanded.add(p);
+    if (t.nodes.get(id)!.kids.length) this.#expanded.add(id);
+    this.select(id);
+    await this.#relayout(true);
   }
 
   expandAll() {
@@ -566,8 +580,8 @@ export class WrybillMap extends HTMLElement {
   }
 }
 
-if (!customElements.get('wrybill-map')) customElements.define('wrybill-map', WrybillMap);
+if (!customElements.get('wrybill-canvas')) customElements.define('wrybill-canvas', WrybillCanvas);
 
 declare global {
-  interface HTMLElementTagNameMap { 'wrybill-map': WrybillMap }
+  interface HTMLElementTagNameMap { 'wrybill-canvas': WrybillCanvas }
 }

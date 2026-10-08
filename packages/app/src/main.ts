@@ -1,17 +1,18 @@
-import '@wrybill/map';
+import '@wrybill/canvas';
 import {
   EndpointRunner, ParseError, SparqlError, buildTree, buildVocab, listSchemes, loadScheme, parseTurtle, prefixesFor,
   splitViewResult, type Quad, type SchemeSummary, type Tree, type View, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import { closeBuilder, openBuilder } from './builder.ts';
 import { decorate } from './decorate.ts';
+import { showConcept, showList, showViews, type Dataset } from './pages.ts';
 import { EXAMPLES } from './examples.ts';
-import { viewsFor } from './views.ts';
+import { viewsFor, type SavedView } from './views.ts';
 import './app.css';
 import { renderPanel } from './panel.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const map = $<HTMLElementTagNameMap['wrybill-map']>('map');
+const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
 const ttl = $<HTMLTextAreaElement>('ttl');
 const exampleSel = $<HTMLSelectElement>('example');
 const schemeSel = $<HTMLSelectElement>('scheme');
@@ -80,8 +81,10 @@ function show(make: (lang: string) => Vocab, schemeIri: string | undefined, note
   tree = buildTree(vocab, schemeIri);
   currentView = view;
   if (view) decorate(tree, vocab, view, state.lang);
-  map.tree = tree;
+  canvas.tree = tree;
   renderPanel(panel, vocab, tree, tree.root, view);
+  loading = false;
+  onDataChanged();
   const n = tree.order.length - 1;
   showStatus(`${n} concept${n === 1 ? '' : 's'} · ${note}`);
   save();
@@ -94,6 +97,8 @@ function applyTurtle() {
     first = parseTurtle(state.text, { lang: firstLang });
   } catch (e) {
     showStatus(e instanceof ParseError ? `${e.line ? `Line ${e.line}: ` : ''}${e.message}` : String(e), true);
+    loading = false;
+    onDataChanged();
     return;
   }
   if (!first.schemes.some(s => s.iri === state.scheme)) state.scheme = first.schemes[0]?.iri;
@@ -109,6 +114,10 @@ const endpointInput = $<HTMLInputElement>('endpoint');
 const schemeList = $<HTMLDivElement>('schemes');
 let remote: { endpoint: string; scheme: string; quads: Quad[]; ms: number; view?: ViewResult; viewName?: string } | undefined;
 let currentView: ViewResult | undefined;
+/** True while a source is being read, so pages can say so instead of "No scheme loaded". */
+let loading = true;
+/** The endpoint whose schemes are in `schemes`. */
+let connectedEndpoint: string | undefined;
 /** A view opened from the builder without saving. */
 let unsaved: string | undefined;
 let schemes: SchemeSummary[] = [];
@@ -168,11 +177,14 @@ async function connect() {
   try {
     schemes = await listSchemes(new EndpointRunner(endpoint), state.lang, inflight.signal);
   } catch (e) {
-    if ((e as Error).name !== 'AbortError') showStatus(e instanceof SparqlError ? e.message : String(e), true);
+    if ((e as Error).name !== 'AbortError') { showStatus(e instanceof SparqlError ? e.message : String(e), true); loading = false; onDataChanged(); }
     return;
   }
+  connectedEndpoint = endpoint;
   renderSchemes();
+  if (page === 'views') renderPage();
   showStatus(schemes.length ? `${schemes.length} schemes` : 'No concept schemes found', !schemes.length);
+  if (!schemes.some(s => s.iri === state.endpointScheme)) { loading = false; onDataChanged(); }
   if (state.endpointScheme && schemes.some(s => s.iri === state.endpointScheme)) openScheme(state.endpointScheme);
 }
 
@@ -269,20 +281,20 @@ langSel.addEventListener('change', () => { state.lang = langSel.value; apply(); 
 const viewButtons = [...document.querySelectorAll<HTMLButtonElement>('.toolbar .seg button')];
 function setView(v: View) {
   state.view = v;
-  map.view = v;
+  canvas.view = v;
   viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
   save();
 }
 viewButtons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view as View)));
 
-relatedBox.addEventListener('change', () => { state.related = map.related = relatedBox.checked; save(); });
-$('expand').addEventListener('click', () => map.expandAll());
-$('collapse').addEventListener('click', () => map.collapseAll());
-$('fit').addEventListener('click', () => map.fit());
+relatedBox.addEventListener('change', () => { state.related = canvas.related = relatedBox.checked; save(); });
+$('expand').addEventListener('click', () => canvas.expandAll());
+$('collapse').addEventListener('click', () => canvas.collapseAll());
+$('fit').addEventListener('click', () => canvas.fit());
 $('export').addEventListener('click', () => {
   if (!tree) return;
   const name = tree.nodes.get(tree.root)!.label.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'vocab';
-  const url = URL.createObjectURL(new Blob([map.toSVG()], { type: 'image/svg+xml' }));
+  const url = URL.createObjectURL(new Blob([canvas.toSVG()], { type: 'image/svg+xml' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `${name}-${state.view}.svg` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -295,7 +307,7 @@ const qcount = $<HTMLOutputElement>('qcount');
 const qprev = $<HTMLButtonElement>('qprev'), qnext = $<HTMLButtonElement>('qnext'), qshow = $<HTMLButtonElement>('qshow');
 
 function showCount(position?: number) {
-  const n = map.filterMatches.length;
+  const n = canvas.filterMatches.length;
   const on = q.value.trim() !== '';
   qcount.value = !on ? '' : !n ? 'No matches' : position ? `${position} / ${n}` : `${n} match${n === 1 ? '' : 'es'}`;
   qprev.disabled = qnext.disabled = qshow.disabled = !n;
@@ -303,23 +315,23 @@ function showCount(position?: number) {
 let filtering = 0;
 q.addEventListener('input', () => {
   clearTimeout(filtering);
-  filtering = window.setTimeout(() => { map.filter = q.value; showCount(); }, 120);
+  filtering = window.setTimeout(() => { canvas.filter = q.value; showCount(); }, 120);
 });
 async function step(dir: 1 | -1) {
   clearTimeout(filtering);
-  map.filter = q.value;
-  const id = await map.nextMatch(dir);
-  if (id) showCount(map.filterMatches.indexOf(id) + 1);
+  canvas.filter = q.value;
+  const id = await canvas.nextMatch(dir);
+  if (id) showCount(canvas.filterMatches.indexOf(id) + 1);
 }
 q.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
-  if (e.key === 'Escape') { q.value = ''; map.filter = ''; showCount(); }
+  if (e.key === 'Escape') { q.value = ''; canvas.filter = ''; showCount(); }
 });
 qnext.addEventListener('click', () => step(1));
 qprev.addEventListener('click', () => step(-1));
-$<HTMLInputElement>('qdefs').addEventListener('change', e => { map.filterDefinitions = (e.target as HTMLInputElement).checked; showCount(); });
-qshow.addEventListener('click', () => map.expandToMatches());
-map.addEventListener('filter', () => showCount());
+$<HTMLInputElement>('qdefs').addEventListener('change', e => { canvas.filterDefinitions = (e.target as HTMLInputElement).checked; showCount(); });
+qshow.addEventListener('click', () => canvas.expandToMatches());
+canvas.addEventListener('filter', () => showCount());
 document.addEventListener('keydown', e => {
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
   if (e.key === '/' && !typing) { e.preventDefault(); q.focus(); q.select(); }
@@ -327,32 +339,89 @@ document.addEventListener('keydown', e => {
 
 // ---------- details panel ----------
 
-map.addEventListener('select', e => {
+canvas.addEventListener('select', e => {
   if (vocab && tree) renderPanel(panel, vocab, tree, (e as CustomEvent<{ id: string }>).detail.id, currentView);
 });
 panel.addEventListener('click', e => {
   const b = (e.target as Element).closest<HTMLElement>('[data-go]');
   if (!b || !vocab || !tree) return;
-  map.reveal(b.dataset.go!);
+  canvas.reveal(b.dataset.go!);
   renderPanel(panel, vocab, tree, b.dataset.go!, currentView);
 });
 
 // ---------- builder and routing ----------
 
-const appEl = document.querySelector<HTMLElement>('.app')!, builderEl = $('builder');
+const appEl = document.querySelector<HTMLElement>('.app')!, builderEl = $('builder'), pageEl = $('page');
+type Page = 'canvas' | 'list' | 'concept' | 'views' | 'build';
+let page: Page = 'canvas';
+
+const dataset = (): Dataset | undefined =>
+  vocab && tree ? { vocab, tree, view: currentView, viewName: state.mode === 'sparql' ? remote?.viewName : undefined, lang: state.lang } : undefined;
+
+function renderContext() {
+  const root = tree?.nodes.get(tree.root);
+  const viewName = state.mode === 'sparql' ? remote?.viewName : undefined;
+  $('context').textContent = root ? [root.label, viewName].filter(Boolean).join(' · ') : '';
+}
+
+/** Redraws the current document page when the data under it changes. */
+function onDataChanged() {
+  renderContext();
+  if (page === 'list' || page === 'concept' || page === 'views') renderPage();
+}
+
+function renderPage() {
+  const d = dataset();
+  if (!d && loading && page !== 'views') { pageEl.innerHTML = '<div class="doc"><p class="empty">Loading…</p></div>'; return; }
+  if (page === 'list') showList(pageEl, d);
+  else if (page === 'concept') {
+    const iri = new URLSearchParams(location.search).get('iri') ?? '';
+    if (d && iri === d.tree.root) { navigate('/list', true); return; }
+    showConcept(pageEl, d, iri);
+  } else if (page === 'views') showViews(pageEl, viewHooks);
+}
+
+function useView(v: SavedView) {
+  inflight?.abort();
+  setMode('sparql');
+  state.endpoint = endpointInput.value = v.endpoint;
+  state.endpointScheme = v.scheme;
+  state.viewId = v.id;
+  unsaved = undefined;
+  save();
+  loading = true;
+  if (connectedEndpoint === v.endpoint) openScheme(v.scheme); else connect();
+}
+
+const viewHooks = {
+  openCanvas(v: SavedView) { useView(v); navigate('/'); },
+  openList(v: SavedView) { useView(v); navigate('/list'); },
+  edit(v: SavedView) { useView(v); navigate('/build'); },
+  schemeLabel: (v: SavedView) => (connectedEndpoint === v.endpoint ? schemes.find(s => s.iri === v.scheme)?.label : undefined),
+};
 
 function route() {
-  const building = location.pathname.replace(/\/+$/, '') === '/build';
-  if (building && !(state.mode === 'sparql' && state.endpoint && state.endpointScheme)) { navigate('/', true); return; }
-  appEl.hidden = building;
-  builderEl.hidden = !building;
-  if (!building) { closeBuilder(); return; }
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  page = ({ '/build': 'build', '/list': 'list', '/concept': 'concept', '/views': 'views' } as Record<string, Page>)[path] ?? 'canvas';
+  if (page === 'build' && !(state.mode === 'sparql' && state.endpoint && state.endpointScheme)) { navigate('/', true); return; }
+  appEl.hidden = page !== 'canvas';
+  builderEl.hidden = page !== 'build';
+  pageEl.hidden = !['list', 'concept', 'views'].includes(page);
+  document.querySelectorAll<HTMLAnchorElement>('.nav a').forEach(a => {
+    if (a.dataset.route === page || (page === 'concept' && a.dataset.route === 'list')) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  renderContext();
+  if (page !== 'build') closeBuilder();
+  if (page !== 'canvas' && page !== 'build') { renderPage(); window.scrollTo(0, 0); }
+  if (page !== 'build') return;
   const scheme = state.endpointScheme!;
+  const savedView = viewsFor(state.endpoint, scheme).find(v => v.id === state.viewId);
   openBuilder(builderEl, {
     endpoint: state.endpoint,
     scheme,
-    schemeLabel: schemes.find(s => s.iri === scheme)?.label ?? scheme,
-    view: viewsFor(state.endpoint, scheme).find(v => v.id === state.viewId),
+    schemeLabel: schemes.find(s => s.iri === scheme)?.label ?? savedView?.schemeLabel ?? scheme,
+    view: savedView,
   }, {
     open(query, saved) {
       if (saved) { state.viewId = saved.id; unsaved = undefined; } else { state.viewId = 'unsaved'; unsaved = query; }
@@ -365,9 +434,18 @@ function route() {
 }
 
 function navigate(path: string, replace = false) {
-  if (location.pathname !== path) history[replace ? 'replaceState' : 'pushState'](null, '', path);
+  if (location.pathname + location.search !== path) history[replace ? 'replaceState' : 'pushState'](null, '', path);
   route();
 }
+
+// Links between pages navigate in place; modified clicks still open a new tab as usual.
+document.addEventListener('click', e => {
+  const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-nav]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  navigate(a.getAttribute('href')!);
+});
+document.addEventListener('navigate', e => navigate((e as CustomEvent<{ path: string }>).detail.path));
 
 $('build').addEventListener('click', () => navigate('/build'));
 addEventListener('popstate', route);
@@ -376,7 +454,7 @@ addEventListener('popstate', route);
 
 ttl.value = state.text;
 endpointInput.value = state.endpoint;
-relatedBox.checked = map.related = state.related;
+relatedBox.checked = canvas.related = state.related;
 fillExamples();
 setView(state.view);
 setMode(state.mode);

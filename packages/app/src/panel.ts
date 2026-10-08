@@ -1,6 +1,5 @@
-import { compact, turtleFor, type Tree, type ViewResult, type Vocab } from '@wrybill/core';
+import { compact, turtleFor, valuesOf, type Tree, type ViewResult, type Vocab } from '@wrybill/core';
 import { url as safeUrl } from '@wrybill/render';
-import { valuesOf } from './decorate.ts';
 
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 
@@ -53,7 +52,8 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
   const ttl = turtleFor(vocab, id);
   el.innerHTML =
     `<div><div class="eyebrow">${n.scheme ? 'skos:ConceptScheme' : 'skos:Concept'}</div>` +
-    `<h2>${esc(n.label)}</h2><div class="iri">${esc(id)}</div></div>` +
+    `<h2>${esc(n.label)}</h2><div class="iri">${esc(id)}</div>` +
+    `<a class="open-page" href="${n.scheme ? '/list' : `/concept?iri=${encodeURIComponent(id)}`}" data-nav>${n.scheme ? 'Open list' : 'Open page'}</a></div>` +
     (def ? `<p class="def">${esc(def)}</p>` : '') +
     `<dl>${dl}</dl>` +
     (ttl ? `<details><summary>Turtle</summary><pre>${esc(ttl)}</pre></details>` : '');

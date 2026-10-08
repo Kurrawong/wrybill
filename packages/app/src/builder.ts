@@ -29,7 +29,7 @@ export interface BuilderTarget {
 }
 
 export interface BuilderHooks {
-  /** Open the scheme in the map with this query; `saved` when it was saved first. */
+  /** Open the scheme in the canvas with this query; `saved` when it was saved first. */
   open(query: string, saved?: SavedView): void;
   close(): void;
 }
@@ -102,7 +102,7 @@ function save(): SavedView | undefined {
   const name = s.settings.name.trim();
   if (!name) { s.message = 'Name required'; draw(); return; }
   const saved = saveView({
-    id: s.savedId, name, endpoint: s.target.endpoint, scheme: s.target.scheme,
+    id: s.savedId, name, endpoint: s.target.endpoint, scheme: s.target.scheme, schemeLabel: s.target.schemeLabel,
     query: buildViewQuery({ ...s.settings, name }),
   });
   if (!saved) { s.message = 'Not saved: storage unavailable'; draw(); return; }
@@ -144,7 +144,7 @@ function draw() {
   const saved = viewsFor(s.target.endpoint, s.target.scheme);
   render(html`
     <header class="b-head">
-      <button class="btn" @click=${() => hooks.close()}>Back to map</button>
+      <button class="btn" @click=${() => hooks.close()}>Back to canvas</button>
       <div class="b-title">
         <div class="eyebrow">View builder</div>
         <h1>${s.target.schemeLabel}</h1>
@@ -171,7 +171,7 @@ function draw() {
         </label>
         <div class="b-actions">
           <button class="btn primary" ?disabled=${!profile} @click=${() => save()}>${s.savedId ? 'Save changes' : 'Save view'}</button>
-          <button class="btn" ?disabled=${!profile} @click=${() => { const v = s.settings.name.trim() ? save() : undefined; hooks.open(v?.query ?? query, v); }}>Open in map</button>
+          <button class="btn" ?disabled=${!profile} @click=${() => { const v = s.settings.name.trim() ? save() : undefined; hooks.open(v?.query ?? query, v); }}>Open in canvas</button>
         </div>
         ${s.message ? html`<p class="b-msg" role="status">${s.message}</p>` : nothing}
         ${saved.length ? html`<div class="b-saved">

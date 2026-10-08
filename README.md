@@ -1,6 +1,6 @@
 # wrybill
 
-wrybill draws a SKOS concept scheme as nested or tree-shaped cards instead of a force-directed graph. It reads Turtle and shows the scheme as an interactive map in the browser, or writes it to a static SVG file from the command line.
+wrybill draws a SKOS concept scheme as nested or tree-shaped cards instead of a force-directed graph. It reads Turtle and shows the scheme as an interactive canvas in the browser, or writes it to a static SVG file from the command line.
 
 ## Requirements
 
@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5178. The left pane has two sources. **Turtle**: choose one of the bundled examples, paste your own Turtle, or open a `.ttl` file; the map redraws as you edit. **SPARQL**: enter an endpoint URL, select **Connect**, then choose a concept scheme from the list. The endpoint must allow requests from the page's origin (CORS). https://api.idnau.org//sparql is one that does, and is offered as a suggestion. The toolbar switches between three layouts:
+Open http://localhost:5178. The left pane has two sources. **Turtle**: choose one of the bundled examples, paste your own Turtle, or open a `.ttl` file; the canvas redraws as you edit. **SPARQL**: enter an endpoint URL, select **Connect**, then choose a concept scheme from the list. The endpoint must allow requests from the page's origin (CORS). https://api.idnau.org//sparql is one that does, and is offered as a suggestion. The toolbar switches between three layouts:
 
 | Layout | Arrangement |
 | --- | --- |
@@ -32,6 +32,17 @@ Open http://localhost:5178. The left pane has two sources. **Turtle**: choose on
 Click a card to see the concept's labels, links and source triples in the right-hand panel. Use the count button on a card to collapse or expand it. Type in **Filter** to highlight matching concepts without moving anything. Labels, altLabels and notations are searched, and definitions are too when **Definitions** is ticked. A collapsed concept with matches inside it shows their count. Enter steps through the matches, and **Show matches** collapses everything except the paths to them. **Export SVG** downloads the current layout.
 
 With the SPARQL source, **Build view…** opens the view builder for the selected scheme. It lists the properties the scheme's concepts use, with how many concepts have each, and lets you choose which to fetch, which to show on cards or in the details panel, and which every concept should have. A saved view is a single SPARQL query, kept in this browser for now; choose it from the list under the schemes to load the scheme with it. [docs/views.md](docs/views.md) describes the query a view produces.
+
+The bar at the top switches between pages, all drawn from the scheme currently loaded:
+
+| Page | Path | Contents |
+| --- | --- | --- |
+| Canvas | `/` | The sources, the canvas and the details panel |
+| List | `/list` | The scheme's concepts as a table of 50 per page, with a filter and a choice of order. With a view, its card properties and missing properties are columns. |
+| Concept | `/concept?iri=…` | One concept: where it sits in the hierarchy (a small canvas), its definition and relations, the view's detail properties or, without a view, every property, what refers to it, and its Turtle. **Open page** in the details panel goes here. |
+| Views | `/views` | Every view saved in this browser, for any endpoint and scheme, with **Canvas**, **List**, **Edit** and **Delete**, and **Export** and **Import…** to move views between browsers as a JSON file |
+
+These paths are handled in the page; a static host must serve `index.html` for them.
 
 ## Write an SVG from the command line
 
@@ -83,7 +94,7 @@ The repository is a pnpm workspace:
 | --- | --- |
 | `packages/core` | Parsing, tree building, layouts, edge geometry, search and SPARQL access. No DOM, so it runs in Node and browsers. |
 | `packages/render` | Static SVG and Markdown output. No DOM. |
-| `packages/map` | The `<wrybill-map>` web component. |
+| `packages/canvas` | The `<wrybill-canvas>` web component. |
 | `packages/cli` | The command-line tool. |
 | `packages/app` | The web app. |
 

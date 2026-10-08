@@ -2,7 +2,7 @@
   "name": "wrybill",
   "private": true,
   "type": "module",
-  "description": "Card-based layouts for SKOS vocabularies: Turtle in, interactive map or SVG out.",
+  "description": "Card-based layouts for SKOS vocabularies: Turtle in, interactive canvas or SVG out.",
   "scripts": {
     "dev": "pnpm --filter @wrybill/app dev",
     "build": "tsc && pnpm -r build",

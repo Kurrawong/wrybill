@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@wrybill/core": "workspace:*",
-    "@wrybill/map": "workspace:*",
+    "@wrybill/canvas": "workspace:*",
     "@wrybill/render": "workspace:*",
     "lit-html": "^3.3.3"
   }
