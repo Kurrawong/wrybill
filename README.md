@@ -38,8 +38,10 @@ The bar at the top switches between pages, all drawn from the scheme currently l
 | Page | Path | Contents |
 | --- | --- | --- |
 | Canvas | `/` | The sources, the canvas and the details panel |
+| Browse | `/browse?at=…` | The hierarchy as stacked lists. Selecting a concept highlights it, fades its siblings, opens its narrower concepts as the next list and shows its details on the right. Each list has a filter for that list only. Arrow keys move within and between lists. |
 | List | `/list` | The scheme's concepts as a table of 50 per page, with a filter and a choice of order. With a view, its card properties and missing properties are columns. |
 | Resource | `/resource?iri=…` | Any resource. With the SPARQL source it is what the endpoint returns for `DESCRIBE`, plus what refers to it; with Turtle, the triples in the file. Properties are grouped into labels, relations and other properties, with labels for predicates and other IRIs looked up as described below. A concept in the loaded scheme also shows where it sits in the hierarchy as a small canvas. IRIs link to their own resource pages. **Open page** in the details panel goes here. |
+| Search | `/search?q=…` | Search or filter the loaded scheme, one or the other. With text, concepts that match are hits ordered by score (labels count more than altLabels, altLabels more than definitions), with matched words highlighted; facets narrow the hits. With facets alone it is a filter: no score, ordered by label, notation or hierarchy. Facets: the top concept a concept is under, its level, whether it has narrower concepts, and missing properties under a view. |
 | Views | `/views` | Every view saved in this browser, for any endpoint and scheme, with **Canvas**, **List**, **Edit** and **Delete**, and **Export** and **Import…** to move views between browsers as a JSON file |
 
 These paths are handled in the page; a static host must serve `index.html` for them.

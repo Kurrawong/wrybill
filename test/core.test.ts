@@ -230,3 +230,12 @@ ex:coded skos:notation "7" .`;
     expect(s.search('pyroclastic').map(h => h.id)).toEqual([`${RT}pyroclastic`]);
   });
 });
+
+describe('search hits', () => {
+  it('report which fields each word matched, for highlighting definitions', () => {
+    const s = new ConceptSearch(buildTree(parseTurtle(read('rock-types.ttl'))));
+    const [hit] = s.search('calcite', { definitions: true });
+    expect(hit.match.calcite).toEqual(['definition']);
+    expect(hit.labelTerms).toEqual([]);
+  });
+});

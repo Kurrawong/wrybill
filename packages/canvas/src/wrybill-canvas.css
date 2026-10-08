@@ -28,7 +28,7 @@ button { font: inherit; color: inherit; }
 .over { z-index: 2; }
 .nodes { position: absolute; left: 0; top: 0; }
 
-.node { position: absolute; left: 0; top: 0; border-radius: var(--wb-radius-lg); border: 1px solid transparent; will-change: transform; outline: none; }
+.node { position: absolute; left: 0; top: 0; border-radius: var(--wb-radius-lg); border: 1px solid transparent; outline: none; }
 .node.ghost { pointer-events: none; }
 .card {
   height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 7px 0 11px;

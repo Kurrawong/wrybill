@@ -6,6 +6,8 @@ export interface Hit {
   score: number;
   /** Indexed words that matched in the label, lower case, for highlighting. */
   labelTerms: string[];
+  /** Every matched indexed word, with the fields it matched in ("label", "alt", "definition"). */
+  match: Record<string, string[]>;
 }
 
 export interface SearchOptions {
@@ -74,18 +76,19 @@ export class ConceptSearch {
     if (!/\s/.test(q)) {
       // A full IRI, or the prefixed name shown on a card, selects that one concept.
       const exact = this.#tree.nodes.get(q.replace(/^<|>$/g, '')) ?? this.#bySub.get(q);
-      if (exact?.concept) return [{ id: exact.id, score: 1000, labelTerms: [] }];
+      if (exact?.concept) return [{ id: exact.id, score: 1000, labelTerms: [], match: {} }];
       const byNotation = this.#tree.order.filter(id => {
         const n = this.#tree.nodes.get(id)!.concept?.notation;
         return n !== undefined && notationMatches(n, q);
       });
-      if (byNotation.length) return byNotation.map(id => ({ id, score: 100, labelTerms: [] }));
+      if (byNotation.length) return byNotation.map(id => ({ id, score: 100, labelTerms: [], match: {} }));
     }
     const fields = opts.definitions ? undefined : ['label', 'alt'];
     return this.#index.search(q, { fields }).map(r => ({
       id: String(r.id),
       score: r.score,
       labelTerms: Object.entries(r.match).filter(([, f]) => f.includes('label')).map(([t]) => t),
+      match: r.match,
     }));
   }
 }

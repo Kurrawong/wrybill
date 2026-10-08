@@ -78,6 +78,7 @@ export class WrybillCanvas extends HTMLElement {
   #selected: string | null = null;
   #hover: string | null = null;
   #vt = { x: 0, y: 0, k: 1 };
+  #settleTimer = 0;
   #raf = 0;
   #ticket = 0;
   #pendingFit = false;
@@ -492,7 +493,14 @@ export class WrybillCanvas extends HTMLElement {
   #applyView(ease: boolean) {
     const { x, y, k } = this.#vt;
     this.#world.classList.toggle('ease', ease && !reduceMotion());
-    this.#world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+    // Snap the translation to device pixels so borders and edges at rest land on the pixel grid.
+    const dpr = window.devicePixelRatio || 1;
+    this.#world.style.transform = `translate(${Math.round(x * dpr) / dpr}px,${Math.round(y * dpr) / dpr}px) scale(${k})`;
+    // A compositor layer keeps panning and zooming smooth but is rasterised once and stretched,
+    // so it is held only while the view is moving; dropping it makes the browser re-rasterise sharp.
+    this.#world.style.willChange = 'transform';
+    clearTimeout(this.#settleTimer);
+    this.#settleTimer = window.setTimeout(() => { this.#world.style.willChange = ''; }, ease ? 500 : 150);
     this.#stage.style.backgroundSize = `${20 * k}px ${20 * k}px`;
     this.#stage.style.backgroundPosition = `${x}px ${y}px`;
     this.#zlvl.value = `${Math.round(k * 100)}%`;

@@ -5,7 +5,9 @@ import {
 } from '@wrybill/core';
 import { closeBuilder, openBuilder } from './builder.ts';
 import { decorate } from './decorate.ts';
+import { showBrowse } from './browse.ts';
 import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
+import { showSearch } from './search.ts';
 import { EXAMPLES } from './examples.ts';
 import { viewsFor, type SavedView } from './views.ts';
 import '@wrybill/style/tokens.css';
@@ -355,7 +357,8 @@ panel.addEventListener('click', e => {
 // ---------- builder and routing ----------
 
 const appEl = document.querySelector<HTMLElement>('.app')!, builderEl = $('builder'), pageEl = $('page');
-type Page = 'canvas' | 'list' | 'resource' | 'views' | 'styles' | 'build';
+type Page = 'canvas' | 'browse' | 'list' | 'search' | 'resource' | 'views' | 'styles' | 'build';
+const DOC_PAGES: Page[] = ['browse', 'list', 'search', 'resource', 'views', 'styles'];
 let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
@@ -370,15 +373,18 @@ function renderContext() {
 /** Redraws the current document page when the data under it changes. */
 function onDataChanged() {
   renderContext();
-  if (page === 'list' || page === 'resource' || page === 'views') renderPage();
+  if (page !== 'canvas' && page !== 'build' && page !== 'styles') renderPage();
 }
 
 function renderPage() {
   const d = dataset();
   const endpoint = state.mode === 'sparql' && state.endpoint ? state.endpoint : undefined;
-  const needsData = page === 'list' || (page === 'resource' && !endpoint);
+  const needsData = page === 'list' || page === 'browse' || page === 'search' || (page === 'resource' && !endpoint);
   if (!d && loading && needsData) { pageEl.innerHTML = '<div class="doc"><p class="empty">Loading…</p></div>'; return; }
+  const params = new URLSearchParams(location.search);
   if (page === 'list') showList(pageEl, d);
+  else if (page === 'browse') showBrowse(pageEl, d, params.get('at'), path => navigate(path));
+  else if (page === 'search') showSearch(pageEl, d, params.get('q') ?? '', q => history.replaceState(null, '', q ? `/search?q=${encodeURIComponent(q)}` : '/search'));
   else if (page === 'resource') showResource(pageEl, d, new URLSearchParams(location.search).get('iri') ?? '', { endpoint }); else if (page === 'views') showViews(pageEl, viewHooks);
   else if (page === 'styles') showStyles(pageEl, buildTree(parseTurtle(EXAMPLES[0].text)));
 }
@@ -404,11 +410,11 @@ const viewHooks = {
 
 function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  page = ({ '/build': 'build', '/list': 'list', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  page = ({ '/build': 'build', '/browse': 'browse', '/list': 'list', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   if (page === 'build' && !(state.mode === 'sparql' && state.endpoint && state.endpointScheme)) { navigate('/', true); return; }
   appEl.hidden = page !== 'canvas';
   builderEl.hidden = page !== 'build';
-  pageEl.hidden = !['list', 'resource', 'views', 'styles'].includes(page);
+  pageEl.hidden = !DOC_PAGES.includes(page);
   document.querySelectorAll<HTMLAnchorElement>('.nav a').forEach(a => {
     if (a.dataset.route === page || (page === 'resource' && a.dataset.route === 'list')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
