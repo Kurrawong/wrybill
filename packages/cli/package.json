@@ -1,0 +1,17 @@
+{
+  "name": "@wrybill/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Command-line SVG and Markdown output from Turtle files or SPARQL endpoints.",
+  "bin": {
+    "wrybill": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "vite build --ssr src/cli.ts --outDir dist"
+  },
+  "dependencies": {
+    "@wrybill/core": "workspace:*",
+    "@wrybill/render": "workspace:*"
+  }
+}

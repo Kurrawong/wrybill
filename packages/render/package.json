@@ -1,0 +1,13 @@
+{
+  "name": "@wrybill/render",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static SVG and Markdown output for wrybill layouts. No DOM.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@wrybill/core": "workspace:*"
+  }
+}

@@ -1,0 +1,373 @@
+PREFIX rt: <https://example.org/def/rock-types/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+<https://example.org/def/rock-types>
+    a skos:ConceptScheme ;
+    skos:prefLabel "Rock types"@en ;
+    skos:definition "Classification of rocks by origin, texture and composition."@en ;
+    skos:hasTopConcept rt:igneous, rt:sedimentary, rt:metamorphic .
+
+rt:igneous
+    a skos:Concept ;
+    skos:prefLabel "Igneous rock"@en ;
+    skos:definition "Rock formed by cooling and solidification of magma or lava."@en ;
+    skos:topConceptOf <https://example.org/def/rock-types> ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:plutonic
+    a skos:Concept ;
+    skos:prefLabel "Plutonic rock"@en ;
+    skos:altLabel "intrusive rock"@en ;
+    skos:definition "Igneous rock that crystallised slowly at depth, giving a coarse-grained texture."@en ;
+    skos:broader rt:igneous ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:granite
+    a skos:Concept ;
+    skos:prefLabel "Granite"@en ;
+    skos:definition "Coarse-grained felsic plutonic rock of quartz, alkali feldspar and plagioclase."@en ;
+    skos:broader rt:plutonic ;
+    skos:related rt:rhyolite ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:diorite
+    a skos:Concept ;
+    skos:prefLabel "Diorite"@en ;
+    skos:definition "Intermediate plutonic rock dominated by plagioclase with hornblende."@en ;
+    skos:broader rt:plutonic ;
+    skos:related rt:andesite ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:gabbro
+    a skos:Concept ;
+    skos:prefLabel "Gabbro"@en ;
+    skos:definition "Coarse-grained mafic plutonic rock of plagioclase and pyroxene."@en ;
+    skos:broader rt:plutonic ;
+    skos:related rt:basalt ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:peridotite
+    a skos:Concept ;
+    skos:prefLabel "Peridotite"@en ;
+    skos:altLabel "ultramafic rock"@en ;
+    skos:definition "Ultramafic plutonic rock composed mostly of olivine."@en ;
+    skos:broader rt:plutonic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:volcanic
+    a skos:Concept ;
+    skos:prefLabel "Volcanic rock"@en ;
+    skos:altLabel "extrusive rock"@en ;
+    skos:definition "Igneous rock erupted at the surface; fine grained or glassy."@en ;
+    skos:broader rt:igneous ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:basalt
+    a skos:Concept ;
+    skos:prefLabel "Basalt"@en ;
+    skos:definition "Fine-grained mafic volcanic rock."@en ;
+    skos:broader rt:volcanic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:andesite
+    a skos:Concept ;
+    skos:prefLabel "Andesite"@en ;
+    skos:definition "Fine-grained intermediate volcanic rock."@en ;
+    skos:broader rt:volcanic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:rhyolite
+    a skos:Concept ;
+    skos:prefLabel "Rhyolite"@en ;
+    skos:definition "Fine-grained felsic volcanic rock."@en ;
+    skos:broader rt:volcanic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:volcanic-glass
+    a skos:Concept ;
+    skos:prefLabel "Volcanic glass"@en ;
+    skos:definition "Volcanic rock quenched too quickly to crystallise."@en ;
+    skos:broader rt:volcanic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:obsidian
+    a skos:Concept ;
+    skos:prefLabel "Obsidian"@en ;
+    skos:definition "Dense, massive volcanic glass."@en ;
+    skos:broader rt:volcanic-glass ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:pumice
+    a skos:Concept ;
+    skos:prefLabel "Pumice"@en ;
+    skos:definition "Highly vesicular, low-density volcanic glass."@en ;
+    skos:broader rt:volcanic-glass ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:pyroclastic
+    a skos:Concept ;
+    skos:prefLabel "Pyroclastic rock"@en ;
+    skos:definition "Rock made of fragments ejected by explosive eruption."@en ;
+    skos:broader rt:volcanic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:tuff
+    a skos:Concept ;
+    skos:prefLabel "Tuff"@en ;
+    skos:definition "Consolidated volcanic ash."@en ;
+    skos:broader rt:pyroclastic, rt:clastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:ignimbrite
+    a skos:Concept ;
+    skos:prefLabel "Ignimbrite"@en ;
+    skos:definition "Deposit of a pyroclastic density current, often welded."@en ;
+    skos:broader rt:pyroclastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:sedimentary
+    a skos:Concept ;
+    skos:prefLabel "Sedimentary rock"@en ;
+    skos:definition "Rock formed by deposition and lithification of sediment or precipitates at the surface."@en ;
+    skos:topConceptOf <https://example.org/def/rock-types> ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:clastic
+    a skos:Concept ;
+    skos:prefLabel "Clastic sedimentary rock"@en ;
+    skos:altLabel "detrital rock"@en ;
+    skos:definition "Sedimentary rock made of fragments of pre-existing rock."@en ;
+    skos:broader rt:sedimentary ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:conglomerate
+    a skos:Concept ;
+    skos:prefLabel "Conglomerate"@en ;
+    skos:definition "Clastic rock of rounded gravel-sized clasts."@en ;
+    skos:broader rt:clastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:breccia
+    a skos:Concept ;
+    skos:prefLabel "Breccia"@en ;
+    skos:definition "Clastic rock of angular gravel-sized clasts."@en ;
+    skos:broader rt:clastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:sandstone
+    a skos:Concept ;
+    skos:prefLabel "Sandstone"@en ;
+    skos:definition "Clastic rock of sand-sized grains."@en ;
+    skos:broader rt:clastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:siltstone
+    a skos:Concept ;
+    skos:prefLabel "Siltstone"@en ;
+    skos:definition "Clastic rock of silt-sized grains."@en ;
+    skos:broader rt:clastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:mudstone
+    a skos:Concept ;
+    skos:prefLabel "Mudstone"@en ;
+    skos:definition "Clastic rock of clay- and silt-sized particles."@en ;
+    skos:broader rt:clastic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:shale
+    a skos:Concept ;
+    skos:prefLabel "Shale"@en ;
+    skos:definition "Mudstone that splits along fine laminations."@en ;
+    skos:broader rt:mudstone ;
+    skos:related rt:slate ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:chemical
+    a skos:Concept ;
+    skos:prefLabel "Chemical sedimentary rock"@en ;
+    skos:definition "Sedimentary rock precipitated from solution."@en ;
+    skos:broader rt:sedimentary ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:limestone
+    a skos:Concept ;
+    skos:prefLabel "Limestone"@en ;
+    skos:definition "Sedimentary rock composed mainly of calcite."@en ;
+    skos:broader rt:chemical, rt:biogenic ;
+    skos:related rt:marble ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:dolostone
+    a skos:Concept ;
+    skos:prefLabel "Dolostone"@en ;
+    skos:altLabel "dolomite rock"@en ;
+    skos:definition "Sedimentary rock composed mainly of dolomite."@en ;
+    skos:broader rt:chemical ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:chert
+    a skos:Concept ;
+    skos:prefLabel "Chert"@en ;
+    skos:definition "Microcrystalline silica rock."@en ;
+    skos:broader rt:chemical ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:evaporite
+    a skos:Concept ;
+    skos:prefLabel "Evaporite"@en ;
+    skos:definition "Rock precipitated by evaporation of saline water."@en ;
+    skos:broader rt:chemical ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:rock-salt
+    a skos:Concept ;
+    skos:prefLabel "Rock salt"@en ;
+    skos:altLabel "halite rock"@en ;
+    skos:definition "Evaporite composed of halite."@en ;
+    skos:broader rt:evaporite ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:rock-gypsum
+    a skos:Concept ;
+    skos:prefLabel "Rock gypsum"@en ;
+    skos:definition "Evaporite composed of gypsum."@en ;
+    skos:broader rt:evaporite ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:biogenic
+    a skos:Concept ;
+    skos:prefLabel "Biogenic sedimentary rock"@en ;
+    skos:altLabel "organic sedimentary rock"@en ;
+    skos:definition "Sedimentary rock formed from the remains of organisms."@en ;
+    skos:broader rt:sedimentary ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:coal
+    a skos:Concept ;
+    skos:prefLabel "Coal"@en ;
+    skos:definition "Combustible rock formed from compacted plant material."@en ;
+    skos:broader rt:biogenic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:lignite
+    a skos:Concept ;
+    skos:prefLabel "Lignite"@en ;
+    skos:altLabel "brown coal"@en ;
+    skos:definition "Low-rank coal."@en ;
+    skos:broader rt:coal ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:bituminous-coal
+    a skos:Concept ;
+    skos:prefLabel "Bituminous coal"@en ;
+    skos:altLabel "black coal"@en ;
+    skos:definition "Medium-rank coal."@en ;
+    skos:broader rt:coal ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:anthracite
+    a skos:Concept ;
+    skos:prefLabel "Anthracite"@en ;
+    skos:definition "High-rank coal with the highest carbon content."@en ;
+    skos:broader rt:coal ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:chalk
+    a skos:Concept ;
+    skos:prefLabel "Chalk"@en ;
+    skos:definition "Soft, fine-grained limestone made of coccolith remains."@en ;
+    skos:broader rt:biogenic ;
+    skos:related rt:limestone ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:coquina
+    a skos:Concept ;
+    skos:prefLabel "Coquina"@en ;
+    skos:definition "Poorly cemented rock of shell fragments."@en ;
+    skos:broader rt:biogenic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:metamorphic
+    a skos:Concept ;
+    skos:prefLabel "Metamorphic rock"@en ;
+    skos:definition "Rock transformed in the solid state by heat, pressure or fluids."@en ;
+    skos:topConceptOf <https://example.org/def/rock-types> ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:foliated
+    a skos:Concept ;
+    skos:prefLabel "Foliated metamorphic rock"@en ;
+    skos:definition "Metamorphic rock with a planar fabric from aligned minerals."@en ;
+    skos:broader rt:metamorphic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:slate
+    a skos:Concept ;
+    skos:prefLabel "Slate"@en ;
+    skos:definition "Fine-grained, low-grade rock with slaty cleavage."@en ;
+    skos:broader rt:foliated ;
+    skos:related rt:phyllite ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:phyllite
+    a skos:Concept ;
+    skos:prefLabel "Phyllite"@en ;
+    skos:definition "Low- to medium-grade rock with a silky sheen."@en ;
+    skos:broader rt:foliated ;
+    skos:related rt:schist ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:schist
+    a skos:Concept ;
+    skos:prefLabel "Schist"@en ;
+    skos:definition "Medium-grade rock with visible platy minerals."@en ;
+    skos:broader rt:foliated ;
+    skos:related rt:gneiss ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:gneiss
+    a skos:Concept ;
+    skos:prefLabel "Gneiss"@en ;
+    skos:definition "High-grade rock with compositional banding."@en ;
+    skos:broader rt:foliated ;
+    skos:related rt:granite ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:non-foliated
+    a skos:Concept ;
+    skos:prefLabel "Non-foliated metamorphic rock"@en ;
+    skos:altLabel "granofels"@en ;
+    skos:definition "Metamorphic rock without a planar fabric."@en ;
+    skos:broader rt:metamorphic ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:marble
+    a skos:Concept ;
+    skos:prefLabel "Marble"@en ;
+    skos:definition "Recrystallised carbonate rock."@en ;
+    skos:broader rt:non-foliated ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:quartzite
+    a skos:Concept ;
+    skos:prefLabel "Quartzite"@en ;
+    skos:definition "Recrystallised quartz-rich rock."@en ;
+    skos:broader rt:non-foliated ;
+    skos:related rt:sandstone ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:hornfels
+    a skos:Concept ;
+    skos:prefLabel "Hornfels"@en ;
+    skos:definition "Fine-grained rock from contact metamorphism."@en ;
+    skos:broader rt:non-foliated ;
+    skos:inScheme <https://example.org/def/rock-types> .
+
+rt:serpentinite
+    a skos:Concept ;
+    skos:prefLabel "Serpentinite"@en ;
+    skos:definition "Rock composed mainly of serpentine minerals."@en ;
+    skos:broader rt:non-foliated ;
+    skos:related rt:peridotite ;
+    skos:inScheme <https://example.org/def/rock-types> .

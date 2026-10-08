@@ -1,0 +1,14 @@
+{
+  "name": "@wrybill/map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The <wrybill-map> web component.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@wrybill/core": "workspace:*",
+    "@wrybill/render": "workspace:*"
+  }
+}

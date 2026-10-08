@@ -1,0 +1,90 @@
+# wrybill
+
+wrybill draws a SKOS concept scheme as nested or tree-shaped cards instead of a force-directed graph. It reads Turtle and shows the scheme as an interactive map in the browser, or writes it to a static SVG file from the command line.
+
+## Requirements
+
+- Node.js 26 or later. The version is pinned in `.nvmrc`, so `nvm use` selects it.
+- pnpm 10
+
+## Run the app
+
+```bash
+nvm use
+```
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:5178. The left pane has two sources. **Turtle**: choose one of the bundled examples, paste your own Turtle, or open a `.ttl` file; the map redraws as you edit. **SPARQL**: enter an endpoint URL, select **Connect**, then choose a concept scheme from the list. The endpoint must allow requests from the page's origin (CORS). https://api.idnau.org//sparql is one that does, and is offered as a suggestion. The toolbar switches between three layouts:
+
+| Layout | Arrangement |
+| --- | --- |
+| Nested | Narrower concepts are drawn inside their broader concept. Leaves are listed as rows. |
+| Compact | A tree. Leaves under one parent are stacked in a column, and branches are spread in a row. |
+| Layered | ELK's layered layout, the kind Mermaid flowcharts use. It is wide when a scheme has many leaves. |
+
+Click a card to see the concept's labels, links and source triples in the right-hand panel. Use the count button on a card to collapse or expand it. Type in **Filter** to highlight matching concepts without moving anything. Labels, altLabels and notations are searched, and definitions are too when **Definitions** is ticked. A collapsed concept with matches inside it shows their count. Enter steps through the matches, and **Show matches** collapses everything except the paths to them. **Export SVG** downloads the current layout.
+
+With the SPARQL source, **Build view…** opens the view builder for the selected scheme. It lists the properties the scheme's concepts use, with how many concepts have each, and lets you choose which to fetch, which to show on cards or in the details panel, and which every concept should have. A saved view is a single SPARQL query, kept in this browser for now; choose it from the list under the schemes to load the scheme with it. [docs/views.md](docs/views.md) describes the query a view produces.
+
+## Write an SVG from the command line
+
+```bash
+node packages/cli/src/cli.ts examples/rock-types.ttl --layout nested --related -o rock-types.svg
+```
+
+`--format md` writes Markdown instead: the scheme's heading, an optional image (`--image`), and the concepts as nested `<details>` elements that expand and collapse on github.com and GitHub Pages without scripts. [docs/examples/rock-types.md](docs/examples/rock-types.md) is an example.
+
+```bash
+node packages/cli/src/cli.ts examples/rock-types.ttl --format md --image rock-types.svg -o rock-types.md
+```
+
+Node 26 runs the TypeScript source directly. `pnpm build` compiles the CLI to `packages/cli/dist/cli.js`, which the `wrybill` command uses; Node does not strip types from files under `node_modules`. To read from a SPARQL endpoint instead of a file, list its schemes, then draw one:
+
+```bash
+node packages/cli/src/cli.ts --endpoint https://api.idnau.org//sparql --list
+```
+
+```bash
+node packages/cli/src/cli.ts --endpoint https://api.idnau.org//sparql --scheme https://data.idnau.org/pid/vocab/idn-th -o idn-themes.svg
+```
+
+`node packages/cli/src/cli.ts --help` lists the options: layout, scheme, label language, target aspect ratio, related links and dark colours. The CLI expands every concept.
+
+## Limitations
+
+- From a SPARQL endpoint, a whole scheme is loaded before it is drawn, 1,000 concepts per request. [docs/sparql.md](docs/sparql.md) describes the queries and how they relate to sqlib.
+
+- Input is Turtle (or N-Triples, which is valid Turtle). RDF/XML and JSON-LD are not read.
+- Each concept appears once, under one broader concept. Other broader links are drawn as dashed lines. [docs/model.md](docs/model.md) explains how the broader concept is chosen and how scheme membership and top concepts are worked out.
+- `skos:Collection`, `skos:broaderTransitive` and mapping properties such as `skos:exactMatch` are not drawn.
+- The CLI has no font metrics, so it shortens labels using an estimated text width. A shortened label in a CLI-made SVG can end slightly early or late. SVGs exported from the app use the browser's font metrics.
+- A scheme with more than 250 concepts opens with only its top concepts and their children shown. Performance with large schemes has not been measured.
+
+## Development
+
+```bash
+pnpm test
+```
+
+```bash
+pnpm typecheck
+```
+
+The repository is a pnpm workspace:
+
+| Package | Contents |
+| --- | --- |
+| `packages/core` | Parsing, tree building, layouts, edge geometry, search and SPARQL access. No DOM, so it runs in Node and browsers. |
+| `packages/render` | Static SVG and Markdown output. No DOM. |
+| `packages/map` | The `<wrybill-map>` web component. |
+| `packages/cli` | The command-line tool. |
+| `packages/app` | The web app. |
+
+Packages import each other's TypeScript source, so only the CLI and the app have a build step.

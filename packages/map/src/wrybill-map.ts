@@ -1,0 +1,573 @@
+import {
+  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, highlightRanges, layout, parseTurtle, rep, rowAnchorWidth,
+  type Box, type Edge, type Hit, type Layout, type Tree, type View,
+} from '@wrybill/core';
+import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
+import css from './wrybill-map.css?inline';
+
+type Anim = Omit<Box, 'shape'> & { o: number };
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const VIEWS: View[] = ['nested', 'compact', 'layered'];
+const TEMPLATE = `
+<div class="stage" part="stage">
+  <div class="world">
+    <svg class="under" aria-hidden="true"></svg>
+    <div class="nodes" role="tree"></div>
+    <svg class="over" aria-hidden="true"></svg>
+  </div>
+</div>
+<div class="legend" aria-hidden="true">
+  <span><svg><path class="e-tree" d="M0,4H26"/></svg>narrower</span>
+  <span><svg><path class="e-poly" d="M0,4H26"/></svg>2nd broader</span>
+  <span><svg><path class="e-rel" d="M1,4H26"/></svg>related</span>
+</div>
+<div class="zoom">
+  <button class="zout" aria-label="Zoom out" title="Zoom out">−</button>
+  <output class="zlvl">100%</output>
+  <button class="zin" aria-label="Zoom in" title="Zoom in">+</button>
+</div>`;
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let canvasCtx: CanvasRenderingContext2D | null = null;
+/** Text width from the browser's font metrics, for truncating labels in exported SVG. */
+const canvasMeasure: Measure = (text, size, weight, mono) => {
+  canvasCtx ??= document.createElement('canvas').getContext('2d');
+  if (!canvasCtx) return text.length * size * .56;
+  canvasCtx.font = `${weight} ${size}px ${mono ? '"IBM Plex Mono", monospace' : '"IBM Plex Sans", sans-serif'}`;
+  return canvasCtx.measureText(text).width;
+};
+
+/**
+ * `<wrybill-map>`: an interactive card map of one SKOS concept scheme.
+ *
+ * Set `tree` (from `buildTree`) or the `src` attribute (a Turtle URL). Attributes: `view`
+ * (nested | compact | layered), `related` (boolean), `filter` (a search query), `theme`
+ * (light | dark; follows the OS when absent).
+ * Fires `select` with `detail.id` when a concept is selected by the user, and `filter` with
+ * `detail.query` and `detail.count` when the filter's matches change.
+ *
+ * Filtering does not move anything. Matching concepts are highlighted, their ancestors stay
+ * as they are, and everything else fades. A collapsed concept with matches inside it shows
+ * their count.
+ */
+export class WrybillMap extends HTMLElement {
+  static observedAttributes = ['view', 'related', 'src', 'filter'];
+
+  #shadow: ShadowRoot;
+  #stage: HTMLElement;
+  #world: HTMLElement;
+  #nodes: HTMLElement;
+  #under: SVGSVGElement;
+  #over: SVGSVGElement;
+  #zlvl: HTMLOutputElement;
+
+  #tree?: Tree;
+  #view: View = 'nested';
+  #related = false;
+  #expanded = new Set<string>();
+  #layout?: Layout;
+  #edges: Edge[] = [];
+  #cur = new Map<string, Anim>();
+  #els = new Map<string, HTMLElement>();
+  #paths = new Map<string, SVGPathElement>();
+  #selected: string | null = null;
+  #hover: string | null = null;
+  #vt = { x: 0, y: 0, k: 1 };
+  #raf = 0;
+  #ticket = 0;
+  #pendingFit = false;
+  #drag: { x: number; y: number; vx: number; vy: number; id: number; on: boolean } | null = null;
+  #dragged = false;
+  #lastSize = { w: 0, h: 0 };
+  #resizeTimer = 0;
+  #search?: ConceptSearch;
+  #query = '';
+  #definitions = false;
+  #hits: Map<string, Hit> | null = null;
+  /** Matches and their ancestors: the nodes that stay at full strength while filtering. */
+  #keep = new Set<string>();
+  #matchIndex = -1;
+  /** Rendered label widths, cleared when the tree changes or web fonts finish loading. */
+  #labelWidths = new Map<string, number>();
+
+  constructor() {
+    super();
+    this.#shadow = this.attachShadow({ mode: 'open' });
+    this.#shadow.innerHTML = `<style>${css}</style>${TEMPLATE}`;
+    const q = <T extends Element>(s: string) => this.#shadow.querySelector(s) as T;
+    this.#stage = q('.stage');
+    this.#world = q('.world');
+    this.#nodes = q('.nodes');
+    this.#under = q('.under');
+    this.#over = q('.over');
+    this.#zlvl = q('.zlvl');
+    q<HTMLButtonElement>('.zin').onclick = () => this.#zoomCenter(1.25);
+    q<HTMLButtonElement>('.zout').onclick = () => this.#zoomCenter(.8);
+    this.#bindPointer();
+    this.#bindNodes();
+    new ResizeObserver(() => this.#onResize()).observe(this.#stage);
+    document.fonts?.addEventListener('loadingdone', () => { this.#labelWidths.clear(); this.#renderEdges(); });
+  }
+
+  attributeChangedCallback(name: string, _old: string | null, value: string | null) {
+    if (name === 'view' && value && VIEWS.includes(value as View)) this.view = value as View;
+    if (name === 'related') this.related = value !== null;
+    if (name === 'src' && value) this.#load(value);
+    if (name === 'filter') this.filter = value ?? '';
+  }
+
+  async #load(url: string) {
+    const text = await (await fetch(url)).text();
+    this.tree = buildTree(parseTurtle(text, { baseIRI: new URL(url, location.href).href }));
+  }
+
+  // ---------- public API ----------
+
+  get tree() { return this.#tree; }
+  set tree(t: Tree | undefined) {
+    cancelAnimationFrame(this.#raf);
+    this.#tree = t;
+    this.#expanded = t ? defaultExpanded(t) : new Set();
+    this.#selected = t ? t.root : null;
+    this.#hover = null;
+    this.#cur.clear();
+    this.#layout = undefined;
+    this.#edges = [];
+    this.#search = undefined;
+    this.#labelWidths.clear();
+    this.#buildNodes();
+    this.#computeHits();
+    this.#relayout(true);
+  }
+
+  get view() { return this.#view; }
+  set view(v: View) {
+    if (v === this.#view) return;
+    this.#view = v;
+    this.#relayout(true);
+  }
+
+  get related() { return this.#related; }
+  set related(on: boolean) {
+    this.#related = on;
+    this.#renderEdges();
+  }
+
+  get selected() { return this.#selected; }
+
+  /** Selects a node without expanding anything. Does not fire `select`. */
+  select(id: string | null) {
+    this.#selected = id;
+    this.#els.forEach((el, k) => el.classList.toggle('sel', k === id));
+    this.#renderEdges();
+  }
+
+  /** Expands the ancestors of `id`, selects it and scrolls it into view. Does not fire `select`. */
+  async reveal(id: string) {
+    if (!this.#tree?.nodes.has(id)) return;
+    for (let p = this.#tree.nodes.get(id)!.parent; p; p = this.#tree.nodes.get(p)!.parent) this.#expanded.add(p);
+    this.select(id);
+    await this.#relayout(false);
+    this.#centerOn(id);
+  }
+
+  expandAll() {
+    if (!this.#tree) return;
+    this.#expanded = expandAll(this.#tree);
+    this.#relayout(true);
+  }
+
+  collapseAll() {
+    if (!this.#tree) return;
+    this.#expanded = new Set([this.#tree.root]);
+    this.#relayout(true);
+  }
+
+  toggle(id: string) {
+    if (!this.#tree?.nodes.get(id)?.kids.length) return;
+    if (this.#expanded.has(id)) this.#expanded.delete(id); else this.#expanded.add(id);
+    this.#relayout(false);
+  }
+
+  fit() { this.#fit(); }
+
+  get filter() { return this.#query; }
+  set filter(q: string) {
+    if (q === this.#query) return;
+    this.#query = q;
+    this.#computeHits();
+    this.#applyFilter();
+  }
+
+  /** Whether the filter also searches skos:definition. */
+  get filterDefinitions() { return this.#definitions; }
+  set filterDefinitions(on: boolean) {
+    this.#definitions = on;
+    this.#computeHits();
+    this.#applyFilter();
+  }
+
+  /** Concepts matching the filter, in tree order. Empty when there is no filter. */
+  get filterMatches(): string[] {
+    return this.#hits && this.#tree ? this.#tree.order.filter(id => this.#hits!.has(id)) : [];
+  }
+
+  /** Collapses everything except the paths to the filter's matches, then fits the view. */
+  expandToMatches() {
+    if (!this.#tree || !this.#hits?.size) return;
+    const t = this.#tree;
+    this.#expanded = new Set([t.root]);
+    for (const id of this.#hits.keys())
+      for (let p = t.nodes.get(id)!.parent; p; p = t.nodes.get(p)!.parent) this.#expanded.add(p);
+    this.#relayout(true);
+  }
+
+  /** Reveals and selects the next (or previous, with -1) match. Returns its id. Fires `select`. */
+  async nextMatch(step: 1 | -1 = 1): Promise<string | null> {
+    const m = this.filterMatches;
+    if (!m.length) return null;
+    this.#matchIndex = (this.#matchIndex + step + m.length) % m.length;
+    const id = m[this.#matchIndex];
+    await this.reveal(id);
+    this.dispatchEvent(new CustomEvent('select', { detail: { id }, bubbles: true, composed: true }));
+    return id;
+  }
+
+  /** The current view, expansion state and related-link setting as a standalone SVG document. */
+  toSVG(opts: Omit<SvgOptions, 'measure'> = {}): string {
+    if (!this.#tree || !this.#layout) return '';
+    return renderSVG(this.#tree, this.#layout, { showRelated: this.#related, measure: canvasMeasure, ...opts });
+  }
+
+  // ---------- DOM ----------
+
+  #buildNodes() {
+    this.#nodes.replaceChildren();
+    this.#under.replaceChildren();
+    this.#over.replaceChildren();
+    this.#els.clear();
+    this.#paths.clear();
+    const t = this.#tree;
+    if (!t) return;
+    const frag = document.createDocumentFragment();
+    for (const id of t.order) {
+      const n = t.nodes.get(id)!;
+      const el = document.createElement('div');
+      el.className = 'node' + (id === t.root ? ' root' : '') + (n.depth === 1 ? ' top' : '') + (n.unlabelled ? ' nolabel' : '');
+      el.dataset.id = id;
+      el.tabIndex = -1;
+      el.setAttribute('role', 'treeitem');
+      el.setAttribute('aria-label', n.label);
+      el.style.setProperty('--branch', n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % 8})`);
+      el.style.setProperty('--tint', `${Math.min(4 + n.depth * 3, 16)}%`);
+      el.innerHTML =
+        `<div class="card" title="${esc(n.label)}"><span class="dot"></span>` +
+        `<div class="txt"><div class="lbl">${esc(n.label)}</div><div class="sub">${esc([n.sub, n.note].filter(Boolean).join(' · '))}</div></div>` +
+        (n.missing?.length ? `<span class="warn" title="Missing: ${esc(n.missing.join(', '))}">${n.missing.length}</span>` : '') +
+        '<span class="hits" hidden></span>' +
+        (n.kids.length ? `<button class="kids" tabindex="-1"><span class="plus">+${n.kids.length}</span><span class="minus" aria-hidden="true">−</span></button>` : '') +
+        '</div>';
+      frag.appendChild(el);
+      this.#els.set(id, el);
+    }
+    this.#nodes.appendChild(frag);
+    this.select(this.#selected);
+  }
+
+  #bindNodes() {
+    const nodeOf = (e: Event) => (e.target as Element).closest<HTMLElement>('.node');
+    this.#nodes.addEventListener('click', e => {
+      const el = nodeOf(e);
+      if (!el || this.#dragged) return;
+      const id = el.dataset.id!;
+      if ((e.target as Element).closest('.kids')) this.toggle(id);
+      else this.#userSelect(id);
+    });
+    this.#nodes.addEventListener('keydown', e => {
+      const el = nodeOf(e);
+      if (!el) return;
+      if (e.key === 'Enter') { e.preventDefault(); this.#userSelect(el.dataset.id!); }
+      if (e.key === ' ') { e.preventDefault(); this.toggle(el.dataset.id!); }
+    });
+    this.#nodes.addEventListener('pointerover', e => {
+      const id = nodeOf(e)?.dataset.id ?? null;
+      if (id !== this.#hover) { this.#hover = id; this.#renderEdges(); }
+    });
+    this.#nodes.addEventListener('pointerleave', () => { this.#hover = null; this.#renderEdges(); });
+  }
+
+  #labelWidth(id: string): number {
+    let w = this.#labelWidths.get(id);
+    if (w === undefined) {
+      const n = this.#tree!.nodes.get(id)!;
+      w = n.unlabelled ? canvasMeasure(n.label, 10.5, 400, true) : canvasMeasure(n.label, 12.5, 400, false);
+      this.#labelWidths.set(id, w);
+    }
+    return w;
+  }
+
+  #userSelect(id: string) {
+    this.select(id);
+    this.dispatchEvent(new CustomEvent('select', { detail: { id }, bubbles: true, composed: true }));
+  }
+
+  // ---------- layout and animation ----------
+
+  async #relayout(fit: boolean) {
+    const t = this.#tree;
+    if (!t) { this.#layout = undefined; this.#edges = []; return; }
+    const my = ++this.#ticket;
+    const r = this.#stage.getBoundingClientRect();
+    const aspect = r.width && r.height ? r.width / r.height : 1.6;
+    const l = await layout(this.#view, t, this.#expanded, { aspect });
+    if (my !== this.#ticket || t !== this.#tree) return;
+    this.#layout = l;
+    this.#edges = buildEdges(t, l);
+    this.#animate();
+    this.#applyFilter();
+    if (fit) this.#fit();
+  }
+
+  // ---------- filter ----------
+
+  #computeHits() {
+    const t = this.#tree;
+    this.#matchIndex = -1;
+    this.#keep = new Set();
+    if (!t || !this.#query.trim()) { this.#hits = null; return; }
+    this.#search ??= new ConceptSearch(t);
+    this.#hits = new Map(this.#search.search(this.#query, { definitions: this.#definitions }).map(h => [h.id, h]));
+    for (const id of this.#hits.keys())
+      for (let n: string | null = id; n && !this.#keep.has(n); n = t.nodes.get(n)!.parent) this.#keep.add(n);
+    this.dispatchEvent(new CustomEvent('filter', { detail: { query: this.#query, count: this.#hits.size } }));
+  }
+
+  #applyFilter() {
+    const t = this.#tree, l = this.#layout;
+    if (!t) return;
+    const active = this.#hits !== null;
+    // Matches hidden inside a collapsed concept are counted on the nearest visible ancestor.
+    const hidden = new Map<string, number>();
+    if (active && l)
+      for (const id of this.#hits!.keys())
+        if (!l.visible.has(id)) { const r = rep(t, l.visible, id); hidden.set(r, (hidden.get(r) ?? 0) + 1); }
+    for (const [id, el] of this.#els) {
+      const hit = this.#hits?.get(id);
+      el.classList.toggle('hit', !!hit);
+      el.classList.toggle('dim', active && !this.#keep.has(id));
+      const badge = el.querySelector<HTMLElement>('.hits')!;
+      const n = hidden.get(id) ?? 0;
+      badge.hidden = !n;
+      badge.textContent = String(n);
+      badge.title = `${n} matching concept${n === 1 ? '' : 's'} inside`;
+      const lbl = el.querySelector<HTMLElement>('.lbl')!;
+      const label = t.nodes.get(id)!.label;
+      const ranges = hit ? highlightRanges(label, hit.labelTerms) : [];
+      const key = ranges.join(';');
+      if (lbl.dataset.marks !== key) {
+        lbl.dataset.marks = key;
+        let html = '', at = 0;
+        for (const [a, b] of ranges) { html += esc(label.slice(at, a)) + `<mark>${esc(label.slice(a, b))}</mark>`; at = b; }
+        lbl.innerHTML = html + esc(label.slice(at));
+      }
+    }
+    this.#renderEdges();
+  }
+
+  #animate() {
+    const t = this.#tree!, l = this.#layout!;
+    cancelAnimationFrame(this.#raf);
+    const from = new Map<string, Anim>(), to = new Map<string, Anim>();
+    for (const id of t.order) {
+      const el = this.#els.get(id)!;
+      const shown = l.visible.has(id);
+      const box = l.boxes.get(shown ? id : rep(t, l.visible, id))!;
+      const target: Anim = shown
+        ? { x: box.x, y: box.y, w: box.w, h: box.h, o: 1 }
+        : { x: box.x, y: box.y, w: Math.min(box.w, W), h: Math.min(box.h, H), o: 0 };
+      let start = this.#cur.get(id);
+      if (!start) start = { ...target };
+      else if (start.o < .05 && shown) {
+        const p = this.#cur.get(t.nodes.get(id)!.parent!) ?? target;
+        start = { x: p.x, y: p.y, w: W, h: Math.min(target.h, H), o: 0 };
+      }
+      from.set(id, start);
+      to.set(id, target);
+      el.classList.toggle('ghost', !shown);
+      el.style.visibility = '';
+      el.tabIndex = shown ? 0 : -1;
+      el.classList.toggle('box', shown && l.boxes.get(id)!.shape === 'box');
+      el.classList.toggle('row', shown && l.boxes.get(id)!.shape === 'row');
+      const open = this.#expanded.has(id), kids = t.nodes.get(id)!.kids.length;
+      el.classList.toggle('open', open);
+      // A collapsed card with narrower concepts is drawn as a stack; rows and containers are not.
+      el.classList.toggle('stacked', shown && !open && kids > 0 && l.boxes.get(id)!.shape === 'card');
+      if (kids) {
+        el.setAttribute('aria-expanded', String(open));
+        const b = el.querySelector<HTMLElement>('.kids')!;
+        b.title = open ? 'Hide narrower concepts' : `Show ${kids} narrower concept${kids === 1 ? '' : 's'}`;
+        b.setAttribute('aria-label', b.title);
+      }
+    }
+    const D = reduceMotion() ? 0 : 340, t0 = performance.now();
+    const step = (now: number) => {
+      const p = D ? Math.min(1, (now - t0) / D) : 1, k = 1 - Math.pow(1 - p, 3);
+      for (const id of t.order) {
+        const a = from.get(id)!, b = to.get(id)!;
+        const v = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k, o: a.o + (b.o - a.o) * k };
+        this.#cur.set(id, v);
+        const el = this.#els.get(id)!;
+        el.style.transform = `translate(${v.x}px,${v.y}px)`;
+        el.style.width = `${v.w}px`;
+        el.style.height = `${v.h}px`;
+        el.style.opacity = String(v.o);
+      }
+      this.#renderEdges();
+      if (p < 1) this.#raf = requestAnimationFrame(step);
+      else for (const id of t.order) if (!l.visible.has(id)) this.#els.get(id)!.style.visibility = 'hidden';
+    };
+    // Paint the first frame now, so positions are set even where animation frames are paused (hidden tabs).
+    step(t0);
+  }
+
+  #renderEdges() {
+    const l = this.#layout;
+    if (!l) return;
+    const focus = this.#hover ?? (this.#selected !== this.#tree?.root ? this.#selected : null);
+    const hot = (e: Edge) => !!focus && (e.src.includes(focus) || e.a === focus || e.b === focus);
+    // While filtering, tree edges on a path to a match stay; links stay when one end matches.
+    const hits = this.#hits, keep = this.#keep;
+    const faded = (e: Edge) => !!hits && (e.type === 'tree'
+      ? !(keep.has(e.a) && keep.has(e.b))
+      : !(hits.has(e.src[0]) || hits.has(e.src[1])));
+    this.#over.classList.toggle('dim', !!focus);
+    const boxes = new Map<string, Box>();
+    for (const [id, b] of l.boxes) {
+      const box = { ...b, ...this.#cur.get(id) };
+      // Links attach where a row's label ends, not at the edge of its slot.
+      if (b.shape === 'row') box.w = Math.min(box.w, rowAnchorWidth(this.#tree!, l, id, this.#labelWidth(id)));
+      boxes.set(id, box);
+    }
+    const used = new Set<string>();
+    for (const e of this.#edges) {
+      const h = hot(e);
+      if (e.type === 'rel' && !this.#related && !h) continue;
+      // A link redrawn to a collapsed ancestor only shows while one of its concepts is in focus.
+      if (e.indirect && !h) continue;
+      if (!boxes.has(e.a) || !boxes.has(e.b)) continue;
+      let p = this.#paths.get(e.key);
+      if (!p) {
+        p = document.createElementNS(SVG_NS, 'path');
+        this.#paths.set(e.key, p);
+        (e.type === 'tree' ? this.#under : this.#over).appendChild(p);
+      }
+      p.setAttribute('d', edgePath(e, boxes, l.view, l.kinds));
+      p.setAttribute('class', `e-${e.type}${h ? ' e-hot' : faded(e) ? ' e-dim' : ''}`);
+      used.add(e.key);
+    }
+    for (const [k, p] of this.#paths) if (!used.has(k)) { p.remove(); this.#paths.delete(k); }
+  }
+
+  // ---------- viewport ----------
+
+  #applyView(ease: boolean) {
+    const { x, y, k } = this.#vt;
+    this.#world.classList.toggle('ease', ease && !reduceMotion());
+    this.#world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+    this.#stage.style.backgroundSize = `${20 * k}px ${20 * k}px`;
+    this.#stage.style.backgroundPosition = `${x}px ${y}px`;
+    this.#zlvl.value = `${Math.round(k * 100)}%`;
+  }
+
+  #fit() {
+    const l = this.#layout;
+    const r = this.#stage.getBoundingClientRect();
+    if (!l || !r.width || !r.height) { this.#pendingFit = true; return; }
+    this.#pendingFit = false;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const id of l.visible) {
+      const b = l.boxes.get(id)!;
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h);
+    }
+    const m = 32;
+    const k = Math.max(.15, Math.min(1.1, (r.width - 2 * m) / (x1 - x0), (r.height - 2 * m) / (y1 - y0)));
+    this.#vt = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: Math.max(m, (r.height - (y1 - y0) * k) / 2) - y0 * k };
+    this.#applyView(true);
+  }
+
+  #centerOn(id: string) {
+    const b = this.#layout?.boxes.get(id);
+    if (!b) return;
+    const r = this.#stage.getBoundingClientRect();
+    const k = Math.max(this.#vt.k, .8);
+    this.#vt = { k, x: r.width / 2 - (b.x + b.w / 2) * k, y: r.height / 3 - (b.y + H / 2) * k };
+    this.#applyView(true);
+  }
+
+  #zoomAt(mx: number, my: number, f: number, ease: boolean) {
+    const { x, y, k } = this.#vt;
+    const k2 = Math.min(2.5, Math.max(.15, k * f));
+    this.#vt = { k: k2, x: mx - (mx - x) * (k2 / k), y: my - (my - y) * (k2 / k) };
+    this.#applyView(ease);
+  }
+
+  #zoomCenter(f: number) {
+    const r = this.#stage.getBoundingClientRect();
+    this.#zoomAt(r.width / 2, r.height / 2, f, true);
+  }
+
+  #onResize() {
+    const r = this.#stage.getBoundingClientRect();
+    if (Math.abs(r.width - this.#lastSize.w) < 2 && Math.abs(r.height - this.#lastSize.h) < 2) return;
+    const first = !this.#lastSize.w;
+    this.#lastSize = { w: r.width, h: r.height };
+    if (this.#pendingFit || first) { this.#relayout(true); return; }
+    clearTimeout(this.#resizeTimer);
+    // The nested view packs to the viewport's shape, so it is redone after a resize settles.
+    this.#resizeTimer = window.setTimeout(() => { if (this.#view === 'nested') this.#relayout(true); }, 200);
+  }
+
+  #bindPointer() {
+    const s = this.#stage;
+    s.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = s.getBoundingClientRect();
+      this.#zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), false);
+    }, { passive: false });
+    s.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      this.#drag = { x: e.clientX, y: e.clientY, vx: this.#vt.x, vy: this.#vt.y, id: e.pointerId, on: false };
+      this.#dragged = false;
+    });
+    s.addEventListener('pointermove', e => {
+      const d = this.#drag;
+      if (!d) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.on && Math.hypot(dx, dy) > 4) {
+        // Capture only once the pointer has moved, so a plain click still reaches the node under it.
+        d.on = true;
+        this.#dragged = true;
+        s.setPointerCapture(d.id);
+        s.classList.add('panning');
+      }
+      if (d.on) { this.#vt = { ...this.#vt, x: d.vx + dx, y: d.vy + dy }; this.#applyView(false); }
+    });
+    const end = () => {
+      if (!this.#drag) return;
+      s.classList.remove('panning');
+      this.#drag = null;
+      setTimeout(() => { this.#dragged = false; }, 0);
+    };
+    s.addEventListener('pointerup', end);
+    s.addEventListener('pointercancel', end);
+  }
+}
+
+if (!customElements.get('wrybill-map')) customElements.define('wrybill-map', WrybillMap);
+
+declare global {
+  interface HTMLElementTagNameMap { 'wrybill-map': WrybillMap }
+}

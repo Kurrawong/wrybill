@@ -1,0 +1,72 @@
+PREFIX lc: <https://example.org/def/land-cover/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+# No skos:hasTopConcept or skos:topConceptOf: top concepts are the members without a broader concept.
+# Labels in English and French; siblings sort by notation.
+
+<https://example.org/def/land-cover>
+    a skos:ConceptScheme ;
+    skos:prefLabel "Land cover"@en, "Occupation du sol"@fr .
+
+lc:1 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1" ;
+    skos:prefLabel "Artificial surfaces"@en, "Territoires artificialisés"@fr .
+lc:11 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.1" ; skos:broader lc:1 ;
+    skos:prefLabel "Urban fabric"@en, "Zones urbanisées"@fr .
+lc:111 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.1.1" ; skos:broader lc:11 ;
+    skos:prefLabel "Continuous urban fabric"@en, "Tissu urbain continu"@fr .
+lc:112 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.1.2" ; skos:broader lc:11 ;
+    skos:prefLabel "Discontinuous urban fabric"@en, "Tissu urbain discontinu"@fr .
+lc:12 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.2" ; skos:broader lc:1 ;
+    skos:prefLabel "Industrial and transport units"@en, "Zones industrielles et réseaux de communication"@fr .
+lc:121 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.2.1" ; skos:broader lc:12 ;
+    skos:prefLabel "Industrial or commercial units"@en, "Zones industrielles ou commerciales"@fr .
+lc:122 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.2.2" ; skos:broader lc:12 ;
+    skos:prefLabel "Road and rail networks"@en, "Réseaux routier et ferroviaire"@fr .
+lc:123 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.2.3" ; skos:broader lc:12 ;
+    skos:prefLabel "Port areas"@en, "Zones portuaires"@fr .
+lc:124 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "1.2.4" ; skos:broader lc:12 ;
+    skos:prefLabel "Airports"@en, "Aéroports"@fr .
+
+lc:2 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2" ;
+    skos:prefLabel "Agricultural areas"@en, "Territoires agricoles"@fr .
+lc:21 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2.1" ; skos:broader lc:2 ;
+    skos:prefLabel "Arable land"@en, "Terres arables"@fr .
+lc:22 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2.2" ; skos:broader lc:2 ;
+    skos:prefLabel "Permanent crops"@en, "Cultures permanentes"@fr .
+lc:221 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2.2.1" ; skos:broader lc:22 ;
+    skos:prefLabel "Vineyards"@en, "Vignobles"@fr .
+lc:222 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2.2.2" ; skos:broader lc:22 ;
+    skos:prefLabel "Fruit trees and berry plantations"@en, "Vergers et petits fruits"@fr .
+lc:223 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2.2.3" ; skos:broader lc:22 ;
+    skos:prefLabel "Olive groves"@en, "Oliveraies"@fr .
+lc:23 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "2.3" ; skos:broader lc:2 ;
+    skos:prefLabel "Pastures"@en, "Prairies"@fr ; skos:related lc:32 .
+
+lc:3 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3" ;
+    skos:prefLabel "Forest and semi-natural areas"@en, "Forêts et milieux semi-naturels"@fr .
+lc:31 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3.1" ; skos:broader lc:3 ;
+    skos:prefLabel "Forests"@en, "Forêts"@fr .
+lc:311 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3.1.1" ; skos:broader lc:31 ;
+    skos:prefLabel "Broad-leaved forest"@en, "Forêts de feuillus"@fr .
+lc:312 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3.1.2" ; skos:broader lc:31 ;
+    skos:prefLabel "Coniferous forest"@en, "Forêts de conifères"@fr .
+lc:313 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3.1.3" ; skos:broader lc:31 ;
+    skos:prefLabel "Mixed forest"@en, "Forêts mélangées"@fr .
+lc:32 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3.2" ; skos:broader lc:3 ;
+    skos:prefLabel "Shrub and herbaceous vegetation"@en, "Milieux à végétation arbustive et herbacée"@fr .
+lc:33 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "3.3" ; skos:broader lc:3 ;
+    skos:prefLabel "Open spaces with little or no vegetation"@en, "Espaces ouverts, sans ou avec peu de végétation"@fr .
+
+lc:4 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "4" ;
+    skos:prefLabel "Wetlands"@en, "Zones humides"@fr .
+lc:41 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "4.1" ; skos:broader lc:4 ;
+    skos:prefLabel "Inland wetlands"@en, "Zones humides intérieures"@fr .
+lc:42 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "4.2" ; skos:broader lc:4 ;
+    skos:prefLabel "Coastal wetlands"@en, "Zones humides maritimes"@fr ; skos:related lc:52 .
+
+lc:5 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "5" ;
+    skos:prefLabel "Water bodies"@en, "Surfaces en eau"@fr .
+lc:51 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "5.1" ; skos:broader lc:5 ;
+    skos:prefLabel "Inland waters"@en, "Eaux continentales"@fr .
+lc:52 a skos:Concept ; skos:inScheme <https://example.org/def/land-cover> ; skos:notation "5.2" ; skos:broader lc:5 ;
+    skos:prefLabel "Marine waters"@en, "Eaux maritimes"@fr .

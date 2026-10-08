@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wrybill</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+</head>
+<body>
+  <div class="app">
+    <aside class="source">
+      <header class="brand">wrybill</header>
+      <div class="tabs" role="tablist" aria-label="Source">
+        <button role="tab" id="tab-turtle" data-mode="turtle" aria-controls="pane-turtle">Turtle</button>
+        <button role="tab" id="tab-sparql" data-mode="sparql" aria-controls="pane-sparql">SPARQL</button>
+      </div>
+      <div class="pane" id="pane-turtle" role="tabpanel" aria-labelledby="tab-turtle">
+        <div class="row">
+          <select id="example" aria-label="Example"></select>
+          <button class="btn" id="open" title="Open a Turtle file">Open…</button>
+          <input type="file" id="file" accept=".ttl,.turtle,.nt,.trig,text/turtle" hidden>
+        </div>
+        <textarea id="ttl" spellcheck="false" autocomplete="off" aria-label="Turtle"></textarea>
+      </div>
+      <div class="pane" id="pane-sparql" role="tabpanel" aria-labelledby="tab-sparql" hidden>
+        <form class="row" id="ep-form">
+          <input type="url" id="endpoint" list="endpoints" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint" required>
+          <button class="btn" type="submit">Connect</button>
+        </form>
+        <datalist id="endpoints">
+          <option value="https://api.idnau.org//sparql">Indigenous Data Network</option>
+        </datalist>
+        <div class="schemes" id="schemes" role="listbox" aria-label="Concept schemes"></div>
+        <div class="row" id="view-row" hidden>
+          <select id="view-sel" aria-label="View" title="Which properties to fetch and show"></select>
+          <button class="btn" id="build" title="Choose properties and how to show them">Build view…</button>
+        </div>
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <div class="opts">
+        <label class="field" id="scheme-field" hidden><span>Scheme</span><select id="scheme"></select></label>
+        <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
+      </div>
+    </aside>
+
+    <section class="main">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Layout">
+          <button data-view="nested" title="Narrower concepts inside their broader concept">Nested</button>
+          <button data-view="compact" title="Leaf siblings in a column; branches in a row">Compact</button>
+          <button data-view="layered" title="ELK layered layout, as in Mermaid flowcharts">Layered</button>
+        </div>
+        <label class="tog" title="Show all skos:related links"><input type="checkbox" id="related"> Related</label>
+        <div class="filter" role="search">
+          <input type="search" id="q" placeholder="Filter" aria-label="Filter concepts" autocomplete="off" spellcheck="false" title="Enter: next match · Shift+Enter: previous · Esc: clear">
+          <output id="qcount" aria-live="polite"></output>
+          <button class="icon" id="qprev" title="Previous match" aria-label="Previous match" disabled>↑</button>
+          <button class="icon" id="qnext" title="Next match" aria-label="Next match" disabled>↓</button>
+          <label class="tog" title="Also search skos:definition"><input type="checkbox" id="qdefs"> Definitions</label>
+          <button class="btn" id="qshow" title="Collapse everything except the paths to matches" disabled>Show matches</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn" id="expand">Expand all</button>
+        <button class="btn" id="collapse">Collapse all</button>
+        <button class="btn" id="fit">Fit</button>
+        <button class="btn" id="export" title="Download the current view as SVG">Export SVG</button>
+      </div>
+      <wrybill-map id="map"></wrybill-map>
+    </section>
+
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <main class="builder" id="builder" hidden></main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

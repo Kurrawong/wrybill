@@ -1,0 +1,15 @@
+{
+  "name": "@wrybill/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Parsing, tree building, layouts, search and SPARQL access for wrybill. No DOM.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "elkjs": "^0.12.0",
+    "minisearch": "^7.2.0",
+    "n3": "^2.13.9"
+  }
+}
