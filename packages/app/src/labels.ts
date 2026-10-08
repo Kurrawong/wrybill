@@ -3,16 +3,25 @@ import { EndpointRunner, table } from '@wrybill/core';
 
 /**
  * Labels for IRIs, following the RDF Label Cache pattern: one cacheable request per IRI, at most
- * a few in flight, language fallback and label-property order done by @rdf-label-cache/client.
+ * a few in flight, with language fallback and label-property order done by
+ * @rdf-label-cache/client.
  *
- * There is no label-cache deployment yet, so the client's `fetch` is answered here instead: each
- * request becomes one SPARQL query for that IRI's labels against the current endpoint, and the
- * answer is shaped like a label-cache document. Answers are kept in the browser's Cache API, so a
- * later request for the same IRI does not reach the endpoint. Pointing `base` at a deployed label
- * cache and dropping the custom `fetch` would serve the same calls from the CDN.
+ * The client's `fetch` is answered here, per IRI, in this order:
+ * 1. the browser's Cache API;
+ * 2. the current SPARQL endpoint, with one query for that IRI's labels, so labels the data defines
+ *    win;
+ * 3. a deployed label cache (LABEL_CACHE), which holds labels for common vocabularies such as
+ *    SKOS, DCTERMS, DCAT and schema.org that endpoints rarely hold themselves.
+ * Answers from both are kept in the Cache API, so each IRI is looked up once per browser.
  */
 
-const CACHE = 'wrybill-labels-v1';
+/** The label cache used when the endpoint has no label. Set it to '' to use the endpoint only. */
+export let LABEL_CACHE = 'https://label-cache-demo.dhabgood.workers.dev';
+export const setLabelCache = (base: string) => { LABEL_CACHE = base.replace(/\/+$/, ''); };
+
+const CACHE = 'wrybill-labels-v2';
+// Version 1 cached misses before the label-cache fallback existed; drop it.
+if ('caches' in globalThis) caches.delete('wrybill-labels-v1').catch(() => {});
 const FOUND_TTL = 7 * 24 * 3600 * 1000;
 const MISSING_TTL = 24 * 3600 * 1000;
 const STAMP = 'x-wrybill-cached-at';
@@ -26,50 +35,81 @@ const TERMS: Record<string, string> = {
   'http://www.w3.org/2004/02/skos/core#definition': 'definition',
 };
 
-async function cached(url: string): Promise<Response | undefined> {
+async function fromCache(key: string): Promise<Response | undefined> {
   if (!('caches' in globalThis)) return undefined;
   try {
-    const res = await (await caches.open(CACHE)).match(url);
+    const res = await (await caches.open(CACHE)).match(key);
     if (!res) return undefined;
     const age = Date.now() - Number(res.headers.get(STAMP) ?? 0);
     return age < (res.ok ? FOUND_TTL : MISSING_TTL) ? res : undefined;
   } catch { return undefined; }
 }
 
-async function remember(url: string, res: Response): Promise<void> {
-  if (!('caches' in globalThis)) return;
-  try { await (await caches.open(CACHE)).put(url, res); } catch { /* storage unavailable: just uncached */ }
+/** Stores a document, or a miss when `doc` is null, and returns it as a Response. */
+async function store(key: string, doc: LabelDoc | null): Promise<Response> {
+  const headers = { 'content-type': 'application/ld+json', [STAMP]: String(Date.now()) };
+  const res = doc ? new Response(JSON.stringify(doc), { status: 200, headers }) : new Response(null, { status: 404, headers });
+  if ('caches' in globalThis) {
+    try { await (await caches.open(CACHE)).put(key, res.clone()); } catch { /* storage unavailable: just uncached */ }
+  }
+  return res;
 }
 
-/** Answers one label-cache request, `{base}/label?iri=…`, with a SPARQL query. */
-function sparqlFetch(endpoint: string): typeof fetch {
+const docOf = async (res: Response): Promise<LabelDoc | null> => (res.ok ? res.json() as Promise<LabelDoc> : null);
+
+/**
+ * The endpoint's labels for an IRI, in every language, as a label-cache document. The answer does
+ * not depend on the requested language, so it is cached per IRI and the client's language
+ * fallback costs no second query. Throws when the endpoint fails, so the failure is not cached.
+ */
+async function endpointDoc(runner: EndpointRunner, key: string, iri: string): Promise<LabelDoc | null> {
+  const hit = await fromCache(key);
+  if (hit) return docOf(hit);
+  let doc: LabelDoc | null = null;
+  for (const r of await runner.select('wrybill-labels', { tables: [table('resource', [iri])] })) {
+    const term = r.p && TERMS[r.p.value];
+    if (!term || !r.label) continue;
+    doc ??= { '@id': iri };
+    const map = (doc[term] ??= {}) as Record<string, string | string[]>;
+    const lang = r.label['xml:lang'] || '@none';
+    const prev = map[lang];
+    map[lang] = prev === undefined ? r.label.value : ([] as string[]).concat(prev, r.label.value);
+  }
+  await store(key, doc);
+  return doc;
+}
+
+/** The label cache's document for one (IRI, language) request, or null. Network failures are misses. */
+async function labelCacheDoc(search: string): Promise<LabelDoc | null> {
+  if (!LABEL_CACHE) return null;
+  const url = `${LABEL_CACHE}/label${search}`;
+  const hit = await fromCache(url);
+  if (hit) return docOf(hit);
+  let res: Response;
+  try { res = await fetch(url, { headers: { Accept: 'application/ld+json' } }); } catch { return null; }
+  if (!res.ok && res.status !== 404) return null;
+  const doc = res.ok ? await res.json() as LabelDoc : null;
+  await store(url, doc);
+  return doc;
+}
+
+/** Answers one label-cache request, `{base}/label?iri=…&lang=…`. */
+function labelFetch(endpoint: string): typeof fetch {
   const runner = new EndpointRunner(endpoint);
   return async (input: RequestInfo | URL) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const hit = await cached(url);
-    if (hit) return hit;
-    const iri = new URL(url).searchParams.get('iri');
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    const iri = url.searchParams.get('iri');
     if (!iri) return new Response(null, { status: 404 });
-    let doc: LabelDoc | null = null;
+    let doc: LabelDoc | null;
     try {
-      const rows = await runner.select('wrybill-labels', { tables: [table('resource', [iri])] });
-      for (const r of rows) {
-        const term = r.p && TERMS[r.p.value];
-        if (!term || !r.label) continue;
-        doc ??= { '@id': iri };
-        const map = (doc[term] ??= {}) as Record<string, string | string[]>;
-        const key = r.label['xml:lang'] || '@none';
-        const prev = map[key];
-        map[key] = prev === undefined ? r.label.value : ([] as string[]).concat(prev, r.label.value);
-      }
+      doc = await endpointDoc(runner, `${url.origin}${url.pathname.replace(/\/label$/, '')}/endpoint?iri=${encodeURIComponent(iri)}`, iri);
     } catch {
-      // The endpoint failed: answer a miss without caching it, so a later request retries.
-      return new Response(null, { status: 503 });
+      doc = null; // The endpoint failed; the label cache can still answer.
     }
-    const headers = { 'content-type': 'application/ld+json', [STAMP]: String(Date.now()) };
-    const res = doc ? new Response(JSON.stringify(doc), { status: 200, headers }) : new Response(null, { status: 404, headers });
-    await remember(url, res.clone());
-    return res;
+    doc ??= await labelCacheDoc(url.search);
+    return doc
+      ? new Response(JSON.stringify(doc), { status: 200, headers: { 'content-type': 'application/ld+json' } })
+      : new Response(null, { status: 404 });
   };
 }
 
@@ -81,7 +121,7 @@ export function labelClient(endpoint: string): LabelClient {
   if (!c) {
     c = createLabelClient({
       base: `https://labels.wrybill.invalid/${encodeURIComponent(endpoint)}`,
-      fetch: sparqlFetch(endpoint),
+      fetch: labelFetch(endpoint),
       concurrency: 6,
       cache: false,
     });
