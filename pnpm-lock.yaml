@@ -26,6 +26,9 @@ importers:
       n3:
         specifier: ^2.13.9
         version: 2.13.9
+      oxigraph:
+        specifier: ^0.5.11
+        version: 0.5.11
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -530,6 +533,9 @@ packages:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
 
+  oxigraph@0.5.11:
+    resolution: {integrity: sha512-zKdgmp1tsrutGzC1lCCywwZRPpLJKaJnKSDWoY2hIhMiwiCRRXNN1DU7WUyTInBvgPKT8Y5N+RgwTL8qKXpLng==}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -940,6 +946,8 @@ snapshots:
   nanoid@3.3.20: {}
 
   obug@2.2.1: {}
+
+  oxigraph@0.5.11: {}
 
   picocolors@1.1.1: {}
 

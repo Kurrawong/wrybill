@@ -1,5 +1,5 @@
 import {
-  ConceptSearch, EndpointRunner, SparqlError, compact, pickLiterals, showValue, table, toTurtle, triplesAbout, triplesReferring, valuesOf,
+  ConceptSearch, EndpointRunner, SparqlError, compact, exportView, prefixesFor, pickLiterals, showValue, table, toTurtle, triplesAbout, triplesReferring, valuesOf,
   wellKnownPrefixes, type Quad, type RdfTerm, type ShownValue, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import '@wrybill/canvas';
@@ -7,7 +7,9 @@ import {
   html, renderListResults, renderResourcePage, resourceHref, type ListColumn, type ListRow, type ResourceSection,
 } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
-import { DARK, LIGHT, RADIUS, SPACE, TEXT } from '@wrybill/style';
+import { SKOS, noteUnlabelled, term, RDFS_RESOURCE } from './terms.ts';
+import { RADIUS, SPACE, TEXT } from '@wrybill/style';
+import { currentPalette } from './palette.ts';
 import { exportViews, importViews, loadViews, deleteView, type SavedView } from './views.ts';
 
 /** What the list and concept pages draw from: the scheme currently loaded in the app. */
@@ -19,7 +21,6 @@ export interface Dataset {
   lang: string;
 }
 
-const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 
 const key = (vocab: Vocab, p: string) => compact(p, vocab.prefixes) ?? p;
@@ -45,7 +46,7 @@ const searches = new WeakMap<Tree, ConceptSearch>();
 function listColumns(d: Dataset): { columns: ListColumn[]; cell: (id: string) => ShownValue[][] } {
   const props = d.view ? d.view.card : [SKOS + 'definition'];
   const columns: ListColumn[] = [
-    { key: 'broader', label: 'Broader' },
+    { key: 'broader', label: term(SKOS + 'broader') },
     ...props.map(p => ({ key: p, label: key(d.vocab, p), title: p })),
   ];
   const cell = (id: string): ShownValue[][] => {
@@ -171,8 +172,12 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   const vocab = d?.vocab ?? emptyVocab(quads);
   const iris = [iri, ...about.map(q => q.predicate.value), ...about.filter(q => q.object.termType === 'NamedNode').map(q => q.object.value),
     ...referrers.flatMap(r => [r.s, r.p])];
-  const labels = src.endpoint ? await labelsFor(src.endpoint, iris.filter(i => !vocab.concepts.has(i)), lang) : new Map<string, string>();
+  const labels = await labelsFor(src.endpoint, iris.filter(i => !vocab.concepts.has(i)), lang);
   if (my !== resourceTicket) return;
+  for (const i of new Set(iris)) {
+    const c = vocab.concepts.get(i);
+    if (c ? c.unlabelled : !labels.has(i)) noteUnlabelled(i, 'resource page');
+  }
 
   const show = (t: RdfTerm) => showValue(t, vocab, labels);
   const named = (id: string) => show({ termType: 'NamedNode', value: id } as RdfTerm);
@@ -206,7 +211,7 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   ];
   el.innerHTML = String(renderResourcePage({
     id: iri, label: ownLabel ?? iri, unlabelled: !ownLabel,
-    eyebrow: types.length ? types.join(' · ') : 'Resource',
+    eyebrow: types.length ? types.join(' · ') : term(RDFS_RESOURCE),
     path, definition, missing: n?.missing ?? [], context: !!n,
     actions: d && iri === d.tree.root ? [{ href: '/list', label: 'List concepts' }] : [],
     sections, turtle: toTurtle(quads, vocab.prefixes),
@@ -258,7 +263,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
       ${views.length ? html`<table class="table">
         <thead><tr><th>View</th><th>Scheme</th><th>Endpoint</th><th>Saved</th><th></th></tr></thead>
         <tbody>${views.map(v => html`<tr>
-          <td class="name">${v.name}</td>
+          <td class="name">${v.name}<details class="v-query"><summary>Query</summary><pre>${v.query}</pre></details></td>
           ${(() => { const label = v.schemeLabel ?? hooks.schemeLabel(v); return html`<td class="${label ? '' : 'iri'}" title="${v.scheme}">${label ?? v.scheme}</td>`; })()}
           <td class="iri">${v.endpoint}</td>
           <td class="num">${new Date(v.saved).toLocaleDateString()}</td>
@@ -266,6 +271,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
             <button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
             <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
             <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>
+            <button class="link" type="button" data-act="turtle" data-id="${v.id}" title="Download the triples this view selects, as Turtle">Turtle</button>
             <button class="link danger" type="button" data-act="delete" data-id="${v.id}">Delete</button>
           </td>
         </tr>`)}</tbody>
@@ -288,6 +294,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
       case 'canvas': if (v) hooks.openCanvas(v); break;
       case 'list': if (v) hooks.openList(v); break;
       case 'edit': if (v) hooks.edit(v); break;
+      case 'turtle': if (v) void downloadTurtle(el, v); break;
       case 'delete': if (v) { deleteView(v.id); showViews(el, hooks, 'Deleted'); } break;
     }
   };
@@ -300,6 +307,29 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
   };
 }
 
+/** Runs a view's CONSTRUCT form and downloads the result as Turtle. */
+async function downloadTurtle(el: HTMLElement, v: SavedView) {
+  const status = (msg: string) => {
+    const s = el.querySelector('.list-tools .b-msg') ?? el.querySelector('.list-tools')!.appendChild(Object.assign(document.createElement('span'), { className: 'b-msg' }));
+    s.setAttribute('role', 'status');
+    s.textContent = msg;
+  };
+  status('Exporting…');
+  let quads: Quad[];
+  try {
+    quads = await exportView(new EndpointRunner(v.endpoint), v.scheme, v.query, { onProgress: n => status(`Exporting… ${n}`) });
+  } catch (e) {
+    status(e instanceof SparqlError ? e.message : String(e));
+    return;
+  }
+  const name = v.name.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'view';
+  const blob = new Blob([toTurtle(quads, prefixesFor(v.scheme, quads)) + '\n'], { type: 'text/turtle' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${name}.ttl` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  status(`${quads.length} triples`);
+}
+
 // ---------- styles ----------
 
 /**
@@ -308,7 +338,8 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
  */
 export function showStyles(el: HTMLElement, sample: Tree) {
   const column = (theme: 'light' | 'dark') => {
-    const c = theme === 'light' ? LIGHT : DARK;
+    const pal = currentPalette();
+    const c = pal[theme];
     const { branches, ...colors } = c;
     const kebab = (s: string) => s.replace(/[A-Z]/g, ch => `-${ch.toLowerCase()}`);
     return html`
@@ -324,11 +355,12 @@ export function showStyles(el: HTMLElement, sample: Tree) {
         </section>
         <section><div class="eyebrow">Type</div>
           ${Object.entries(TEXT).reverse().map(([k, v]) => html`<div class="type-row"><code class="muted">--wb-text-${k} · ${v}px</code><span style="${`font-size:${v}px`}">Sedimentary rock</span></div>`)}
+          <div class="type-row"><code class="muted">--wb-serif</code><span class="serif" style="font-size:20px;font-weight:600">Sedimentary rock</span></div>
           <div class="type-row"><code class="muted">--wb-mono</code><span class="mono">rt:sedimentary</span></div>
         </section>
         <section><div class="eyebrow">Space and corners</div>
           ${Object.entries(SPACE).sort((a, b) => a[1] - b[1]).map(([k, v]) => html`<div class="space-row"><code class="muted">--wb-space-${k}</code><i style="${`width:${v}px`}"></i></div>`)}
-          <div class="radii">${Object.entries(RADIUS).map(([k, v]) => html`<div><span style="${`border-radius:${Math.min(v, 24)}px`}"></span><code class="muted">${k}</code></div>`)}</div>
+          <div class="radii">${Object.entries({ ...pal.radius, pill: RADIUS.pill }).map(([k, v]) => html`<div><span style="${`border-radius:${Math.min(v, 24)}px`}"></span><code class="muted">${k}</code></div>`)}</div>
         </section>
         <section><div class="eyebrow">Controls</div>
           <div class="demo">
@@ -336,6 +368,8 @@ export function showStyles(el: HTMLElement, sample: Tree) {
             <button class="btn primary" type="button">.btn.primary</button>
             <button class="btn" type="button" disabled>disabled</button>
             <button class="btn icon" type="button" aria-label="Next">↓</button>
+            <button class="btn ghost" type="button">.btn.ghost</button>
+            <button class="btn sm" type="button">.btn.sm</button>
             <button class="link" type="button">.link</button>
             <button class="link danger" type="button">.link.danger</button>
           </div>
@@ -364,6 +398,7 @@ export function showStyles(el: HTMLElement, sample: Tree) {
         </section>
         <section><div class="eyebrow">Card and table</div>
           <div class="card">.card</div>
+          <div class="demo"><span class="meta">Next match</span><kbd>Enter</kbd><span class="meta">Clear</span><kbd>Esc</kbd></div>
           <table class="table"><thead><tr><th>Concept</th><th>Broader</th></tr></thead>
             <tbody><tr><td>Granite</td><td>Plutonic rock</td></tr><tr><td>Basalt</td><td>Volcanic rock</td></tr></tbody></table>
         </section>
@@ -372,7 +407,7 @@ export function showStyles(el: HTMLElement, sample: Tree) {
   };
   el.innerHTML = String(html`
     <div class="doc wide">
-      <header class="doc-head"><div class="eyebrow">@wrybill/style</div><h1>Styles</h1></header>
+      <header class="doc-head"><div class="eyebrow">@wrybill/style · ${currentPalette().name}</div><h1>Styles</h1></header>
       <div class="specimens">${column('light')}${column('dark')}</div>
     </div>`);
   for (const slot of el.querySelectorAll<HTMLElement>('[data-specimen-canvas]')) {

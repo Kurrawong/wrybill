@@ -1,4 +1,4 @@
-import { H, LH, buildEdges, edgePath, rowAnchorWidth, type Layout, type Tree } from '@wrybill/core';
+import { H, LH, RB, RH, buildEdges, edgePath, exprText, rowAnchorWidth, type Box, type CardRow, type Layout, type Tree } from '@wrybill/core';
 import { FONT, TEXT as T } from '@wrybill/style';
 import { DARK, LIGHT, branchColor, mix, tint, type Palette } from './theme.ts';
 
@@ -15,6 +15,8 @@ export const estimate: Measure = (text, size, weight, mono) =>
 
 export interface SvgOptions {
   theme?: 'light' | 'dark';
+  /** Colours to draw with, such as a palette's; else the default palette's for `theme`. */
+  colors?: Palette;
   /** Draw every skos:related link. Defaults to false. */
   showRelated?: boolean;
   measure?: Measure;
@@ -36,9 +38,39 @@ function fit(text: string, max: number, size: number, weight: number, mono: bool
   return text.slice(0, lo).trimEnd() + '…';
 }
 
+/** A card's rows under its header, as in the canvas: the property or individual, then the rest in the muted colour. */
+function rowsSVG(rows: CardRow[], b: Box, c: string, p: Palette, measure: Measure): string {
+  const out: string[] = [];
+  const x = b.x + 12, inner = b.w - 22;
+  let y = b.y + H;
+  rows.forEach((r, i) => {
+    if (i > 0 && r.kind !== rows[i - 1].kind) {
+      y += RB;
+      out.push(`<line x1="${b.x + 12}" x2="${b.x + b.w - 10}" y1="${y - 3}" y2="${y - 3}" stroke="${p.border}" stroke-dasharray="3 2"/>`);
+    }
+    const cy = y + RH / 2 + 4;
+    let hx = x;
+    if (r.kind === 'individual') {
+      out.push(`<rect x="${x + 1}" y="${cy - 6}" width="5" height="5" fill="${c}" transform="rotate(45 ${x + 3.5} ${cy - 3.5})"/>`);
+      hx += 13;
+    }
+    const mono = r.kind === 'more' || !!r.head.unlabelled;
+    const size = mono ? T['2xs'] : T.xs;
+    const head = fit(r.head.text, inner * .58 - (hx - x), size, r.kind === 'more' ? 600 : 400, mono, measure);
+    out.push(`<text x="${hx}" y="${cy}" font-size="${size}"${mono ? ` font-family="${MONO}"` : ''} fill="${r.kind === 'restriction' || r.kind === 'more' ? p.muted : p.fg}">${xml(head)}</text>`);
+    const tail = r.kind === 'property' && r.tail.length ? `→ ${exprText(r.tail)}` : exprText(r.tail);
+    if (tail) {
+      const tx = hx + measure(head, size, 400, mono) + 6;
+      out.push(`<text x="${tx}" y="${cy}" font-size="${T.xs}" fill="${p.muted}">${xml(fit(tail, x + inner - tx, T.xs, 400, false, measure))}</text>`);
+    }
+    y += RH;
+  });
+  return out.join('');
+}
+
 /** A standalone SVG document for a layout: no scripts, colours as attributes, fonts with fallbacks. */
 export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): string {
-  const p: Palette = opts.theme === 'dark' ? DARK : LIGHT;
+  const p: Palette = opts.colors ?? (opts.theme === 'dark' ? DARK : LIGHT);
   const measure = opts.measure ?? estimate;
   const m = opts.margin ?? 24;
   const { boxes, visible } = layout;
@@ -94,7 +126,9 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
       continue;
     }
 
-    const dark = isRoot && b.shape === 'card';
+    // Rows are laid out by the nested view only.
+    const rows = layout.view === 'nested' && n.rows?.length ? n.rows : undefined;
+    const dark = isRoot && b.shape === 'card' && !n.rows;
     if (b.shape === 'box') {
       out.push(isRoot
         ? `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${p.canvas}" stroke="${p.edge}" stroke-dasharray="4 3"/>`
@@ -102,10 +136,12 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
     } else {
       const stroke = dark ? p.fg : n.depth === 1 ? mix(c, p.border, .45) : p.border;
       // A collapsed card is drawn as a stack of three, as in the interactive canvas.
+      const h = layout.view === 'nested' && n.rows ? b.h : H;
       if (collapsed) for (const d of [6, 3])
-        out.push(`<rect x="${b.x + d}" y="${b.y + d}" width="${b.w}" height="${H}" rx="8" fill="${p.surface}" stroke="${p.border}"/>`);
-      out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${H}" rx="8" fill="${dark ? p.fg : p.surface}" stroke="${stroke}"/>`);
+        out.push(`<rect x="${b.x + d}" y="${b.y + d}" width="${b.w}" height="${h}" rx="8" fill="${p.surface}" stroke="${p.border}"/>`);
+      out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${h}" rx="8" fill="${dark ? p.fg : p.surface}" stroke="${stroke}"/>`);
     }
+    if (rows) g.push(rowsSVG(rows, b, c, p, measure));
     const fg = dark ? p.surface : p.fg, muted = dark ? mix(p.surface, p.fg, .7) : p.muted;
     const weight = n.depth <= 1 ? 600 : 500;
     const chip = collapsed ? 44 : 10;

@@ -1,6 +1,6 @@
 import {
   EndpointRunner, SparqlError, buildViewQuery, compact, defaultRole, profileScheme, readViewSettings, rolesFor, wellKnownPrefixes,
-  type Profile, type Role, type ViewSettings,
+  type Field, type Profile, type Role, type ViewSettings,
 } from '@wrybill/core';
 import { html, render, nothing } from 'lit-html';
 import { deleteView, saveView, viewsFor, type SavedView } from './views.ts';
@@ -38,9 +38,33 @@ interface State {
   target: BuilderTarget;
   profile?: Profile;
   error?: string;
-  settings: ViewSettings;
+  settings: BuilderSettings;
   savedId?: string;
   message?: string;
+}
+
+/** What the builder edits: one-step fields as a role per property, and two-step fields kept as they were read. */
+interface BuilderSettings {
+  name: string;
+  roles: Record<string, Role>;
+  required: string[];
+  nested: Field[];
+}
+
+function fromView(name: string, view: ViewSettings): BuilderSettings {
+  const one = view.fields.filter(f => f.path.length === 1);
+  return {
+    name,
+    roles: Object.fromEntries(one.map(f => [f.path[0], f.role])),
+    required: one.filter(f => f.required).map(f => f.path[0]),
+    nested: view.fields.filter(f => f.path.length === 2),
+  };
+}
+
+function toView(s: BuilderSettings): ViewSettings {
+  const one: Field[] = Object.entries(s.roles).filter(([, r]) => r !== 'ignore')
+    .map(([p, r]) => ({ path: [p], role: r as Field['role'], ...(s.required.includes(p) ? { required: true } : {}) }));
+  return { fields: [...one, ...s.nested] };
 }
 
 let state: State | undefined;
@@ -58,7 +82,7 @@ export async function openBuilder(el: HTMLElement, target: BuilderTarget, h: Bui
   const existing = target.view && readViewSettings(target.view.query);
   state = {
     target,
-    settings: existing ?? { version: 1, name: '', roles: {}, required: [] },
+    settings: existing ? fromView(target.view!.name, existing) : { name: '', roles: {}, required: [], nested: [] },
     savedId: existing ? target.view!.id : undefined,
   };
   draw();
@@ -68,8 +92,12 @@ export async function openBuilder(el: HTMLElement, target: BuilderTarget, h: Bui
     const profile = await profileScheme(new EndpointRunner(target.endpoint), target.scheme, 1000, inflight.signal);
     if (!state || state.target !== target) return;
     state.profile = profile;
-    // Properties the view does not mention yet get their default role.
-    for (const p of profile.properties) state.settings.roles[p.property] ??= defaultRole(p.property);
+    // A saved view fetches only what it lists, so a property it does not mention is ignored;
+    // in a new view each property starts with its default role.
+    for (const p of profile.properties) {
+      const options = rolesFor(p.property);
+      state.settings.roles[p.property] ??= existing && options.includes('ignore') ? 'ignore' : options[0];
+    }
   } catch (e) {
     if ((e as Error).name === 'AbortError' || !state) return;
     state.error = e instanceof SparqlError ? e.message : String(e);
@@ -103,7 +131,7 @@ function save(): SavedView | undefined {
   if (!name) { s.message = 'Name required'; draw(); return; }
   const saved = saveView({
     id: s.savedId, name, endpoint: s.target.endpoint, scheme: s.target.scheme, schemeLabel: s.target.schemeLabel,
-    query: buildViewQuery({ ...s.settings, name }),
+    query: buildViewQuery(toView(s.settings)),
   });
   if (!saved) { s.message = 'Not saved: storage unavailable'; draw(); return; }
   s.savedId = saved.id;
@@ -140,7 +168,7 @@ function draw() {
   const s = state;
   if (!s || !root) return;
   const { profile } = s;
-  const query = buildViewQuery({ ...s.settings, name: s.settings.name.trim() || 'Untitled view' });
+  const query = buildViewQuery(toView(s.settings));
   const saved = viewsFor(s.target.endpoint, s.target.scheme);
   render(html`
     <header class="b-head">

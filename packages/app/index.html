@@ -4,28 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>wrybill</title>
+  <link rel="icon" id="favicon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" data-nav>wrybill</a>
+    <a class="brand" href="/" data-nav><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
     <nav class="nav" aria-label="Pages">
       <a href="/" data-nav data-route="canvas">Canvas</a>
       <a href="/browse" data-nav data-route="browse">Browse</a>
       <a href="/list" data-nav data-route="list">List</a>
-      <a href="/search" data-nav data-route="search">Search</a>
+      <a href="/ontology" data-nav data-route="ontology" id="nav-ontology" hidden>Document</a>
+      <a href="/search" data-nav data-route="search">Client search</a>
+      <a href="/backend-search" data-nav data-route="backend">Backend search</a>
+      <a href="/lucene" data-nav data-route="lucene">Lucene search</a>
       <a href="/views" data-nav data-route="views">Views</a>
       <a href="/styles" data-nav data-route="styles">Styles</a>
     </nav>
     <div class="context" id="context"></div>
+    <div class="prefs">
+      <select id="palette" aria-label="Palette" title="Palette"></select>
+      <select id="theme" aria-label="Theme" title="Light, dark, or follow the system">
+        <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select>
+    </div>
+    <button class="btn" id="unlabelled" title="Download the IRIs shown without a label" hidden></button>
   </header>
   <div class="app">
     <aside class="source">
       <div class="tabs" role="tablist" aria-label="Source">
         <button role="tab" id="tab-turtle" data-mode="turtle" aria-controls="pane-turtle">Turtle</button>
         <button role="tab" id="tab-sparql" data-mode="sparql" aria-controls="pane-sparql">SPARQL</button>
+        <button role="tab" id="tab-url" data-mode="url" aria-controls="pane-url" title="A Turtle file on the web, such as a raw file on GitHub">URL</button>
       </div>
       <div class="pane" id="pane-turtle" role="tabpanel" aria-labelledby="tab-turtle">
         <div class="row">
@@ -49,8 +61,21 @@
           <button class="btn" id="build" title="Choose properties and how to show them">Build view…</button>
         </div>
       </div>
+      <div class="pane" id="pane-url" role="tabpanel" aria-labelledby="tab-url" hidden>
+        <form class="row" id="url-form">
+          <input type="url" id="url" list="urls" placeholder="https://raw.githubusercontent.com/…/vocab.ttl" aria-label="Turtle file URL" required>
+          <button class="btn" type="submit">Load</button>
+        </form>
+        <datalist id="urls">
+          <option value="https://raw.githubusercontent.com/OSTrails/FAIR_testing_resource_vocabulary/refs/heads/main/release/1.3.0/ontology.ttl">FAIR testing resource vocabulary</option>
+        </datalist>
+        <textarea id="url-ttl" readonly spellcheck="false" aria-label="Fetched Turtle"></textarea>
+      </div>
       <div class="status" id="status" role="status"></div>
       <div class="opts">
+        <label class="field" id="style-field"><span>Style</span><select id="style" title="Read the document as a SKOS vocabulary or as an ontology. Auto picks the one whose types most subjects have.">
+          <option value="auto">Auto</option><option value="skos">SKOS</option><option value="owl">Ontology</option>
+        </select></label>
         <label class="field" id="scheme-field" hidden><span>Scheme</span><select id="scheme"></select></label>
         <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
       </div>
@@ -58,10 +83,14 @@
 
     <section class="main">
       <div class="toolbar">
-        <div class="seg" role="group" aria-label="Layout">
+        <div class="seg" role="group" aria-label="Layout" id="layout-seg">
           <button data-view="nested" title="Narrower concepts inside their broader concept">Nested</button>
           <button data-view="compact" title="Leaf siblings in a column; branches in a row">Compact</button>
           <button data-view="layered" title="ELK layered layout, as in Mermaid flowcharts">Layered</button>
+        </div>
+        <div class="seg" role="group" aria-label="Terms" id="owl-tree" hidden>
+          <button data-tree="classes" title="Classes, each card listing the properties whose domain is the class">Classes</button>
+          <button data-tree="terms" title="Every class, property and individual, under a node for its type">All terms</button>
         </div>
         <label class="tog" title="Show all skos:related links"><input type="checkbox" id="related"> Related</label>
         <div class="filter" role="search">

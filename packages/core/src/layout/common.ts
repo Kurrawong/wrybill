@@ -1,4 +1,4 @@
-import type { Tree } from '../types.ts';
+import type { CardRow, Tree } from '../types.ts';
 
 /** Card size. */
 export const W = 188, H = 50;
@@ -10,6 +10,15 @@ export const IND = 22, SG = 8;
 export const PAD = 10, NG = 10, LH = 26, LG = 2;
 /** Layered view: spacing between layers. */
 export const LAYER = 44;
+/** Nested view, cards with rows: card width, row height, gap where the kind of row changes, padding below the last row. */
+export const WR = 248, RH = 20, RB = 6, RPAD = 8;
+
+/** Height of a card's rows, below its 50px header. */
+export function rowsHeight(rows: CardRow[] | undefined): number {
+  if (!rows?.length) return 0;
+  const breaks = rows.filter((r, i) => i > 0 && r.kind !== rows[i - 1].kind).length;
+  return rows.length * RH + breaks * RB + RPAD;
+}
 
 export type Expanded = ReadonlySet<string>;
 

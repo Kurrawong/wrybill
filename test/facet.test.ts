@@ -1,0 +1,248 @@
+import { readFileSync } from 'node:fs';
+import { Parser } from 'n3';
+import {
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+} from '@wrybill/core';
+import { describe, expect, it } from 'vitest';
+
+const F = 'urn:jena:lucene:field#';
+const config = parseFacetConfig(readFileSync(new URL('../examples/jena-facet/config.ttl', import.meta.url), 'utf8'));
+
+describe('parseFacetConfig', () => {
+  it('reads both indexes of a service, in list order, with their selectors and classes', () => {
+    const svc = config.services.find(s => s.name === 'samples')!;
+    expect(svc.queryEndpoints).toEqual(['sparql']);
+    expect(svc.indexes.map(i => i.id)).toEqual(['instances', 'vocab']);
+    expect(svc.indexes[1].targetClasses).toEqual(['http://www.w3.org/2004/02/skos/core#Concept']);
+  });
+
+  it('reads field types, flags, edge-n-gram prefixes and plain paths', () => {
+    const fields = Object.fromEntries(config.services[0].indexes.flatMap(i => i.fields).map(f => [f.name, f]));
+    expect(fields.identifier).toMatchObject({ type: 'TEXT', prefix: 'value', predicates: ['https://example.org/samples/identifier'] });
+    expect(fields.conceptLabelPrefix.prefix).toBe('word');
+    expect(fields.rockType).toMatchObject({ type: 'KEYWORD', facetable: true, multiValued: true, stored: true });
+    expect(fields.year).toMatchObject({ type: 'INT', sortable: true });
+    // An alternative path is not a single predicate.
+    expect(fields.conceptLabel.predicates).toEqual([]);
+  });
+});
+
+describe('serviceFor', () => {
+  it('matches the service named in the endpoint path', () => {
+    expect(serviceFor(config, 'http://h:3030/samples/sparql')?.name).toBe('samples');
+    // Only one service has indexes, so an unrelated path still finds it.
+    expect(serviceFor(config, 'http://h/other/query')?.name).toBe('samples');
+  });
+});
+
+describe('luc:stats', () => {
+  const quads = new Parser().parse(readFileSync(new URL('./fixtures/luc-stats.ttl', import.meta.url), 'utf8'));
+
+  it('quotes the selector as a literal', () => {
+    expect(lucStatsQuery('a"b')).toBe('CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) <urn:jena:lucene:index#stats> ("a\\"b") }');
+  });
+
+  it('reads the index figures from the subject with luc:entityCount, whatever its node', () => {
+    expect(parseLucStats(quads)).toMatchObject({ entities: 300, documents: 420, deleted: 3, segments: 2, bytes: 81234 });
+  });
+
+  it('reads terms and tokens for text and keyword fields, and points for the rest', () => {
+    const fields = parseLucStats(quads)!.fields;
+    expect(fields.get(F + 'rockType')).toEqual({ documents: 300, terms: 12, tokens: 540 });
+    expect(fields.get(F + 'year')).toEqual({ documents: 300, points: 300 });
+    expect(fields.get(F + 'siteName')).toEqual({ documents: 0, terms: 0, tokens: 0 });
+    expect(fields.size).toBe(4);
+  });
+
+  it('is undefined without an index subject', () => {
+    expect(parseLucStats(quads.filter(q => !q.predicate.value.endsWith('entityCount')))).toBeUndefined();
+  });
+});
+
+describe('luc:config', () => {
+  // Captured from the jena-facet demo server's /mining/query with lucConfigQuery("default").
+  const quads = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining.ttl', import.meta.url), 'utf8'));
+
+  it('quotes the selector as a literal', () => {
+    expect(lucConfigQuery('a"b')).toBe('CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) <urn:jena:lucene:index#config> ("a\\"b") }');
+  });
+
+  it('reads the index, its shapes and its fields, with defaults for absent flags', () => {
+    const ix = indexFromLucConfig(quads, 'default')!;
+    expect(ix.id).toBe('default');
+    expect(ix.targetClasses).toHaveLength(3);
+    const fields = Object.fromEntries(ix.fields.map(f => [f.name, f]));
+    expect(fields.identifier).toMatchObject({ type: 'TEXT', prefix: 'word', stored: false, multiValued: true, nested: false });
+    expect(fields.commodity).toMatchObject({ type: 'KEYWORD', facetable: true, sortable: false, indexed: true });
+    expect(fields.year).toMatchObject({ type: 'INT', facetable: true, sortable: true });
+    expect(fields.title).toMatchObject({ defaultSearch: true, predicates: ['http://www.w3.org/2000/01/rdf-schema#label'] });
+  });
+
+  it('reads nested blocks, their fields and the full path to each value', () => {
+    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const ix = indexFromLucConfig(inst, 'instance')!;
+    const ids = ix.nested.find(b => b.joinPredicate === 'https://schema.org/identifier')!;
+    expect(ids).toMatchObject({ name: 'identifier', fields: [F + 'identifierType', F + 'identifierValueExact', F + 'identifierValueText'] });
+    const fields = Object.fromEntries(ix.fields.map(f => [f.name, f]));
+    expect(fields.identifierType).toMatchObject({ nested: true, nestedIn: ids.id, paths: ['<https://schema.org/identifier>/<https://schema.org/propertyID>'] });
+    // A sequence path becomes a SPARQL sequence.
+    expect(fields.attributionRole.paths).toEqual(['<http://www.w3.org/ns/prov#qualifiedAttribution>/(<http://www.w3.org/ns/prov#hadRole>/<http://www.w3.org/2000/01/rdf-schema#label>)']);
+  });
+
+  it('reads facet hierarchies on shapes and nested blocks, and offers their next levels for nesting', () => {
+    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const ix = indexFromLucConfig(inst, 'instance')!;
+    expect(ix.hierarchies.map(h => h.dimension).sort()).toEqual(['identifierType_identifierValueExact', 'state_commodity']);
+    expect(ix.hierarchies.find(h => h.dimension === 'identifierType_identifierValueExact')?.nestedIn).toBeDefined();
+    expect(childOptions(ix, F + 'identifierType')).toEqual([F + 'identifierValueExact']);
+    expect(childOptions(ix, F + 'attributionRole')).toEqual([]);
+    expect(hierarchyFor(ix, F + 'state', F + 'commodity')?.dimension).toBe('state_commodity');
+  });
+
+  it('tells fields that hold labels from fields that hold the IRIs', () => {
+    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const fields = Object.fromEntries(indexFromLucConfig(inst, 'instance')!.fields.map(f => [f.name, f]));
+    expect(holdsLabels(fields.attributionRole)).toBe(true);
+    expect(holdsLabels(fields.identifierType)).toBe(false);
+    expect(holdsLabels(fields.commodity)).toBe(false);
+  });
+
+  it('starts a form with each nested block together and an exact twin of a prefix field hidden', () => {
+    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const ix = indexFromLucConfig(inst, 'instance')!;
+    const names = defaultForm(ix).items.map(i => i.field.replace(F, ''));
+    const at = names.indexOf('identifierType');
+    expect(names.slice(at - 1, at + 2).sort()).toEqual(['identifierType', 'identifierValueExact', 'identifierValueText']);
+  });
+
+  it('finds an index by its selector among several, and nothing when absent', () => {
+    const several = new Parser().parse(readFileSync(new URL('../examples/jena-facet/config.ttl', import.meta.url), 'utf8'));
+    expect(indexFromLucConfig(several, 'vocab')?.targetClasses).toEqual(['http://www.w3.org/2004/02/skos/core#Concept']);
+    expect(indexFromLucConfig([], 'default')).toBeUndefined();
+  });
+});
+
+describe('search forms', () => {
+  const index = config.services[0].indexes[0];
+
+  it('starts with prefix fields, then term lists, then ranges; default-search text is the main box', () => {
+    const form = defaultForm(index, 'vocab');
+    expect(form.items.map(i => [i.field.replace(F, ''), i.control, i.source?.kind])).toEqual([
+      ['identifier', 'text', undefined],
+      ['landCover', 'terms', 'distinct'],
+      ['rockType', 'terms', 'distinct'],
+      ['site', 'terms', 'distinct'],
+      ['sampledOn', 'range', undefined],
+      ['year', 'range', undefined],
+      ['siteName', 'text', undefined],
+    ]);
+  });
+
+  it('shows only prefix fields when an index has more than SHOWN_LIMIT candidates', () => {
+    const wide = { ...index, fields: Array.from({ length: SHOWN_LIMIT + 1 }, (_, i) => ({ ...index.fields.find(f => f.name === 'site')!, iri: `${F}k${i}`, name: `k${i}` })).concat(index.fields.find(f => f.name === 'identifier')!) };
+    const shown = defaultForm(wide).items.filter(i => !i.hidden).map(i => i.field);
+    expect(shown).toEqual([F + 'identifier']);
+  });
+
+  it('round-trips through JSON-LD, ordering by sh:order rather than array position', () => {
+    const form = defaultForm(index, 'vocab');
+    form.items[1] = { ...form.items[1], name: 'Land cover', source: { kind: 'ref', field: F + 'scheme', values: ['https://example.org/def/land-cover'], prefixField: F + 'conceptLabelPrefix' } };
+    form.items[2] = { ...form.items[2], source: { kind: 'schemes', schemes: ['https://example.org/def/rock-types'] } };
+    form.items[3] = { ...form.items[3], control: 'lookup', source: { kind: 'ref', field: '', values: [] } };
+    form.items[2] = { ...form.items[2], showZero: true };
+    const json = formToJsonLd(form) as { property: object[] };
+    json.property.reverse();
+    expect(formFromJsonLd(JSON.parse(JSON.stringify(json)))).toEqual(form);
+  });
+
+  it('drops items for fields the index no longer has and appends new fields hidden', () => {
+    const form = { index: 'instances', items: [{ field: F + 'gone', control: 'text' as const }, { field: F + 'year', control: 'range' as const }] };
+    const out = reconcileForm(form, index);
+    expect(out.items[0].field).toBe(F + 'year');
+    expect(out.items.slice(1).every(i => i.hidden)).toBe(true);
+    expect(out.items.some(i => i.field === F + 'gone')).toBe(false);
+  });
+});
+
+describe('lookups', () => {
+  const fields = Object.fromEntries(config.services[0].indexes[0].fields.map(f => [f.name, f]));
+
+  it('are offered for keyword fields only', () => {
+    expect(controlsFor(fields.rockType)).toEqual(['terms', 'lookup', 'text']);
+    expect(controlsFor(fields.identifier)).toEqual(['text']);
+    expect(controlsFor(fields.year)).toEqual(['range']);
+  });
+
+  it('search the reference index with the typed text, within a scope when one is set', () => {
+    const scoped = lookupQuery('vocab', { kind: 'ref', field: F + 'scheme', values: ['https://example.org/def/rock-types'] }, 'granite', 100);
+    expect(scoped).toContain('luc:query ("vocab" "default" "granite" "{\\"op\\":\\"in\\"');
+    expect(scoped).toContain(' 100 0)');
+    // A scope with no field, or no values, filters nothing.
+    expect(lookupQuery('vocab', { kind: 'ref', field: '', values: [] }, 'granite', 100)).toContain('"granite" "" ""');
+  });
+});
+
+describe('nested lists', () => {
+  it('match a ticked pair on the parent and the child together, or-ed with ticked parents', () => {
+    const c = { field: F + 'role', control: 'tree' as const, child: F + 'agent', values: ['Data Steward'], pairs: [['Reviewer', 'Dr Sarah Jones']] as [string, string][] };
+    expect(JSON.parse(cqlFilter([c]))).toEqual({ op: 'or', args: [
+      { op: 'in', args: [{ property: F + 'role' }, ['Data Steward']] },
+      { op: 'and', args: [{ op: '=', args: [{ property: F + 'role' }, 'Reviewer'] }, { op: '=', args: [{ property: F + 'agent' }, 'Dr Sarah Jones'] }] },
+    ] });
+    expect(cqlFilter([{ ...c, values: [], pairs: [] }])).toBe('');
+  });
+});
+
+describe('cqlFilter', () => {
+  it('is empty with nothing set, one clause alone, several under and', () => {
+    expect(cqlFilter([{ field: F + 'site', control: 'terms', values: [] }])).toBe('');
+    expect(JSON.parse(cqlFilter([{ field: F + 'year', control: 'range', from: 2000 }]))).toEqual({ op: '>=', args: [{ property: F + 'year' }, 2000] });
+    expect(JSON.parse(cqlFilter([
+      { field: F + 'identifier', control: 'text', text: ' smp-01 ', type: 'TEXT' },
+      { field: F + 'site', control: 'text', text: 'Pilbara', type: 'KEYWORD' },
+      { field: F + 'year', control: 'range', from: 2000, to: 2010 },
+    ]))).toEqual({ op: 'and', args: [
+      { op: 'text_query', args: [{ property: F + 'identifier' }, 'smp-01'] },
+      { op: '=', args: [{ property: F + 'site' }, 'Pilbara'] },
+      { op: 'between', args: [{ property: F + 'year' }, 2000, 2010] },
+    ] });
+  });
+});
+
+describe('histogram buckets', () => {
+  it('uses round numeric steps that cover the bounds', () => {
+    expect(numericEdges(1975, 2024, true)).toEqual([1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025]);
+    expect(numericEdges(0.13, 0.91, false)).toEqual([0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]);
+    // An integer field never gets fractional steps.
+    expect(numericEdges(3, 7, true)).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+
+  it('uses calendar decades, years or months for dates, by span', () => {
+    expect(dateEdges('1975-03-18', '2024-11-13')).toEqual({ unit: 'decade', edges: ['1970-01-01', '1980-01-01', '1990-01-01', '2000-01-01', '2010-01-01', '2020-01-01', '2030-01-01'] });
+    expect(dateEdges('2019-05-01', '2024-02-01').unit).toBe('year');
+    expect(dateEdges('2023-11-20', '2024-02-03')).toEqual({ unit: 'month', edges: ['2023-11-01', '2023-12-01', '2024-01-01', '2024-02-01', '2024-03-01'] });
+  });
+});
+
+describe('search box fields and cards', () => {
+  it('searches the default fields unless fields are chosen', () => {
+    expect(fieldSpec({})).toBe('default');
+    expect(fieldSpec({ searchFields: [] })).toBe('default');
+    expect(fieldSpec({ searchFields: [F + 'siteName'] })).toBe(`["${F}siteName"]`);
+  });
+
+  it('offer non-default text fields as alternatives unless a list is saved, and save an empty list', () => {
+    const ix = config.services[0].indexes[0];
+    expect(searchAlternatives({ index: 'instances', items: [] }, ix).map(f => f.name)).toEqual(['identifier', 'siteName']);
+    expect(searchAlternatives({ index: 'instances', items: [], searchAlternatives: [F + 'siteName'] }, ix).map(f => f.name)).toEqual(['siteName']);
+    const none = { index: 'instances', items: [], searchAlternatives: [] };
+    expect(formFromJsonLd(JSON.parse(JSON.stringify(formToJsonLd(none))))).toEqual(none);
+  });
+
+  it('round-trip through JSON-LD, card properties as an ordered list', () => {
+    const form = { index: 'instances', items: [], card: { properties: ['https://ex.org/b', 'https://ex.org/a'], matches: true }, searchFields: [F + 'siteName'] };
+    const json = formToJsonLd(form) as Record<string, unknown>;
+    expect(json['@context']).toMatchObject({ cardProperty: { '@container': '@list' } });
+    expect(formFromJsonLd(JSON.parse(JSON.stringify(json)))).toEqual(form);
+  });
+});

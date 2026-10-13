@@ -1,6 +1,6 @@
 # Views
 
-A view says which properties of a scheme's concepts to fetch from a SPARQL endpoint and how to show them. The view builder (**Build view…** on the SPARQL source) creates one; a saved view is a single CONSTRUCT query. Its settings travel inside the query, so anything that can run SPARQL can run it unchanged.
+A view says which properties of a scheme's concepts to fetch from a SPARQL endpoint and how to show them. The view builder (**Build view…** on the SPARQL source) creates one; a saved view is a single SELECT query. Its settings travel inside the query, so anything that can run SPARQL can run it unchanged. The same query in CONSTRUCT form returns the source triples the view selects, for RDF export.
 
 ## Building a view
 
@@ -23,12 +23,56 @@ The builder profiles the scheme first: for up to 1,000 of its concepts, in IRI o
 
 `buildViewQuery` in [packages/core/src/view.ts](../packages/core/src/view.ts) writes the query. It has the same parameters as the default query (see [sparql.md](sparql.md)): `?scheme`, the page size `LIMIT 0001` and the page start `OFFSET 0002`.
 
-- The first line is a comment, `# wrybill-view {…}`, holding the settings as JSON. The builder reads it to open a saved view for editing; nothing else depends on it.
-- The query fetches the structure properties and every property whose role is not Ignore, using one `VALUES ?p { … }` list.
-- The CONSTRUCT template adds triples about `<urn:wrybill:view>` that record the roles, such as `wb:view wb:card <http://purl.org/dc/terms/provenance>`, where `wb:` is `urn:wrybill:`. The app reads the roles from the results, so the query alone defines the view.
-- Each required property is checked in its own `OPTIONAL { BIND(<p> AS ?missingN) FILTER NOT EXISTS { ?c <p> ?presentN } }`, which produces `?c wb:missing <p>` for a concept that lacks it. The check has to be inside an OPTIONAL: SPARQL evaluates the pieces of a query from the inside out, and a FILTER in a UNION branch would see `?c` unbound, so it would never report anything. A FILTER inside an OPTIONAL is evaluated against the concept the subquery has already bound, and each OPTIONAL adds at most one row per concept.
+An abridged query with one field of each depth:
 
-The `wb:` triples are removed before the data is shown, so they do not appear as concept properties or in Turtle snippets.
+```sparql
+SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
+  {
+    SELECT DISTINCT ?focus WHERE {
+      VALUES ?scheme { UNDEF }
+      …
+    } ORDER BY ?focus LIMIT 0001 OFFSET 0002
+  }
+  {
+  } UNION {
+    VALUES (?role ?required ?p1) {
+      ("card" true <http://purl.org/dc/terms/provenance>)
+    }
+    ?focus ?p1 ?v1 .
+  } UNION {
+    VALUES (?role ?required ?p1 ?p2) {
+      ("details" false <https://schema.org/address> <https://schema.org/streetAddress>)
+    }
+    ?focus ?p1 ?n1 .
+    ?n1 ?p2 ?v2 .
+  }
+}
+```
+
+- `?focus` is the entity a row is about. The inner subquery chooses the focus nodes and pages them, so the page size counts concepts, not rows.
+- Rows are in long format, one per value. A one-step field binds `?p1 ?v1`. A two-step field reaches through an intermediate node, `?n1`, such as a blank node holding an address, and binds `?p1 ?n1 ?p2 ?v2`. Rows that share `?focus` and `?n1` belong to the same intermediate node, so two addresses on one concept keep their own street and locality.
+- The empty first branch gives every focus node one row with no field, so a concept with no values for any field is still listed and can be marked as missing them.
+- The `VALUES (?role ?required ?p1 …)` blocks are the field table, which holds the view's settings. sqlib substitutes only a `VALUES` clause whose only row is all `UNDEF`, so the table is data to it and the query runs unchanged there. The builder reads the table back to open a view for editing; it accepts full IRIs or prefixed names declared in the query, so the rest of the query can be edited by hand. The structure properties are always in the table.
+- Missing required fields are found in the browser: a focus node lacks a field when no row has its path.
+- Blank node labels in a SELECT result are only stable within one response. The app prefixes them per page so two pages cannot share a node; a blank node cannot be fetched again by a later query.
+
+The app turns the rows into triples and builds the canvas from those. The builder profiles and lists one-step properties only; it keeps the two-step fields a saved query already has, but cannot add them. A two-step field is shown through its first property: the details panel shows the property and value pairs under the intermediate node, and the Turtle snippet includes them.
+
+### RDF export
+
+`viewConstruct` replaces the outer `SELECT … WHERE {` with
+
+```sparql
+CONSTRUCT {
+  ?focus ?p1 ?v1 .
+  ?focus ?p1 ?n1 .
+  ?n1 ?p2 ?v2 .
+} WHERE {
+```
+
+and keeps the rest of the query. The two depths bind different variables, and a template triple is produced only when all its variables are bound, so each row gives back exactly the source triples it came from. **Turtle** on the Views page runs this a page at a time and downloads the result. A blank node keeps one label throughout one response, so the structure under it holds together.
+
+Views saved before views were SELECT queries are rebuilt from their `# wrybill-view` comment when the app reads them.
 
 ## Storage
 

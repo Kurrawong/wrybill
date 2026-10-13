@@ -20,6 +20,19 @@ export function toTurtle(quads: Quad[], prefixes: Record<string, string>): strin
   return out.trim();
 }
 
-/** The source triples about `iri`, as standalone Turtle. */
-export const turtleFor = (vocab: Vocab, iri: string): string =>
-  toTurtle(vocab.quads.filter(q => q.subject.value === iri), vocab.prefixes);
+/** The source triples about `iri`, and about the blank nodes under it, as standalone Turtle. */
+export function turtleFor(vocab: Vocab, iri: string): string {
+  const out: Quad[] = [];
+  const seen = new Set<string>();
+  const add = (subject: string, blank: boolean) => {
+    if (seen.has(subject)) return;
+    seen.add(subject);
+    for (const q of vocab.quads) {
+      if (q.subject.value !== subject || (q.subject.termType === 'BlankNode') !== blank) continue;
+      out.push(q);
+      if (q.object.termType === 'BlankNode') add(q.object.value, true);
+    }
+  };
+  add(iri, false);
+  return toTurtle(out, vocab.prefixes);
+}

@@ -1,6 +1,6 @@
 import {
-  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, highlightRanges, layout, parseTurtle, rep, rowAnchorWidth,
-  type Box, type Edge, type Hit, type Layout, type Tree, type View,
+  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, exprText, highlightRanges, joinExpr, layout, parseTurtle, rep,
+  rowAnchorWidth, type Box, type CardRow, type Edge, type ExprPart, type Hit, type Layout, type Tree, type View,
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
 import tokens from '@wrybill/style/tokens.css?inline';
@@ -20,9 +20,9 @@ const TEMPLATE = `
   </div>
 </div>
 <div class="legend" aria-hidden="true">
-  <span><svg><path class="e-tree" d="M0,4H26"/></svg>narrower</span>
-  <span><svg><path class="e-poly" d="M0,4H26"/></svg>2nd broader</span>
-  <span><svg><path class="e-rel" d="M1,4H26"/></svg>related</span>
+  <span><svg><path class="e-tree" d="M0,4H26"/></svg><b>narrower</b></span>
+  <span><svg><path class="e-poly" d="M0,4H26"/></svg><b>2nd broader</b></span>
+  <span><svg><path class="e-rel" d="M1,4H26"/></svg><b>related</b></span>
 </div>
 <div class="zoom">
   <button class="zout" aria-label="Zoom out" title="Zoom out">−</button>
@@ -33,6 +33,20 @@ const TEMPLATE = `
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** A part of a card row: a named term can be clicked to go to it; a keyword is set apart. */
+const rowPart = (p: ExprPart) =>
+  p.iri ? `<span class="t${p.unlabelled ? ' iri' : ''}" data-go="${esc(p.iri)}">${esc(p.text)}</span>`
+  : p.kw ? `<i>${esc(p.text)}</i>`
+  : esc(p.text);
+
+function rowsHtml(rows: CardRow[]): string {
+  return '<div class="rows">' + rows.map((r, i) => {
+    const brk = i > 0 && r.kind !== rows[i - 1].kind ? ' brk' : '';
+    const tail = r.kind === 'property' && r.tail.length ? [{ text: '→', kw: true }, ...r.tail] : r.tail;
+    return `<div class="r r-${r.kind}${brk}" title="${esc(exprText([r.head, ...tail]))}">` +
+      `<span class="rh">${rowPart(r.head)}</span>${tail.length ? `<span class="rt">${joinExpr(tail, rowPart)}</span>` : ''}</div>`;
+  }).join('') + '</div>';
+}
 let canvasCtx: CanvasRenderingContext2D | null = null;
 /** Text width from the browser's font metrics, for truncating labels in exported SVG. */
 const canvasMeasure: Measure = (text, size, weight, mono) => {
@@ -161,6 +175,11 @@ export class WrybillCanvas extends HTMLElement {
 
   get selected() { return this.#selected; }
 
+  /** Names for the three kinds of line in the legend: tree edges, second parents and related links. */
+  set legend(names: [string, string, string]) {
+    this.#shadow.querySelectorAll('.legend b').forEach((b, i) => { b.textContent = names[i]; });
+  }
+
   /** Selects a node without expanding anything. Does not fire `select`. */
   select(id: string | null) {
     this.#selected = id;
@@ -286,7 +305,7 @@ export class WrybillCanvas extends HTMLElement {
         (n.missing?.length ? `<span class="warn" title="Missing: ${esc(n.missing.join(', '))}">${n.missing.length}</span>` : '') +
         '<span class="hits" hidden></span>' +
         (n.kids.length ? `<button class="kids" tabindex="-1"><span class="plus">+${n.kids.length}</span><span class="minus" aria-hidden="true">−</span></button>` : '') +
-        '</div>';
+        '</div>' + (n.rows?.length ? rowsHtml(n.rows) : '');
       frag.appendChild(el);
       this.#els.set(id, el);
     }
@@ -300,7 +319,9 @@ export class WrybillCanvas extends HTMLElement {
       const el = nodeOf(e);
       if (!el || this.#dragged) return;
       const id = el.dataset.id!;
+      const go = (e.target as Element).closest<HTMLElement>('[data-go]')?.dataset.go;
       if ((e.target as Element).closest('.kids')) this.toggle(id);
+      else if (go) void this.#go(go);
       else this.#userSelect(id);
     });
     this.#nodes.addEventListener('keydown', e => {
@@ -324,6 +345,15 @@ export class WrybillCanvas extends HTMLElement {
       this.#labelWidths.set(id, w);
     }
     return w;
+  }
+
+  /**
+   * Follows a term named in a card row. A term in the tree is revealed and selected; any other,
+   * such as a property, is only announced with `select`, for the host to show.
+   */
+  async #go(id: string) {
+    if (this.#tree?.nodes.has(id)) await this.reveal(id);
+    this.dispatchEvent(new CustomEvent('select', { detail: { id }, bubbles: true, composed: true }));
   }
 
   #userSelect(id: string) {
@@ -418,6 +448,8 @@ export class WrybillCanvas extends HTMLElement {
       el.tabIndex = shown ? 0 : -1;
       el.classList.toggle('box', shown && l.boxes.get(id)!.shape === 'box');
       el.classList.toggle('row', shown && l.boxes.get(id)!.shape === 'row');
+      // Card rows are laid out by the nested view only; the other views draw every card one row high.
+      el.classList.toggle('carded', shown && l.view === 'nested' && t.nodes.get(id)!.rows !== undefined);
       const open = this.#expanded.has(id), kids = t.nodes.get(id)!.kids.length;
       el.classList.toggle('open', open);
       // A collapsed card with narrower concepts is drawn as a stack; rows and containers are not.

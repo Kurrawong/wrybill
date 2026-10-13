@@ -1,0 +1,507 @@
+PREFIX commodity: <http://example.org/mining/commodity/>
+PREFIX dct:       <http://purl.org/dc/terms/>
+PREFIX ex:        <http://example.org/mining/>
+PREFIX geo:       <http://www.opengis.net/ont/geosparql#>
+PREFIX operator:  <http://example.org/mining/operator/>
+PREFIX prov:      <http://www.w3.org/ns/prov#>
+PREFIX rdfs:      <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX schema:    <https://schema.org/>
+PREFIX state:     <http://example.org/mining/state/>
+PREFIX status:    <http://example.org/mining/status/>
+PREFIX xsd:       <http://www.w3.org/2001/XMLSchema#>
+
+<file:///demo/deploy/config.ttl#index>
+        a       <http://jena.apache.org/text#TextIndexShacl>;
+        <http://jena.apache.org/text#directory>
+                "mem";
+        <http://jena.apache.org/text#exposeConfig>
+                true;
+        <http://jena.apache.org/text#indexId>
+                "default";
+        <http://jena.apache.org/text#maxFacetHits>
+                50000;
+        <http://jena.apache.org/text#shapes>
+                ( <file:///demo/deploy/config.ttl#MiningReportShape> <file:///demo/deploy/config.ttl#BoreholeShape> <file:///demo/deploy/config.ttl#SiteShape> );
+        <http://jena.apache.org/text#storeValues>
+                false .
+
+<file:///demo/deploy/config.ttl#MiningReportShape>
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ( ex:authoredBy ex:name );
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#authorNameText>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:status;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#status>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:publishedOn;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#publishedOn>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:year;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#year>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:qaPassed;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#qaPassed>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:commodity;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#commodity>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#title>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:identifier;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#identifier>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          dct:description;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#description>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:confidenceScore;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#confidenceScore>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#entityType>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:state;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#state>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ( ex:authoredBy ex:name );
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#authorName>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:reviewNote;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#reviewNote>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:indexedAt;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#indexedAt>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:operator;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#operator>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          [ <http://www.w3.org/ns/shacl#inversePath>
+                                    ex:authored ];
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#authoredByUri>
+                ];
+        <http://www.w3.org/ns/shacl#targetClass>
+                ex:MiningReport;
+        <urn:jena:lucene:index#facetHierarchy>
+                ( <urn:jena:lucene:field#state> <urn:jena:lucene:field#commodity> );
+        <urn:jena:lucene:index#nested>  [ <urn:jena:lucene:index#joinPath>
+                                                  prov:qualifiedAttribution;
+                                          <urn:jena:lucene:index#property>
+                                                  [ <http://www.w3.org/ns/shacl#path>
+                                                            ( prov:hadRole rdfs:label );
+                                                    <urn:jena:lucene:index#field>  <urn:jena:lucene:field#attributionRole>
+                                                  ];
+                                          <urn:jena:lucene:index#property>
+                                                  [ <http://www.w3.org/ns/shacl#path>
+                                                            ( prov:agent rdfs:label );
+                                                    <urn:jena:lucene:index#field>  <urn:jena:lucene:field#attributionAgentExact>
+                                                  ];
+                                          <urn:jena:lucene:index#property>
+                                                  [ <http://www.w3.org/ns/shacl#path>
+                                                            ( prov:agent rdfs:label );
+                                                    <urn:jena:lucene:index#field>  <urn:jena:lucene:field#attributionAgentText>
+                                                  ]
+                                        ];
+        <urn:jena:lucene:index#nested>  [ <urn:jena:lucene:index#facetHierarchy>
+                                                  ( <urn:jena:lucene:field#identifierType> <urn:jena:lucene:field#identifierValueExact> );
+                                          <urn:jena:lucene:index#joinPath>
+                                                  schema:identifier;
+                                          <urn:jena:lucene:index#property>
+                                                  [ <http://www.w3.org/ns/shacl#path>
+                                                            schema:propertyID;
+                                                    <urn:jena:lucene:index#field>  <urn:jena:lucene:field#identifierType>
+                                                  ];
+                                          <urn:jena:lucene:index#property>
+                                                  [ <http://www.w3.org/ns/shacl#path>
+                                                            schema:value;
+                                                    <urn:jena:lucene:index#field>  <urn:jena:lucene:field#identifierValueExact>
+                                                  ];
+                                          <urn:jena:lucene:index#property>
+                                                  [ <http://www.w3.org/ns/shacl#path>
+                                                            schema:value;
+                                                    <urn:jena:lucene:index#field>  <urn:jena:lucene:field#identifierValueText>
+                                                  ]
+                                        ] .
+
+<file:///demo/deploy/config.ttl#BoreholeShape>
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#entityType>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:state;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#state>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          geo:asWKT;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#location>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:identifier;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#identifier>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:commodity;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#commodity>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:depth;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#depth>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          dct:description;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#description>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#title>
+                ];
+        <http://www.w3.org/ns/shacl#targetClass>
+                ex:Borehole;
+        <urn:jena:lucene:index#facetHierarchy>
+                ( <urn:jena:lucene:field#state> <urn:jena:lucene:field#commodity> ) .
+
+<urn:jena:lucene:field#identifier>
+        <urn:jena:lucene:index#analyzer>
+                [ a       <http://jena.apache.org/text#EdgeNGramAnalyzer>;
+                  <http://jena.apache.org/text#tokenized>
+                          true
+                ];
+        <urn:jena:lucene:index#fieldName>
+                "identifier";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#description>
+        <urn:jena:lucene:index#defaultSearch>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "description";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#stored>  true .
+
+<urn:jena:lucene:field#confidenceScore>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "confidenceScore";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#DoubleField>;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#entityType>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "entityType";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#state>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "state";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#authorName>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "authorName";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#reviewNote>
+        <urn:jena:lucene:index#defaultSearch>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "reviewNote";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#indexedAt>
+        <urn:jena:lucene:index#fieldName>
+                "indexedAt";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TemporalField>;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#storeLiteralMetadata>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#operator>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "operator";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#authoredByUri>
+        <urn:jena:lucene:index#fieldName>
+                "authoredByUri";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#publishedOn>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "publishedOn";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TemporalField>;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#storeLiteralMetadata>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#status>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "status";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#authorNameText>
+        <urn:jena:lucene:index#defaultSearch>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "authorNameText";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#title>
+        <urn:jena:lucene:index#defaultSearch>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "title";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#stored>  true .
+
+<urn:jena:lucene:field#commodity>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "commodity";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#qaPassed>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "qaPassed";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#year>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "year";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#IntField>;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<file:///demo/deploy/config.ttl#SiteShape>
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:commodity;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#commodity>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:state;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#state>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#entityType>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          geo:asWKT;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#location>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:identifier;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#identifier>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#title>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          ex:status;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#status>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          dct:description;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#description>
+                ];
+        <http://www.w3.org/ns/shacl#targetClass>
+                ex:Site;
+        <urn:jena:lucene:index#facetHierarchy>
+                ( <urn:jena:lucene:field#state> <urn:jena:lucene:field#commodity> ) .
+
+<urn:jena:lucene:field#identifierType>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "identifierType";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#identifierValueExact>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "identifierValueExact";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#identifierValueText>
+        <urn:jena:lucene:index#analyzer>
+                [ a       <http://jena.apache.org/text#EdgeNGramAnalyzer>;
+                  <http://jena.apache.org/text#tokenized>
+                          true
+                ];
+        <urn:jena:lucene:index#fieldName>
+                "identifierValueText";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#attributionRole>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "attributionRole";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  true .
+
+<urn:jena:lucene:field#attributionAgentExact>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "attributionAgentExact";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  true .
+
+<urn:jena:lucene:field#attributionAgentText>
+        <urn:jena:lucene:index#fieldName>
+                "attributionAgentText";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#multiValued>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#location>
+        <urn:jena:lucene:index#fieldName>
+                "location";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#LatLonField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#depth>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "depth";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#IntField>;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#stored>  false .

@@ -1,3 +1,5 @@
+import { buildViewQuery, type Field, type Role } from '@wrybill/core';
+
 /**
  * Saved views, kept in this browser's localStorage. A saved view is its query plus where it
  * applies; the query alone defines what is fetched and shown (see @wrybill/core view.ts).
@@ -16,10 +18,25 @@ export interface SavedView {
 
 const KEY = 'wrybill:views';
 
+/**
+ * A view saved before views were SELECT queries carries its settings as JSON in a
+ * `# wrybill-view` comment on a CONSTRUCT query; it is rebuilt as a SELECT from those settings.
+ */
+function upgrade(v: SavedView): SavedView {
+  const m = v.query.match(/^# wrybill-view (\{.*\})$/m);
+  if (!m) return v;
+  try {
+    const old = JSON.parse(m[1]) as { roles?: Record<string, Role>; required?: string[] };
+    const fields: Field[] = Object.entries(old.roles ?? {}).filter(([, r]) => r !== 'ignore')
+      .map(([p, r]) => ({ path: [p], role: r as Field['role'], ...(old.required?.includes(p) ? { required: true } : {}) }));
+    return { ...v, query: buildViewQuery({ fields }) };
+  } catch { return v; }
+}
+
 export function loadViews(): SavedView[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(v) ? v : [];
+    return Array.isArray(v) ? v.map(upgrade) : [];
   } catch { return []; }
 }
 

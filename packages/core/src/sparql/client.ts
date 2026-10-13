@@ -1,6 +1,7 @@
-import { Parser, type Quad } from 'n3';
+import { Parser, Store, type Quad } from 'n3';
 import { substitute, table, type Parameters } from './params.ts';
 import { QUERIES, type QueryName } from './queries.ts';
+import { missingFields, readViewSettings, viewConstruct, viewResult, viewRowsToQuads, type ViewResult } from '../view.ts';
 
 export interface Binding { type: 'uri' | 'literal' | 'bnode'; value: string; 'xml:lang'?: string; datatype?: string }
 export type Row = Record<string, Binding | undefined>;
@@ -13,7 +14,9 @@ export type Row = Record<string, Binding | undefined>;
 export interface Runner {
   select(name: QueryName, params?: Parameters, signal?: AbortSignal): Promise<Row[]>;
   construct(name: QueryName, params?: Parameters, signal?: AbortSignal): Promise<Quad[]>;
-  /** Runs query text that is not one of the named queries, such as a saved view. */
+  /** Runs SELECT text that is not one of the named queries, such as a saved view. */
+  selectText(query: string, params?: Parameters, signal?: AbortSignal): Promise<Row[]>;
+  /** Runs CONSTRUCT text that is not one of the named queries, such as a view's RDF export. */
   constructText(query: string, params?: Parameters, signal?: AbortSignal): Promise<Quad[]>;
 }
 
@@ -53,8 +56,13 @@ export class EndpointRunner implements Runner {
     return res;
   }
 
-  async select(name: QueryName, params?: Parameters, signal?: AbortSignal): Promise<Row[]> {
-    const res = await this.#post(substitute(QUERIES[name], params), 'application/sparql-results+json', signal);
+  select(name: QueryName, params?: Parameters, signal?: AbortSignal): Promise<Row[]> {
+    return this.selectText(QUERIES[name], params, signal);
+  }
+
+  /** Runs SELECT text that is not one of the named queries, such as a jena-facet search. */
+  async selectText(query: string, params?: Parameters, signal?: AbortSignal): Promise<Row[]> {
+    const res = await this.#post(substitute(query, params), 'application/sparql-results+json', signal);
     const json = await res.json() as { results?: { bindings?: Row[] } };
     return json.results?.bindings ?? [];
   }
@@ -108,8 +116,6 @@ export async function listSchemes(runner: Runner, lang = 'en', signal?: AbortSig
 export interface LoadOptions {
   /** Concepts per request. Defaults to 1000. */
   pageSize?: number;
-  /** A view's query (see view.ts) to use instead of fetching every property. */
-  query?: string;
   onProgress?: (concepts: number) => void;
   signal?: AbortSignal;
 }
@@ -122,17 +128,55 @@ export async function loadScheme(runner: Runner, scheme: string, opts: LoadOptio
   let loaded = 0;
   for (let offset = 0; ; offset += pageSize) {
     const params = { ...arg, limits: { 1: pageSize }, offsets: { 2: offset } };
-    const page = opts.query
-      ? await runner.constructText(opts.query, params, opts.signal)
-      : await runner.construct('wrybill-scheme-concepts', params, opts.signal);
-    // A view's results also carry its settings as triples about urn:wrybill:view; that is not a concept.
-    const subjects = new Set(page.map(q => q.subject.value).filter(s => s !== 'urn:wrybill:view')).size;
+    const page = await runner.construct('wrybill-scheme-concepts', params, opts.signal);
+    const subjects = new Set(page.map(q => q.subject.value)).size;
     quads.push(...page);
     loaded += subjects;
     opts.onProgress?.(loaded);
     if (subjects < pageSize) break;
   }
   return quads;
+}
+
+/**
+ * A scheme loaded through a view's SELECT query (see view.ts): the scheme's own triples, the
+ * triples the view's rows describe, and how to show them, a page of focus nodes at a time.
+ */
+export async function loadView(runner: Runner, scheme: string, query: string, opts: LoadOptions = {}): Promise<{ quads: Quad[]; view: ViewResult }> {
+  const settings = readViewSettings(query) ?? { fields: [] };
+  const pageSize = opts.pageSize ?? 1000;
+  const arg = { tables: [table('scheme', [scheme])] };
+  const quads = await runner.construct('wrybill-scheme', arg, opts.signal);
+  const focus: string[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const rows = await runner.selectText(query, { ...arg, limits: { 1: pageSize }, offsets: { 2: offset } }, opts.signal);
+    const page = viewRowsToQuads(rows);
+    quads.push(...page.quads);
+    focus.push(...page.focus);
+    opts.onProgress?.(focus.length);
+    if (page.focus.length < pageSize) break;
+  }
+  return { quads, view: { ...viewResult(settings), missing: missingFields(settings, quads, focus) } };
+}
+
+/** The source triples a view selects, from its CONSTRUCT form (see `viewConstruct`), a page at a time. */
+export async function exportView(runner: Runner, scheme: string, query: string, opts: LoadOptions = {}): Promise<Quad[]> {
+  const construct = viewConstruct(query);
+  const pageSize = opts.pageSize ?? 1000;
+  const arg = { tables: [table('scheme', [scheme])] };
+  const quads = await runner.construct('wrybill-scheme', arg, opts.signal);
+  for (let offset = 0, loaded = 0; ; offset += pageSize) {
+    const page = await runner.constructText(construct, { ...arg, limits: { 1: pageSize }, offsets: { 2: offset } }, opts.signal);
+    // A focus node with no values contributes no triples, so a short page is not proof of the
+    // last one; an empty page is.
+    if (!page.length) break;
+    quads.push(...page);
+    loaded += new Set(page.filter(q => q.subject.termType === 'NamedNode').map(q => q.subject.value)).size;
+    opts.onProgress?.(loaded);
+  }
+  // Each row of a two-step field yields the step to its intermediate node again, and stores
+  // differ on whether a CONSTRUCT removes duplicates. A store holds each triple once, by subject.
+  return new Store(quads).getQuads(null, null, null, null);
 }
 
 export interface PropertyProfile {

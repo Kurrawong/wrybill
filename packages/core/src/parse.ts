@@ -1,4 +1,7 @@
 import { Parser, type Quad, type Term } from 'n3';
+import { buildOntology } from './owl.ts';
+import { index, iris, pick } from './rdf.ts';
+import { detectStyle, type StyleId } from './style.ts';
 import type { Concept, Scheme, Vocab } from './types.ts';
 
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
@@ -21,36 +24,9 @@ export interface ParseOptions {
   /** Preferred label language. Defaults to 'en'. */
   lang?: string;
   baseIRI?: string;
+  /** How to read the document. 'auto', the default, picks the style from the types used (see `detectStyle`). */
+  style?: StyleId | 'auto';
 }
-
-type Index = Map<string, Map<string, Term[]>>;
-
-function index(quads: Quad[]): Index {
-  const idx: Index = new Map();
-  for (const q of quads) {
-    let ps = idx.get(q.subject.value);
-    if (!ps) idx.set(q.subject.value, (ps = new Map()));
-    let os = ps.get(q.predicate.value);
-    if (!os) ps.set(q.predicate.value, (os = []));
-    os.push(q.object);
-  }
-  return idx;
-}
-
-/** Picks one literal: the exact language, then a regional variant of it, then no language, then the first. */
-function pick(terms: Term[] | undefined, lang: string): string | undefined {
-  const lits = (terms ?? []).filter(t => t.termType === 'Literal') as Array<Term & { language: string }>;
-  if (!lits.length) return undefined;
-  const sorted = [...lits].sort((a, b) => a.value.localeCompare(b.value));
-  return (
-    sorted.find(l => l.language === lang) ??
-    sorted.find(l => l.language.split('-')[0] === lang) ??
-    sorted.find(l => !l.language) ??
-    sorted[0]
-  ).value;
-}
-
-const iris = (terms: Term[] | undefined) => (terms ?? []).filter(t => t.termType === 'NamedNode').map(t => t.value);
 
 export function compact(iri: string, prefixes: Record<string, string>): string | undefined {
   let best: string | undefined;
@@ -78,10 +54,12 @@ export function parseTurtle(text: string, opts: ParseOptions = {}): Vocab {
     const line = Number(msg.match(/line (\d+)/)?.[1]) || undefined;
     throw new ParseError(msg.replace(/\s*on line \d+\.?/, '').replace(/\.$/, ''), line);
   }
-  return buildVocab(quads, prefixes, lang);
+  const style = !opts.style || opts.style === 'auto' ? detectStyle(quads) : opts.style;
+  return buildVocab(quads, prefixes, lang, style);
 }
 
-export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang = 'en'): Vocab {
+export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang = 'en', style: StyleId = 'skos'): Vocab {
+  if (style === 'owl') return buildOntology(quads, prefixes, lang);
   const idx = index(quads);
   const get = (s: string, p: string) => idx.get(s)?.get(p);
 
@@ -152,5 +130,5 @@ export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang
     if (q.predicate.value === SKOS + 'prefLabel' && q.object.termType === 'Literal' && (q.object as any).language)
       languages.add((q.object as any).language);
 
-  return { schemes, concepts, prefixes, languages: [...languages].sort(), quads };
+  return { schemes, concepts, prefixes, languages: [...languages].sort(), quads, style: 'skos' };
 }

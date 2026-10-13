@@ -1,7 +1,7 @@
 import type { Box, Tree } from '../types.ts';
-import { H, LG, LH, NG, PAD, W, visKids, type Expanded } from './common.ts';
+import { H, LG, LH, NG, PAD, W, WR, rowsHeight, visKids, type Expanded } from './common.ts';
 
-interface Item { w: number; h: number; k?: string; cells?: { k: string; dx: number; dy: number }[] }
+interface Item { w: number; h: number; k?: string; cells?: { k: string; dx: number; dy: number }[]; fixed?: boolean }
 interface Placed extends Item { dx: number; dy: number }
 interface Packing { out: Placed[]; w: number; h: number }
 
@@ -62,10 +62,13 @@ function pack(items: Item[], aspect: number): Packing {
   return best!;
 }
 
-/** Grows each child container right and down into free space, so leftover room sits inside a box. */
+/**
+ * Grows each child container right and down into free space, so leftover room sits inside a box.
+ * Leaf cards keep their size, so every class card of a kind looks the same.
+ */
 function stretch(out: Placed[], cw: number, ch: number) {
   for (const o of out) {
-    if (o.cells) continue;
+    if (o.cells || o.fixed) continue;
     let right = cw, bottom = ch;
     for (const j of out)
       if (j !== o && j.dy < o.dy + o.h && j.dy + j.h > o.dy && j.dx >= o.dx + o.w) right = Math.min(right, j.dx - NG);
@@ -97,6 +100,9 @@ export interface NestedOptions {
  * Nested view. A concept with visible narrower concepts is a container. Its leaf children form one
  * list block; that block and the child containers are packed inside it. Containers below the
  * scheme aim for a 1.6 ratio.
+ *
+ * A node with `rows` (an ontology's class) is a card, never a list row: a leaf is packed as a card
+ * as tall as its rows, and a container keeps its rows under its header, above its children.
  */
 export function nestedLayout(tree: Tree, expanded: Expanded, opts: NestedOptions = {}) {
   const aspect = Math.max(.6, Math.min(3, opts.aspect ?? 1.6));
@@ -104,31 +110,35 @@ export function nestedLayout(tree: Tree, expanded: Expanded, opts: NestedOptions
   const size = new Map<string, { w: number; h: number }>();
   const plan = new Map<string, Placed[]>();
   const kids = (id: string) => visKids(tree, expanded, id);
+  const rows = (id: string) => tree.nodes.get(id)!.rows;
+  const carded = (id: string) => !!kids(id).length || rows(id) !== undefined;
+  const width = (id: string) => (rows(id) !== undefined ? WR : W);
 
   function measure(id: string) {
-    const ks = kids(id);
+    const ks = kids(id), rh = rowsHeight(rows(id));
     if (!ks.length) {
-      const s = id === tree.root ? { w: W, h: H } : { w: W, h: LH };
+      const s = id === tree.root || rows(id) ? { w: width(id), h: H + rh } : { w: W, h: LH };
       size.set(id, s);
       return s;
     }
-    const items: Item[] = ks.filter(k => kids(k).length).map(k => ({ k, ...measure(k) }));
-    const leaves = ks.filter(k => !kids(k).length);
+    const items: Item[] = ks.filter(carded).map(k => ({ k, ...measure(k), fixed: !kids(k).length }));
+    const leaves = ks.filter(k => !carded(k));
     if (leaves.length) items.unshift(leafBlock(leaves));
     const p = pack(items, id === tree.root ? aspect : 1.6);
     stretch(p.out, p.w, p.h);
     plan.set(id, p.out);
-    const s = { w: Math.max(W, p.w + 2 * PAD), h: H + p.h + PAD };
+    const s = { w: Math.max(width(id), p.w + 2 * PAD), h: H + rh + p.h + PAD };
     size.set(id, s);
     return s;
   }
 
   function place(id: string, x: number, y: number, w?: number, h?: number) {
     const s = size.get(id)!;
-    const shape = kids(id).length ? 'box' : id === tree.root ? 'card' : 'row';
+    const shape = kids(id).length ? 'box' : id === tree.root || rows(id) !== undefined ? 'card' : 'row';
     boxes.set(id, { x, y, w: w ?? s.w, h: h ?? s.h, shape });
+    const top = y + H + rowsHeight(rows(id));
     for (const o of plan.get(id) ?? []) {
-      const ox = x + PAD + o.dx, oy = y + H + o.dy;
+      const ox = x + PAD + o.dx, oy = top + o.dy;
       if (o.cells) o.cells.forEach(c => boxes.set(c.k, { x: ox + c.dx, y: oy + c.dy, w: W, h: LH, shape: 'row' }));
       else place(o.k!, ox, oy, o.w, o.h);
     }

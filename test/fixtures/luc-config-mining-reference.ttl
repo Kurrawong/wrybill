@@ -1,0 +1,177 @@
+PREFIX commodity: <http://example.org/mining/commodity/>
+PREFIX dct:       <http://purl.org/dc/terms/>
+PREFIX ex:        <http://example.org/mining/>
+PREFIX geo:       <http://www.opengis.net/ont/geosparql#>
+PREFIX operator:  <http://example.org/mining/operator/>
+PREFIX prov:      <http://www.w3.org/ns/prov#>
+PREFIX rdf:       <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:      <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX schema:    <https://schema.org/>
+PREFIX skos:      <http://www.w3.org/2004/02/skos/core#>
+PREFIX state:     <http://example.org/mining/state/>
+PREFIX status:    <http://example.org/mining/status/>
+PREFIX xsd:       <http://www.w3.org/2001/XMLSchema#>
+
+<file:///demo/deploy/config.ttl#referenceIndex>
+        rdf:type  <http://jena.apache.org/text#TextIndexShacl>;
+        <http://jena.apache.org/text#directory>
+                "mem";
+        <http://jena.apache.org/text#exposeConfig>
+                true;
+        <http://jena.apache.org/text#indexId>
+                "reference";
+        <http://jena.apache.org/text#shapes>
+                ( <file:///demo/deploy/config.ttl#ConceptShape> <file:///demo/deploy/config.ttl#ClassShape> <file:///demo/deploy/config.ttl#PropertyShape> );
+        <http://jena.apache.org/text#storeValues>
+                false .
+
+<file:///demo/deploy/config.ttl#ConceptShape>
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabel>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabelPrefix>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabelExact>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          skos:inScheme;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#scheme>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdf:type;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termType>
+                ];
+        <http://www.w3.org/ns/shacl#targetClass>
+                skos:Concept .
+
+<file:///demo/deploy/config.ttl#ClassShape>
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabel>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabelPrefix>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabelExact>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:comment;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termComment>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdf:type;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termType>
+                ];
+        <http://www.w3.org/ns/shacl#targetClass>
+                rdfs:Class .
+
+<urn:jena:lucene:field#termLabel>
+        <urn:jena:lucene:index#defaultSearch>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "termLabel";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField> .
+
+<urn:jena:lucene:field#termLabelPrefix>
+        <urn:jena:lucene:index#analyzer>
+                [ rdf:type  <http://jena.apache.org/text#EdgeNGramAnalyzer>;
+                  <http://jena.apache.org/text#tokenized>
+                          true
+                ];
+        <urn:jena:lucene:index#fieldName>
+                "termLabelPrefix";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#termLabelExact>
+        <urn:jena:lucene:index#fieldName>
+                "termLabelExact";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#sortable>
+                true;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#scheme>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "scheme";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+<urn:jena:lucene:field#termType>
+        <urn:jena:lucene:index#facetable>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "termType";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#KeywordField>;
+        <urn:jena:lucene:index#stored>  false .
+
+rdfs:Class  rdf:type     rdfs:Class;
+        rdfs:subClassOf  rdfs:Resource , rdfs:Class .
+
+<file:///demo/deploy/config.ttl#PropertyShape>
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabel>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabelPrefix>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:label;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termLabelExact>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdfs:comment;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termComment>
+                ];
+        <http://www.w3.org/ns/shacl#property>
+                [ <http://www.w3.org/ns/shacl#path>
+                          rdf:type;
+                  <urn:jena:lucene:index#field>  <urn:jena:lucene:field#termType>
+                ];
+        <http://www.w3.org/ns/shacl#targetClass>
+                rdf:Property .
+
+rdfs:Resource  rdf:type  rdfs:Class;
+        rdfs:subClassOf  rdfs:Resource .
+
+<urn:jena:lucene:field#termComment>
+        <urn:jena:lucene:index#defaultSearch>
+                true;
+        <urn:jena:lucene:index#fieldName>
+                "termComment";
+        <urn:jena:lucene:index#fieldType>
+                <urn:jena:lucene:index#TextField> .
+
+rdf:Property  rdf:type   rdfs:Class;
+        rdfs:subClassOf  rdf:Property , rdfs:Resource .

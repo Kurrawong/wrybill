@@ -27,6 +27,15 @@ describe('substitute', () => {
     expect(substitute('LIMIT 00010')).toBe('LIMIT 10');
   });
 
+  it('fills the backend search text and scheme, and leaves ?in open when no scheme is given', () => {
+    const q = { vars: ['q'], rows: [{ q: { type: 'literal' as const, value: 'gr"a' } }] };
+    const all = substitute(QUERIES['wrybill-search'], { tables: [q], limits: { 1: 25 }, offsets: { 2: 0 } });
+    expect(all).toContain('VALUES ?q { "gr\\"a" }');
+    expect(all).toContain('VALUES ?in { UNDEF }');
+    const one = substitute(QUERIES['wrybill-search-count'], { tables: [q, table('in', ['https://ex.org/s'])] });
+    expect(one).not.toMatch(/UNDEF/);
+  });
+
   it('leaves no parameter placeholders in wrybill queries once arguments are given', () => {
     const q = substitute(QUERIES['wrybill-scheme-concepts'], { tables: [table('scheme', ['https://ex.org/s'])], limits: { 1: 10 }, offsets: { 2: 0 } });
     expect(q).not.toMatch(/UNDEF|000\d/);
@@ -44,6 +53,7 @@ describe('loadScheme', () => {
     const calls: { limit?: number; offset?: number }[] = [];
     const runner: Runner = {
       select: async () => [],
+      selectText: async () => [],
       constructText: async () => [],
       construct: async (name, params) => {
         if (name === 'wrybill-scheme') return [quad(namedNode(S), namedNode('http://www.w3.org/2004/02/skos/core#prefLabel'), literal('S'))];

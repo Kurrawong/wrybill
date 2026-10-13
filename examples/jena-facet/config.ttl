@@ -1,0 +1,78 @@
+PREFIX :        <#>
+PREFIX field:   <urn:jena:lucene:field#>
+PREFIX fuseki:  <http://jena.apache.org/fuseki#>
+PREFIX rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX tdb2:    <http://jena.apache.org/2016/tdb#>
+PREFIX text:    <http://jena.apache.org/text#>
+PREFIX idx:     <urn:jena:lucene:index#>
+PREFIX sh:      <http://www.w3.org/ns/shacl#>
+PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
+PREFIX ex:      <https://example.org/samples/>
+
+[] rdf:type fuseki:Server ; fuseki:services ( :service ) .
+
+:service rdf:type fuseki:Service ;
+    fuseki:name "samples" ;
+    fuseki:endpoint [ fuseki:operation fuseki:query  ; fuseki:name "sparql" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:gsp-rw ; fuseki:name "data" ] ;
+    fuseki:dataset :text_dataset .
+
+:text_dataset rdf:type text:TextDataset ;
+    text:dataset :base ;
+    text:indexes ( :instances :vocab ) .
+
+:base rdf:type tdb2:DatasetTDB2 ; tdb2:location "/data/DB" .
+
+## Instances: samples tagged with concepts from the vocabularies.
+:instances rdf:type text:TextIndexShacl ;
+    text:indexId "instances" ;
+    text:directory <file:/data/Lucene-instances> ;
+    text:taxonomyDirectory <file:/data/Taxonomy-instances> ;
+    text:shapes ( :SampleShape ) ;
+    text:storeValues true ;
+    text:exposeConfig true .
+
+## Reference data: the concepts themselves.
+:vocab rdf:type text:TextIndexShacl ;
+    text:indexId "vocab" ;
+    text:directory <file:/data/Lucene-vocab> ;
+    text:taxonomyDirectory <file:/data/Taxonomy-vocab> ;
+    text:shapes ( :ConceptShape ) ;
+    text:storeValues true ;
+    text:exposeConfig true .
+
+field:title      idx:fieldName "title" ; idx:fieldType idx:TextField ; idx:defaultSearch true .
+field:identifier idx:fieldName "identifier" ; idx:fieldType idx:TextField ;
+    idx:analyzer [ a text:EdgeNGramAnalyzer ] .
+field:rockType   idx:fieldName "rockType" ; idx:fieldType idx:KeywordField ; idx:facetable true ; idx:multiValued true .
+field:landCover  idx:fieldName "landCover" ; idx:fieldType idx:KeywordField ; idx:facetable true .
+field:site       idx:fieldName "site" ; idx:fieldType idx:KeywordField ; idx:facetable true ; idx:sortable true .
+field:year       idx:fieldName "year" ; idx:fieldType idx:IntField ; idx:facetable true ; idx:sortable true .
+field:sampledOn  idx:fieldName "sampledOn" ; idx:fieldType idx:TemporalField ; idx:facetable true ; idx:sortable true ;
+    idx:storeLiteralMetadata true .
+field:siteName   idx:fieldName "siteName" ; idx:fieldType idx:TextField .
+
+field:conceptLabel idx:fieldName "conceptLabel" ; idx:fieldType idx:TextField ; idx:defaultSearch true ; idx:multiValued true .
+field:conceptLabelPrefix idx:fieldName "conceptLabelPrefix" ; idx:fieldType idx:TextField ; idx:multiValued true ;
+    idx:analyzer [ a text:EdgeNGramAnalyzer ; text:tokenized true ] .
+field:prefLabel  idx:fieldName "prefLabel" ; idx:fieldType idx:KeywordField ; idx:sortable true ;
+    idx:normalizer [ a text:LowerCaseKeywordAnalyzer ] .
+field:scheme     idx:fieldName "scheme" ; idx:fieldType idx:KeywordField ; idx:facetable true ; idx:multiValued true .
+field:notation   idx:fieldName "notation" ; idx:fieldType idx:KeywordField ; idx:sortable true .
+
+:SampleShape a sh:NodeShape ; sh:targetClass ex:Sample ;
+    sh:property [ idx:field field:title ; sh:path ex:title ] ;
+    sh:property [ idx:field field:identifier ; sh:path ex:identifier ] ;
+    sh:property [ idx:field field:rockType ; sh:path ex:rockType ] ;
+    sh:property [ idx:field field:landCover ; sh:path ex:landCover ] ;
+    sh:property [ idx:field field:site ; sh:path ex:site ] ;
+    sh:property [ idx:field field:year ; sh:path ex:year ] ;
+    sh:property [ idx:field field:sampledOn ; sh:path ex:sampledOn ] ;
+    sh:property [ idx:field field:siteName ; sh:path ex:site ] .
+
+:ConceptShape a sh:NodeShape ; sh:targetClass skos:Concept ;
+    sh:property [ idx:field field:conceptLabel ; sh:path [ sh:alternativePath ( skos:prefLabel skos:altLabel ) ] ] ;
+    sh:property [ idx:field field:conceptLabelPrefix ; sh:path [ sh:alternativePath ( skos:prefLabel skos:altLabel ) ] ] ;
+    sh:property [ idx:field field:prefLabel ; sh:path skos:prefLabel ] ;
+    sh:property [ idx:field field:scheme ; sh:path skos:inScheme ] ;
+    sh:property [ idx:field field:notation ; sh:path skos:notation ] .

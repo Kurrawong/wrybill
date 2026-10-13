@@ -3,40 +3,91 @@
 
 @layer wb.base {
   *, *::before, *::after { box-sizing: border-box; }
+  * { scrollbar-width: thin; }
+
+  html {
+    scrollbar-color: var(--wb-border-strong) transparent;
+    -webkit-text-size-adjust: 100%;
+  }
 
   body {
     margin: 0;
     background: var(--wb-bg);
     color: var(--wb-fg);
     font: var(--wb-weight-regular) var(--wb-text-md) / 1.45 var(--wb-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
+  ::selection { background: var(--wb-accent-soft); color: var(--wb-fg); }
+
+  /* Names people read are set in the serif; h3 and smaller stay in the interface sans. */
   h1, h2, h3 { margin: 0; line-height: 1.2; font-weight: var(--wb-weight-bold); text-wrap: balance; }
-  h1 { font-size: var(--wb-text-2xl); }
+  h1, h2 { font-family: var(--wb-serif); font-weight: var(--wb-weight-heading); letter-spacing: -.01em; }
+  h1 { font-size: var(--wb-text-3xl); line-height: 1.1; }
   h2 { font-size: var(--wb-text-xl); }
   h3 { font-size: var(--wb-text-lg); }
   p { margin: 0; }
-  a { color: var(--wb-accent); }
+  a {
+    color: var(--wb-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: .18em;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    &:hover { text-decoration-color: currentColor; }
+  }
+  code, kbd, samp { font-family: var(--wb-mono); font-size: .92em; }
+  kbd {
+    display: inline-block; min-width: 1.6em; padding: 0 var(--wb-space-1);
+    border: 1px solid var(--wb-border-strong); border-bottom-width: 2px; border-radius: var(--wb-radius-xs);
+    background: var(--wb-surface); color: var(--wb-muted);
+    font-size: var(--wb-text-2xs); line-height: 1.6; text-align: center;
+  }
+  hr { border: 0; border-top: 1px solid var(--wb-border); margin: var(--wb-space-4) 0; }
 
   button, select, input, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
 
-  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select {
+  /* Text fields and selects: a surface well with a firm border, and an accent ring on focus. */
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea {
+    border: 1px solid var(--wb-border-strong);
+    background-color: var(--wb-surface);
+    transition: border-color var(--wb-dur-fast) var(--wb-ease), box-shadow var(--wb-dur-fast) var(--wb-ease);
+    &:hover:not(:disabled, :focus) { border-color: var(--wb-edge); }
+    &:focus-visible {
+      outline: none; border-color: var(--wb-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-accent) 22%, transparent);
+    }
+    &:disabled { opacity: .55; cursor: default; }
+    &::placeholder { color: var(--wb-muted); opacity: .85; }
+  }
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select {
     height: var(--wb-control-h);
     padding: 0 var(--wb-space-2-5);
-    border: 1px solid var(--wb-border);
     border-radius: var(--wb-radius-sm);
-    background: var(--wb-canvas);
     min-width: 0;
   }
-  select { background: var(--wb-surface); padding-right: var(--wb-space-1-5); }
-  input[type="checkbox"], input[type="radio"] { accent-color: var(--wb-accent); margin: 0; }
+  input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
+
+  /* Selects draw their chevron from two gradients, so it follows the theme. */
+  select {
+    appearance: none;
+    padding-right: var(--wb-space-6);
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--wb-muted) 50%),
+      linear-gradient(135deg, var(--wb-muted) 50%, transparent 50%);
+    background-position: calc(100% - 13px) 55%, calc(100% - 9px) 55%;
+    background-size: 4px 4px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--wb-accent); margin: 0; width: 14px; height: 14px; cursor: pointer; }
+
   textarea {
     padding: var(--wb-space-2-5) var(--wb-space-3);
-    border: 1px solid var(--wb-border);
     border-radius: var(--wb-radius-md);
-    background: var(--wb-canvas);
-    font: var(--wb-text-sm) / 1.55 var(--wb-mono);
+    background-color: var(--wb-canvas);
+    font: var(--wb-text-sm) / 1.6 var(--wb-mono);
   }
 
   pre {
@@ -44,12 +95,25 @@
     padding: var(--wb-space-2-5) var(--wb-space-3);
     background: var(--wb-canvas);
     border: 1px solid var(--wb-border);
-    border-radius: var(--wb-radius-sm);
-    font: var(--wb-text-xs) / 1.55 var(--wb-mono);
+    border-radius: var(--wb-radius-md);
+    font: var(--wb-text-xs) / 1.6 var(--wb-mono);
     overflow-x: auto;
   }
-  details > summary { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); cursor: pointer; }
+
+  details > summary {
+    display: inline-flex; align-items: center; gap: var(--wb-space-1-5);
+    list-style: none; cursor: pointer; user-select: none;
+    font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted);
+    &::-webkit-details-marker { display: none; }
+    &::before {
+      content: ''; width: 5px; height: 5px; margin: 0 2px 0 1px;
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+      rotate: -45deg; transition: rotate var(--wb-dur-fast) var(--wb-ease);
+    }
+    &:hover { color: var(--wb-fg); }
+  }
   details[open] > summary { margin-bottom: var(--wb-space-2); }
+  details[open] > summary::before { rotate: 45deg; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }

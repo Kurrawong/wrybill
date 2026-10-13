@@ -96,6 +96,52 @@ SELECT (COUNT(?c) AS ?n) WHERE {
   }
 }`,
 
+  /**
+   * One page of concepts, on the whole endpoint, with a prefLabel, altLabel, notation or
+   * rdfs:label containing the query text, ignoring case. Ranked by how the best value matched
+   * (whole value, then start, then anywhere; prefLabel before other properties), then by label.
+   * Each row is one label of a hit, so a hit can span several rows; ?rank orders hits.
+   * Parameters: ?q (a literal); ?in (a scheme, or UNDEF for all); LIMIT 0001; OFFSET 0002.
+   */
+  'wrybill-search': `${PREFIXES}
+SELECT ?c ?rank ?matched ?label ?scheme WHERE {
+  {
+    SELECT ?c (MIN(?r) AS ?rank) (MIN(?sl) AS ?sort) (SAMPLE(?m) AS ?matched) WHERE {
+      VALUES ?q { UNDEF }
+      VALUES ?in { UNDEF }
+      ?c a skos:Concept ; ?p ?m .
+      VALUES ?p { skos:prefLabel skos:altLabel skos:notation rdfs:label }
+      FILTER(isLiteral(?m) && CONTAINS(LCASE(STR(?m)), LCASE(STR(?q))))
+      FILTER(!BOUND(?in) || EXISTS { ?c skos:inScheme ?in })
+      OPTIONAL { ?c skos:prefLabel ?pl }
+      BIND(LCASE(STR(COALESCE(?pl, ?m))) AS ?sl)
+      BIND((IF(LCASE(STR(?m)) = LCASE(STR(?q)), 0, IF(STRSTARTS(LCASE(STR(?m)), LCASE(STR(?q))), 2, 4))) + IF(?p = skos:prefLabel, 0, 1) AS ?r)
+    } GROUP BY ?c ORDER BY ?rank ?sort ?c LIMIT 0001 OFFSET 0002
+  }
+  OPTIONAL { ?c skos:prefLabel ?label }
+  OPTIONAL { ?c skos:inScheme ?scheme }
+}`,
+
+  /** How many concepts 'wrybill-search' matches in all. Parameters: ?q; ?in. */
+  'wrybill-search-count': `${PREFIXES}
+SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE {
+  VALUES ?q { UNDEF }
+  VALUES ?in { UNDEF }
+  ?c a skos:Concept ; ?p ?m .
+  VALUES ?p { skos:prefLabel skos:altLabel skos:notation rdfs:label }
+  FILTER(isLiteral(?m) && CONTAINS(LCASE(STR(?m)), LCASE(STR(?q))))
+  FILTER(!BOUND(?in) || EXISTS { ?c skos:inScheme ?in })
+}`,
+
+  /** For the concepts 'wrybill-search' matches, how many are in each scheme. Parameter: ?q. */
+  'wrybill-search-schemes': `${PREFIXES}
+SELECT ?scheme (COUNT(DISTINCT ?c) AS ?n) WHERE {
+  VALUES ?q { UNDEF }
+  ?c a skos:Concept ; ?p ?m ; skos:inScheme ?scheme .
+  VALUES ?p { skos:prefLabel skos:altLabel skos:notation rdfs:label }
+  FILTER(isLiteral(?m) && CONTAINS(LCASE(STR(?m)), LCASE(STR(?q))))
+} GROUP BY ?scheme`,
+
   /** The default view of one resource: whatever the endpoint returns for DESCRIBE. Parameter: ?resource. */
   'wrybill-describe': `DESCRIBE ?resource WHERE {
   VALUES ?resource { UNDEF }

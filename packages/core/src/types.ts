@@ -1,4 +1,5 @@
 import type { Quad } from 'n3';
+import type { StyleId } from './style.ts';
 
 export type { Quad };
 
@@ -19,6 +20,10 @@ export interface Concept {
   schemes: string[];
   /** Extra text to search, from properties a view marks as searchable. */
   searchText?: string[];
+  /** In an ontology, the type that decides its group: owl:Class, owl:ObjectProperty and so on. */
+  kind?: string;
+  /** True for a node that stands for a type and holds the terms of that type with no parent. */
+  group?: boolean;
 }
 
 export interface Scheme {
@@ -37,6 +42,8 @@ export interface Vocab {
   /** Language tags found on skos:prefLabel, sorted. */
   languages: string[];
   quads: Quad[];
+  /** How the document was read; SKOS when absent. */
+  style?: StyleId;
 }
 
 export interface TreeNode {
@@ -57,6 +64,37 @@ export interface TreeNode {
   note?: string;
   /** Required properties (IRIs) this concept lacks, under the current view. */
   missing?: string[];
+  /**
+   * Rows listed on the card under its label, as on an ontology's class cards. When set, even to
+   * an empty list, the nested layout draws the node as a card rather than a list row.
+   */
+  rows?: CardRow[];
+}
+
+/** One part of a class expression: a named term, a keyword such as "some", or a literal. */
+export interface ExprPart {
+  text: string;
+  /** The term the part names. */
+  iri?: string;
+  /** True when `text` is the full IRI because the term has no label or prefixed name. */
+  unlabelled?: boolean;
+  /** A Manchester syntax keyword: some, only, and, or, not, min and so on. */
+  kw?: boolean;
+  /** A bracket, comma or similar, written without a space on its inner side. */
+  punct?: boolean;
+}
+
+/** A class or data range expression in Manchester syntax, as parts. */
+export type Expr = ExprPart[];
+
+/**
+ * A row on a class card. `head` is the property (or individual) and `tail` the rest: a range, or
+ * the restriction after its property. A 'more' row counts the rows left off the card.
+ */
+export interface CardRow {
+  kind: 'property' | 'restriction' | 'individual' | 'more';
+  head: ExprPart;
+  tail: Expr;
 }
 
 /**

@@ -1,0 +1,16 @@
+# Written by hand from the luc:stats table in Kurrawong/jena docs/02-sparql-api.md (PR 194),
+# not captured from a server. The index resource is a blank node, as a config file can declare it.
+@prefix luc:   <urn:jena:lucene:index#> .
+@prefix field: <urn:jena:lucene:field#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+_:ix luc:entityCount "300"^^xsd:long ;
+    luc:documentCount "420"^^xsd:long ;
+    luc:deletedDocumentCount "3"^^xsd:long ;
+    luc:segmentCount "2"^^xsd:long ;
+    luc:sizeInBytes "81234"^^xsd:long .
+
+field:rockType luc:documentCount "300"^^xsd:long ; luc:termCount "12"^^xsd:long ; luc:tokenCount "540"^^xsd:long .
+field:title luc:documentCount "298"^^xsd:long ; luc:termCount "911"^^xsd:long ; luc:tokenCount "2400"^^xsd:long .
+field:year luc:documentCount "300"^^xsd:long ; luc:pointCount "300"^^xsd:long .
+field:siteName luc:documentCount "0"^^xsd:long ; luc:termCount "0"^^xsd:long ; luc:tokenCount "0"^^xsd:long .

@@ -1,5 +1,8 @@
 export * from './types.ts';
 export * from './parse.ts';
+export * from './style.ts';
+export * from './owl.ts';
+export * from './ontology.ts';
 export * from './tree.ts';
 export * from './layout/index.ts';
 export * from './edges.ts';
@@ -10,3 +13,5 @@ export * from './sparql/params.ts';
 export * from './sparql/queries.ts';
 export * from './sparql/client.ts';
 export * from './values.ts';
+export * from './facet/config.ts';
+export * from './facet/form.ts';

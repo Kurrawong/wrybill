@@ -1,0 +1,198 @@
+PREFIX bh: <https://example.org/boreholes/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+
+# A small, made-up ontology for drilling and sampling, used to exercise the ontology views:
+# class hierarchy, domains and ranges, union domains, restrictions, inverses, characteristics,
+# multiple superclasses and individuals.
+
+bh: a owl:Ontology ;
+    dcterms:title "Boreholes"@en ;
+    dcterms:description "Drill holes, the intervals logged along them and the samples taken from them."@en ;
+    owl:versionInfo "0.1" .
+
+# ---------- classes ----------
+
+bh:Feature a owl:Class ;
+    rdfs:label "Feature"@en ;
+    skos:definition "Anything with a location that is observed or sampled."@en .
+
+bh:Site a owl:Class ;
+    rdfs:subClassOf bh:Feature ;
+    rdfs:label "Site"@en ;
+    skos:definition "An area where drilling or sampling takes place."@en .
+
+bh:Borehole a owl:Class ;
+    rdfs:subClassOf bh:Feature ,
+        [ a owl:Restriction ; owl:onProperty bh:atSite ; owl:someValuesFrom bh:Site ] ,
+        [ a owl:Restriction ; owl:onProperty bh:drilledBy ; owl:maxCardinality 1 ] ;
+    rdfs:label "Borehole"@en ;
+    skos:definition "A hole drilled into the ground to observe or sample what lies below."@en .
+
+bh:CoredBorehole a owl:Class ;
+    rdfs:subClassOf bh:Borehole ,
+        [ a owl:Restriction ; owl:onProperty bh:hasSample ; owl:minQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass bh:CoreSample ] ;
+    rdfs:label "Cored borehole"@en ;
+    skos:definition "A borehole from which continuous core was recovered."@en .
+
+bh:WaterBore a owl:Class ;
+    rdfs:subClassOf bh:Borehole ;
+    rdfs:label "Water bore"@en ;
+    skos:definition "A borehole completed to extract or monitor groundwater."@en .
+
+bh:MonitoringBore a owl:Class ;
+    rdfs:subClassOf bh:WaterBore , bh:MonitoringPoint ;
+    rdfs:label "Monitoring bore"@en ;
+    skos:definition "A water bore used to measure groundwater level or quality over time."@en .
+
+bh:MonitoringPoint a owl:Class ;
+    rdfs:subClassOf bh:Feature ;
+    rdfs:label "Monitoring point"@en ;
+    skos:definition "A feature at which repeated observations are made."@en .
+
+bh:Interval a owl:Class ;
+    rdfs:label "Interval"@en ;
+    skos:definition "A depth range along a borehole."@en ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty bh:alongBorehole ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass bh:Borehole ] .
+
+bh:LithologyInterval a owl:Class ;
+    rdfs:subClassOf bh:Interval ,
+        [ a owl:Restriction ; owl:onProperty bh:lithology ; owl:allValuesFrom bh:RockType ] ;
+    rdfs:label "Lithology interval"@en ;
+    skos:definition "An interval logged as one rock type."@en .
+
+bh:ScreenInterval a owl:Class ;
+    rdfs:subClassOf bh:Interval ;
+    rdfs:label "Screen interval"@en ;
+    skos:definition "An interval of a water bore open to the aquifer."@en .
+
+bh:Sample a owl:Class ;
+    rdfs:subClassOf bh:Feature ;
+    rdfs:label "Sample"@en ;
+    skos:definition "Material taken for analysis."@en ;
+    owl:disjointWith bh:Borehole .
+
+bh:CoreSample a owl:Class ;
+    rdfs:subClassOf bh:Sample ;
+    rdfs:label "Core sample"@en ;
+    skos:definition "A sample cut from drill core."@en .
+
+bh:WaterSample a owl:Class ;
+    rdfs:subClassOf bh:Sample ;
+    rdfs:label "Water sample"@en ;
+    skos:definition "A sample of groundwater."@en .
+
+bh:Agent a owl:Class ;
+    rdfs:label "Agent"@en ;
+    skos:definition "A person or organisation."@en ;
+    owl:equivalentClass [ a owl:Class ; owl:unionOf ( bh:Person bh:Organisation ) ] .
+
+bh:Person a owl:Class ;
+    rdfs:subClassOf bh:Agent ;
+    rdfs:label "Person"@en .
+
+bh:Organisation a owl:Class ;
+    rdfs:subClassOf bh:Agent ;
+    rdfs:label "Organisation"@en .
+
+bh:Driller a owl:Class ;
+    rdfs:label "Driller"@en ;
+    skos:definition "An agent that drilled at least one borehole."@en ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( bh:Agent [ a owl:Restriction ; owl:onProperty [ owl:inverseOf bh:drilledBy ] ; owl:someValuesFrom bh:Borehole ] ) ] .
+
+bh:RockType a owl:Class ;
+    rdfs:label "Rock type"@en ;
+    skos:definition "A kind of rock, from a controlled vocabulary."@en .
+
+bh:DrillingMethod a owl:Class ;
+    rdfs:label "Drilling method"@en ;
+    owl:equivalentClass [ a owl:Class ; owl:oneOf ( bh:diamond bh:rotary bh:auger ) ] .
+
+# ---------- object properties ----------
+
+bh:atSite a owl:ObjectProperty ;
+    rdfs:label "at site"@en ;
+    rdfs:domain bh:Borehole ;
+    rdfs:range bh:Site .
+
+bh:drilledBy a owl:ObjectProperty ;
+    rdfs:label "drilled by"@en ;
+    rdfs:domain bh:Borehole ;
+    rdfs:range bh:Agent .
+
+bh:method a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "method"@en ;
+    rdfs:domain bh:Borehole ;
+    rdfs:range bh:DrillingMethod .
+
+bh:alongBorehole a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "along borehole"@en ;
+    rdfs:domain bh:Interval ;
+    rdfs:range bh:Borehole ;
+    owl:inverseOf bh:hasInterval .
+
+bh:hasInterval a owl:ObjectProperty , owl:InverseFunctionalProperty ;
+    rdfs:label "has interval"@en ;
+    rdfs:domain bh:Borehole ;
+    rdfs:range bh:Interval .
+
+bh:lithology a owl:ObjectProperty ;
+    rdfs:label "lithology"@en ;
+    rdfs:domain bh:LithologyInterval ;
+    rdfs:range bh:RockType .
+
+bh:hasSample a owl:ObjectProperty ;
+    rdfs:label "has sample"@en ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( bh:Borehole bh:Interval ) ] ;
+    rdfs:range bh:Sample .
+
+bh:partOf a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label "part of"@en ;
+    skos:definition "Relates a feature to a larger feature it belongs to."@en .
+
+bh:subsampleOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf bh:partOf ;
+    rdfs:label "subsample of"@en ;
+    rdfs:domain bh:Sample ;
+    rdfs:range bh:Sample .
+
+# ---------- datatype properties ----------
+
+bh:depthFrom a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "depth from"@en ;
+    rdfs:domain bh:Interval ;
+    rdfs:range xsd:decimal .
+
+bh:depthTo a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "depth to"@en ;
+    rdfs:domain bh:Interval ;
+    rdfs:range xsd:decimal .
+
+bh:totalDepth a owl:DatatypeProperty ;
+    rdfs:label "total depth"@en ;
+    rdfs:domain bh:Borehole ;
+    rdfs:range [ a rdfs:Datatype ; owl:onDatatype xsd:decimal ; owl:withRestrictions ( [ xsd:minInclusive 0 ] ) ] .
+
+bh:collectedOn a owl:DatatypeProperty ;
+    rdfs:label "collected on"@en ;
+    rdfs:domain bh:Sample ;
+    rdfs:range xsd:date .
+
+bh:name a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:domain bh:Feature ;
+    rdfs:range xsd:string .
+
+# ---------- annotation properties ----------
+
+bh:fieldNote a owl:AnnotationProperty ;
+    rdfs:label "field note"@en .
+
+# ---------- individuals ----------
+
+bh:diamond a owl:NamedIndividual , bh:DrillingMethod ; rdfs:label "diamond"@en .
+bh:rotary a owl:NamedIndividual , bh:DrillingMethod ; rdfs:label "rotary"@en .
+bh:auger a owl:NamedIndividual , bh:DrillingMethod ; rdfs:label "auger"@en .

@@ -1,4 +1,6 @@
 import MiniSearch from 'minisearch';
+import { exprText, type OntologyDoc } from './ontology.ts';
+import { compact } from './parse.ts';
 import type { Tree, TreeNode } from './types.ts';
 
 export interface Hit {
@@ -115,4 +117,64 @@ export function highlightRanges(label: string, terms: string[]): [number, number
     if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push([...r]);
   }
   return merged;
+}
+
+export interface EntrySearchOptions {
+  /** Also search definitions. Defaults to false. */
+  definitions?: boolean;
+  /** Also search the terms an entry names: its superclasses, properties, ranges and so on. Defaults to false. */
+  fields?: boolean;
+}
+
+interface EntryDoc { id: string; label: string; definition: string; fields: string }
+
+/**
+ * Full-text search over the entries of an ontology document, with the same matching as
+ * `ConceptSearch`: every word must match, by prefix, and words of five or more characters
+ * allow one wrong character. A one-word query that is an entry's full IRI or prefixed name
+ * selects that entry alone.
+ */
+export class EntrySearch {
+  #index: MiniSearch<EntryDoc>;
+  #ids = new Map<string, string>();
+
+  constructor(doc: OntologyDoc, prefixes: Record<string, string> = {}) {
+    this.#index = new MiniSearch<EntryDoc>({
+      fields: ['label', 'definition', 'fields'],
+      searchOptions: {
+        boost: { label: 3, definition: .5, fields: .5 },
+        prefix: true,
+        fuzzy: term => (term.length >= 5 ? 1 : false),
+        combineWith: 'AND',
+      },
+    });
+    const docs: EntryDoc[] = [];
+    for (const s of doc.sections)
+      for (const e of s.entries) {
+        this.#ids.set(e.iri, e.iri);
+        const short = compact(e.iri, prefixes);
+        if (short) this.#ids.set(short, e.iri);
+        docs.push({
+          id: e.iri,
+          label: e.label.unlabelled ? '' : e.label.text,
+          definition: e.definition ?? '',
+          fields: e.fields.flatMap(f => f.items.map(exprText)).join(' '),
+        });
+      }
+    this.#index.addAll(docs);
+  }
+
+  search(query: string, opts: EntrySearchOptions = {}): Hit[] {
+    const q = query.trim();
+    if (!q) return [];
+    const exact = !/\s/.test(q) && this.#ids.get(q.replace(/^<|>$/g, ''));
+    if (exact) return [{ id: exact, score: 1000, labelTerms: [], match: {} }];
+    const fields = ['label', ...(opts.definitions ? ['definition'] : []), ...(opts.fields ? ['fields'] : [])];
+    return this.#index.search(q, { fields }).map(r => ({
+      id: String(r.id),
+      score: r.score,
+      labelTerms: Object.entries(r.match).filter(([, f]) => f.includes('label')).map(([t]) => t),
+      match: r.match,
+    }));
+  }
 }

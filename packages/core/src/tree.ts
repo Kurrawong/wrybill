@@ -58,7 +58,7 @@ export function buildTree(vocab: Vocab, schemeIri?: string): Tree {
 
   // A card shows a notation or a prefixed name, never a raw IRI: a full IRI does not fit on a
   // card, and a shortened one is not an identifier. The IRI is in the tooltip and details panel.
-  const sub = (c: Concept) => c.notation ?? (c.unlabelled ? '' : compact(c.iri, vocab.prefixes) ?? '');
+  const sub = (c: Concept) => c.group ? '' : c.notation ?? (c.unlabelled ? '' : compact(c.iri, vocab.prefixes) ?? '');
   const attach = (id: string, parent: TreeNode) => {
     const c = C(id);
     const node: TreeNode = {
@@ -84,7 +84,9 @@ export function buildTree(vocab: Vocab, schemeIri?: string): Tree {
   for (let rest = sortIris([...members].filter(m => !nodes.has(m))); rest.length; rest = rest.filter(m => !nodes.has(m)))
     bfs([rest[0]]);
 
-  root.sub = `${members.size} concepts`;
+  // Group nodes stand for types, not terms of the document, so they are not counted.
+  const count = [...members].filter(m => !C(m).group).length;
+  root.sub = `${count} ${vocab.style === 'owl' ? 'terms' : 'concepts'}`;
 
   const order: string[] = [];
   (function walk(id: string) { order.push(id); nodes.get(id)!.kids.forEach(walk); })(root.id);

@@ -2,6 +2,7 @@ import { ConceptSearch, highlightRanges, type Hit, type Tree } from '@wrybill/co
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { browseHref } from './browse.ts';
 import type { Dataset } from './pages.ts';
+import { SKOS, term } from './terms.ts';
 
 /**
  * Search over the loaded scheme, in one of two modes:
@@ -44,7 +45,7 @@ function facetsFor(d: Dataset): Facet[] {
   const facets: Facet[] = [
     { key: 'under', title: 'Under', values: node(t.root).kids.map(k => ({ value: k, label: node(k).label })), test: (id, v) => topOf(id) === v },
     { key: 'level', title: 'Level', values: depths.map(n => ({ value: String(n), label: n === 1 ? 'Top concepts' : `Level ${n}` })), test: (id, v) => node(id).depth === Number(v) },
-    { key: 'narrower', title: 'Narrower', values: [{ value: 'yes', label: 'Has narrower' }, { value: 'no', label: 'None' }], test: (id, v) => (node(id).kids.length > 0) === (v === 'yes') },
+    { key: 'narrower', title: term(SKOS + 'narrower'), values: [{ value: 'yes', label: 'Has narrower' }, { value: 'no', label: 'None' }], test: (id, v) => (node(id).kids.length > 0) === (v === 'yes') },
   ];
   const missing = [...new Set(t.order.flatMap(id => node(id).missing ?? []))].sort();
   if (missing.length) facets.push({ key: 'missing', title: 'Missing', values: missing.map(p => ({ value: p, label: p })), test: (id, v) => !!node(id).missing?.includes(v) });

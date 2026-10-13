@@ -94,17 +94,19 @@ async function labelCacheDoc(search: string): Promise<LabelDoc | null> {
 }
 
 /** Answers one label-cache request, `{base}/label?iri=…&lang=…`. */
-function labelFetch(endpoint: string): typeof fetch {
-  const runner = new EndpointRunner(endpoint);
+function labelFetch(endpoint: string | undefined): typeof fetch {
+  const runner = endpoint ? new EndpointRunner(endpoint) : undefined;
   return async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
     const iri = url.searchParams.get('iri');
     if (!iri) return new Response(null, { status: 404 });
-    let doc: LabelDoc | null;
-    try {
-      doc = await endpointDoc(runner, `${url.origin}${url.pathname.replace(/\/label$/, '')}/endpoint?iri=${encodeURIComponent(iri)}`, iri);
-    } catch {
-      doc = null; // The endpoint failed; the label cache can still answer.
+    let doc: LabelDoc | null = null;
+    if (runner) {
+      try {
+        doc = await endpointDoc(runner, `${url.origin}${url.pathname.replace(/\/label$/, '')}/endpoint?iri=${encodeURIComponent(iri)}`, iri);
+      } catch {
+        doc = null; // The endpoint failed; the label cache can still answer.
+      }
     }
     doc ??= await labelCacheDoc(url.search);
     return doc
@@ -115,23 +117,24 @@ function labelFetch(endpoint: string): typeof fetch {
 
 const clients = new Map<string, LabelClient>();
 
-/** A label client for an endpoint. Requests are keyed under a base made from the endpoint URL. */
-export function labelClient(endpoint: string): LabelClient {
-  let c = clients.get(endpoint);
+/** A label client for an endpoint, or for the label cache alone when there is none. Requests are keyed under a base made from the endpoint URL. */
+export function labelClient(endpoint?: string): LabelClient {
+  const id = endpoint ?? '';
+  let c = clients.get(id);
   if (!c) {
     c = createLabelClient({
-      base: `https://labels.wrybill.invalid/${encodeURIComponent(endpoint)}`,
+      base: `https://labels.wrybill.invalid/${encodeURIComponent(id)}`,
       fetch: labelFetch(endpoint),
       concurrency: 6,
       cache: false,
     });
-    clients.set(endpoint, c);
+    clients.set(id, c);
   }
   return c;
 }
 
 /** Labels for many IRIs in one language, falling back as the label cache does. Missing ones are absent. */
-export async function labelsFor(endpoint: string, iris: string[], lang: string): Promise<Map<string, string>> {
+export async function labelsFor(endpoint: string | undefined, iris: string[], lang: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const unique = [...new Set(iris)];
   if (!unique.length) return out;

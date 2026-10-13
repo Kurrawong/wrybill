@@ -21,7 +21,7 @@ export function decorate(tree: Tree, vocab: Vocab, view: ViewResult, lang: strin
     }
     n.note = card.length ? card.slice(0, 3).join(' · ') + (card.length > 3 ? ` +${card.length - 3}` : '') : undefined;
     const missing = view.missing.get(c.iri);
-    n.missing = missing?.length ? missing.map(p => compact(p, vocab.prefixes) ?? p) : undefined;
+    n.missing = missing?.length ? missing.map(path => path.map(p => compact(p, vocab.prefixes) ?? p).join('/')) : undefined;
     const search = view.search.flatMap(p => pickLiterals(valuesOf(vocab, c.iri, p), lang));
     c.searchText = search.length ? search : undefined;
   }
