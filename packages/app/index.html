@@ -10,6 +10,38 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 </head>
 <body>
+  <!-- Icons: one sprite, drawn inline, no dependency. Use with <svg class="i"><use href="#i-name"/></svg>. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/><path d="M7 4l5 5 5-5" opacity=".45"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/><path d="M7 21l5-5 5 5" opacity=".45"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 11h6M9 15h4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  </svg>
+
   <header class="topbar">
     <a class="brand" href="/" data-nav><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
     <nav class="nav" aria-label="Pages">
@@ -17,23 +49,48 @@
       <a href="/browse" data-nav data-route="browse">Browse</a>
       <a href="/list" data-nav data-route="list">List</a>
       <a href="/ontology" data-nav data-route="ontology" id="nav-ontology" hidden>Document</a>
-      <a href="/search" data-nav data-route="search">Client search</a>
-      <a href="/backend-search" data-nav data-route="backend">Backend search</a>
-      <a href="/lucene" data-nav data-route="lucene">Lucene search</a>
+      <a href="/search" data-nav data-route="search">Search</a>
       <a href="/views" data-nav data-route="views">Views</a>
-      <a href="/styles" data-nav data-route="styles">Styles</a>
     </nav>
-    <div class="context" id="context"></div>
-    <div class="prefs">
-      <select id="palette" aria-label="Palette" title="Palette"></select>
-      <select id="theme" aria-label="Theme" title="Light, dark, or follow the system">
-        <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
-      </select>
+    <div class="right">
+      <a class="scheme-btn" id="scheme-btn" href="/open" data-nav data-route="open" title="What is loaded. Click to open something else.">
+        <span class="dot" id="scheme-dot"></span><span class="name" id="scheme-name">Open data</span><span class="tag" id="scheme-tag" hidden></span><span class="meta" id="scheme-n"></span>
+        <svg class="i sm"><use href="#i-chev"/></svg>
+      </a>
+      <button class="btn icon ghost" id="theme-btn" title="Theme: follows the system. Click for light, then dark." aria-label="Theme">
+        <svg class="i" id="theme-icon"><use href="#i-auto"/></svg>
+      </button>
+      <details class="menu" id="help-menu">
+        <summary class="btn icon ghost" title="Help and settings" aria-label="Help and settings"><svg class="i"><use href="#i-help"/></svg></summary>
+        <div class="menu-pop">
+          <label class="menu-row"><span>Palette</span><select id="palette" aria-label="Palette"></select></label>
+          <div class="menu-sep"></div>
+          <div class="menu-h">Keys</div>
+          <div class="menu-keys">
+            <span><kbd>/</kbd> filter or search</span><span><kbd>Enter</kbd> next match</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> previous</span><span><kbd>Esc</kbd> clear</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move in Browse</span>
+          </div>
+          <div class="menu-sep"></div>
+          <a class="menu-row" href="/styles" data-nav>Styles and tokens</a>
+          <a class="menu-row" href="https://github.com/recalcitrantsupplant/wrybill" target="_blank" rel="noopener">README and CLI</a>
+          <button class="menu-row" id="unlabelled" title="Download the IRIs shown without a label" hidden></button>
+        </div>
+      </details>
     </div>
-    <button class="btn" id="unlabelled" title="Download the IRIs shown without a label" hidden></button>
   </header>
+
   <div class="app">
-    <aside class="source">
+    <nav class="rail" aria-label="Side panels">
+      <button class="btn icon ghost" id="rail-source" title="Source: Turtle, URL or endpoint" aria-label="Source" aria-pressed="false"><svg class="i"><use href="#i-code"/></svg></button>
+      <span class="grow"></span>
+      <button class="btn icon ghost" id="rail-panel" title="Show or hide the details panel" aria-label="Details panel" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
+    </nav>
+
+    <aside class="source drawer" id="drawer" hidden>
+      <div class="drawer-head">
+        <h3>Source</h3>
+        <button class="btn icon ghost sm" id="drawer-close" title="Close" aria-label="Close the source drawer"><svg class="i sm"><use href="#i-x"/></svg></button>
+      </div>
       <div class="tabs" role="tablist" aria-label="Source">
         <button role="tab" id="tab-turtle" data-mode="turtle" aria-controls="pane-turtle">Turtle</button>
         <button role="tab" id="tab-sparql" data-mode="sparql" aria-controls="pane-sparql">SPARQL</button>
@@ -73,8 +130,8 @@
       </div>
       <div class="status" id="status" role="status"></div>
       <div class="opts">
-        <label class="field" id="style-field"><span>Style</span><select id="style" title="Read the document as a SKOS vocabulary or as an ontology. Auto picks the one whose types most subjects have.">
-          <option value="auto">Auto</option><option value="skos">SKOS</option><option value="owl">Ontology</option>
+        <label class="field" id="style-field"><span>Profile</span><select id="style" title="Read the document as a SKOS vocabulary or as an ontology. Auto picks the one whose types most subjects have.">
+          <option value="auto">Auto</option><option value="skos">Vocabulary</option><option value="owl">Ontology</option>
         </select></label>
         <label class="field" id="scheme-field" hidden><span>Scheme</span><select id="scheme"></select></label>
         <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
@@ -93,19 +150,29 @@
           <button data-tree="terms" title="Every class, property and individual, under a node for its type">All terms</button>
         </div>
         <label class="tog" title="Show all skos:related links"><input type="checkbox" id="related"> Related</label>
-        <div class="filter" role="search">
+        <span class="sep"></span>
+        <div class="filterbox" role="search">
+          <svg class="i sm"><use href="#i-search"/></svg>
           <input type="search" id="q" placeholder="Filter" aria-label="Filter concepts" autocomplete="off" spellcheck="false" title="Enter: next match · Shift+Enter: previous · Esc: clear">
           <output id="qcount" aria-live="polite"></output>
-          <button class="btn icon" id="qprev" title="Previous match" aria-label="Previous match" disabled>↑</button>
-          <button class="btn icon" id="qnext" title="Next match" aria-label="Next match" disabled>↓</button>
-          <label class="tog" title="Also search skos:definition"><input type="checkbox" id="qdefs"> Definitions</label>
-          <button class="btn" id="qshow" title="Collapse everything except the paths to matches" disabled>Show matches</button>
+          <button class="btn icon ghost sm" id="qprev" title="Previous match (Shift+Enter)" aria-label="Previous match" disabled><svg class="i sm"><use href="#i-up"/></svg></button>
+          <button class="btn icon ghost sm" id="qnext" title="Next match (Enter)" aria-label="Next match" disabled><svg class="i sm"><use href="#i-down"/></svg></button>
         </div>
+        <button class="btn ghost" id="qshow" title="Collapse everything except the paths to matches" disabled>Show matches</button>
+        <label class="tog" title="Also search skos:definition"><input type="checkbox" id="qdefs"> Definitions</label>
         <span class="spacer"></span>
-        <button class="btn" id="expand">Expand all</button>
-        <button class="btn" id="collapse">Collapse all</button>
-        <button class="btn" id="fit">Fit</button>
-        <button class="btn" id="export" title="Download the current view as SVG">Export SVG</button>
+        <div class="btn-group" role="group" aria-label="Canvas">
+          <button class="btn icon" id="fit" title="Fit to window" aria-label="Fit"><svg class="i"><use href="#i-fit"/></svg></button>
+          <button class="btn icon" id="expand" title="Expand all" aria-label="Expand all"><svg class="i"><use href="#i-expand"/></svg></button>
+          <button class="btn icon" id="collapse" title="Collapse all" aria-label="Collapse all"><svg class="i"><use href="#i-collapse"/></svg></button>
+        </div>
+        <details class="menu export-menu" id="export-menu">
+          <summary class="btn" title="Download the current layout"><svg class="i sm"><use href="#i-download"/></svg> Export <svg class="i sm"><use href="#i-chev"/></svg></summary>
+          <div class="menu-pop right">
+            <button class="menu-row" id="export" title="The current layout as an SVG file">SVG image</button>
+            <button class="menu-row" id="export-md" title="The hierarchy as nested &lt;details&gt; in a Markdown file">Markdown outline</button>
+          </div>
+        </details>
       </div>
       <wrybill-canvas id="canvas"></wrybill-canvas>
     </section>

@@ -5,6 +5,36 @@ import { anchor } from './ontology.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+export interface PanelOptions {
+  /** Which page the panel is on; it decides the actions offered under the name. */
+  where?: 'canvas' | 'browse';
+}
+
+const icon = (name: string) => `<svg class="i sm" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+/**
+ * The panel's head: the path down to the term, its name with its branch colour, its IRI with a
+ * copy button, and the places it can be opened. `actions` are [href, icon, label] triples.
+ */
+function head(tree: Tree, id: string, eyebrow: string, label: string, unlabelled: boolean, actions: [string, string, string][]): string {
+  const n = tree.nodes.get(id);
+  const crumbs: string[] = [];
+  if (n && id !== tree.root) {
+    for (let p = n.parent; p; p = tree.nodes.get(p)!.parent) crumbs.unshift(p);
+  }
+  const color = !n || n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % 8})`;
+  return `<div class="panel-head" style="--branch:${color}">` +
+    (crumbs.length ? `<div class="crumbs">${crumbs.map(c => `<button class="crumb" data-go="${esc(c)}">${esc(tree.nodes.get(c)!.label)}</button>`).join('<span class="sep">›</span>')}</div>`
+      : `<div class="eyebrow">${esc(eyebrow)}</div>`) +
+    `<h2 class="${unlabelled ? 'iri' : ''}"><span class="dot"></span>${esc(label)}</h2>` +
+    `<div class="iri"><span>${esc(id)}</span><button class="btn icon ghost sm" data-copy="${esc(id)}" title="Copy IRI" aria-label="Copy IRI">${icon('copy')}</button></div>` +
+    `<div class="panel-actions">${actions.map(([href, ic, text]) => `<a class="btn sm" href="${esc(href)}" data-nav>${icon(ic)} ${esc(text)}</a>`).join('')}</div>` +
+    `</div>`;
+}
+
+const canvasHref = (id: string) => `/?at=${encodeURIComponent(id)}`;
+const browseHref = (id: string) => `/browse?at=${encodeURIComponent(id)}`;
+
 /** What is under a blank node, as "property value" pairs, one level at a time. A raw blank node label is never shown. */
 function nested(vocab: Vocab, node: string, seen = new Set<string>()): string {
   seen.add(node);
@@ -19,31 +49,35 @@ function nested(vocab: Vocab, node: string, seen = new Set<string>()): string {
 }
 
 /** An ontology term as a LODE-style entry. Terms it names go to their own entry, in the tree or not. */
-function renderEntryPanel(el: HTMLElement, vocab: Vocab, tree: Tree, entry: Entry) {
+function renderEntryPanel(el: HTMLElement, vocab: Vocab, tree: Tree, entry: Entry, opts: PanelOptions) {
   const ttl = turtleFor(vocab, entry.iri);
   if (entry.label.unlabelled) noteUnlabelled(entry.iri, 'panel');
+  const actions: [string, string, string][] = [
+    [`/resource?iri=${encodeURIComponent(entry.iri)}`, 'open', 'Page'],
+    [`/ontology#${anchor(entry.iri)}`, 'doc', 'Document'],
+  ];
+  if (tree.nodes.has(entry.iri)) actions.push(opts.where === 'browse' ? [canvasHref(entry.iri), 'grid', 'Canvas'] : [browseHref(entry.iri), 'cols', 'Browse here']);
   el.innerHTML =
-    `<div><div class="eyebrow">${esc(term(entry.type))}</div>` +
-    `<h2>${esc(entry.label.text)}</h2><div class="iri">${esc(entry.iri)}</div>` +
-    `<a class="open-page" href="/resource?iri=${encodeURIComponent(entry.iri)}" data-nav>Open page</a>` +
-    `<a class="open-page" href="/ontology#${anchor(entry.iri)}" data-nav>Open in document</a></div>` +
+    head(tree, entry.iri, term(entry.type), entry.label.text, !!entry.label.unlabelled, actions) +
+    `<div class="panel-body">` +
     (entry.definition ? `<p class="def">${esc(entry.definition)}</p>` : '') +
     String(renderEntryFields(entry, entryLink(vocab, tree))) +
-    (ttl ? `<details><summary>Turtle</summary><pre>${esc(ttl)}</pre></details>` : '');
+    (ttl ? `<details><summary>Turtle</summary><pre>${esc(ttl)}</pre></details>` : '') +
+    `</div>`;
 }
 
 const entryLink = (vocab: Vocab, tree: Tree): TermLink => iri =>
   tree.nodes.has(iri) || ontologyEntry(vocab, iri) ? { href: '#', go: iri } : undefined;
 
-export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?: ViewResult) {
+export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?: ViewResult, opts: PanelOptions = {}) {
   if (vocab.style === 'owl') {
     const entry = ontologyEntry(vocab, id);
-    if (entry) { renderEntryPanel(el, vocab, tree, entry); return; }
+    if (entry) { renderEntryPanel(el, vocab, tree, entry, opts); return; }
     if (id === NO_DOMAIN) {
       const m = ontologyOf(vocab);
       const items = m.unattached.map(u => [m.label(u.property), ...(u.range.length ? [{ text: '→', kw: true }, ...u.range] : [])]);
-      el.innerHTML = `<div><h2>${esc(tree.nodes.get(id)!.label)}</h2></div>` +
-        String(renderEntryFields({ iri: id, kind: 'class', type: '', label: { text: '' }, fields: [{ key: 'properties', items }] }, entryLink(vocab, tree)));
+      el.innerHTML = `<div class="panel-head"><h2>${esc(tree.nodes.get(id)!.label)}</h2></div><div class="panel-body">` +
+        String(renderEntryFields({ iri: id, kind: 'class', type: '', label: { text: '' }, fields: [{ key: 'properties', items }] }, entryLink(vocab, tree))) + `</div>`;
       return;
     }
   }
@@ -105,11 +139,15 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
   }
   if (n.unlabelled) noteUnlabelled(id, 'panel');
   const ttl = turtleFor(vocab, id);
+  const actions: [string, string, string][] = n.scheme
+    ? [['/list', 'open', 'List'], ['/search', 'search', 'Search']]
+    : [[`/resource?iri=${encodeURIComponent(id)}`, 'open', 'Page'], opts.where === 'browse' ? [canvasHref(id), 'grid', 'Canvas'] : [browseHref(id), 'cols', 'Browse here']];
+  const eyebrow = n.scheme ? term(owl ? OWL + 'Ontology' : SKOS + 'ConceptScheme') : n.concept!.group ? 'Group' : term(n.concept!.kind ?? SKOS + 'Concept');
   el.innerHTML =
-    `<div><div class="eyebrow">${esc(n.scheme ? term(owl ? OWL + 'Ontology' : SKOS + 'ConceptScheme') : term(n.concept!.kind ?? SKOS + 'Concept'))}</div>` +
-    `<h2>${esc(n.label)}</h2><div class="iri">${esc(id)}</div>` +
-    `<a class="open-page" href="${n.scheme ? '/list' : `/resource?iri=${encodeURIComponent(id)}`}" data-nav>${n.scheme ? 'Open list' : 'Open page'}</a></div>` +
+    head(tree, id, eyebrow, n.label, !!n.unlabelled, actions) +
+    `<div class="panel-body">` +
     (def ? `<p class="def">${esc(def)}</p>` : '') +
     `<dl>${dl}</dl>` +
-    (ttl ? `<details><summary>Turtle</summary><pre>${esc(ttl)}</pre></details>` : '');
+    (ttl ? `<details><summary>${n.scheme ? 'Turtle' : `Turtle · ${ttl.split('\n').length} lines`}</summary><pre>${esc(ttl)}</pre></details>` : '') +
+    `</div>`;
 }

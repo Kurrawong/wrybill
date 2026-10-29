@@ -8,10 +8,11 @@ import { decorate } from './decorate.ts';
 import { showBrowse } from './browse.ts';
 import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
 import { showOntology } from './ontology.ts';
-import { showSearch } from './search.ts';
-import { showBackendSearch } from './backend-search.ts';
-import { showLucene } from './lucene.ts';
+import { showSearchPage, type Scope } from './search.ts';
 import { EXAMPLES } from './examples.ts';
+import { openStatus, showOpen, sourceFor, type OpenHooks, type Profile } from './open.ts';
+import { noteRecent, type Recent } from './recent.ts';
+import { renderMarkdown } from '@wrybill/render';
 import { viewsFor, type SavedView } from './views.ts';
 import '@wrybill/style/tokens.css';
 import '@wrybill/style/base.css';
@@ -44,15 +45,22 @@ interface State {
   viewId?: string;
   /** For an ontology: a tree of classes with their properties on each card, or of every term under its type. */
   owlTree: 'classes' | 'terms';
+  /** The file name when the Turtle came from a file, for the scheme switcher and the recent list. */
+  fileName?: string;
+  /** Whether the source drawer and the details panel are open on the canvas page. */
+  drawer: boolean;
+  panel: boolean;
 }
 
 const KEY = 'wrybill:state';
+/** True on a browser that has never saved state: the first visit opens the Open screen. */
+let firstVisit = false;
 const load = (): State => {
-  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', style: 'auto', owlTree: 'classes' };
+  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', style: 'auto', owlTree: 'classes', drawer: false, panel: true };
   try {
     // State saved before the rename from vocviz is still read.
     const s = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem('vocviz:state') ?? 'null');
-    if (!s) return fallback;
+    if (!s) { firstVisit = true; return fallback; }
     const ex = EXAMPLES.find(e => e.id === s.source);
     return { ...fallback, ...s, text: ex ? ex.text : s.text ?? fallback.text };
   } catch { return fallback; }
@@ -85,6 +93,7 @@ function setOptions(sel: HTMLSelectElement, field: HTMLElement, opts: [string, s
 function showStatus(text: string, error = false) {
   status.classList.toggle('error', error);
   status.textContent = text;
+  if (page === 'open') openStatus(pageEl, text, error);
 }
 
 /** Shows a vocabulary built by `make`, rebuilding it once if the preferred language is absent. */
@@ -103,17 +112,35 @@ function show(make: (lang: string) => Vocab, schemeIri: string | undefined, note
   currentView = view;
   if (view) decorate(tree, vocab, view, state.lang);
   canvas.tree = tree;
+  if (revealAfterLoad) {
+    const at = revealAfterLoad;
+    revealAfterLoad = undefined;
+    if (tree.nodes.has(at)) { void canvas.reveal(at); setTimeout(() => { if (vocab && tree) renderPanel(panel, vocab, tree, at, currentView); }, 0); }
+  }
   void loadTerms(state.mode === 'sparql' && state.endpoint ? state.endpoint : undefined, state.lang).then(changed => {
     if (!changed || !vocab || !tree) return;
     renderPanel(panel, vocab, tree, tree.root, currentView);
-    if (page !== 'canvas' && page !== 'build' && page !== 'styles' && page !== 'lucene') renderPage();
+    if (page !== 'canvas' && page !== 'build' && page !== 'styles' && !(page === 'search' && scopeParam() === 'lucene')) renderPage();
   });
+  // Compact and layered are wide; fitting the whole tree makes it unreadable, so start two levels deep.
+  if (state.view !== 'nested') canvas.expandToDepth(2);
   renderPanel(panel, vocab, tree, tree.root, view);
   loading = false;
-  onDataChanged();
   const n = tree.order.filter(id => tree!.nodes.get(id)!.concept && !tree!.nodes.get(id)!.concept!.group).length;
+  rememberRecent(tree, n, classes ? 'classes' : owl ? 'terms' : 'concepts');
+  onDataChanged();
   showStatus(`${n} ${classes ? (n === 1 ? 'class' : 'classes') : `${owl ? 'term' : 'concept'}${n === 1 ? '' : 's'}`} · ${note}`);
   save();
+}
+
+/** Adds what was just shown to the recent list on the Open screen. */
+function rememberRecent(t: Tree, n: number, what: string) {
+  const label = t.nodes.get(t.root)!.label;
+  const note = `${n} ${what}`;
+  if (state.mode === 'sparql') { if (state.endpointScheme) noteRecent({ kind: 'endpoint', ref: state.endpoint, scheme: state.endpointScheme, label, note }); }
+  else if (state.mode === 'url') { if (state.url) noteRecent({ kind: 'url', ref: state.url, label, note }); }
+  else if (state.source !== 'custom') noteRecent({ kind: 'example', ref: state.source, label, note });
+  else noteRecent({ kind: 'text', ref: state.fileName ?? 'pasted', label: state.fileName ?? label, note, text: state.text });
 }
 
 /** The Turtle being shown: the editor's, or the file fetched in the URL tab. */
@@ -224,7 +251,7 @@ async function connect() {
   }
   connectedEndpoint = endpoint;
   renderSchemes();
-  if (page === 'views') renderPage();
+  if (page === 'views' || page === 'open') renderPage();
   showStatus(schemes.length ? `${schemes.length} schemes` : 'No concept schemes found', !schemes.length);
   if (!schemes.some(s => s.iri === state.endpointScheme)) { loading = false; onDataChanged(); }
   if (state.endpointScheme && schemes.some(s => s.iri === state.endpointScheme)) openScheme(state.endpointScheme);
@@ -288,6 +315,7 @@ tabs.forEach(t => t.addEventListener('click', () => {
 let typing = 0;
 ttl.addEventListener('input', () => {
   state.text = ttl.value;
+  state.fileName = undefined;
   if (state.source !== 'custom') { state.source = 'custom'; fillExamples(); }
   clearTimeout(typing);
   typing = window.setTimeout(apply, 350);
@@ -308,13 +336,21 @@ $('open').addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', async () => {
   const f = fileInput.files?.[0];
   if (!f) return;
-  state.text = ttl.value = await f.text();
-  state.source = 'custom';
-  state.scheme = undefined;
-  fillExamples();
-  apply();
+  openFile(f);
   fileInput.value = '';
 });
+
+/** Reads a Turtle file into the editor and shows it. */
+async function openFile(f: File) {
+  inflight?.abort();
+  state.text = ttl.value = await f.text();
+  state.source = 'custom';
+  state.fileName = f.name;
+  state.scheme = undefined;
+  fillExamples();
+  if (state.mode !== 'turtle') setMode('turtle');
+  apply();
+}
 
 // ---------- URL source ----------
 
@@ -367,8 +403,11 @@ langSel.addEventListener('change', () => { state.lang = langSel.value; apply(); 
 
 const viewButtons = [...document.querySelectorAll<HTMLButtonElement>('#layout-seg button')];
 function setView(v: View) {
+  // Compact and layered are wide; the whole tree fitted to the window is unreadable, so they start two levels deep.
+  const fromNested = state.view === 'nested' && v !== 'nested';
   state.view = v;
   canvas.view = v;
+  if (fromNested) canvas.expandToDepth(2);
   viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
   save();
 }
@@ -392,14 +431,52 @@ relatedBox.addEventListener('change', () => { state.related = canvas.related = r
 $('expand').addEventListener('click', () => canvas.expandAll());
 $('collapse').addEventListener('click', () => canvas.collapseAll());
 $('fit').addEventListener('click', () => canvas.fit());
-$('export').addEventListener('click', () => {
-  if (!tree) return;
-  const name = tree.nodes.get(tree.root)!.label.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'vocab';
-  const url = URL.createObjectURL(new Blob([canvas.toSVG({ theme: effectiveTheme(), colors: currentColors() })], { type: 'image/svg+xml' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${name}-${state.view}.svg` });
+function download(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const fileStem = () => tree?.nodes.get(tree.root)!.label.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'vocab';
+$('export').addEventListener('click', () => {
+  if (!tree) return;
+  $<HTMLDetailsElement>('export-menu').open = false;
+  download(new Blob([canvas.toSVG({ theme: effectiveTheme(), colors: currentColors() })], { type: 'image/svg+xml' }), `${fileStem()}-${state.view}.svg`);
 });
+$('export-md').addEventListener('click', () => {
+  if (!tree) return;
+  $<HTMLDetailsElement>('export-menu').open = false;
+  download(new Blob([renderMarkdown(tree)], { type: 'text/markdown' }), `${fileStem()}.md`);
+});
+
+// ---------- rail: the source drawer and the details panel ----------
+
+const drawer = $('drawer'), railSource = $<HTMLButtonElement>('rail-source'), railPanel = $<HTMLButtonElement>('rail-panel');
+function drawRail() {
+  drawer.hidden = !state.drawer;
+  railSource.setAttribute('aria-pressed', String(state.drawer));
+  panel.hidden = !state.panel;
+  railPanel.setAttribute('aria-pressed', String(state.panel));
+}
+railSource.addEventListener('click', () => { state.drawer = !state.drawer; save(); drawRail(); });
+$('drawer-close').addEventListener('click', () => { state.drawer = false; save(); drawRail(); });
+railPanel.addEventListener('click', () => { state.panel = !state.panel; save(); drawRail(); setTimeout(() => canvas.fit(), 50); });
+
+// A copy button anywhere copies its IRI and says so for a moment.
+document.addEventListener('click', e => {
+  const b = (e.target as Element).closest<HTMLButtonElement>('[data-copy]');
+  if (!b) return;
+  const done = () => { b.classList.add('copied'); b.title = 'Copied'; setTimeout(() => { b.classList.remove('copied'); b.title = 'Copy IRI'; }, 1200); };
+  navigator.clipboard?.writeText(b.dataset.copy!).then(done, () => {
+    const r = document.createRange(); r.selectNodeContents(b.previousElementSibling ?? b); getSelection()?.removeAllRanges(); getSelection()?.addRange(r);
+  });
+});
+
+// Menus close on a click elsewhere or on Escape.
+document.addEventListener('click', e => {
+  for (const m of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) if (!m.contains(e.target as Node)) m.open = false;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll<HTMLDetailsElement>('details.menu[open]').forEach(m => { m.open = false; }); });
 
 // ---------- filter ----------
 
@@ -436,7 +513,8 @@ canvas.addEventListener('filter', () => showCount());
 document.addEventListener('keydown', e => {
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
   // The document page has its own filter.
-  const box = page === 'canvas' ? q : page === 'ontology' ? document.getElementById('odoc-q') as HTMLInputElement | null : null;
+  const box = page === 'canvas' ? q : page === 'ontology' ? document.getElementById('odoc-q') as HTMLInputElement | null
+    : page === 'browse' ? document.querySelector<HTMLInputElement>('[data-jump]') : page === 'search' ? document.querySelector<HTMLInputElement>('.s-input') : null;
   if (e.key === '/' && !typing && box) { e.preventDefault(); box.focus(); box.select(); }
 });
 
@@ -455,26 +533,41 @@ panel.addEventListener('click', e => {
 
 // ---------- builder and routing ----------
 
+/** A concept to reveal once the data is in, for /?at= before the first show. */
+let revealAfterLoad: string | undefined;
+
 const appEl = document.querySelector<HTMLElement>('.app')!, builderEl = $('builder'), pageEl = $('page');
-type Page = 'canvas' | 'browse' | 'list' | 'ontology' | 'search' | 'backend' | 'lucene' | 'resource' | 'views' | 'styles' | 'build';
-const DOC_PAGES: Page[] = ['browse', 'list', 'ontology', 'search', 'backend', 'lucene', 'resource', 'views', 'styles'];
+type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'search' | 'resource' | 'views' | 'styles' | 'build';
+const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'search', 'resource', 'views', 'styles'];
 let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
   vocab && tree ? { vocab, tree, view: currentView, viewName: state.mode === 'sparql' ? remote?.viewName : undefined, lang: state.lang } : undefined;
 
+/** The scheme switcher in the top bar: what is loaded, from where, and how much. */
 function renderContext() {
   const root = tree?.nodes.get(tree.root);
   const viewName = state.mode === 'sparql' ? remote?.viewName : undefined;
-  $('context').textContent = root ? [root.label, viewName].filter(Boolean).join(' · ') : '';
+  const name = $('scheme-name'), tag = $('scheme-tag'), count = $('scheme-n');
+  if (!root) { name.textContent = loading ? 'Loading…' : 'Open data'; tag.hidden = true; count.textContent = ''; return; }
+  name.textContent = [root.label, viewName].filter(Boolean).join(' · ');
+  name.classList.toggle('iri', !!root.unlabelled);
+  tag.hidden = false;
+  tag.textContent = state.mode === 'sparql' ? 'endpoint' : state.mode === 'url' ? 'url' : state.source !== 'custom' ? 'example' : state.fileName ? 'file' : 'turtle';
+  count.textContent = tree ? String(tree.order.length - 1) : '';
 }
 
 /** Redraws the current document page when the data under it changes. */
 function onDataChanged() {
   renderContext();
-  // The Lucene page reads the endpoint's index, not the loaded scheme.
-  if (page !== 'canvas' && page !== 'build' && page !== 'styles' && page !== 'lucene') renderPage();
+  // The Lucene search reads the endpoint's index, not the loaded scheme.
+  if (page !== 'canvas' && page !== 'build' && page !== 'styles' && !(page === 'search' && scopeParam() === 'lucene')) renderPage();
 }
+
+const scopeParam = (): Scope => {
+  const s = new URLSearchParams(location.search).get('scope');
+  return s === 'sparql' || s === 'lucene' ? s : 'browser';
+};
 
 function renderPage() {
   const d = dataset();
@@ -484,12 +577,21 @@ function renderPage() {
   const params = new URLSearchParams(location.search);
   // Pages set handlers on the shared element; one page's must not fire on the next.
   pageEl.oninput = pageEl.onchange = pageEl.onclick = pageEl.onsubmit = pageEl.onkeydown = pageEl.onmousedown = pageEl.ondragstart = pageEl.ondragover = pageEl.ondrop = pageEl.ondragend = null;
-  if (page === 'list') showList(pageEl, d);
+  if (page === 'open') showOpen(pageEl, openHooks, sourceFor(state.mode));
+  else if (page === 'list') showList(pageEl, d);
   else if (page === 'ontology') showOntology(pageEl, d);
   else if (page === 'browse') showBrowse(pageEl, d, params.get('at'), path => navigate(path));
-  else if (page === 'search') showSearch(pageEl, d, params.get('q') ?? '', q => history.replaceState(null, '', q ? `/search?q=${encodeURIComponent(q)}` : '/search'));
-  else if (page === 'backend') showBackendSearch(pageEl, { endpoint, lang: state.lang, schemeLabel: iri => schemes.find(s => s.iri === iri)?.label }, params.get('q') ?? '', q => history.replaceState(null, '', q ? `/backend-search?q=${encodeURIComponent(q)}` : '/backend-search'));
-  else if (page === 'lucene') showLucene(pageEl, { endpoint, lang: state.lang, schemes: () => (connectedEndpoint === endpoint ? schemes : []), setEndpoint: useEndpoint }, params.get('q') ?? '', q => history.replaceState(null, '', q ? `/lucene?q=${encodeURIComponent(q)}` : '/lucene'));
+  else if (page === 'search') {
+    const scope = scopeParam();
+    const href = (sc: Scope, q: string) => `/search?scope=${sc}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
+    showSearchPage(pageEl, {
+      scope, dataset: d, endpoint, lang: state.lang,
+      schemeLabel: iri => schemes.find(s => s.iri === iri)?.label,
+      schemes: () => (connectedEndpoint === endpoint ? schemes : []),
+      setEndpoint: useEndpoint,
+      setScope: sc => navigate(href(sc, new URLSearchParams(location.search).get('q') ?? '')),
+    }, params.get('q') ?? '', q => history.replaceState(null, '', href(scope, q)));
+  }
   else if (page === 'resource') showResource(pageEl, d, new URLSearchParams(location.search).get('iri') ?? '', { endpoint }); else if (page === 'views') showViews(pageEl, viewHooks);
   else if (page === 'styles') showStyles(pageEl, buildTree(parseTurtle(EXAMPLES[0].text)));
 }
@@ -515,12 +617,19 @@ const viewHooks = {
 
 function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  page = ({ '/build': 'build', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/search': 'search', '/backend-search': 'backend', '/lucene': 'lucene', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  // The three search pages became scopes of one page.
+  if (path === '/backend-search' || path === '/lucene') { navigate(`/search?scope=${path === '/lucene' ? 'lucene' : 'sparql'}${location.search.replace(/^\?/, '&')}`, true); return; }
+  page = ({ '/open': 'open', '/build': 'build', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   if (page === 'build' && !(state.mode === 'sparql' && state.endpoint && state.endpointScheme)) { navigate('/', true); return; }
+  // /?at=<iri> opens the canvas on a concept.
+  if (page === 'canvas') {
+    const at = new URLSearchParams(location.search).get('at');
+    if (at) { history.replaceState(null, '', '/'); if (vocab && tree?.nodes.has(at)) { void canvas.reveal(at); renderPanel(panel, vocab, tree, at, currentView); } else revealAfterLoad = at; }
+  }
   appEl.hidden = page !== 'canvas';
   builderEl.hidden = page !== 'build';
   pageEl.hidden = !DOC_PAGES.includes(page);
-  document.querySelectorAll<HTMLAnchorElement>('.nav a').forEach(a => {
+  document.querySelectorAll<HTMLAnchorElement>('.nav a, .scheme-btn').forEach(a => {
     if (a.dataset.route === page || (page === 'resource' && a.dataset.route === 'list')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -564,6 +673,69 @@ $('build').addEventListener('click', () => navigate('/build'));
 addEventListener('popstate', route);
 addEventListener('palettechange', () => { if (location.pathname === '/styles') route(); });
 
+// ---------- the Open screen ----------
+
+const openHooks: OpenHooks = {
+  detected() {
+    if (!vocab || !tree) return undefined;
+    const root = tree.nodes.get(tree.root)!;
+    const owl = vocab.style === 'owl';
+    const n = tree.order.filter(id => tree!.nodes.get(id)!.concept && !tree!.nodes.get(id)!.concept!.group).length;
+    const depth = Math.max(0, ...tree.order.map(i => tree!.nodes.get(i)!.depth));
+    const schemesN = vocab.schemes.length;
+    const note = [
+      `${schemesN} ${owl ? (schemesN === 1 ? 'ontology' : 'ontologies') : (schemesN === 1 ? 'concept scheme' : 'concept schemes')}`,
+      `${n} ${owl ? (state.owlTree === 'classes' ? 'classes' : 'terms') : 'concepts'}`, `depth ${depth}`, vocab.languages.join(', '),
+    ].filter(Boolean).join(' · ');
+    const extra = `${vocab.quads.length} triples${state.mode === 'sparql' ? ` from ${state.endpoint}` : ''}`;
+    return { style: owl ? 'owl' : 'skos', auto: state.style === 'auto', label: root.label, note, extra };
+  },
+  loading: () => loading,
+  status: () => ({ text: status.textContent ?? '', error: status.classList.contains('error') }),
+  profile: () => state.style,
+  setProfile(p: Profile) { state.style = styleSel.value = p; state.scheme = undefined; apply(); },
+  openText(text: string) {
+    inflight?.abort();
+    state.text = ttl.value = text; state.source = 'custom'; state.fileName = undefined; state.scheme = undefined;
+    fillExamples();
+    setMode('turtle');
+    apply();
+  },
+  openFile: f => void openFile(f),
+  openUrl(url: string) { inflight?.abort(); setMode('url'); urlInput.value = url; void loadUrl(); },
+  connect(endpoint: string) { useEndpoint(endpoint); },
+  endpoint: () => state.endpoint,
+  schemes: () => (connectedEndpoint === state.endpoint ? schemes : []),
+  currentScheme: () => state.endpointScheme,
+  openScheme(iri: string) { void openScheme(iri); },
+  openExample(id: string) {
+    const ex = EXAMPLES.find(e => e.id === id);
+    if (!ex) return;
+    inflight?.abort();
+    state.source = ex.id; state.text = ttl.value = ex.text; state.fileName = undefined; state.scheme = undefined;
+    fillExamples();
+    setMode('turtle');
+    apply();
+    navigate('/');
+  },
+  openRecent(r: Recent) {
+    if (r.kind === 'example') { openHooks.openExample(r.ref); return; }
+    if (r.kind === 'url') { openHooks.openUrl(r.ref); return; }
+    if (r.kind === 'endpoint') {
+      inflight?.abort();
+      setMode('sparql');
+      state.endpoint = endpointInput.value = r.ref; state.endpointScheme = r.scheme; state.viewId = undefined; unsaved = undefined;
+      save(); loading = true; renderContext();
+      if (connectedEndpoint === r.ref && r.scheme) void openScheme(r.scheme); else void connect();
+      return;
+    }
+    if (r.text) { openHooks.openText(r.text); state.fileName = r.ref === 'pasted' ? undefined : r.ref; save(); renderContext(); }
+    else showStatus('The text of this entry was too large to keep. Open the file again.', true);
+  },
+  url: () => state.url,
+  go() { navigate('/'); },
+};
+
 // ---------- start ----------
 
 ttl.value = state.text;
@@ -574,7 +746,10 @@ relatedBox.checked = canvas.related = state.related;
 fillExamples();
 setView(state.view);
 setMode(state.mode);
+drawRail();
 if (state.viewId === 'unsaved') state.viewId = undefined;
+// A first visit lands on the Open screen, with the first example already drawn behind it.
+if (firstVisit && (location.pathname.replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', '/open');
 if (state.mode === 'sparql' && state.endpoint) connect();
 else if (state.mode === 'url' && state.url) void loadUrl();
 else applyTurtle();

@@ -113,14 +113,17 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
 
 export function showBackendSearch(el: HTMLElement, ctx: BackendSearchContext, q: string, setQuery: (q: string) => void) {
   if (!ctx.endpoint) {
-    el.innerHTML = String(html`<div class="doc"><p class="empty">No endpoint</p><a class="btn" href="/" data-nav>Open canvas</a></div>`);
+    el.innerHTML = String(html`<div class="doc"><p class="empty">No endpoint</p><a class="btn" href="/open" data-nav>Connect an endpoint</a></div>`);
     return;
   }
   el.innerHTML = String(html`
     <div class="doc wide search backend">
       <header class="doc-head">
-        <div class="eyebrow">${ctx.endpoint}</div>
-        <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts on the endpoint" value="${q}" autocomplete="off" spellcheck="false">
+        <div class="bigbox">
+          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+          <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts on the endpoint" value="${q}" autocomplete="off" spellcheck="false">
+          <span class="in mono" title="${ctx.endpoint}">${new URL(ctx.endpoint).host}</span>
+        </div>
       </header>
       <div class="s-bar"></div>
       <div class="s-body">

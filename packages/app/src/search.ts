@@ -3,6 +3,55 @@ import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { browseHref } from './browse.ts';
 import type { Dataset } from './pages.ts';
 import { SKOS, term } from './terms.ts';
+import { showBackendSearch } from './backend-search.ts';
+import { showLucene } from './lucene.ts';
+import type { SchemeSummary } from '@wrybill/core';
+
+/**
+ * One Search page with three scopes. Browser: the scheme loaded in this browser, with facets
+ * (this file). SPARQL: the endpoint matches and ranks (backend-search.ts). Jena-Lucene: a form
+ * over the endpoint's text indexes (lucene.ts). The two endpoint scopes are disabled until a
+ * SPARQL source is connected.
+ */
+export type Scope = 'browser' | 'sparql' | 'lucene';
+
+export interface SearchPageContext {
+  scope: Scope;
+  dataset: Dataset | undefined;
+  endpoint?: string;
+  lang: string;
+  schemeLabel: (iri: string) => string | undefined;
+  schemes: () => SchemeSummary[];
+  setEndpoint: (url: string) => void;
+  setScope: (scope: Scope) => void;
+}
+
+export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: string, setQuery: (q: string) => void) {
+  const ep = !!ctx.endpoint;
+  const scopes: [Scope, string, string][] = [
+    ['browser', 'Browser', 'The data loaded in this browser. Search, facets and filters run here.'],
+    ['sparql', 'SPARQL', ep ? 'The endpoint matches and ranks, over every concept it holds' : 'Needs a SPARQL endpoint'],
+    ['lucene', 'Jena-Lucene', ep ? 'Full text through jena-text indexes at the endpoint' : 'Needs a SPARQL endpoint with jena-text'],
+  ];
+  el.innerHTML = String(html`
+    <div class="search-page">
+      <div class="scope">
+        <div class="seg" role="group" aria-label="Where to search">${scopes.map(([id, label, title]) => html`
+          <button type="button" data-scope="${id}" aria-pressed="${id === ctx.scope}" title="${title}" ${id !== 'browser' && !ep && html`disabled`}>${label}</button>`)}
+        </div>
+        ${!ep && html`<span class="meta">SPARQL and Jena-Lucene need an endpoint. <a href="/open" data-nav>Connect one</a></span>`}
+      </div>
+      <div class="scope-body"></div>
+    </div>`);
+  el.querySelector('.scope')!.addEventListener('click', e => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-scope]');
+    if (b && !b.disabled && b.dataset.scope !== ctx.scope) ctx.setScope(b.dataset.scope as Scope);
+  });
+  const body = el.querySelector<HTMLElement>('.scope-body')!;
+  if (ctx.scope === 'sparql') showBackendSearch(body, { endpoint: ctx.endpoint, lang: ctx.lang, schemeLabel: ctx.schemeLabel }, q, setQuery);
+  else if (ctx.scope === 'lucene') showLucene(body, { endpoint: ctx.endpoint, lang: ctx.lang, schemes: ctx.schemes, setEndpoint: ctx.setEndpoint }, q, setQuery);
+  else showSearch(body, ctx.dataset, q, setQuery);
+}
 
 /**
  * Search over the loaded scheme, in one of two modes:
@@ -109,15 +158,17 @@ function draw(el: HTMLElement, d: Dataset, q: string) {
     const open = state.opened.has(f.key) || rows.length <= FACET_ROWS + 2;
     const shown = open ? rows : [...rows].sort((a, b) => Number(b.on) - Number(a.on) || b.n - a.n).slice(0, FACET_ROWS);
     return html`<fieldset class="facet"><legend class="eyebrow">${f.title}</legend>
-      ${shown.map(v => html`<label class="${v.n || v.on ? 'facet-row' : 'facet-row off'}"><input type="checkbox" data-facet="${f.key}" value="${v.value}"${v.on && html` checked`}><span class="facet-label">${v.label}</span><span class="facet-n">${v.n}</span></label>`)}
+      ${shown.map(v => html`<label class="${v.n || v.on ? 'facet-row' : 'facet-row off'}"><input type="checkbox" data-facet="${f.key}" value="${v.value}"${v.on && html` checked`}><span class="facet-label">${f.key === 'under' && html`<span class="dot" style="${`--branch:var(--wb-b${node(v.value).branch % 8})`}"></span>`}${v.label}</span><span class="facet-n">${v.n}</span></label>`)}
       ${!open && html`<button class="link" type="button" data-open="${f.key}">${`Show all ${rows.length}`}</button>`}
     </fieldset>`;
   })}
     ${filtering && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
 
+  const active = facets.flatMap(f => [...(state.picked.get(f.key) ?? [])].map(v => ({ f, v, label: f.values.find(x => x.value === v)?.label ?? v })));
   el.querySelector('.s-bar')!.innerHTML = String(html`
     <span class="${mode === 'search' ? 'pill accent' : 'pill'}" title="${mode === 'search' ? 'Hits ranked by score' : 'Facets only, no ranking'}">${mode === 'search' ? 'Search' : 'Filter'}</span>
-    <span class="meta">${results.length} ${mode === 'search' ? (results.length === 1 ? 'hit' : 'hits') : (results.length === 1 ? 'concept' : 'concepts')}</span>
+    <span class="meta">${results.length} ${mode === 'search' ? (results.length === 1 ? 'hit' : 'hits') : (results.length === 1 ? 'concept' : 'concepts')}${mode === 'search' && active.length > 0 && ` of ${base.length}`}</span>
+    ${active.map(a => html`<button class="chip" type="button" data-unpick="${a.f.key}" value="${a.v}" title="Remove this filter">${a.f.title}: ${a.label} <svg class="i sm" aria-hidden="true"><use href="#i-x"/></svg></button>`)}
     <span class="spacer"></span>
     <select aria-label="Order" data-sort>${sorts.map(s => html`<option value="${s}"${s === sort && html` selected`}>${sortLabel[s]}</option>`)}</select>`);
 
@@ -129,15 +180,22 @@ function draw(el: HTMLElement, d: Dataset, q: string) {
       const path: string[] = [];
       for (let p = n.parent; p && p !== t.root; p = node(p).parent) path.unshift(node(p).label);
       const def = n.concept?.definition;
-      return html`<li class="hit">
-        <div class="hit-head">
-          <a class="${n.unlabelled ? 'hit-label iri' : 'hit-label'}" href="${resourceHref(id)}" data-nav>${h ? marked(n.label, h.labelTerms.length ? h.labelTerms : terms) : n.label}</a>
-          ${n.sub && html`<span class="b-sub">${n.sub}</span>`}
-          ${h && sort === 'relevance' && html`<span class="score" title="${`Score ${h.score.toFixed(2)}`}"><i style="${`width:${Math.round((h.score / top) * 100)}%`}"></i></span>`}
+      const color = n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % 8})`;
+      return html`<li class="hit" style="${`--branch:${color}`}">
+        <div class="hit-main">
+          <div class="hit-head">
+            <span class="dot"></span>
+            <a class="${n.unlabelled ? 'hit-label iri' : 'hit-label'}" href="${resourceHref(id)}" data-nav>${h ? marked(n.label, h.labelTerms.length ? h.labelTerms : terms) : n.label}</a>
+            ${n.sub && html`<span class="b-sub">${n.sub}</span>`}
+            ${n.kids.length > 0 && html`<span class="pill" title="${`${n.kids.length} narrower`}">${n.kids.length}</span>`}
+          </div>
+          ${path.length > 0 && html`<div class="hit-path">${path.join(' › ')}</div>`}
+          ${def && html`<p class="hit-def">${h && defTerms.length ? snippet(def, defTerms) : def.length > 200 ? `${def.slice(0, 200)}…` : def}</p>`}
         </div>
-        ${path.length > 0 && html`<div class="hit-path">${path.join(' › ')}</div>`}
-        ${def && html`<p class="hit-def">${h && defTerms.length ? snippet(def, defTerms) : def.length > 200 ? `${def.slice(0, 200)}…` : def}</p>`}
-        <div class="hit-acts"><a class="link" href="${browseHref(id)}" data-nav>Browse</a></div>
+        <div class="hit-acts">
+          ${h && sort === 'relevance' && html`<span class="score" title="${`Score ${h.score.toFixed(2)}`}"><i style="${`width:${Math.round((h.score / top) * 100)}%`}"></i></span>`}
+          <span class="row"><a class="btn sm ghost" href="${browseHref(id)}" data-nav>Browse</a><a class="btn sm ghost" href="${`/?at=${encodeURIComponent(id)}`}" data-nav>Canvas</a></span>
+        </div>
       </li>`;
     })}</ol>` : html`<p class="empty">${mode === 'search' ? 'No hits' : 'No concepts'}</p>`}
     ${results.length > PAGE && html`<nav class="pager" aria-label="Pages">
@@ -149,15 +207,18 @@ function draw(el: HTMLElement, d: Dataset, q: string) {
 
 export function showSearch(el: HTMLElement, d: Dataset | undefined, q: string, setQuery: (q: string) => void) {
   if (!d) {
-    el.innerHTML = String(html`<div class="doc"><p class="empty">No scheme loaded</p><a class="btn" href="/" data-nav>Open canvas</a></div>`);
+    el.innerHTML = String(html`<div class="doc"><p class="empty">Nothing loaded</p><a class="btn" href="/open" data-nav>Open data</a></div>`);
     return;
   }
   const root = d.tree.nodes.get(d.tree.root)!;
   el.innerHTML = String(html`
     <div class="doc wide search">
       <header class="doc-head">
-        <div class="eyebrow">${root.label}</div>
-        <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts" value="${q}" autocomplete="off" spellcheck="false">
+        <div class="bigbox">
+          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+          <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts" value="${q}" autocomplete="off" spellcheck="false">
+          <span class="in"><span class="dot"></span>${root.label}</span>
+        </div>
       </header>
       <div class="s-bar"></div>
       <div class="s-body">
@@ -185,9 +246,10 @@ export function showSearch(el: HTMLElement, d: Dataset | undefined, q: string, s
     draw(el, d, query);
   };
   el.onclick = e => {
-    const b = (e.target as Element).closest<HTMLButtonElement>('[data-page], [data-clear], [data-open]');
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-page], [data-clear], [data-open], [data-unpick]');
     if (!b || b.disabled) return;
     if (b.dataset.open) { state.opened.add(b.dataset.open); draw(el, d, query); return; }
+    if (b.dataset.unpick) { state.picked.get(b.dataset.unpick)?.delete(b.value); state.start = 0; draw(el, d, query); return; }
     if ('clear' in b.dataset) state.picked.clear();
     else state.start = Math.max(0, state.start + Number(b.dataset.page) * PAGE);
     draw(el, d, query);

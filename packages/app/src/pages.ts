@@ -34,7 +34,7 @@ function shown(d: Dataset, subject: string, property: string): ShownValue[] {
 }
 
 const noData = (el: HTMLElement) => {
-  el.innerHTML = String(html`<div class="doc"><p class="empty">No scheme loaded</p><a class="btn" href="/" data-nav>Open canvas</a></div>`);
+  el.innerHTML = String(html`<div class="doc"><p class="empty">Nothing loaded</p><a class="btn" href="/open" data-nav>Open data</a></div>`);
 };
 
 // ---------- list ----------
@@ -147,10 +147,12 @@ function describe(endpoint: string, iri: string) {
 }
 
 let resourceTicket = 0;
+let resourceEndpoint: string | undefined;
 
 /** One resource: what the source says about it, grouped, with labels from the label cache. */
 export async function showResource(el: HTMLElement, d: Dataset | undefined, iri: string, src: ResourceSource) {
   const my = ++resourceTicket;
+  resourceEndpoint = src.endpoint;
   if (!d && !src.endpoint) return noData(el);
   el.innerHTML = String(html`<div class="doc"><p class="empty">Loading…</p></div>`);
 
@@ -172,12 +174,22 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   const vocab = d?.vocab ?? emptyVocab(quads);
   const iris = [iri, ...about.map(q => q.predicate.value), ...about.filter(q => q.object.termType === 'NamedNode').map(q => q.object.value),
     ...referrers.flatMap(r => [r.s, r.p])];
+  // The page is drawn at once with the labels the data holds, then again when the label cache answers.
+  drawResource(el, d, iri, quads, referrers, new Map());
   const labels = await labelsFor(src.endpoint, iris.filter(i => !vocab.concepts.has(i)), lang);
   if (my !== resourceTicket) return;
   for (const i of new Set(iris)) {
     const c = vocab.concepts.get(i);
     if (c ? c.unlabelled : !labels.has(i)) noteUnlabelled(i, 'resource page');
   }
+  if (labels.size) drawResource(el, d, iri, quads, referrers, labels);
+}
+
+function drawResource(el: HTMLElement, d: Dataset | undefined, iri: string, quads: Quad[], referrers: { s: string; p: string }[], labels: Map<string, string>) {
+  const lang = d?.lang ?? 'en';
+  const about = quads.filter(q => q.subject.value === iri);
+  const vocab = d?.vocab ?? emptyVocab(quads);
+  const src = { endpoint: resourceEndpoint };
 
   const show = (t: RdfTerm) => showValue(t, vocab, labels);
   const named = (id: string) => show({ termType: 'NamedNode', value: id } as RdfTerm);

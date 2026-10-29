@@ -1,5 +1,5 @@
 import {
-  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, exprText, highlightRanges, joinExpr, layout, parseTurtle, rep,
+  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, expandToDepth, exprText, highlightRanges, joinExpr, layout, parseTurtle, rep,
   rowAnchorWidth, type Box, type CardRow, type Edge, type ExprPart, type Hit, type Layout, type Tree, type View,
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
@@ -219,6 +219,13 @@ export class WrybillCanvas extends HTMLElement {
   collapseAll() {
     if (!this.#tree) return;
     this.#expanded = new Set([this.#tree.root]);
+    this.#relayout(true);
+  }
+
+  /** Expands the scheme down to `depth` levels (top concepts are depth 1) and fits the view. */
+  expandToDepth(depth: number) {
+    if (!this.#tree) return;
+    this.#expanded = new Set([this.#tree.root, ...expandToDepth(this.#tree, depth)]);
     this.#relayout(true);
   }
 
