@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>wrybill · Search (mock)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="../../packages/style/tokens.css">
+  <link rel="stylesheet" href="../../packages/style/base.css">
+  <link rel="stylesheet" href="../../packages/style/primitives.css">
+  <link rel="stylesheet" href="mock.css">
+
+  <style>
+    .page { flex: 1; overflow: auto; padding-block: var(--wb-space-6) var(--wb-space-12); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+    .wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--wb-space-5); }
+    .shead { display: flex; flex-direction: column; gap: var(--wb-space-3); }
+    .scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wb-space-3); }
+    .scope .meta { max-width: 100%; }
+    .bigbox { display: flex; align-items: center; gap: var(--wb-space-2); height: 44px; padding: 0 var(--wb-space-2) 0 var(--wb-space-4); border: 1px solid var(--wb-border-strong); border-radius: var(--wb-radius-md); background: var(--wb-surface); box-shadow: var(--wb-shadow-sm); }
+    .bigbox:focus-within { border-color: var(--wb-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-accent) 22%, transparent); }
+    .bigbox .icon-svg { color: var(--wb-muted); }
+    .bigbox input { flex: 1; min-width: 0; height: 100%; border: 0 !important; box-shadow: none !important; background: transparent !important; font-size: var(--wb-text-lg); padding: 0 var(--wb-space-2) !important; }
+    .bigbox .in { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); white-space: nowrap; }
+    .bigbox .in .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--wb-fg); }
+    .meta-row { display: flex; align-items: center; gap: var(--wb-space-3); flex-wrap: wrap; }
+    .meta-row .spacer { flex: 1; }
+    .body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--wb-space-6); align-items: start; }
+    .facets { display: flex; flex-direction: column; gap: var(--wb-space-4); position: sticky; top: 0; }
+    .facet h3 { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); letter-spacing: .04em; color: var(--wb-muted); margin-bottom: var(--wb-space-1-5); }
+    .facet label { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: var(--wb-space-2); padding: 3px 0; font-size: var(--wb-text-sm); cursor: pointer; position: relative; }
+    .facet label .n { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); font-variant-numeric: tabular-nums; }
+    .facet label:has(input:checked) { color: var(--wb-accent); font-weight: var(--wb-weight-medium); }
+    .facet label .dot { display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--branch); margin-right: 4px; vertical-align: 1px; }
+    .active { display: flex; flex-wrap: wrap; gap: var(--wb-space-1-5); align-items: center; }
+    .active .chip { gap: var(--wb-space-1); }
+    .active .chip .icon-svg { width: 12px; height: 12px; color: var(--wb-muted); }
+    .hits { display: flex; flex-direction: column; }
+    .hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--wb-space-1) var(--wb-space-4); padding: var(--wb-space-3) var(--wb-space-3); border-top: 1px solid var(--wb-border); }
+    .hit:first-child { border-top: 0; }
+    .hit:hover { background: var(--wb-surface-hover); }
+    .hit .title { display: flex; align-items: baseline; gap: var(--wb-space-2); flex-wrap: wrap; }
+    .hit .title a { font: var(--wb-weight-heading) var(--wb-text-lg) var(--wb-serif); color: var(--wb-fg); text-decoration: none; }
+    .hit .title a:hover { text-decoration: underline; }
+    .hit .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--branch); margin-right: 2px; vertical-align: 1px; }
+    .hit .path { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); }
+    .hit .path .sep { opacity: .6; margin: 0 4px; }
+    .hit .snip { font-family: var(--wb-serif); font-size: var(--wb-text-md); line-height: 1.5; max-width: 70ch; }
+    .hit mark { background: color-mix(in srgb, var(--wb-accent) 18%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+    .hit .acts { grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: var(--wb-space-1-5); }
+    .hit .acts .row { gap: var(--wb-space-1); }
+    .hit .acts .btn.sm.ghost { color: var(--wb-muted); }
+    .score { width: 64px; height: 4px; border-radius: 2px; background: var(--wb-border); overflow: hidden; }
+    .score i { display: block; height: 100%; background: var(--wb-accent); }
+    .pager { display: flex; align-items: center; gap: var(--wb-space-2); }
+    .pager .range { margin-right: auto; }
+    @media (max-width: 760px) { .body { grid-template-columns: minmax(0, 1fr); } .facets { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .hit { grid-template-columns: minmax(0, 1fr); } .hit .acts { grid-row: auto; flex-direction: row; align-items: center; } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/><path d="M7 4l5 5 5-5" opacity=".45"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/><path d="M7 21l5-5 5 5" opacity=".45"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="start.html"><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
+
+  <nav class="nav" aria-label="Pages">
+    <a href="canvas.html">Canvas</a><a href="browse.html">Browse</a><a href="#">List</a><a href="search.html" aria-current="page">Search</a><a href="#">Views</a>
+  </nav>
+  <div class="right">
+    <a class="scheme-btn" href="start.html" title="Change the loaded vocabulary"><span class="dot"></span><span class="name">Rock types</span><span class="tag">example</span><span class="meta">49</span><svg class="icon-svg sm"><use href="#i-chev"/></svg></a>
+    <button class="btn icon ghost" title="Theme: auto"><svg class="icon-svg"><use href="#i-sun"/></svg></button>
+    <button class="btn icon ghost" title="Keyboard shortcuts and help"><svg class="icon-svg"><use href="#i-help"/></svg></button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="wrap">
+    <div class="shead">
+      <div class="scope">
+        <div class="seg" role="group" aria-label="Where to search">
+          <button aria-pressed="true" title="The scheme loaded in this browser">Loaded scheme</button>
+          <button title="Ask the SPARQL endpoint; needs an endpoint source" disabled>Endpoint</button>
+          <button title="Full text at the endpoint; needs a Lucene index" disabled>Full text</button>
+        </div>
+        <span class="meta">Endpoint and full text need a SPARQL source. <a href="start.html">Connect one</a></span>
+      </div>
+      <form class="bigbox" role="search">
+        <svg class="icon-svg"><use href="#i-search"/></svg>
+        <input type="search" id="q" value="rock" aria-label="Search" autocomplete="off">
+        <span class="in"><span class="dot"></span>Rock types</span>
+        <kbd>Enter</kbd>
+      </form>
+      <div class="meta-row">
+        <span class="pill accent">Search</span><span class="meta">40 hits · labels count more than altLabels, altLabels more than definitions</span>
+        <span class="spacer"></span>
+        <label class="tog">Order <select style="height: 26px; font-size: var(--wb-text-xs)"><option>Relevance</option><option>Label</option><option>Notation</option><option>Hierarchy</option></select></label>
+      </div>
+    </div>
+
+    <div class="body">
+      <aside class="facets">
+        <section class="facet">
+          <h3>Under</h3>
+          <label style="--branch: var(--wb-b0)"><input type="checkbox" checked><span><span class="dot"></span>Igneous rock</span><span class="n">12</span></label>
+          <label style="--branch: var(--wb-b1)"><input type="checkbox"><span><span class="dot"></span>Metamorphic rock</span><span class="n">11</span></label>
+          <label style="--branch: var(--wb-b2)"><input type="checkbox"><span><span class="dot"></span>Sedimentary rock</span><span class="n">17</span></label>
+        </section>
+        <section class="facet">
+          <h3>Level</h3>
+          <label><input type="checkbox"><span>Top concepts</span><span class="n">3</span></label>
+          <label><input type="checkbox"><span>Level 2</span><span class="n">7</span></label>
+          <label><input type="checkbox"><span>Level 3</span><span class="n">28</span></label>
+          <label><input type="checkbox"><span>Level 4</span><span class="n">2</span></label>
+        </section>
+        <section class="facet">
+          <h3>Narrower</h3>
+          <label><input type="checkbox"><span>Has narrower</span><span class="n">15</span></label>
+          <label><input type="checkbox"><span>None</span><span class="n">25</span></label>
+        </section>
+      </aside>
+
+      <section style="display:flex;flex-direction:column;gap:var(--wb-space-3);min-width:0">
+        <div class="active"><span class="meta">Filters</span><span class="chip" style="--branch: var(--wb-b0)"><span class="dot"></span>Under Igneous rock <svg class="icon-svg"><use href="#i-x"/></svg></span><a class="link" href="#">Clear</a><span class="meta" style="margin-left:auto">12 of 40 hits</span></div>
+        <div class="card flat hits" style="padding:0">
+          <article class="hit" style="--branch: var(--wb-b0)">
+            <div class="title"><a href="#"><span class="dot"></span>Volcanic <mark>rock</mark></a><span class="meta">rt:volcanic</span><span class="pill">5</span></div>
+            <div class="path">Rock types<span class="sep">›</span>Igneous rock</div>
+            <p class="snip">Igneous <mark>rock</mark> erupted at the surface; fine grained or glassy.</p>
+            <div class="acts"><span class="score" title="Score"><i style="width:100%"></i></span><div class="row"><a class="btn sm ghost" href="browse.html">Browse</a><a class="btn sm ghost" href="canvas.html">Canvas</a></div></div>
+          </article>
+          <article class="hit" style="--branch: var(--wb-b0)">
+            <div class="title"><a href="#"><span class="dot"></span>Plutonic <mark>rock</mark></a><span class="meta">rt:plutonic</span><span class="pill">4</span></div>
+            <div class="path">Rock types<span class="sep">›</span>Igneous rock</div>
+            <p class="snip">Igneous <mark>rock</mark> that crystallised slowly at depth, giving a coarse-grained texture.</p>
+            <div class="acts"><span class="score"><i style="width:100%"></i></span><div class="row"><a class="btn sm ghost" href="browse.html">Browse</a><a class="btn sm ghost" href="canvas.html">Canvas</a></div></div>
+          </article>
+          <article class="hit" style="--branch: var(--wb-b0)">
+            <div class="title"><a href="#"><span class="dot"></span>Pyroclastic <mark>rock</mark></a><span class="meta">rt:pyroclastic</span><span class="pill">1</span></div>
+            <div class="path">Rock types<span class="sep">›</span>Igneous rock<span class="sep">›</span>Volcanic rock</div>
+            <p class="snip"><mark>Rock</mark> made of fragments ejected by explosive eruption.</p>
+            <div class="acts"><span class="score"><i style="width:60%"></i></span><div class="row"><a class="btn sm ghost" href="browse.html">Browse</a><a class="btn sm ghost" href="canvas.html">Canvas</a></div></div>
+          </article>
+          <article class="hit" style="--branch: var(--wb-b0)">
+            <div class="title"><a href="#"><span class="dot"></span>Igneous <mark>rock</mark></a><span class="meta">rt:igneous</span><span class="pill">12</span></div>
+            <div class="path">Rock types</div>
+            <p class="snip"><mark>Rock</mark> formed by cooling and solidification of magma or lava.</p>
+            <div class="acts"><span class="score"><i style="width:60%"></i></span><div class="row"><a class="btn sm ghost" href="browse.html">Browse</a><a class="btn sm ghost" href="canvas.html">Canvas</a></div></div>
+          </article>
+          <article class="hit" style="--branch: var(--wb-b0)">
+            <div class="title"><a href="#"><span class="dot"></span>Granite</a><span class="meta">rt:granite</span></div>
+            <div class="path">Rock types<span class="sep">›</span>Igneous rock<span class="sep">›</span>Plutonic rock</div>
+            <p class="snip">Coarse-grained felsic plutonic <mark>rock</mark> of quartz, alkali feldspar and plagioclase.</p>
+            <div class="acts"><span class="score"><i style="width:30%"></i></span><div class="row"><a class="btn sm ghost" href="browse.html">Browse</a><a class="btn sm ghost" href="canvas.html">Canvas</a></div></div>
+          </article>
+          <article class="hit" style="--branch: var(--wb-b0)">
+            <div class="title"><a href="#"><span class="dot"></span>Obsidian</a><span class="meta">rt:obsidian</span></div>
+            <div class="path">Rock types<span class="sep">›</span>Igneous rock<span class="sep">›</span>Volcanic rock<span class="sep">›</span>Volcanic glass</div>
+            <p class="snip">Volcanic glass; a <mark>rock</mark> with no crystals.</p>
+            <div class="acts"><span class="score"><i style="width:30%"></i></span><div class="row"><a class="btn sm ghost" href="browse.html">Browse</a><a class="btn sm ghost" href="canvas.html">Canvas</a></div></div>
+          </article>
+        </div>
+        <div class="pager"><span class="meta range">1–6 of 12</span><button class="btn sm" disabled>Previous</button><button class="btn sm">Next</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="mocknav" aria-label="Mocks"><span class="lbl">mock</span><a href="start.html">Start</a><a href="canvas.html">Canvas</a><a href="browse.html">Browse</a><a href="search.html" aria-current="page">Search</a></nav>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>wrybill · Browse (mock)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="../../packages/style/tokens.css">
+  <link rel="stylesheet" href="../../packages/style/base.css">
+  <link rel="stylesheet" href="../../packages/style/primitives.css">
+  <link rel="stylesheet" href="mock.css">
+
+  <style>
+    .browse { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .bar { display: flex; align-items: center; gap: var(--wb-space-3); padding: var(--wb-space-2) var(--wb-space-3); background: var(--wb-surface); border-bottom: 1px solid var(--wb-border); }
+    .bar .crumbs { display: flex; align-items: center; gap: var(--wb-space-1-5); font-size: var(--wb-text-sm); min-width: 0; flex-wrap: wrap; }
+    .bar .crumbs a { color: var(--wb-muted); text-decoration: none; } .bar .crumbs a:hover { color: var(--wb-fg); }
+    .bar .crumbs b { font-weight: var(--wb-weight-medium); }
+    .bar .crumbs .sep { color: var(--wb-border-strong); }
+    .cols { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); overflow-x: auto; min-height: 0; }
+    .col { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--wb-border); background: var(--wb-bg); }
+    .col-head { display: flex; align-items: center; gap: var(--wb-space-2); padding: var(--wb-space-2) var(--wb-space-2) var(--wb-space-2) var(--wb-space-3); border-bottom: 1px solid var(--wb-border); background: var(--wb-surface); }
+    .col-head .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--branch, var(--wb-fg)); flex: none; }
+    .col-head .t { flex: 1; min-width: 0; font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .col-head .pill { }
+    .col-head .btn.icon.ghost.sm { width: 22px; height: 22px; color: var(--wb-muted); }
+    .col-list { flex: 1; overflow: auto; padding: var(--wb-space-1) 0; }
+    .item { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: var(--wb-space-2-5); width: 100%; padding: var(--wb-space-2) var(--wb-space-2-5) var(--wb-space-2) var(--wb-space-3); border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+    .item:hover { background: var(--wb-surface-hover); }
+    .item .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--branch); }
+    .item .lbl { font-size: var(--wb-text-md); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item .sub { font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); }
+    .item .n { display: inline-flex; align-items: center; gap: 2px; font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); font-variant-numeric: tabular-nums; }
+    .item .n .icon-svg { width: 12px; height: 12px; }
+    .item[aria-selected="true"] { background: var(--wb-accent-soft); box-shadow: inset 3px 0 0 var(--wb-accent); }
+    .item[aria-selected="true"] .lbl { font-weight: var(--wb-weight-medium); }
+    .col.faded .item:not([aria-selected="true"]) { opacity: .55; }
+    .col.detail { grid-column: span 1; min-width: 340px; background: var(--wb-surface); border-right: 0; display: flex; flex-direction: column; }
+    .col.detail .panel { border-left: 0; flex: 1; min-height: 0; }
+    .keys { display: flex; flex-wrap: wrap; gap: var(--wb-space-4); padding: var(--wb-space-1-5) var(--wb-space-3); background: var(--wb-surface); border-top: 1px solid var(--wb-border); font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); }
+    .keys span { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); }
+    @media (max-width: 760px) { .bar { flex-wrap: wrap; } .bar .crumbs a, .bar .crumbs .sep { display: none; } .bar .filterbox { order: 3; width: 100%; } .cols { grid-auto-columns: 85vw; scroll-snap-type: x mandatory; } .col { scroll-snap-align: start; } .col.detail { min-width: 85vw; } .keys { display: none; } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/><path d="M7 4l5 5 5-5" opacity=".45"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/><path d="M7 21l5-5 5 5" opacity=".45"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="start.html"><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
+
+  <nav class="nav" aria-label="Pages">
+    <a href="canvas.html">Canvas</a><a href="browse.html" aria-current="page">Browse</a><a href="#">List</a><a href="search.html">Search</a><a href="#">Views</a>
+  </nav>
+  <div class="right">
+    <a class="scheme-btn" href="start.html" title="Change the loaded vocabulary"><span class="dot"></span><span class="name">Rock types</span><span class="tag">example</span><span class="meta">49</span><svg class="icon-svg sm"><use href="#i-chev"/></svg></a>
+    <button class="btn icon ghost" title="Theme: auto"><svg class="icon-svg"><use href="#i-sun"/></svg></button>
+    <button class="btn icon ghost" title="Keyboard shortcuts and help"><svg class="icon-svg"><use href="#i-help"/></svg></button>
+  </div>
+</header>
+
+<div class="browse">
+  <div class="bar">
+    <div class="crumbs"><a href="#">Rock types</a><span class="sep">›</span><a href="#">Igneous rock</a><span class="sep">›</span><a href="#">Plutonic rock</a><span class="sep">›</span><b>Granite</b></div>
+    <span style="flex:1"></span>
+    <div class="filterbox" role="search" style="min-width: 220px"><svg class="icon-svg sm"><use href="#i-search"/></svg><input type="search" placeholder="Jump to a concept…" aria-label="Jump to a concept"><kbd>/</kbd></div>
+    <a class="btn ghost" href="canvas.html" title="Show Granite on the canvas"><svg class="icon-svg sm"><use href="#i-grid"/></svg> Canvas</a>
+  </div>
+
+  <div class="cols">
+    <section class="col faded" style="--branch: var(--wb-fg)">
+      <div class="col-head"><span class="dot"></span><span class="t">Rock types</span><span class="pill">3</span><button class="btn icon ghost sm" title="Filter this list"><svg class="icon-svg sm"><use href="#i-filter"/></svg></button></div>
+      <div class="col-list" role="listbox">
+        <button class="item" role="option" aria-selected="true" style="--branch: var(--wb-b0)"><span class="dot"></span><span><div class="lbl">Igneous rock</div><div class="sub">rt:igneous</div></span><span class="n">12 <svg class="icon-svg"><use href="#i-chevr"/></svg></span></button>
+        <button class="item" role="option" style="--branch: var(--wb-b1)"><span class="dot"></span><span><div class="lbl">Metamorphic rock</div><div class="sub">rt:metamorphic</div></span><span class="n">11 <svg class="icon-svg"><use href="#i-chevr"/></svg></span></button>
+        <button class="item" role="option" style="--branch: var(--wb-b2)"><span class="dot"></span><span><div class="lbl">Sedimentary rock</div><div class="sub">rt:sedimentary</div></span><span class="n">17 <svg class="icon-svg"><use href="#i-chevr"/></svg></span></button>
+      </div>
+    </section>
+    <section class="col faded" style="--branch: var(--wb-b0)">
+      <div class="col-head"><span class="dot"></span><span class="t">Igneous rock</span><span class="pill">2</span><button class="btn icon ghost sm" title="Filter this list"><svg class="icon-svg sm"><use href="#i-filter"/></svg></button></div>
+      <div class="col-list" role="listbox">
+        <button class="item" role="option" aria-selected="true"><span class="dot"></span><span><div class="lbl">Plutonic rock</div><div class="sub">rt:plutonic</div></span><span class="n">4 <svg class="icon-svg"><use href="#i-chevr"/></svg></span></button>
+        <button class="item" role="option"><span class="dot"></span><span><div class="lbl">Volcanic rock</div><div class="sub">rt:volcanic</div></span><span class="n">5 <svg class="icon-svg"><use href="#i-chevr"/></svg></span></button>
+      </div>
+    </section>
+    <section class="col" style="--branch: var(--wb-b0)">
+      <div class="col-head"><span class="dot"></span><span class="t">Plutonic rock</span><span class="pill">4</span><button class="btn icon ghost sm" title="Filter this list"><svg class="icon-svg sm"><use href="#i-filter"/></svg></button></div>
+      <div class="col-list" role="listbox">
+        <button class="item" role="option"><span class="dot"></span><span><div class="lbl">Diorite</div><div class="sub">rt:diorite</div></span><span class="n"></span></button>
+        <button class="item" role="option"><span class="dot"></span><span><div class="lbl">Gabbro</div><div class="sub">rt:gabbro</div></span><span class="n"></span></button>
+        <button class="item" role="option" aria-selected="true"><span class="dot"></span><span><div class="lbl">Granite</div><div class="sub">rt:granite</div></span><span class="n"></span></button>
+        <button class="item" role="option"><span class="dot"></span><span><div class="lbl">Peridotite</div><div class="sub">rt:peridotite</div></span><span class="n"></span></button>
+      </div>
+    </section>
+    <section class="col detail">
+      <aside class="panel" style="--branch: var(--wb-b0)">
+        <div class="panel-head">
+          <span class="eyebrow">Concept · leaf</span>
+          <h2><span class="dot"></span>Granite</h2>
+          <div class="iri"><span>https://example.org/def/rock-types/granite</span><button class="btn icon ghost sm" title="Copy IRI"><svg class="icon-svg sm"><use href="#i-copy"/></svg></button></div>
+          <div class="panel-actions">
+            <a class="btn sm" href="#"><svg class="icon-svg sm"><use href="#i-open"/></svg> Page</a>
+            <a class="btn sm" href="canvas.html"><svg class="icon-svg sm"><use href="#i-grid"/></svg> Canvas</a>
+          </div>
+        </div>
+        <div class="panel-body">
+          <p class="def">Coarse-grained felsic plutonic rock of quartz, alkali feldspar and plagioclase.</p>
+          <dl>
+            <dt>broader</dt><dd class="chips"><a class="chip" href="#"><span class="dot"></span>Plutonic rock</a></dd>
+            <dt>related</dt><dd class="chips"><a class="chip" href="#" style="--branch: var(--wb-b0)"><span class="dot"></span>Rhyolite</a></dd>
+            <dt>in scheme</dt><dd class="chips"><a class="chip" href="#"><span class="dot" style="background: var(--wb-fg)"></span>Rock types</a></dd>
+          </dl>
+          <details><summary>Turtle · 6 triples</summary><pre>rt:granite
+    a skos:Concept ;
+    skos:prefLabel "Granite"@en ;
+    skos:definition "Coarse-grained felsic …"@en ;
+    skos:broader rt:plutonic ;
+    skos:related rt:rhyolite .</pre></details>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <div class="keys">
+    <span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>←</kbd><kbd>→</kbd> change list</span><span><kbd>Enter</kbd> open page</span><span><kbd>/</kbd> jump</span><span><kbd>Esc</kbd> clear</span>
+  </div>
+</div>
+<nav class="mocknav" aria-label="Mocks"><span class="lbl">mock</span><a href="start.html">Start</a><a href="canvas.html">Canvas</a><a href="browse.html" aria-current="page">Browse</a><a href="search.html">Search</a></nav>
+</body>
+</html>
