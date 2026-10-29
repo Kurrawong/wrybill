@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>wrybill · Start options (mock)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="../../packages/style/tokens.css">
+  <link rel="stylesheet" href="../../packages/style/base.css">
+  <link rel="stylesheet" href="../../packages/style/primitives.css">
+  <link rel="stylesheet" href="mock.css">
+
+  <style>
+    .page { flex: 1; overflow: auto; padding-block: var(--wb-space-8) var(--wb-space-12); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+    .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--wb-space-12); }
+    .opt { display: flex; flex-direction: column; gap: var(--wb-space-4); }
+    .opt-h { display: flex; align-items: baseline; gap: var(--wb-space-3); flex-wrap: wrap; }
+    .opt-h h2 { display: flex; align-items: center; gap: var(--wb-space-2); }
+    .opt-h p { color: var(--wb-muted); font-size: var(--wb-text-sm); max-width: 70ch; }
+    .lede { display: flex; flex-direction: column; gap: var(--wb-space-2); }
+    .lede p { font: var(--wb-text-lg) / 1.5 var(--wb-serif); color: var(--wb-muted); max-width: 60ch; }
+    .src h3 { display: flex; align-items: center; gap: var(--wb-space-2); font-size: var(--wb-text-md); }
+    .src h3 .icon-svg { color: var(--wb-muted); }
+    textarea { resize: vertical; white-space: pre; }
+    .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--wb-space-2); border: 1.5px dashed var(--wb-border-strong); border-radius: var(--wb-radius-md); background: var(--wb-canvas); color: var(--wb-muted); font-size: var(--wb-text-sm); text-align: center; padding: var(--wb-space-3); }
+    .drop:hover { border-color: var(--wb-accent); color: var(--wb-fg); }
+    .suggest { display: flex; flex-wrap: wrap; gap: var(--wb-space-1-5); align-items: center; }
+    .row { display: flex; gap: var(--wb-space-2); } .row > input { flex: 1; }
+
+    /* A: one card, four panes, hairlines instead of gaps */
+    .quad { padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; }
+    .quad .src { display: flex; flex-direction: column; gap: var(--wb-space-3); padding: var(--wb-space-4) var(--wb-space-5); min-width: 0; }
+    .quad .src:nth-child(2n) { border-left: 1px solid var(--wb-border); }
+    .quad .src:nth-child(n+3) { border-top: 1px solid var(--wb-border); }
+    .quad textarea { min-height: 96px; }
+    .quad .drop { min-height: 96px; }
+
+    /* B: one card, source list on the left, one pane on the right */
+    .split { padding: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); overflow: hidden; }
+    .srclist { display: flex; flex-direction: column; padding: var(--wb-space-2); gap: 2px; background: var(--wb-canvas); border-right: 1px solid var(--wb-border); }
+    .srclist button { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: var(--wb-space-2-5); padding: var(--wb-space-2) var(--wb-space-2-5); border: 0; border-radius: var(--wb-radius-sm); background: transparent; text-align: left; cursor: pointer; color: var(--wb-muted); font-size: var(--wb-text-sm); font-weight: var(--wb-weight-medium); }
+    .srclist button small { display: block; font: var(--wb-text-2xs) var(--wb-mono); font-weight: var(--wb-weight-regular); }
+    .srclist button:hover { background: var(--wb-surface-hover); color: var(--wb-fg); }
+    .srclist button[aria-selected="true"] { background: var(--wb-surface); color: var(--wb-fg); box-shadow: var(--wb-shadow-sm); }
+    .srclist .icon-svg { color: var(--wb-muted); }
+    .srclist button[aria-selected="true"] .icon-svg { color: var(--wb-accent); }
+    .split .pane { display: flex; flex-direction: column; gap: var(--wb-space-3); padding: var(--wb-space-5); min-width: 0; }
+    .split textarea { min-height: 180px; }
+    .split .foot { display: flex; align-items: center; gap: var(--wb-space-3); flex-wrap: wrap; }
+    .split .foot .spacer { flex: 1; }
+
+    /* C: one box that takes anything */
+    .onebox { display: flex; flex-direction: column; gap: var(--wb-space-3); padding: var(--wb-space-5); }
+    .onebox .well { position: relative; display: flex; flex-direction: column; min-height: 200px; border: 1.5px dashed var(--wb-border-strong); border-radius: var(--wb-radius-md); background: var(--wb-canvas); }
+    .onebox .well:focus-within { border-style: solid; border-color: var(--wb-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-accent) 22%, transparent); }
+    .onebox textarea { flex: 1; min-height: 200px; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: var(--wb-space-4) !important; font-size: var(--wb-text-md) !important; }
+    .onebox textarea::placeholder { font-family: var(--wb-sans); white-space: normal; }
+    .onebox .well-foot { display: flex; align-items: center; gap: var(--wb-space-2); padding: var(--wb-space-2) var(--wb-space-2) var(--wb-space-2) var(--wb-space-4); border-top: 1px dashed var(--wb-border); font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); flex-wrap: wrap; }
+    .onebox .well-foot .spacer { flex: 1; }
+    .detect { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); }
+    .onebox .tries { display: flex; flex-wrap: wrap; gap: var(--wb-space-1-5); align-items: center; }
+
+    /* D: a strip of four tiles on one surface, the active one opens below */
+    .strip { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--wb-canvas); border-bottom: 1px solid var(--wb-border); }
+    .tile { display: flex; flex-direction: column; gap: var(--wb-space-1); padding: var(--wb-space-3) var(--wb-space-4); border: 0; border-right: 1px solid var(--wb-border); background: transparent; text-align: left; cursor: pointer; color: var(--wb-muted); font: inherit; position: relative; }
+    .tile:last-child { border-right: 0; }
+    .tile b { display: flex; align-items: center; gap: var(--wb-space-2); font-weight: var(--wb-weight-medium); font-size: var(--wb-text-md); }
+    .tile small { font: var(--wb-text-xs) var(--wb-mono); }
+    .tile:hover { background: var(--wb-surface-hover); color: var(--wb-fg); }
+    .tile[aria-selected="true"] { background: var(--wb-surface); color: var(--wb-fg); }
+    .tile[aria-selected="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--wb-accent); }
+    .tile[aria-selected="true"] .icon-svg { color: var(--wb-accent); }
+    .strip .pane { display: flex; flex-direction: column; gap: var(--wb-space-3); padding: var(--wb-space-5); }
+    .strip textarea { min-height: 160px; }
+
+    /* E: detection strip and profiles */
+    .detect-card { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .detect-head { display: flex; flex-direction: column; gap: var(--wb-space-1-5); padding: var(--wb-space-4) var(--wb-space-5); border-bottom: 1px solid var(--wb-border); }
+    .found { display: flex; align-items: center; gap: var(--wb-space-2-5); flex-wrap: wrap; }
+    .found b { font: var(--wb-weight-heading) var(--wb-text-xl) var(--wb-serif); }
+    .profiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--wb-canvas); }
+    .profile { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: start; gap: var(--wb-space-2-5); padding: var(--wb-space-3) var(--wb-space-4); border-right: 1px solid var(--wb-border); cursor: pointer; min-width: 0; }
+    .profile:last-child { border-right: 0; }
+    .profile input { margin-top: 3px; }
+    .profile b { display: block; font-weight: var(--wb-weight-medium); font-size: var(--wb-text-md); }
+    .profile small { display: block; font-size: var(--wb-text-xs); color: var(--wb-muted); line-height: 1.4; margin-top: 2px; }
+    .profile:has(input:checked) { background: var(--wb-surface); box-shadow: inset 0 2px 0 var(--wb-accent); }
+    .profile:hover { background: var(--wb-surface-hover); }
+    .detect-foot { display: flex; align-items: center; gap: var(--wb-space-3); padding: var(--wb-space-3) var(--wb-space-5); border-top: 1px solid var(--wb-border); }
+    .detect-foot .spacer { flex: 1; }
+    @media (max-width: 760px) { .profiles { grid-template-columns: minmax(0, 1fr); } .profile { border-right: 0; border-bottom: 1px solid var(--wb-border); } .quad, .split { grid-template-columns: minmax(0, 1fr); } .quad .src:nth-child(2n) { border-left: 0; } .quad .src:nth-child(n+2) { border-top: 1px solid var(--wb-border); } .srclist { border-right: 0; border-bottom: 1px solid var(--wb-border); flex-direction: row; overflow-x: auto; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile:nth-child(2n) { border-right: 0; } .tile:nth-child(-n+2) { border-bottom: 1px solid var(--wb-border); } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/><path d="M7 4l5 5 5-5" opacity=".45"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/><path d="M7 21l5-5 5 5" opacity=".45"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="start.html"><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
+
+  <nav class="nav" aria-label="Pages"><a href="canvas.html">Canvas</a><a href="browse.html">Browse</a><a href="#">List</a><a href="search.html">Search</a><a href="#">Views</a></nav>
+  <div class="right"><button class="btn icon ghost" title="Theme: auto"><svg class="icon-svg"><use href="#i-sun"/></svg></button><button class="btn icon ghost" title="Help"><svg class="icon-svg"><use href="#i-help"/></svg></button></div>
+</header>
+
+<main class="page">
+  <div class="wrap">
+    <div class="lede">
+      <span class="eyebrow">Open screen · sources block</span>
+      <h1>Open data</h1>
+      <p>Four ways to frame the same inputs, then the step that follows: wrybill detects what the data is, you can correct it, and a profile decides how it is drawn.</p>
+    </div>
+
+    <section class="opt" id="a">
+      <div class="opt-h"><h2><span class="pill accent">A</span>One card, four panes</h2><p>Your "one card behind them all". Hairlines divide the panes, so the block reads as one object with no gaps. All four are always visible.</p></div>
+      <div class="card quad">
+        <section class="src">
+          <h3><svg class="icon-svg"><use href="#i-paste"/></svg> Paste Turtle</h3>
+          <textarea spellcheck="false" placeholder="@prefix skos: <http://www.w3.org/2004/02/skos/core#> .&#10;…" aria-label="Turtle"></textarea>
+          <div class="row"><span style="flex:1"></span><button class="btn primary">Draw</button></div>
+        </section>
+        <section class="src">
+          <h3><svg class="icon-svg"><use href="#i-file"/></svg> Open a file</h3>
+          <label class="drop"><span>Drop a <b>.ttl</b> file here, or <u>choose one</u></span><span class="meta">Read in the browser. Nothing is uploaded.</span></label>
+        </section>
+        <section class="src">
+          <h3><svg class="icon-svg"><use href="#i-link"/></svg> From a URL</h3>
+          <form class="row"><input type="url" placeholder="https://raw.githubusercontent.com/…/vocab.ttl" aria-label="Turtle file URL"><button class="btn" type="submit">Load</button></form>
+          <div class="suggest"><span class="meta">Try</span><a class="chip" href="#"><span class="dot" style="background: var(--wb-b4)"></span>FAIR testing resource vocabulary</a></div>
+        </section>
+        <section class="src">
+          <h3><svg class="icon-svg"><use href="#i-db"/></svg> SPARQL endpoint</h3>
+          <form class="row"><input type="url" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint"><button class="btn" type="submit">Connect</button></form>
+          <div class="suggest"><span class="meta">Try</span><a class="chip" href="#"><span class="dot" style="background: var(--wb-b3)"></span>Indigenous Data Network</a><span class="meta">needs CORS</span></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="opt" id="b">
+      <div class="opt-h"><h2><span class="pill accent">B</span>Source list on the left</h2><p>One card. The four sources are a list on the left, like a settings page. One pane shows at a time, so it gets the full width and a tall editor. Closest to the Turtle / SPARQL / URL tabs you have now.</p></div>
+      <div class="card split">
+        <div class="srclist" role="tablist">
+          <button role="tab" aria-selected="true"><svg class="icon-svg"><use href="#i-paste"/></svg><span>Paste Turtle<small>or type it</small></span></button>
+          <button role="tab"><svg class="icon-svg"><use href="#i-file"/></svg><span>Open a file<small>.ttl · .nt · .trig</small></span></button>
+          <button role="tab"><svg class="icon-svg"><use href="#i-link"/></svg><span>From a URL<small>raw GitHub, any host</small></span></button>
+          <button role="tab"><svg class="icon-svg"><use href="#i-db"/></svg><span>SPARQL endpoint<small>needs CORS</small></span></button>
+        </div>
+        <div class="pane" role="tabpanel">
+          <textarea spellcheck="false" placeholder="@prefix skos: <http://www.w3.org/2004/02/skos/core#> .&#10;…" aria-label="Turtle"></textarea>
+          <div class="foot"><span class="meta">Or drop a .ttl file anywhere on this page</span><span class="spacer"></span><button class="btn primary">Draw</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="opt" id="c">
+      <div class="opt-h"><h2><span class="pill accent">C</span>One box that takes anything</h2><p>No choice to make. Paste Turtle, drop a file, or paste a URL. wrybill works out which it is: Turtle text, a link to a .ttl file, or a SPARQL endpoint. The footer shows what it detected. This is the smallest block and the fastest path for a new visitor.</p></div>
+      <div class="card onebox">
+        <div class="well">
+          <textarea spellcheck="false" aria-label="Turtle, a URL to a Turtle file, or a SPARQL endpoint" placeholder="Paste Turtle, a link to a Turtle file, or a SPARQL endpoint. Or drop a file on this box. A vocabulary, an ontology, or any data.">https://api.idnau.org//sparql</textarea>
+          <div class="well-foot">
+            <span class="detect"><svg class="icon-svg sm"><use href="#i-db"/></svg> SPARQL endpoint · needs CORS</span>
+            <span class="spacer"></span>
+            <button class="btn sm"><svg class="icon-svg sm"><use href="#i-file"/></svg> Choose a file</button>
+            <button class="btn sm primary">Connect</button>
+          </div>
+        </div>
+        <div class="tries"><span class="meta">Try</span><a class="chip" href="#"><span class="dot" style="background: var(--wb-b3)"></span>Indigenous Data Network</a><a class="chip" href="#"><span class="dot" style="background: var(--wb-b4)"></span>FAIR testing resource vocabulary</a></div>
+      </div>
+    </section>
+
+    <section class="opt" id="d">
+      <div class="opt-h"><h2><span class="pill accent">D</span>Four tiles on one surface</h2><p>One card. The four sources are tiles across the top, with a one-line description each, and the chosen one opens below. Reads as one object, shows all four choices, and still gives the editor the full width.</p></div>
+      <div class="card strip">
+        <div class="tiles" role="tablist">
+          <button class="tile" role="tab" aria-selected="true"><b><svg class="icon-svg"><use href="#i-paste"/></svg> Paste Turtle</b><small>or type it</small></button>
+          <button class="tile" role="tab"><b><svg class="icon-svg"><use href="#i-file"/></svg> Open a file</b><small>.ttl · .nt · .trig</small></button>
+          <button class="tile" role="tab"><b><svg class="icon-svg"><use href="#i-link"/></svg> From a URL</b><small>raw GitHub, any host</small></button>
+          <button class="tile" role="tab"><b><svg class="icon-svg"><use href="#i-db"/></svg> SPARQL endpoint</b><small>needs CORS</small></button>
+        </div>
+        <div class="pane" role="tabpanel">
+          <textarea spellcheck="false" placeholder="@prefix skos: <http://www.w3.org/2004/02/skos/core#> .&#10;…" aria-label="Turtle"></textarea>
+          <div class="row"><span class="meta" style="align-self:center">Or drop a .ttl file anywhere on this page</span><span style="flex:1"></span><button class="btn primary">Draw</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="opt" id="e">
+      <div class="opt-h"><h2><span class="pill accent">E</span>Then: detect, confirm, profile</h2><p>Whatever frame you pick above, this strip follows. wrybill reads the data and says what it found. The profile is pre-selected from that, and you can change it. A profile is a set of pages and a way to draw cards. Custom profiles come later.</p></div>
+      <div class="card detect-card">
+        <div class="detect-head">
+          <span class="eyebrow">Detected</span>
+          <div class="found"><span class="pill accent">SKOS</span><b>Rock types</b><span class="meta">1 concept scheme · 49 concepts · depth 4 · en</span></div>
+          <span class="meta">also 0 classes · 0 properties · 212 other triples</span>
+        </div>
+        <div class="profiles" role="radiogroup" aria-label="Profile">
+          <label class="profile" aria-checked="true"><input type="radio" name="p" checked><span><b>Vocabulary</b><small>Canvas, Browse, List, Search. Cards are concepts.</small></span><span class="tag">auto</span></label>
+          <label class="profile"><input type="radio" name="p"><span><b>Ontology</b><small>Adds the Document page. Cards are classes with their properties.</small></span></label>
+          <label class="profile"><input type="radio" name="p"><span><b>Data</b><small>Search, resource pages and facets over any typed subjects. No tree.</small></span></label>
+          <label class="profile"><input type="radio" name="p"><span><b>Custom…</b><small>Choose the tree property, the label properties and the pages.</small></span></label>
+        </div>
+        <div class="detect-foot"><span class="meta">The profile can be changed later from the scheme switcher.</span><span class="spacer"></span><button class="btn primary">Open</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+<nav class="mocknav" aria-label="Mocks"><span class="lbl">mock</span><a href="start.html">Start</a><a href="start-options.html" aria-current="page">Start options</a><a href="canvas.html">Canvas</a><a href="browse.html">Browse</a><a href="search.html">Search</a></nav>
+</body>
+</html>

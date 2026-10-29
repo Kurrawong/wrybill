@@ -4,7 +4,8 @@ Static mock pages for the redesign of the app before the first public release. O
 
 | Page | Shows |
 | --- | --- |
-| [start.html](start.html) | A first screen: paste Turtle, open a file, load a URL, or connect an endpoint; bundled examples; recent vocabularies |
+| [start.html](start.html) | The Open screen: a source list (paste, file, URL, endpoint) beside one pane, then what was detected and the profile that draws it; bundled examples; recent data |
+| [start-options.html](start-options.html) | The four layouts considered for the sources block, and the detect-and-profile step |
 | [canvas.html](canvas.html) | The canvas page with the source pane as a drawer on an icon rail, a one-row toolbar, a scheme switcher and a details panel with a path and actions |
 | [browse.html](browse.html) | Browse with columns that fill the width and the details as the last column |
 | [search.html](search.html) | One search page with the scope (loaded scheme, endpoint, full text) as a segmented control |
