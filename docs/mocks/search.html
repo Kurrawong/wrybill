@@ -48,7 +48,8 @@
     .hit .path .sep { opacity: .6; margin: 0 4px; }
     .hit .snip { font-family: var(--wb-serif); font-size: var(--wb-text-md); line-height: 1.5; max-width: 70ch; }
     .hit mark { background: color-mix(in srgb, var(--wb-accent) 18%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
-    .hit .acts { grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: var(--wb-space-1-5); }
+    .hit .title, .hit .path, .hit .snip { grid-column: 1; }
+    .hit .acts { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: var(--wb-space-1-5); }
     .hit .acts .row { gap: var(--wb-space-1); }
     .hit .acts .btn.sm.ghost { color: var(--wb-muted); }
     .score { width: 64px; height: 4px; border-radius: 2px; background: var(--wb-border); overflow: hidden; }
@@ -108,11 +109,11 @@
     <div class="shead">
       <div class="scope">
         <div class="seg" role="group" aria-label="Where to search">
-          <button aria-pressed="true" title="The scheme loaded in this browser">Loaded scheme</button>
-          <button title="Ask the SPARQL endpoint; needs an endpoint source" disabled>Endpoint</button>
-          <button title="Full text at the endpoint; needs a Lucene index" disabled>Full text</button>
+          <button aria-pressed="true" title="The scheme loaded in this browser: search, facets and filters run client-side">Browser</button>
+          <button title="Ask the SPARQL endpoint" disabled>SPARQL</button>
+          <button title="Full text through jena-text at the endpoint" disabled>Jena-Lucene</button>
         </div>
-        <span class="meta">Endpoint and full text need a SPARQL source. <a href="start.html">Connect one</a></span>
+        <span class="meta">SPARQL and Jena-Lucene need an endpoint. <a href="start.html">Connect one</a></span>
       </div>
       <form class="bigbox" role="search">
         <svg class="icon-svg"><use href="#i-search"/></svg>
