@@ -1,5 +1,6 @@
 import { createLabelClient, type LabelClient, type LabelDoc } from '@rdf-label-cache/client';
-import { EndpointRunner, table } from '@wrybill/core';
+import { table, type Runner } from '@wrybill/core';
+import { runnerFor } from './runner.ts';
 
 /**
  * Labels for IRIs, following the RDF Label Cache pattern: one cacheable request per IRI, at most
@@ -62,7 +63,7 @@ const docOf = async (res: Response): Promise<LabelDoc | null> => (res.ok ? res.j
  * not depend on the requested language, so it is cached per IRI and the client's language
  * fallback costs no second query. Throws when the endpoint fails, so the failure is not cached.
  */
-async function endpointDoc(runner: EndpointRunner, key: string, iri: string): Promise<LabelDoc | null> {
+async function endpointDoc(runner: Runner, key: string, iri: string): Promise<LabelDoc | null> {
   const hit = await fromCache(key);
   if (hit) return docOf(hit);
   let doc: LabelDoc | null = null;
@@ -95,7 +96,7 @@ async function labelCacheDoc(search: string): Promise<LabelDoc | null> {
 
 /** Answers one label-cache request, `{base}/label?iri=…&lang=…`. */
 function labelFetch(endpoint: string | undefined): typeof fetch {
-  const runner = endpoint ? new EndpointRunner(endpoint) : undefined;
+  const runner = endpoint ? runnerFor(endpoint) : undefined;
   return async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
     const iri = url.searchParams.get('iri');

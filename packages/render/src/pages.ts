@@ -21,7 +21,10 @@ export function renderValue(v: ShownValue): SafeHtml {
     case 'literal':
       return html`<span class="lit">${v.text}</span>${v.lang && html`<span class="tag">@${v.lang}</span>`}${v.datatype && html`<span class="tag">${v.datatype}</span>`}`;
     default:
-      return html`<span class="lit muted">${v.text}</span>`;
+      // A blank node shows its own properties in place, when the page has them.
+      return v.rows?.length
+        ? html`<dl class="nested">${v.rows.map(r => html`<dt title="${r.title ?? ''}">${r.key}</dt><dd>${values(r.values)}</dd>`)}</dl>`
+        : html`<span class="lit muted">${v.text}</span>`;
   }
 }
 
@@ -96,13 +99,40 @@ export interface ResourceModel {
   actions: { href: string; label: string }[];
   sections: ResourceSection[];
   turtle: string;
-  /** Where the triples came from, such as "DESCRIBE at https://…". */
+  /** Where the triples came from, such as the source's name. */
   source: string;
+  /** The page the resource was opened from, linked above the title. */
+  back?: { href: string; label: string };
+  /** The triples whose object is this resource, as subject and property, in the order to show them. */
+  inbound?: InboundRow[];
+  /** Whether the source has more inbound references than `inbound` holds. */
+  inboundMore?: boolean;
+}
+
+export interface InboundRow { subject: ShownValue; key: string; title?: string }
+
+/** The inbound references section, with a button to load more when there are more. */
+export function renderInbound(rows: InboundRow[], label: string, more: boolean): SafeHtml {
+  return html`<section data-inbound><h2 title="${`Subject and property of each triple whose object is ${label}`}">Inbound references</h2>
+    <div class="inbound-card">
+      <dl class="props inbound">${rows.map(r => html`<dt>${renderValue(r.subject)}</dt><dd title="${r.title ?? ''}">${r.key}</dd>`)}</dl>
+      ${more && html`<div class="more-row"><button class="btn ghost sm" type="button" data-more-inbound>Show more <span aria-hidden="true">▾</span></button></div>`}
+    </div>
+  </section>`;
+}
+
+/** The row above a resource page: a link back to where it was opened from, and a field to open another IRI. */
+export function resourceTop(back: ResourceModel['back'], iri = ''): SafeHtml {
+  return html`<div class="res-top">
+    ${back ? html`<a class="link back" href="${back.href}" data-nav>Back to ${back.label}</a>` : html`<span></span>`}
+    <form class="res-go" data-goto><input type="url" name="iri" value="${iri}" placeholder="IRI" aria-label="IRI" autocomplete="off" spellcheck="false" required></form>
+  </div>`;
 }
 
 export function renderResourcePage(m: ResourceModel): SafeHtml {
   return html`
     <article class="doc concept">
+      ${resourceTop(m.back, m.id)}
       ${m.path.length > 0 && html`<nav class="crumbs" aria-label="Broader concepts">${m.path.map((v, i) => html`${i > 0 && html`<span class="sep">›</span>`}${renderValue(v)}`)}</nav>`}
       <header class="doc-head">
         <div class="eyebrow">${m.eyebrow}</div>
@@ -117,6 +147,7 @@ export function renderResourcePage(m: ResourceModel): SafeHtml {
         <section><h2>${s.title}</h2>
           <dl class="props">${s.rows.map(r => html`<dt title="${r.title ?? ''}">${r.key}</dt><dd>${values(r.values)}</dd>`)}</dl>
         </section>`)}
+      ${m.inbound?.length && renderInbound(m.inbound, m.label, !!m.inboundMore)}
       ${m.turtle && html`<section><details><summary>Turtle</summary><pre>${m.turtle}</pre></details></section>`}
       <p class="meta">${m.source}</p>
     </article>`;

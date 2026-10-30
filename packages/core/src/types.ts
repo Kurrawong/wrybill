@@ -1,7 +1,6 @@
-import type { Quad } from 'n3';
+import type { Quad } from './term.ts';
 import type { StyleId } from './style.ts';
 
-export type { Quad };
 
 /** A skos:Concept as read from the source RDF. IRIs refer to other concepts in the same `Vocab`. */
 export interface Concept {
@@ -44,6 +43,11 @@ export interface Vocab {
   quads: Quad[];
   /** How the document was read; SKOS when absent. */
   style?: StyleId;
+  /**
+   * True when the concepts are the focus nodes of a closure query, which decided which concepts
+   * belong (see `buildVocab`). `buildTree` then draws every concept.
+   */
+  closure?: boolean;
 }
 
 export interface TreeNode {

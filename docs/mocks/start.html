@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>wrybill · Open (mock)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="../../packages/style/tokens.css">
+  <link rel="stylesheet" href="../../packages/style/base.css">
+  <link rel="stylesheet" href="../../packages/style/primitives.css">
+  <link rel="stylesheet" href="mock.css">
+
+  <style>
+    .page { flex: 1; overflow: auto; padding-block: var(--wb-space-8) var(--wb-space-12); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+    .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--wb-space-8); }
+    .lede { display: flex; flex-direction: column; gap: var(--wb-space-2); }
+    .lede p { font: var(--wb-text-lg) / 1.5 var(--wb-serif); color: var(--wb-muted); max-width: 60ch; }
+    /* B: one card, source list on the left, one pane on the right */
+    .split { padding: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); overflow: hidden; }
+    .srclist { display: flex; flex-direction: column; padding: var(--wb-space-2); gap: 2px; background: var(--wb-canvas); border-right: 1px solid var(--wb-border); }
+    .srclist button { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: var(--wb-space-2-5); padding: var(--wb-space-2) var(--wb-space-2-5); border: 0; border-radius: var(--wb-radius-sm); background: transparent; text-align: left; cursor: pointer; color: var(--wb-muted); font-size: var(--wb-text-sm); font-weight: var(--wb-weight-medium); }
+    .srclist button small { display: block; font: var(--wb-text-2xs) var(--wb-mono); font-weight: var(--wb-weight-regular); }
+    .srclist button:hover { background: var(--wb-surface-hover); color: var(--wb-fg); }
+    .srclist button[aria-selected="true"] { background: var(--wb-surface); color: var(--wb-fg); box-shadow: var(--wb-shadow-sm); }
+    .srclist .icon-svg { color: var(--wb-muted); }
+    .srclist button[aria-selected="true"] .icon-svg { color: var(--wb-accent); }
+    .split .pane { display: flex; flex-direction: column; gap: var(--wb-space-3); padding: var(--wb-space-5); min-width: 0; min-height: 240px; }
+    .split textarea { flex: 1; min-height: 180px; resize: vertical; white-space: pre; }
+    .split .foot { display: flex; align-items: center; gap: var(--wb-space-3); flex-wrap: wrap; }
+    .split .spacer { flex: 1; }
+    .drop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--wb-space-2); min-height: 150px; border: 1.5px dashed var(--wb-border-strong); border-radius: var(--wb-radius-md); background: var(--wb-canvas); color: var(--wb-muted); font-size: var(--wb-text-sm); text-align: center; padding: var(--wb-space-3); }
+    .drop:hover { border-color: var(--wb-accent); color: var(--wb-fg); }
+    /* Then: what was found, and the profile that draws it */
+    .detect-card { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .detect-head { display: flex; flex-direction: column; gap: var(--wb-space-1-5); padding: var(--wb-space-4) var(--wb-space-5); border-bottom: 1px solid var(--wb-border); }
+    .found { display: flex; align-items: center; gap: var(--wb-space-2-5); flex-wrap: wrap; }
+    .found b { font: var(--wb-weight-heading) var(--wb-text-xl) var(--wb-serif); }
+    .profiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--wb-canvas); }
+    .profile { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: start; gap: var(--wb-space-2-5); padding: var(--wb-space-3) var(--wb-space-4); border-right: 1px solid var(--wb-border); cursor: pointer; min-width: 0; }
+    .profile:last-child { border-right: 0; }
+    .profile input { margin-top: 3px; }
+    .profile b { display: block; font-weight: var(--wb-weight-medium); font-size: var(--wb-text-md); }
+    .profile small { display: block; font-size: var(--wb-text-xs); color: var(--wb-muted); line-height: 1.4; margin-top: 2px; }
+    .profile:has(input:checked) { background: var(--wb-surface); box-shadow: inset 0 2px 0 var(--wb-accent); }
+    .profile:hover { background: var(--wb-surface-hover); }
+    .detect-foot { display: flex; align-items: center; gap: var(--wb-space-3); padding: var(--wb-space-3) var(--wb-space-5); border-top: 1px solid var(--wb-border); }
+    .detect-foot .spacer { flex: 1; }
+    .suggest { display: flex; flex-wrap: wrap; gap: var(--wb-space-1-5); align-items: center; }
+    .suggest .meta { margin-right: var(--wb-space-1); }
+    .examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--wb-space-4); }
+    .ex { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-decoration: none; color: inherit; cursor: pointer; }
+    .ex:hover { border-color: var(--wb-edge); box-shadow: var(--wb-shadow); }
+    .thumb { aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; background: var(--wb-canvas); background-image: radial-gradient(var(--wb-grid) 1px, transparent 1.3px); background-size: 14px 14px; border-bottom: 1px solid var(--wb-border); position: relative; }
+    .thumb img { position: absolute; left: 50%; top: 6%; translate: -50% 0; height: 150%; width: auto; max-width: none; }
+    .thumb .only-dark { display: none; }
+    .ex-body { display: flex; flex-direction: column; gap: var(--wb-space-1); padding: var(--wb-space-3) var(--wb-space-4); }
+    .ex-body b { font-weight: var(--wb-weight-medium); }
+    .recent { display: flex; flex-direction: column; }
+    .recent a { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; align-items: center; gap: var(--wb-space-3); padding: var(--wb-space-2-5) var(--wb-space-3); border-top: 1px solid var(--wb-border); text-decoration: none; color: inherit; }
+    .recent a:first-child { border-top: 0; }
+    .recent a:hover { background: var(--wb-surface-hover); }
+    .recent .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--branch); }
+    .recent .name { font-weight: var(--wb-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recent .name small { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); margin-left: var(--wb-space-2); }
+    .cli { display: flex; flex-wrap: wrap; gap: var(--wb-space-2) var(--wb-space-4); align-items: center; color: var(--wb-muted); font-size: var(--wb-text-sm); }
+    .cli code { padding: 2px 8px; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-xs); background: var(--wb-surface); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .thumb .only-light { display: none; } :root:not([data-theme="light"]) .thumb .only-dark { display: block; } }
+    :root[data-theme="dark"] .thumb .only-light { display: none; } :root[data-theme="dark"] .thumb .only-dark { display: block; }
+    @media (max-width: 760px) { .split, .examples, .profiles { grid-template-columns: minmax(0, 1fr); } .srclist { border-right: 0; border-bottom: 1px solid var(--wb-border); flex-direction: row; overflow-x: auto; } .srclist button small { display: none; } .profile { border-right: 0; border-bottom: 1px solid var(--wb-border); } .recent a { grid-template-columns: 10px minmax(0, 1fr) auto; } .recent .when { display: none; } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/><path d="M7 4l5 5 5-5" opacity=".45"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/><path d="M7 21l5-5 5 5" opacity=".45"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="start.html"><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
+
+  <nav class="nav" aria-label="Pages">
+    <a href="canvas.html">Canvas</a><a href="browse.html">Browse</a><a href="#">List</a><a href="search.html">Search</a><a href="#">Views</a>
+  </nav>
+  <div class="right">
+    <button class="btn icon ghost" title="Theme: auto"><svg class="icon-svg"><use href="#i-sun"/></svg></button>
+    <button class="btn icon ghost" title="Keyboard shortcuts and help"><svg class="icon-svg"><use href="#i-help"/></svg></button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="wrap">
+    <div class="lede">
+      <span class="eyebrow">Open</span>
+      <h1>Open data</h1>
+      <p>A vocabulary, an ontology, or any RDF, as Turtle or from an endpoint. wrybill reads it, says what it found, and draws it with the profile you confirm. Everything stays in this browser.</p>
+    </div>
+
+    <div class="card split" id="open">
+      <div class="srclist" role="tablist" aria-label="Source">
+        <button role="tab" aria-selected="true" data-pane="paste"><svg class="icon-svg"><use href="#i-paste"/></svg><span>Paste Turtle<small>or type it</small></span></button>
+        <button role="tab" data-pane="file"><svg class="icon-svg"><use href="#i-file"/></svg><span>Open a file<small>.ttl · .nt · .trig</small></span></button>
+        <button role="tab" data-pane="url"><svg class="icon-svg"><use href="#i-link"/></svg><span>From a URL<small>raw GitHub, any host</small></span></button>
+        <button role="tab" data-pane="endpoint"><svg class="icon-svg"><use href="#i-db"/></svg><span>SPARQL endpoint<small>needs CORS</small></span></button>
+      </div>
+      <div class="pane" role="tabpanel" data-pane="paste">
+        <textarea spellcheck="false" aria-label="Turtle">PREFIX rt: <https://example.org/def/rock-types/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+<https://example.org/def/rock-types>
+    a skos:ConceptScheme ;
+    skos:prefLabel "Rock types"@en ;
+    skos:hasTopConcept rt:igneous, rt:sedimentary, rt:metamorphic .</textarea>
+        <div class="foot"><span class="meta">Or drop a .ttl file anywhere on this page</span><span class="spacer"></span><button class="btn primary">Read</button></div>
+      </div>
+      <div class="pane" role="tabpanel" data-pane="file" hidden>
+        <label class="drop"><svg class="icon-svg"><use href="#i-download"/></svg><span>Drop a <b>.ttl</b> file here, or <u>choose one</u></span><span class="meta">.ttl · .turtle · .nt · .trig</span></label>
+        <span class="meta">Read in the browser. Nothing is uploaded.</span>
+      </div>
+      <div class="pane" role="tabpanel" data-pane="url" hidden>
+        <form class="row"><input type="url" placeholder="https://raw.githubusercontent.com/…/vocab.ttl" aria-label="Turtle file URL"><button class="btn primary" type="submit">Load</button></form>
+        <div class="suggest"><span class="meta">Try</span><a class="chip" href="#"><span class="dot" style="background: var(--wb-b4)"></span>FAIR testing resource vocabulary</a></div>
+      </div>
+      <div class="pane" role="tabpanel" data-pane="endpoint" hidden>
+        <form class="row"><input type="url" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint"><button class="btn primary" type="submit">Connect</button></form>
+        <div class="suggest"><span class="meta">Try</span><a class="chip" href="#"><span class="dot" style="background: var(--wb-b3)"></span>Indigenous Data Network</a><span class="meta">The endpoint must allow requests from this page (CORS).</span></div>
+      </div>
+    </div>
+
+    <div class="card detect-card" id="detected">
+      <div class="detect-head">
+        <span class="eyebrow">Detected</span>
+        <div class="found"><span class="pill accent">SKOS</span><b>Rock types</b><span class="meta">1 concept scheme · 49 concepts · depth 4 · en</span></div>
+        <span class="meta">also 0 classes · 0 properties · 212 other triples</span>
+      </div>
+      <div class="profiles" role="radiogroup" aria-label="Profile">
+        <label class="profile"><input type="radio" name="p" id="p-vocab" checked><span><b>Vocabulary</b><small>Canvas, Browse, List, Search. Cards are concepts.</small></span><span class="tag">auto</span></label>
+        <label class="profile"><input type="radio" name="p" id="p-onto"><span><b>Ontology</b><small>Adds the Document page. Cards are classes with their properties.</small></span></label>
+        <label class="profile"><input type="radio" name="p" id="p-data"><span><b>Data</b><small>Search, resource pages and facets over any typed subjects. No tree.</small></span></label>
+        <label class="profile"><input type="radio" name="p" id="p-custom"><span><b>Custom…</b><small>Choose the tree property, the label properties and the pages.</small></span></label>
+      </div>
+      <div class="detect-foot"><span class="meta">The profile can be changed later from the scheme switcher.</span><span class="spacer"></span><a class="btn primary" href="canvas.html">Open</a></div>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:var(--wb-space-3)">
+      <div class="section-h"><h2>Examples</h2><span class="meta">bundled with wrybill</span></div>
+      <div class="examples">
+        <a class="card ex" href="canvas.html">
+          <div class="thumb"><img class="only-light" src="img/canvas-light.png" alt=""><img class="only-dark" src="img/canvas-dark.png" alt=""></div>
+          <div class="ex-body"><b>Rock types</b><span class="meta">SKOS · 49 concepts · depth 4</span></div>
+        </a>
+        <a class="card ex" href="canvas.html">
+          <div class="thumb"><img class="only-light" src="img/canvas-light.png" alt="" style="filter: hue-rotate(140deg)"><img class="only-dark" src="img/canvas-dark.png" alt="" style="filter: hue-rotate(140deg)"></div>
+          <div class="ex-body"><b>Land cover</b><span class="meta">SKOS · en, fr · 2 schemes</span></div>
+        </a>
+        <a class="card ex" href="canvas.html">
+          <div class="thumb"><img class="only-light" src="img/canvas-owl.png" alt=""><img class="only-dark" src="img/canvas-owl.png" alt=""></div>
+          <div class="ex-body"><b>Boreholes</b><span class="meta">Ontology · 19 classes · 14 properties</span></div>
+        </a>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:var(--wb-space-3)">
+      <div class="section-h"><h2>Recent</h2><span class="meta">in this browser</span></div>
+      <div class="card flat recent" style="padding:0">
+        <a href="canvas.html" style="--branch: var(--wb-b3)"><span class="dot"></span><span class="name">IDN themes<small>api.idnau.org · 2 views</small></span><span class="tag">endpoint</span><span class="meta when">today</span></a>
+        <a href="canvas.html" style="--branch: var(--wb-b4)"><span class="dot"></span><span class="name">FAIR testing resource vocabulary<small>raw.githubusercontent.com</small></span><span class="tag">url</span><span class="meta when">yesterday</span></a>
+        <a href="canvas.html" style="--branch: var(--wb-b1)"><span class="dot"></span><span class="name">geology-units.ttl<small>120 concepts</small></span><span class="tag">file</span><span class="meta when">3 days ago</span></a>
+      </div>
+    </section>
+
+    <div class="cli"><span>Prefer a file?</span><code>npx wrybill vocab.ttl --layout nested -o vocab.svg</code><a href="#">CLI docs</a></div>
+  </div>
+</main>
+<script>
+  for (const b of document.querySelectorAll('.srclist [role="tab"]')) b.addEventListener('click', () => {
+    for (const t of document.querySelectorAll('.srclist [role="tab"]')) t.setAttribute('aria-selected', String(t === b));
+    for (const p of document.querySelectorAll('.split .pane')) p.hidden = p.dataset.pane !== b.dataset.pane;
+  });
+</script>
+<nav class="mocknav" aria-label="Mocks"><span class="lbl">mock</span><a href="start.html" aria-current="page">Start</a><a href="start-options.html">Start options</a><a href="canvas.html">Canvas</a><a href="browse.html">Browse</a><a href="search.html">Search</a></nav>
+</body>
+</html>

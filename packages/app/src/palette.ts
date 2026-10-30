@@ -78,7 +78,7 @@ export function setTheme(t: Theme) {
 }
 
 const paletteSel = document.getElementById('palette') as HTMLSelectElement | null;
-const themeSel = document.getElementById('theme') as HTMLSelectElement | null;
+const themeBtn = document.getElementById('theme-btn') as HTMLButtonElement | null;
 
 setPalette(read(PALETTE_KEY) ?? DEFAULT_PALETTE);
 const storedTheme = read(THEME_KEY);
@@ -90,7 +90,19 @@ if (paletteSel) {
   paletteSel.value = currentPalette().id;
   paletteSel.addEventListener('change', () => setPalette(paletteSel.value));
 }
-if (themeSel) {
-  themeSel.value = root.dataset.theme ?? 'auto';
-  themeSel.addEventListener('change', () => setTheme(themeSel.value as Theme));
+/** The theme button cycles auto, light, dark; its icon and title say which is on. */
+function drawThemeButton() {
+  if (!themeBtn) return;
+  const t: Theme = (root.dataset.theme as Theme | undefined) ?? 'auto';
+  const next: Record<Theme, Theme> = { auto: 'light', light: 'dark', dark: 'auto' };
+  themeBtn.querySelector('use')?.setAttribute('href', `#i-${t === 'auto' ? 'auto' : t === 'light' ? 'sun' : 'moon'}`);
+  themeBtn.title = `Theme: ${t === 'auto' ? 'follows the system' : t}. Click for ${next[t] === 'auto' ? 'system' : next[t]}.`;
+}
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => {
+    const t: Theme = (root.dataset.theme as Theme | undefined) ?? 'auto';
+    setTheme(t === 'auto' ? 'light' : t === 'light' ? 'dark' : 'auto');
+    drawThemeButton();
+  });
+  drawThemeButton();
 }

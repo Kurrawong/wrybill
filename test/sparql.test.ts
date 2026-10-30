@@ -1,8 +1,6 @@
-import { DataFactory, type Quad } from 'n3';
-import { QUERIES, loadScheme, prefixesFor, substitute, table, type Runner } from '@wrybill/core';
+import { QUERIES, literal, loadScheme, namedNode, prefixesFor, quad, substitute, table, type Quad, type Row, type Runner } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
-const { namedNode, quad, literal } = DataFactory;
 
 describe('substitute', () => {
   it('fills a one-variable VALUES slot matched by name', () => {
@@ -51,23 +49,29 @@ describe('loadScheme', () => {
 
   it('pages until a page has fewer concepts than the page size', async () => {
     const calls: { limit?: number; offset?: number }[] = [];
+    // Closure queries answer with ?s ?p ?o rows.
+    const rows = (quads: Quad[]): Row[] => quads.map(q => ({
+      s: { type: 'uri', value: q.subject.value }, p: { type: 'uri', value: q.predicate.value },
+      o: q.object.termType === 'Literal' ? { type: 'literal', value: q.object.value } : { type: 'uri', value: q.object.value },
+    }));
     const runner: Runner = {
-      select: async () => [],
-      selectText: async () => [],
-      constructText: async () => [],
-      construct: async (name, params) => {
-        if (name === 'wrybill-scheme') return [quad(namedNode(S), namedNode('http://www.w3.org/2004/02/skos/core#prefLabel'), literal('S'))];
+      select: async (name, params) => {
+        if (name === 'wrybill-scheme') return rows([quad(namedNode(S), namedNode('http://www.w3.org/2004/02/skos/core#prefLabel'), literal('S'))]);
         const limit = params!.limits![1], offset = params!.offsets![2];
         calls.push({ limit, offset });
         const ids = Array.from({ length: Math.max(0, Math.min(limit, 5 - offset)) }, (_, i) => offset + i);
-        return ids.flatMap(concept);
+        return rows(ids.flatMap(concept));
       },
+      selectText: async () => [],
+      constructText: async () => [],
+      construct: async () => [],
     };
     const progress: number[] = [];
-    const quads = await loadScheme(runner, S, { pageSize: 2, onProgress: n => progress.push(n) });
+    const { quads, focus } = await loadScheme(runner, S, { pageSize: 2, onProgress: n => progress.push(n) });
     expect(calls).toEqual([{ limit: 2, offset: 0 }, { limit: 2, offset: 2 }, { limit: 2, offset: 4 }]);
     expect(progress).toEqual([2, 4, 5]);
     expect(new Set(quads.map(q => q.subject.value)).size).toBe(6);
+    expect(focus).toEqual([0, 1, 2, 3, 4].map(i => `${S}/c${i}`));
   });
 
   it('uses the empty prefix for the scheme namespace, and no prefix when concepts live elsewhere', () => {

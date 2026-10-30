@@ -1,10 +1,14 @@
 import {
-  EndpointRunner, SparqlError, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
+  IDX, SparqlError, callText, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
   cardValuesQuery, childOptions, coverageQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
 } from '@wrybill/core';
+import { parseQuads } from '@wrybill/core/n3';
+import { runnerFor } from './runner.ts';
+import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
+import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
 
 /**
@@ -48,9 +52,20 @@ import { labelsFor } from './labels.ts';
  * document counts and size on the Indexes pane, and per field how many documents have a value
  * and how many distinct terms it holds, on the Indexes pane and beside each field in the form
  * editor. A server without luc:stats shows none.
+ *
+ * A page holds 5, 10, 15 or 20 hits. Unless one is chosen, the size is the largest that fits the
+ * window without scrolling, from the measured height of the cards; it is worked out again when
+ * the card's properties change or the window is resized.
+ *
+ * The SPARQL of the last search, laid out for reading (see formatQuery), is shown in drawers
+ * that slide out from the window's edges or in a pane across the bottom (see queryLayout).
  */
 
-const PAGE = 25;
+const SIZES = [5, 10, 15, 20];
+/** The sizes Fit can choose: the listed ones, and fewer cards when not even the smallest fits, such as with the bottom SPARQL pane open. */
+const FIT_SIZES = [1, 2, 3, 4, ...SIZES];
+/** Height kept below the hits for the pager, with its padding and border, in pixels. */
+const PAGER_H = 56;
 const LIST_ROWS = 8;
 const SOURCE_LIMIT = 500;
 const SUGGEST_LIMIT = 10;
@@ -61,8 +76,16 @@ export interface LuceneContext {
   lang: string;
   /** The endpoint's concept schemes, when the source pane has listed them. */
   schemes: () => SchemeSummary[];
-  /** Switches the app's SPARQL endpoint. */
-  setEndpoint: (url: string) => void;
+  /** Opens the source pane, where the endpoint and the index names are chosen. */
+  chooseSource: () => void;
+}
+
+/**
+ * Makes the next `showLucene` read the indexes again, after the index names were changed in the
+ * source pane.
+ */
+export function resetLucene() {
+  page.endpoint = '';
 }
 
 interface Value { value: string; label?: string; kind: 'uri' | 'literal' }
@@ -73,6 +96,8 @@ interface Bounds { min: string; max: string; edges: (number | string)[]; unit?: 
 const page = {
   endpoint: '',
   config: undefined as ServiceConfig | undefined,
+  /** Prefixes the indexes' configuration declares, for writing the SPARQL panes' IRIs as prefixed names. */
+  prefixes: {} as Record<string, string>,
   configError: '',
   /** Selector of the instance index. */
   index: '',
@@ -82,6 +107,14 @@ const page = {
   editing: false,
   text: '',
   start: 0,
+  /** Hits per page, one of SIZES. */
+  size: 10,
+  /** The size chosen in the pager; undefined to fit the window. */
+  chosenSize: undefined as number | undefined,
+  /** Set when the fitted size should be worked out again at the next search. */
+  refit: true,
+  /** The last search's queries: hits first, then facet counts. */
+  queries: [] as { label: string; title?: string; text: string }[],
   /** The field the main search box searches instead of its usual fields, chosen beside it; empty for the usual fields. */
   searchIn: '',
   /** Sort field IRI; empty for relevance. */
@@ -130,45 +163,10 @@ let inflight: AbortController | undefined;
 
 const formKey = () => `wrybill:lucene:${page.endpoint}\n${page.index}${page.reference ? `\n${page.reference}` : ''}`;
 const configKey = (endpoint: string) => `wrybill:lucene-config:${endpoint}`;
-const selectorsKey = (endpoint: string) => `wrybill:lucene-indexes:${endpoint}`;
-const RECENT_KEY = 'wrybill:lucene-endpoints';
+const SIZE_KEY = 'wrybill:lucene-page-size';
+const QUERY_LAYOUT_KEY = 'wrybill:lucene-query-layout';
+const QUERY_OPEN_KEY = 'wrybill:lucene-query-open';
 
-/** Endpoints used on this page, most recent first. */
-function recentEndpoints(): string[] {
-  try {
-    const v = JSON.parse(get(RECENT_KEY) ?? '[]');
-    return Array.isArray(v) ? v.map(String) : [];
-  } catch { return []; }
-}
-
-function remember(endpoint: string) {
-  put(RECENT_KEY, JSON.stringify([endpoint, ...recentEndpoints().filter(e => e !== endpoint)].slice(0, 8)));
-}
-
-/** The endpoint field: Enter switches to the URL typed or picked from recent ones. */
-function endpointField(endpoint: string | undefined): SafeHtml {
-  return html`<form class="l-endpoint" data-endpoint-form>
-    <input type="url" name="endpoint" list="lucene-endpoints" value="${endpoint ?? ''}" placeholder="SPARQL endpoint" aria-label="SPARQL endpoint" autocomplete="off" spellcheck="false">
-    <datalist id="lucene-endpoints">${recentEndpoints().map(e => html`<option value="${e}"></option>`)}</datalist>
-  </form>`;
-}
-
-interface Roles { instance: string; reference?: string }
-
-/** The selectors tried for an endpoint with none saved, in order. */
-const GUESSES: Roles[] = [{ instance: 'instance', reference: 'reference' }, { instance: 'default' }];
-
-/** The instance and reference selectors saved for an endpoint, if any. */
-/** The instance and reference selectors saved for an endpoint, if any. */
-function rolesFor(endpoint: string): Roles | undefined {
-  try {
-    const v = JSON.parse(get(selectorsKey(endpoint)) ?? 'null');
-    // Stored before roles: a list of selectors, the first taken as the instance index.
-    if (Array.isArray(v) && v.length) return { instance: String(v[0]), ...(v[1] ? { reference: String(v[1]) } : {}) };
-    if (v && typeof v.instance === 'string' && v.instance) return { instance: v.instance, ...(v.reference ? { reference: String(v.reference) } : {}) };
-  } catch { /* stored value unreadable */ }
-  return undefined;
-}
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const put = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
 
@@ -222,6 +220,7 @@ function useTurtle(turtle: string, endpoint: string): string {
     return `Config: ${(e as Error).message}`;
   }
   if (!svc) return 'No text index for this endpoint in the config';
+  try { page.prefixes = parseQuads(turtle, endpoint).prefixes ?? {}; } catch { page.prefixes = {}; }
   useIndexes(svc, rolesFor(endpoint) ?? GUESSES[0]);
   return '';
 }
@@ -231,31 +230,43 @@ function useTurtle(turtle: string, endpoint: string): string {
  * message per index that failed; without the instance index, nothing is used.
  */
 async function loadIndexes(endpoint: string, roles: Roles): Promise<string[]> {
-  const r = new EndpointRunner(endpoint);
+  const r = runnerFor(endpoint);
   const named = [['Instance', roles.instance], ...(roles.reference ? [['Reference', roles.reference]] : [])] as const;
   const results = await Promise.all(named.map(async ([role, sel]) => {
     try {
-      const ix = indexFromLucConfig(await r.constructText(lucConfigQuery(sel)), sel);
-      return ix ? { ix } : { error: `${role} ${sel}: no index in the luc:config result` };
+      const quads = await constructCall(r, lucConfigQuery(sel));
+      const ix = indexFromLucConfig(quads, sel);
+      return ix ? { ix, prefixes: quads.prefixes } : { error: `${role} ${sel}: no index in the luc:config result` };
     } catch (e) {
       return { error: `${role} ${sel}: ${e instanceof SparqlError ? e.message : String(e)}` };
     }
   }));
+  // The page has moved to another endpoint while this one answered.
+  if (page.endpoint !== endpoint) return [];
   const found = results.flatMap(x => (x.ix ? [x.ix] : []));
+  page.prefixes = Object.assign({}, ...results.map(x => x.prefixes ?? {}));
   if (found.some(ix => ix.id === roles.instance)) useIndexes({ name: '', queryEndpoints: [], indexes: found }, roles);
   return results.flatMap(x => (x.error ? [x.error] : []));
 }
 
 // ---------- values for term lists ----------
 
-const runner = () => new EndpointRunner(page.endpoint);
+const runner = () => runnerFor(page.endpoint);
 
 function pickLabel(labels: Binding[], lang: string): string | undefined {
   const tag = (l: Binding) => l['xml:lang'] ?? '';
   return (labels.find(l => tag(l) === lang) ?? labels.find(l => tag(l).split('-')[0] === lang) ?? labels.find(l => !tag(l)) ?? labels[0])?.value;
 }
 
-/** Rows of ?value and ?label grouped into values, keeping first-seen order. */
+/** Fills in the label of each IRI value that has none, from the label cache. */
+async function labelled(vs: Value[], lang: string): Promise<Value[]> {
+  const want = [...new Set(vs.filter(v => v.kind === 'uri' && !v.label).map(v => v.value))];
+  if (!want.length) return vs;
+  const labels = await labelsFor(page.endpoint, want, lang);
+  return vs.map(v => (v.label || v.kind !== 'uri' ? v : { ...v, label: labels.get(v.value) }));
+}
+
+/** Rows of ?value, and ?label when a form's own query returns one, grouped into values, keeping first-seen order. */
 function valuesFrom(rows: Row[], lang: string): Value[] {
   const by = new Map<string, { kind: 'uri' | 'literal'; labels: Binding[] }>();
   for (const r of rows) {
@@ -276,15 +287,14 @@ function valuesFor(item: FormItem, lang: string, typed = ''): Promise<Value[]> {
   if (p) return p;
   p = (async (): Promise<Value[]> => {
     if (src.kind === 'distinct') {
-      const rows = await runner().selectText(facetQuery(page.index, '', '', [item.field]));
-      const vs: Value[] = rows.filter(r => r.value).map(r => ({ value: r.value!.value, kind: r.value!.type === 'uri' ? 'uri' : 'literal' }));
-      const labels = await labelsFor(page.endpoint, vs.filter(v => v.kind === 'uri').map(v => v.value), lang);
-      return vs.map(v => ({ ...v, label: labels.get(v.value) }));
+      const rows = await selectCall(runner(), facetQuery(page.index, '', '', [item.field]));
+      return labelled(rows.filter(r => r.value).map(r => ({ value: r.value!.value, kind: r.value!.type === 'uri' ? 'uri' : 'literal' })), lang);
     }
-    if (src.kind === 'schemes') return src.schemes.length ? valuesFrom(await runner().selectText(schemeValuesQuery(src.schemes, SOURCE_LIMIT)), lang) : [];
-    if (src.kind === 'query') return src.query.trim() ? valuesFrom(await runner().selectText(src.query), lang) : [];
+    if (src.kind === 'schemes') return src.schemes.length ? labelled(valuesFrom(await selectCall(runner(), schemeValuesQuery(src.schemes, SOURCE_LIMIT)), lang), lang) : [];
+    // A form's own query: text the user wrote, run as written.
+    if (src.kind === 'query') return src.query.trim() ? labelled(valuesFrom(await runner().selectText(src.query), lang), lang) : [];
     if (!src.field) return [];
-    return valuesFrom(await runner().selectText(refValuesQuery(refSelector(), src, typed, SOURCE_LIMIT)), lang);
+    return labelled(valuesFrom(await selectCall(runner(), refValuesQuery(refSelector(), src, typed, SOURCE_LIMIT)), lang), lang);
   })();
   p.catch(() => values.delete(key));
   values.set(key, p);
@@ -325,8 +335,8 @@ async function resolveLookups(lang: string) {
     let p = resolved.get(key);
     if (!p) {
       // Not cancelled with the search: a later search may be waiting on the same result.
-      p = runner().selectText(lookupQuery(refSelector(), scope, text, LOOKUP_LIMIT))
-        .then(rows => ({ values: valuesFrom(rows, lang), total: Number(rows[0]?.totalHits?.value ?? 0) }));
+      p = selectCall(runner(), lookupQuery(refSelector(), scope, text, LOOKUP_LIMIT))
+        .then(async rows => ({ values: await labelled(valuesFrom(rows, lang), lang), total: Number(rows[0]?.totalHits?.value ?? 0) }));
       p.catch(() => resolved.delete(key));
       resolved.set(key, p);
     }
@@ -364,23 +374,42 @@ function criteria(skip?: string): Criterion[] {
   });
 }
 
-/** Facetable term lists, grouped by the filter their counts are computed under. */
-function facetGroups(): { filter: string; fields: (string | RangeRequest)[] }[] {
+/**
+ * Facetable term lists and histograms, grouped by the filter their counts are computed under:
+ * one luc:facet query per group. Lists without a selection of their own share the full filter.
+ * A list with one is counted sideways, without its own clause, so its other values stay
+ * selectable; luc:facet takes one filter, so each such list is a query of its own.
+ * `own` is the field of a sideways group.
+ */
+function facetGroups(): { filter: string; fields: (string | RangeRequest)[]; items: FormItem[]; own?: string }[] {
   const shown = (page.form?.items ?? []).filter(it => !it.hidden && fieldOf(it.field)?.facetable);
-  const groups = new Map<string, (string | RangeRequest)[]>();
-  const add = (own: boolean, field: string, request: string | RangeRequest) => {
-    // A list or histogram with its own selection counts without its own clause; the rest share the full filter.
-    const filter = own ? cqlFilter(criteria(field)) : cqlFilter(criteria());
-    groups.set(filter, [...groups.get(filter) ?? [], request]);
+  const groups = new Map<string, { fields: (string | RangeRequest)[]; items: FormItem[]; owns: Set<string | undefined> }>();
+  const add = (it: FormItem, own: boolean, request: string | RangeRequest) => {
+    const filter = own ? cqlFilter(criteria(it.field)) : cqlFilter(criteria());
+    const g = groups.get(filter) ?? { fields: [], items: [], owns: new Set() };
+    g.fields.push(request);
+    if (!g.items.includes(it)) g.items.push(it);
+    g.owns.add(own ? it.field : undefined);
+    groups.set(filter, g);
   };
   for (const it of shown) {
     const tree = treeOf(it);
-    if (tree) add(!!(page.ticked.get(it.field)?.size || page.pairs.get(it.field)?.size), it.field, tree.dimension);
-    else if (it.control === 'terms') add(!!page.ticked.get(it.field)?.size, it.field, it.field);
+    if (tree) add(it, !!(page.ticked.get(it.field)?.size || page.pairs.get(it.field)?.size), tree.dimension);
+    else if (it.control === 'terms') add(it, !!page.ticked.get(it.field)?.size, it.field);
     const b = it.control === 'range' ? page.bounds.get(it.field) : undefined;
-    if (b) { const r = page.ranges.get(it.field); add(!!(r?.from || r?.to), it.field, { field: it.field, ranges: b.edges }); }
+    if (b) { const r = page.ranges.get(it.field); add(it, !!(r?.from || r?.to), { field: it.field, ranges: b.edges }); }
   }
-  return [...groups].map(([filter, fields]) => ({ filter, fields }));
+  return [...groups].map(([filter, g]) => {
+    const [own] = g.owns;
+    return { filter, fields: g.fields, items: g.items, ...(g.owns.size === 1 && own ? { own } : {}) };
+  });
+}
+
+/** What a facet group's query is shown as in the SPARQL panes, with a tooltip saying what it counts. */
+function facetLabel(g: ReturnType<typeof facetGroups>[number]): { label: string; title: string } {
+  const names = g.items.map(it => itemLabel(it, fieldOf(it.field)));
+  if (g.own) return { label: `Sideways within "${names[0]}"`, title: `Counts for ${names[0]} under the search without its own selection` };
+  return { label: `Shared: ${names.join(', ')}`, title: 'Counts under the whole search' };
 }
 
 /** Finds bucket edges for each shown range field that can have a histogram, once per index. */
@@ -390,7 +419,7 @@ async function loadBounds() {
     const f = fieldOf(it.field);
     if (!f || !f.facetable || !f.sortable || !f.paths.length) { page.bounds.set(it.field, null); return; }
     try {
-      const rows = await runner().selectText(boundsQuery(page.index, f));
+      const rows = await selectCall(runner(), boundsQuery(page.index, f));
       const end = (e: string) => rows.filter(r => r.end?.value === e).map(r => r.value?.value).filter((v): v is string => !!v);
       if (f.type === 'TEMPORAL') {
         const min = end('min').sort()[0], max = end('max').sort().at(-1);
@@ -426,7 +455,7 @@ async function loadChildCounts(signal?: AbortSignal) {
     for (const parent of page.expanded.get(it.field) ?? []) {
       // The drill-down has to be `=` on the parent level; luc:facet does not drill on `in`.
       const filter = cqlFilter([...criteria(it.field), { field: it.field, control: 'text', type: 'KEYWORD', text: parent }]);
-      jobs.push(runner().selectText(facetQuery(page.index, page.text, filter, [tree.dimension], 0, searchSpec()), undefined, signal).then(rows => {
+      jobs.push(selectCall(runner(), facetQuery(page.index, page.text, filter, [tree.dimension], 0, searchSpec()), signal).then(rows => {
         page.childCounts.set(`${it.field}${PAIR}${parent}`, new Map(rows.filter(r => r.value).map(r => [r.value!.value, Number(r.count?.value ?? 0)])));
       }));
     }
@@ -449,10 +478,17 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
     const r = runner();
     await Promise.all([resolveLookups(ctx.lang), loadBounds()]);
     if (ctl.signal.aborted) return;
+    if (page.refit && page.chosenSize === undefined) setSize(fitSize(el, estimatedCardHeight()));
     const spec = searchSpec();
+    const hitsCall = hitsQuery({ index: page.index, fields: spec, text: page.text, filter: cqlFilter(criteria()), sort, limit: page.size, offset: page.start, matches: page.form.card?.matches });
+    // Separate requests: luc:facet never shares luc:query's search, and most groups differ in filter.
+    const groups = facetGroups();
+    const facetCalls = groups.map(g => facetQuery(page.index, page.text, g.filter, g.fields, 0, spec));
+    page.queries = [{ label: 'Hits', text: callText(hitsCall) }, ...facetCalls.map((c, i) => ({ ...facetLabel(groups[i]), text: callText(c) }))];
+    drawQuery(el);
     const [hits, ...facets] = await Promise.all([
-      r.selectText(hitsQuery({ index: page.index, fields: spec, text: page.text, filter: cqlFilter(criteria()), sort, limit: PAGE, offset: page.start, matches: page.form.card?.matches }), undefined, ctl.signal),
-      ...facetGroups().map(g => r.selectText(facetQuery(page.index, page.text, g.filter, g.fields, 0, spec), undefined, ctl.signal)),
+      selectCall(r, hitsCall, ctl.signal),
+      ...facetCalls.map(c => selectCall(r, c, ctl.signal)),
     ]);
     page.hits = hits;
     page.total = Number(hits[0]?.totalHits?.value ?? 0);
@@ -488,14 +524,187 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
   if (!alive(el)) return;
   await loadCardValues(ctx.lang);
   if (!alive(el)) return;
-  // Labels for the IRIs on this page that the query did not label.
-  const unlabelled = page.hits.filter(h => h.entity?.type === 'uri' && !h.label).map(h => h.entity!.value);
+  // Labels for the hits and their types, from the label cache.
+  const entities = page.hits.filter(h => h.entity?.type === 'uri').map(h => h.entity!.value);
   const types = page.hits.filter(h => h.type?.type === 'uri').map(h => h.type!.value);
-  const want = [...unlabelled, ...types].filter(i => !valueLabels.has(i));
+  const want = [...new Set([...entities, ...types])].filter(i => !valueLabels.has(i));
   if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, ctx.lang)) valueLabels.set(iri, l);
   drawBar(el);
   drawResults(el, ctx);
   void drawForm(el, ctx);
+  // The estimate is checked against the cards as drawn, once per refit.
+  if (page.refit && page.chosenSize === undefined && !page.editing && el.querySelector('.hits > .hit')) {
+    page.refit = false;
+    const before = page.size;
+    setSize(fitSize(el));
+    if (page.size !== before) void search(el, ctx);
+  }
+}
+
+// ---------- page size ----------
+
+/** Sets the page size and moves the start to the page that holds the first hit shown. */
+function setSize(n: number) {
+  page.size = n;
+  page.start = Math.floor(page.start / n) * n;
+}
+
+/** A card's height before any are drawn: label, types, and a line per card property. */
+function estimatedCardHeight(): number {
+  const card = page.form?.card;
+  return 66 + (card?.properties.length ? 4 + 20 * card.properties.length : 0) + (card?.matches ? 26 : 0);
+}
+
+/**
+ * The largest of SIZES whose cards fit between the top of the results and the bottom of the
+ * window, leaving room for the pager. Cards are taken as `cardHeight` tall, or else as tall as
+ * the drawn ones on average. The smallest size when none fits.
+ */
+function fitSize(el: HTMLElement, cardHeight?: number): number {
+  const results = el.querySelector<HTMLElement>('.s-results');
+  const drawn = [...el.querySelectorAll<HTMLElement>('.hits > .hit')];
+  const h = cardHeight ?? (drawn.length ? drawn.reduce((a, x) => a + x.getBoundingClientRect().height, 0) / drawn.length : estimatedCardHeight());
+  if (!results || h <= 0) return page.size;
+  const room = resultsRoom(el, results) - PAGER_H;
+  return FIT_SIZES.filter(n => n * h <= room).at(-1) ?? FIT_SIZES[0];
+}
+
+/**
+ * The height of the bottom SPARQL pane with its tab: the pane when open, else the tab alone.
+ * The page element gives up that much at its bottom, as it gives up a drawer's width at a side,
+ * so nothing it shows is covered and it scrolls only when its own content is taller.
+ */
+function bottomPaneHeight(el: HTMLElement): number {
+  const pane = el.querySelector<HTMLElement>('.q-bottom');
+  if (!pane) return 0;
+  const tab = pane.querySelector<HTMLElement>('.q-tab')?.offsetHeight ?? 0;
+  return pane.classList.contains('open') ? pane.offsetHeight + tab : tab;
+}
+
+/** The height of the page element left visible. */
+const visibleHeight = (el: HTMLElement) => el.clientHeight;
+
+/** The height from the top of the results to the bottom of the visible page, with the page scrolled to the top. */
+function resultsRoom(el: HTMLElement, results: HTMLElement): number {
+  // The page element scrolls; the results' top is measured from the top of its content.
+  const top = results.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+  return visibleHeight(el) - top;
+}
+
+/**
+ * Keeps the pager at the bottom of the visible page: the results fill the room down to it, so a
+ * short page does not lift it, and it sticks above the bottom SPARQL pane when the page scrolls.
+ */
+function anchorPager(el: HTMLElement) {
+  el.style.marginBottom = bottomPaneHeight(el) ? `${bottomPaneHeight(el)}px` : '';
+  const results = el.querySelector<HTMLElement>('.s-results');
+  if (!results) return;
+  // Less the padding under the page's content, so a page that fits does not scroll.
+  const doc = el.querySelector<HTMLElement>('.lucene');
+  const below = doc ? parseFloat(getComputedStyle(doc).paddingBottom) || 0 : 0;
+  results.style.minHeight = `${Math.max(0, resultsRoom(el, results) - below)}px`;
+}
+
+/** Page numbers for the pager: the first, the last, and two either side of the current one, with gaps as null. */
+function pageNumbers(current: number, count: number): (number | null)[] {
+  const out: (number | null)[] = [];
+  for (let p = 0; p < count; p++) {
+    if (p === 0 || p === count - 1 || Math.abs(p - current) <= 2) out.push(p);
+    else if (out.at(-1) !== null) out.push(null);
+  }
+  return out;
+}
+
+// ---------- query panel ----------
+
+/**
+ * Where the last search's SPARQL is shown: in two drawers that slide out from the window's
+ * edges and narrow the page between them, the facet count queries on the left and the hits
+ * query on the right; or in a pane across the bottom, the hits query first.
+ */
+type QueryLayout = 'off' | 'sides' | 'bottom';
+type QueryPane = 'facets' | 'hits' | 'bottom';
+function queryLayout(): QueryLayout {
+  const v = get(QUERY_LAYOUT_KEY);
+  return v === 'off' || v === 'sides' || v === 'bottom' ? v : 'sides';
+}
+function queryOpen(pane: QueryPane): boolean {
+  try {
+    const v = (JSON.parse(get(QUERY_OPEN_KEY) ?? '{}') as Partial<Record<QueryPane, boolean>>)[pane];
+    return v ?? pane === 'bottom';
+  } catch { return pane === 'bottom'; }
+}
+function setQueryOpen(pane: QueryPane, open: boolean) {
+  let v: Partial<Record<QueryPane, boolean>> = {};
+  try { v = JSON.parse(get(QUERY_OPEN_KEY) ?? '{}'); } catch { /* unreadable: start again */ }
+  put(QUERY_OPEN_KEY, JSON.stringify({ ...v, [pane]: open }));
+}
+
+/** The jena-facet field namespace: every index field IRI is in it. */
+const FIELD_NS = 'urn:jena:lucene:field#';
+
+/**
+ * Prefixes for the SPARQL panes: the ones the indexes' configuration declares, then the
+ * well-known ones, luc: and field:. A namespace keeps the first name it is given.
+ */
+function queryPrefixes(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const seen = new Set<string>();
+  for (const [p, ns] of [...Object.entries(page.prefixes), ...Object.entries(wellKnownPrefixes()), ['luc', IDX], ['field', FIELD_NS]]) {
+    if (seen.has(ns) || p in out) continue;
+    out[p] = ns;
+    seen.add(ns);
+  }
+  return out;
+}
+
+/** Draws the last search's queries into the drawers or the bottom pane (see queryLayout). */
+function drawQuery(el: HTMLElement) {
+  const panel = el.querySelector<HTMLElement>('.l-query');
+  const layout = queryLayout();
+  if (!panel) { anchorPager(el); return; }
+  const items = page.queries.map((q, i) => ({ ...q, i }));
+  const hits = items.slice(0, 1), facets = items.slice(1);
+  const list = (qs: typeof items) => (qs.length ? qs.map(q => html`<div class="q-item">
+      <div class="q-head"><span class="eyebrow" title="${q.title ?? ''}">${q.label}</span><span class="spacer"></span><button class="btn sm" type="button" data-copy-query="${q.i}">Copy</button></div>
+      <pre class="sq">${highlightQuery(q.text, queryPrefixes())}</pre>
+    </div>`) : html`<p class="meta">None</p>`);
+  if (layout === 'bottom') {
+    const open = queryOpen('bottom');
+    panel.className = open ? 'l-query q-bottom open' : 'l-query q-bottom';
+    panel.innerHTML = String(html`
+      <button class="q-tab" type="button" data-query-open="bottom" aria-expanded="${String(open)}">SPARQL</button>
+      ${open && html`<div class="q-halves">
+        <section class="q-half" aria-label="Search SPARQL">${list(hits)}</section>
+        <section class="q-half" aria-label="Facet SPARQL">${list(facets)}</section>
+      </div>`}`);
+    anchorPager(el);
+    return;
+  }
+  const drawer = (pane: 'facets' | 'hits', label: string, qs: typeof items) => {
+    const open = queryOpen(pane);
+    return html`<section class="${`q-drawer q-${pane}${open ? ' open' : ''}`}" aria-label="${label}">
+      <button class="q-tab" type="button" data-query-open="${pane}" aria-expanded="${String(open)}">${label}</button>
+      <div class="q-body">${list(qs)}</div>
+    </section>`;
+  };
+  panel.className = 'l-query q-sides';
+  panel.innerHTML = String(html`${drawer('facets', 'Facet SPARQL', facets)}${drawer('hits', 'Search SPARQL', hits)}`);
+  anchorPager(el);
+}
+
+/** After a SPARQL pane opens, closes or moves, the room for cards has changed: fit the page size to it again. */
+function refitAfterLayout(el: HTMLElement, ctx: LuceneContext) {
+  if (page.chosenSize !== undefined) return;
+  page.refit = true;
+  void search(el, ctx);
+}
+
+/** Puts the SPARQL drawers or pane in place for the chosen layout, or removes them. */
+function placeQuery(el: HTMLElement) {
+  el.querySelector('.l-query')?.remove();
+  if (queryLayout() !== 'off') el.querySelector('.s-body')?.insertAdjacentHTML('afterend', '<div class="l-query" aria-label="SPARQL"></div>');
+  drawQuery(el);
 }
 
 // ---------- cards ----------
@@ -508,7 +717,7 @@ async function loadCardValues(lang: string) {
   if (!props.length || !entities.length) return;
   let rows: Row[];
   try {
-    rows = await runner().selectText(cardValuesQuery(entities, props));
+    rows = await selectCall(runner(), cardValuesQuery(entities, props));
   } catch {
     return;
   }
@@ -516,11 +725,13 @@ async function loadCardValues(lang: string) {
   for (const r of rows) {
     if (!r.entity || !r.p || !r.o) continue;
     const byP = grouped.get(r.entity.value) ?? new Map<string, Row[]>();
-    byP.set(r.p.value, [...byP.get(r.p.value) ?? [], { value: r.o, label: r.label }]);
+    byP.set(r.p.value, [...byP.get(r.p.value) ?? [], { value: r.o }]);
     grouped.set(r.entity.value, byP);
   }
   for (const [entity, byP] of grouped) page.cardValues.set(entity, new Map([...byP].map(([p, rs]) => [p, valuesFrom(rs, lang)])));
-  const want = props.filter(p => !valueLabels.has(p));
+  // Labels for the properties and for the IRI values, from the label cache.
+  const iris = rows.filter(r => r.o?.type === 'uri').map(r => r.o!.value);
+  const want = [...new Set([...props, ...iris])].filter(i => !valueLabels.has(i));
   if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, lang)) valueLabels.set(iri, l);
 }
 
@@ -528,7 +739,7 @@ async function loadCoverage(el: HTMLElement, ctx: LuceneContext) {
   if (page.coverage) return;
   let rows: Row[];
   try {
-    rows = await runner().selectText(coverageQuery(page.index, COVERAGE_SAMPLE));
+    rows = await selectCall(runner(), coverageQuery(page.index, COVERAGE_SAMPLE));
   } catch (e) {
     page.error = e instanceof SparqlError ? e.message : String(e);
     return;
@@ -549,7 +760,7 @@ async function loadStats(el: HTMLElement, ctx: LuceneContext) {
   for (const sel of want) page.stats.set(sel, null);
   await Promise.all(want.map(async sel => {
     try {
-      page.stats.set(sel, parseLucStats(await runner().constructText(lucStatsQuery(sel))) ?? null);
+      page.stats.set(sel, parseLucStats(await constructCall(runner(), lucStatsQuery(sel))) ?? null);
     } catch { /* a server without luc:stats: no figures */ }
   }));
   if (page.endpoint !== endpoint) return;
@@ -659,7 +870,7 @@ async function suggest(el: HTMLElement, ctx: LuceneContext, f: IndexField, typed
   if (!typed.trim()) { closeSuggest(el); return; }
   let rows: Row[];
   try {
-    rows = await runner().selectText(suggestQuery({ index: page.index, fields: searchSpec(), field: f, typed, text: page.text, filter: cqlFilter(criteria(f.iri)), limit: SUGGEST_LIMIT }));
+    rows = await selectCall(runner(), suggestQuery({ index: page.index, fields: searchSpec(), field: f, typed, text: page.text, filter: cqlFilter(criteria(f.iri)), limit: SUGGEST_LIMIT }));
   } catch {
     return;
   }
@@ -667,14 +878,15 @@ async function suggest(el: HTMLElement, ctx: LuceneContext, f: IndexField, typed
   const t = typed.trim().toLowerCase();
   // Values read through the field's paths include ones that did not match; keep those that do.
   const starts = (v: string) => (f.prefix === 'word' ? v.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => w.startsWith(t)) || v.toLowerCase().startsWith(t) : v.toLowerCase().startsWith(t));
-  const byEntity = new Map<string, Binding[]>();
-  for (const r of rows) if (r.entity && r.label) byEntity.set(r.entity.value, [...byEntity.get(r.entity.value) ?? [], r.label]);
-  const items: { value: string; label?: string }[] = [];
+  const kept: { value: string; entity?: string }[] = [];
   for (const r of rows) {
     const v = r.value?.value;
-    if (!v || !starts(v) || items.some(i => i.value === v)) continue;
-    items.push({ value: v, label: r.entity && pickLabel(byEntity.get(r.entity.value) ?? [], ctx.lang) });
+    if (!v || !starts(v) || kept.some(i => i.value === v)) continue;
+    kept.push({ value: v, entity: r.entity?.type === 'uri' ? r.entity.value : undefined });
   }
+  const labels = await labelsFor(page.endpoint, [...new Set(kept.flatMap(i => (i.entity ? [i.entity] : [])))], ctx.lang);
+  if (seq !== suggestSeq || !alive(el)) return;
+  const items = kept.map(i => ({ value: i.value, label: i.entity ? labels.get(i.entity) : undefined }));
   page.suggest = items.length ? { field: f.iri, items: items.slice(0, SUGGEST_LIMIT), active: -1 } : undefined;
   drawSuggest(el);
 }
@@ -749,12 +961,11 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
   const results = el.querySelector<HTMLElement>('.s-results');
   if (!results) return;
   if (page.error) { results.innerHTML = String(html`<p class="empty error">${page.error}</p>`); return; }
-  const by = new Map<string, { score: number; labels: Binding[]; types: Set<string>; matches: Map<string, Set<string>> }>();
+  const by = new Map<string, { score: number; types: Set<string>; matches: Map<string, Set<string>> }>();
   for (const r of page.hits) {
     if (r.entity?.type !== 'uri') continue;
     let h = by.get(r.entity.value);
-    if (!h) by.set(r.entity.value, (h = { score: Number(r.score?.value ?? 0), labels: [], types: new Set(), matches: new Map() }));
-    if (r.label && !h.labels.some(l => l.value === r.label!.value && l['xml:lang'] === r.label!['xml:lang'])) h.labels.push(r.label);
+    if (!h) by.set(r.entity.value, (h = { score: Number(r.score?.value ?? 0), types: new Set(), matches: new Map() }));
     if (r.type?.type === 'uri') h.types.add(r.type.value);
     if (r.matchField) {
       const vs = h.matches.get(r.matchField.value) ?? new Set<string>();
@@ -768,7 +979,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
   results.innerHTML = String(html`
     ${page.editing && cardEditor()}
     ${by.size ? html`<ol class="hits" start="${page.start + 1}">${[...by].map(([id, h]) => {
-      const label = pickLabel(h.labels, ctx.lang) ?? valueLabels.get(id);
+      const label = valueLabels.get(id);
       return html`<li class="hit">
         <div class="hit-head">
           <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav>${label ?? id}</a>
@@ -779,11 +990,25 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
         ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].join(' · ')}</span>`}</span>`)}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
-    ${page.total > PAGE && html`<nav class="pager" aria-label="Pages">
-      <span class="range">${`${page.start + 1}–${Math.min(page.start + PAGE, page.total)} of ${page.total}`}</span>
-      <button class="btn" type="button" data-page="-1"${page.start === 0 && html` disabled`}>Previous</button>
-      <button class="btn" type="button" data-page="1"${page.start + PAGE >= page.total && html` disabled`}>Next</button>
-    </nav>`}`);
+    ${page.total > 0 && pager()}`);
+  anchorPager(el);
+}
+
+/** Page links and the page size choice under the results. */
+function pager(): SafeHtml {
+  const count = Math.ceil(page.total / page.size), current = Math.floor(page.start / page.size);
+  return html`<nav class="pager" aria-label="Pages">
+    <span class="range">${`${page.start + 1}–${Math.min(page.start + page.size, page.total)} of ${page.total}`}</span>
+    ${count > 1 && html`
+      <button class="btn sm" type="button" data-goto="${current - 1}"${current === 0 && html` disabled`}>Previous</button>
+      ${pageNumbers(current, count).map(p => (p === null ? html`<span class="gap" aria-hidden="true">…</span>`
+        : html`<button class="${p === current ? 'btn sm primary' : 'btn sm'}" type="button" data-goto="${p}"${p === current && html` aria-current="page"`}>${p + 1}</button>`))}
+      <button class="btn sm" type="button" data-goto="${current + 1}"${current === count - 1 && html` disabled`}>Next</button>`}
+    <select class="p-size" aria-label="Hits per page" title="Hits per page" data-key="size" data-size>
+      <option value=""${page.chosenSize === undefined && html` selected`}>${`Fit (${page.size})`}</option>
+      ${SIZES.map(n => html`<option value="${n}"${page.chosenSize === n && html` selected`}>${n}</option>`)}
+    </select>
+  </nav>`;
 }
 
 /** The last value inside a bucket that ends at `edge`: the day before for dates, one less for integers. */
@@ -1047,7 +1272,7 @@ async function loadRefFacets(el: HTMLElement, ctx: LuceneContext) {
   const want = (page.form?.items ?? []).flatMap(it => (it.source?.kind === 'ref' && it.source.field ? [it.source.field] : []))
     .filter(f => !refFacetCache.has(`${ref}\n${f}`) && fieldOf(f, indexes().find(x => x.id === ref))?.facetable);
   if (!want.length) return;
-  const rows = await runner().selectText(facetQuery(ref, '', '', [...new Set(want)]));
+  const rows = await selectCall(runner(), facetQuery(ref, '', '', [...new Set(want)]));
   for (const f of want) refFacetCache.set(`${ref}\n${f}`, rows.filter(r => r.field?.value === f && r.value).map(r => ({ value: r.value!.value, kind: r.value!.type === 'uri' ? 'uri' : 'literal' })));
   const iris = rows.filter(r => r.value?.type === 'uri').map(r => r.value!.value).filter(i => !valueLabels.has(i));
   for (const [iri, l] of await labelsFor(page.endpoint, iris, ctx.lang)) valueLabels.set(iri, l);
@@ -1149,10 +1374,12 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
     <div class="doc wide search lucene">
       <header class="doc-head">
         <div class="l-head">
-          ${endpointField(ctx.endpoint)}
           <span class="spacer"></span>
           <span class="pill" title="Instance index">${page.index}</span>
           ${page.reference && html`<span class="pill" title="Reference index">${page.reference}</span>`}
+          <select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
+            ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
+          </select>
           <button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-pressed="${String(page.editing)}">Edit form</button>
           <button class="link" type="button" data-config>Indexes</button>
         </div>
@@ -1167,29 +1394,18 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
         <aside class="s-facets" aria-label="Search form"></aside>
         <section class="s-results"></section>
       </div>
+      ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
     </div>`);
 }
 
 function drawConfigPane(el: HTMLElement, ctx: LuceneContext) {
   const endpoint = ctx.endpoint!;
   const pasted = get(configKey(endpoint)) ?? '';
-  const roles = page.config ? { instance: page.index, reference: page.reference } : rolesFor(endpoint) ?? GUESSES[0];
   el.innerHTML = String(html`
     <div class="doc lucene-config">
-      <header class="doc-head">${endpointField(endpoint)}<h1>Indexes</h1></header>
+      <header class="doc-head"><h1>Indexes</h1></header>
       ${page.configError && html`<p class="meta error">${page.configError}</p>`}
-      <div class="c-roles">
-        <label class="field-stack"><span class="eyebrow" title="text:indexId of the index holding the data searched">Instance</span>
-          <input class="c-instance" value="${roles.instance}" aria-label="Instance index" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="field-stack"><span class="eyebrow" title="text:indexId of the index holding controlled terms. Empty: one index.">Reference</span>
-          <input class="c-reference" value="${roles.reference ?? ''}" aria-label="Reference index" autocomplete="off" spellcheck="false">
-        </label>
-      </div>
-      <div class="e-acts">
-        <button class="btn primary" type="button" data-load-indexes>Load</button>
-        ${page.config && html`<button class="link" type="button" data-back>Cancel</button>`}
-      </div>
+      ${page.config && html`<div class="e-acts"><button class="link" type="button" data-back>Back to search</button></div>`}
       <div data-stats>${statsTables()}</div>
       <details${pasted && html` open`}>
         <summary class="eyebrow" title="For a server without luc:config">Config file</summary>
@@ -1208,20 +1424,12 @@ function drawConfigPane(el: HTMLElement, ctx: LuceneContext) {
 let showingConfig = false;
 
 export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQuery: (q: string) => void) {
-  el.onsubmit = e => {
-    const form = (e.target as Element).closest<HTMLFormElement>('[data-endpoint-form]');
-    if (!form) return;
-    e.preventDefault();
-    const url = (form.elements.namedItem('endpoint') as HTMLInputElement).value.trim();
-    if (url && url !== ctx.endpoint) ctx.setEndpoint(url);
-  };
   if (!ctx.endpoint) {
-    el.innerHTML = String(html`<div class="doc lucene-config"><header class="doc-head">${endpointField(undefined)}</header><p class="empty">No endpoint</p></div>`);
-    el.querySelector<HTMLInputElement>('.l-endpoint input')?.focus();
+    el.innerHTML = String(html`<div class="doc lucene-config"><p class="empty">No SPARQL endpoint</p></div>`);
+    ctx.chooseSource();
     return;
   }
   const endpoint = ctx.endpoint;
-  remember(endpoint);
   if (page.endpoint !== endpoint) {
     Object.assign(page, { endpoint, config: undefined, configError: '', index: '', reference: undefined, form: undefined, editing: false });
     page.stats.clear();
@@ -1231,6 +1439,10 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     showingConfig = false;
   }
   page.text = q;
+  const savedSize = Number(get(SIZE_KEY));
+  page.chosenSize = SIZES.includes(savedSize) ? savedSize : undefined;
+  if (page.chosenSize) page.size = page.chosenSize;
+  page.refit = true;
   schemes = ctx.schemes();
   if (!schemes.length) void listSchemes(runner(), ctx.lang).then(s => { schemes = s; }).catch(() => undefined);
 
@@ -1240,6 +1452,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     drawShell(el, ctx);
     drawBar(el);
     drawResults(el, ctx);
+    drawQuery(el);
     void drawForm(el, ctx);
     void loadBlockLabels(el, ctx);
     void search(el, ctx);
@@ -1256,9 +1469,10 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       // Nothing saved: try the usual selectors, "instance" with "reference", then "default".
       for (const guess of GUESSES) {
         page.configError = (await loadIndexes(endpoint, guess)).join(' · ');
-        if (page.config) break;
+        if (page.config || page.endpoint !== endpoint) break;
       }
     }
+    if (page.endpoint !== endpoint) return;
     render();
   };
 
@@ -1345,9 +1559,16 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       if (t.checked) set.add(t.value); else set.delete(t.value);
       page.ticked.set(t.dataset.tick, set);
       changed();
-    } else if ('sort' in t.dataset) { page.sort = t.value; changed(); }
+    } else if ('queryLayout' in t.dataset) { put(QUERY_LAYOUT_KEY, t.value); placeQuery(el); refitAfterLayout(el, ctx); }
+    else if ('sort' in t.dataset) { page.sort = t.value; changed(); }
     else if ('searchIn' in t.dataset) { page.searchIn = t.value; changed(); }
     else if ('order' in t.dataset) { page.order = t.value as 'asc' | 'desc'; changed(); }
+    else if ('size' in t.dataset) {
+      page.chosenSize = t.value ? Number(t.value) : undefined;
+      put(SIZE_KEY, t.value || null);
+      if (page.chosenSize) setSize(page.chosenSize); else page.refit = true;
+      changed(false);
+    }
     else if (!form) return;
     else if ('searchMode' in t.dataset) {
       // Chosen fields start as the default-search ones, so switching changes nothing until edited.
@@ -1370,10 +1591,12 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       const card = form.card ?? (form.card = { properties: [], matches: false });
       card.properties = t.checked ? [...card.properties, t.dataset.cardProp] : card.properties.filter(p => p !== t.dataset.cardProp);
       saveForm();
+      page.refit = true;
       changed(false);
     } else if ('cardMatches' in t.dataset) {
       (form.card ??= { properties: [], matches: false }).matches = t.checked;
       saveForm();
+      page.refit = true;
       changed(false);
     }
     else if (t.dataset.nest) { const it = item('nest', t); it.child = t.value || undefined; page.pairs.delete(it.field); page.expanded.delete(it.field); edited(); changed(); }
@@ -1452,7 +1675,19 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       since.setUTCFullYear(since.getUTCFullYear() - Number(d.years));
       page.ranges.set(d.preset, { from: since.toISOString().slice(0, 10), to: '' });
       changed();
-    } else if (d.page) { page.start = Math.max(0, page.start + Number(d.page) * PAGE); changed(false); el.querySelector('.s-bar')?.scrollIntoView({ block: 'start' }); }
+    } else if (d.goto) { page.start = Math.max(0, Number(d.goto) * page.size); changed(false); }
+    else if (d.copyQuery) {
+      const q = page.queries[Number(d.copyQuery)];
+      if (!q) return;
+      await navigator.clipboard.writeText(formatQuery(q.text, queryPrefixes()));
+      b.textContent = 'Copied';
+      setTimeout(() => { b.textContent = 'Copy'; }, 1200);
+    } else if (d.queryOpen) {
+      const pane = d.queryOpen as QueryPane;
+      setQueryOpen(pane, !queryOpen(pane));
+      drawQuery(el);
+      refitAfterLayout(el, ctx);
+    }
     else if (d.open) { page.opened.add(d.open); void drawForm(el, ctx); }
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
@@ -1462,6 +1697,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       void drawForm(el, ctx);
       drawResults(el, ctx);
       if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
+      // The card editor sat above the results; with it gone, more cards may fit.
+      else if (page.chosenSize === undefined) { page.refit = true; changed(false); }
     } else if (d.cardMove) {
       const props = page.form!.card!.properties, i = Number(d.cardMove), j = i + Number(d.by);
       [props[i], props[j]] = [props[j], props[i]];
@@ -1502,23 +1739,6 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       page.configError = useTurtle(text, endpoint);
       if (!page.configError) { put(configKey(endpoint), text); showingConfig = false; }
       render();
-    } else if ('loadIndexes' in d) {
-      const instance = el.querySelector<HTMLInputElement>('.c-instance')!.value.trim();
-      const reference = el.querySelector<HTMLInputElement>('.c-reference')!.value.trim();
-      if (!instance) return;
-      const roles: Roles = { instance, ...(reference && reference !== instance ? { reference } : {}) };
-      put(selectorsKey(endpoint), JSON.stringify(roles));
-      page.config = undefined;
-      page.stats.clear();
-      values.clear();
-      resolved.clear();
-      refFacetCache.clear();
-      b.disabled = true;
-      // A pasted configuration file stands in for luc:config until it is forgotten.
-      const pasted = get(configKey(endpoint));
-      page.configError = pasted ? useTurtle(pasted, endpoint) : (await loadIndexes(endpoint, roles)).join(' · ');
-      if (page.config) showingConfig = false;
-      render();
     } else if ('forgetConfig' in d) {
       put(configKey(endpoint), null);
       page.config = undefined;
@@ -1549,8 +1769,27 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
   };
   el.ondragend = () => { dragging = undefined; el.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); };
 
+  shown = { el, ctx };
+  if (!resizing) {
+    resizing = true;
+    let t = 0;
+    window.addEventListener('resize', () => {
+      if (shown && alive(shown.el)) anchorPager(shown.el);
+      clearTimeout(t);
+      t = window.setTimeout(() => {
+        if (!shown || !alive(shown.el) || page.chosenSize !== undefined) return;
+        page.refit = true;
+        void search(shown.el, shown.ctx);
+      }, 300);
+    });
+  }
+
   if (page.config && !showingConfig) render(); else void start();
 }
+
+/** The element and context the page was last shown with, for the window's resize listener. */
+let shown: { el: HTMLElement; ctx: LuceneContext } | undefined;
+let resizing = false;
 
 function pickFile(accept: string): Promise<string | undefined> {
   return new Promise(resolve => {

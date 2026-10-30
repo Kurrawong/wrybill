@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc",
     "cli": "node packages/cli/src/cli.ts",
-    "tokens": "node packages/style/scripts/build-tokens.ts"
+    "tokens": "node packages/style/scripts/build-tokens.ts",
+    "bundle": "node packages/core/scripts/build-bundle.ts"
   },
   "engines": {
     "node": ">=26"

@@ -1,4 +1,3 @@
-import type { Quad } from 'n3';
 import type { ViewResult } from './view.ts';
 
 /**
@@ -12,29 +11,6 @@ const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const OWL = 'http://www.w3.org/2002/07/owl#';
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 const DCT = 'http://purl.org/dc/terms/';
-
-/** The rdf:type values that count towards each style when detecting one. */
-export const STYLE_TYPES: Record<StyleId, string[]> = {
-  skos: ['Concept', 'ConceptScheme', 'Collection', 'OrderedCollection'].map(k => SKOS + k),
-  owl: [
-    ...['Ontology', 'Class', 'ObjectProperty', 'DatatypeProperty', 'AnnotationProperty', 'NamedIndividual'].map(k => OWL + k),
-    RDFS + 'Class', RDF + 'Property',
-  ],
-};
-
-/**
- * The style whose types the most subjects have. A subject counts once per style however many of
- * the style's types it has. A tie, including a document with neither, is read as SKOS.
- */
-export function detectStyle(quads: Quad[]): StyleId {
-  const seen: Record<StyleId, Set<string>> = { skos: new Set(), owl: new Set() };
-  const sets = Object.entries(STYLE_TYPES).map(([id, types]) => [id as StyleId, new Set(types)] as const);
-  for (const q of quads) {
-    if (q.predicate.value !== RDF + 'type') continue;
-    for (const [id, types] of sets) if (types.has(q.object.value)) seen[id].add(q.subject.value);
-  }
-  return seen.owl.size > seen.skos.size ? 'owl' : 'skos';
-}
 
 /** The view an ontology is shown with: what goes on cards, in the details panel and in search. */
 export const ONTOLOGY_VIEW: ViewResult = {

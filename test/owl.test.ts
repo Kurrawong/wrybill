@@ -1,9 +1,10 @@
 import {
-  EntrySearch, H, NO_DOMAIN, WR, buildClassTree, buildTree, detectStyle, expandAll, exprText, layout, ontologyDoc, ontologyEntry, ontologyOf, parseTurtle, rowsHeight,
+  EntrySearch, H, NO_DOMAIN, WR, buildClassTree, buildTree, discover, expandAll, exprText, layout, ontologyDoc, ontologyEntry, ontologyOf, rowsHeight,
 } from '@wrybill/core';
 import { renderOntologyDoc, renderSVG } from '@wrybill/render';
 import { readFileSync } from 'node:fs';
-import { Parser } from 'n3';
+import { parseTurtle } from '@wrybill/core/n3';
+import { storeRunner } from './store.ts';
 import { describe, expect, it } from 'vitest';
 
 const PREFIX = `PREFIX owl: <http://www.w3.org/2002/07/owl#>
@@ -23,20 +24,17 @@ ex:name a owl:DatatypeProperty .
 ex:alice a ex:Person ; rdfs:label "Alice" .
 `;
 
-describe('detectStyle', () => {
-  const quads = (ttl: string) => new Parser().parse(ttl);
-  it('picks the style whose types more subjects have', () => {
-    expect(detectStyle(quads(ONTOLOGY))).toBe('owl');
-    expect(detectStyle(quads(`${PREFIX}ex:a a skos:Concept . ex:b a skos:Concept . ex:C a owl:Class .`))).toBe('skos');
-  });
-  it('reads a tie or an untyped document as SKOS', () => {
-    expect(detectStyle(quads(`${PREFIX}ex:a a skos:Concept . ex:C a owl:Class .`))).toBe('skos');
-    expect(detectStyle([])).toBe('skos');
+describe('discovering ontologies', () => {
+  it('lists an ontology declared in a named graph, beside the schemes of the same source', async () => {
+    const runner = await storeRunner(`${ONTOLOGY}\n${PREFIX}ex:s a skos:ConceptScheme ; skos:prefLabel "S" . ex:a skos:inScheme ex:s .`);
+    const c = await discover(runner);
+    expect(c.ontologies.map(o => [o.iri, o.label, o.terms])).toEqual([[EX, 'Example', 4]]);
+    expect(c.schemes.map(s => s.iri)).toEqual([EX + 's']);
   });
 });
 
 describe('ontology style', () => {
-  const v = parseTurtle(ONTOLOGY);
+  const v = parseTurtle(ONTOLOGY, { style: 'owl' });
 
   it('reads classes, properties and individuals as nodes in the ontology', () => {
     expect(v.style).toBe('owl');
@@ -59,14 +57,14 @@ describe('ontology style', () => {
     expect(v.concepts.get(EX + 'knows')!.related).toEqual([EX + 'Person']);
   });
 
-  it('can be overridden', () => {
-    expect(parseTurtle(ONTOLOGY, { style: 'skos' }).concepts.size).toBe(0);
+  it('is read only when asked for', () => {
+    expect(parseTurtle(ONTOLOGY).concepts.size).toBe(0);
   });
 });
 
 describe('ontology model', () => {
   const BH = 'https://example.org/boreholes/';
-  const v = parseTurtle(readFileSync(new URL('../examples/boreholes.ttl', import.meta.url), 'utf8'));
+  const v = parseTurtle(readFileSync(new URL('../examples/boreholes.ttl', import.meta.url), 'utf8'), { style: 'owl' });
   const m = ontologyOf(v);
   const k = (id: string) => m.classes.get(BH + id)!;
 

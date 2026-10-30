@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import {
-  ALL_CONCEPTS, ConceptSearch, ParseError, buildEdges, buildTree, expandAll, highlightRanges, layout, notationMatches, parseTurtle, turtleFor,
+  ALL_CONCEPTS, ConceptSearch, ParseError, buildEdges, buildTree, expandAll, highlightRanges, layout, notationMatches, turtleFor,
   type Box, type Layout, type Tree, type View,
 } from '@wrybill/core';
+import { parseTurtle } from '@wrybill/core/n3';
 import { renderMarkdown, renderSVG } from '@wrybill/render';
 import { describe, expect, it } from 'vitest';
 
@@ -199,7 +200,7 @@ describe('turtleFor', () => {
   it('declares the prefixes it uses, so the snippet parses on its own', () => {
     const v = parseTurtle(read('rock-types.ttl'));
     const ttl = turtleFor(v, `${RT}tuff`);
-    expect(ttl).toMatch(/^@prefix rt: <https:\/\/example\.org\/def\/rock-types\/>\./m);
+    expect(ttl).toMatch(/^@prefix rt: <https:\/\/example\.org\/def\/rock-types\/> \./m);
     expect(ttl).toMatch(/^@prefix skos: /m);
     const again = parseTurtle(ttl);
     expect(again.quads).toHaveLength(v.quads.filter(q => q.subject.value === `${RT}tuff`).length);

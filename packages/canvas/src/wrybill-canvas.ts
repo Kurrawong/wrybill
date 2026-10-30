@@ -1,5 +1,5 @@
 import {
-  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, exprText, highlightRanges, joinExpr, layout, parseTurtle, rep,
+  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, expandToDepth, exprText, highlightRanges, joinExpr, layout, rep,
   rowAnchorWidth, type Box, type CardRow, type Edge, type ExprPart, type Hit, type Layout, type Tree, type View,
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
@@ -136,8 +136,9 @@ export class WrybillCanvas extends HTMLElement {
     if (name === 'filter') this.filter = value ?? '';
   }
 
+  /** Reads the `src` file as one SKOS document. The n3 parser loads with the first file, so a page that sets `tree` itself never downloads it. */
   async #load(url: string) {
-    const text = await (await fetch(url)).text();
+    const [text, { parseTurtle }] = await Promise.all([fetch(url).then(r => r.text()), import('@wrybill/core/n3')]);
     this.tree = buildTree(parseTurtle(text, { baseIRI: new URL(url, location.href).href }));
   }
 
@@ -219,6 +220,13 @@ export class WrybillCanvas extends HTMLElement {
   collapseAll() {
     if (!this.#tree) return;
     this.#expanded = new Set([this.#tree.root]);
+    this.#relayout(true);
+  }
+
+  /** Expands the scheme down to `depth` levels (top concepts are depth 1) and fits the view. */
+  expandToDepth(depth: number) {
+    if (!this.#tree) return;
+    this.#expanded = new Set([this.#tree.root, ...expandToDepth(this.#tree, depth)]);
     this.#relayout(true);
   }
 

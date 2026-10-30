@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>wrybill · Canvas (mock)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="../../packages/style/tokens.css">
+  <link rel="stylesheet" href="../../packages/style/base.css">
+  <link rel="stylesheet" href="../../packages/style/primitives.css">
+  <link rel="stylesheet" href="mock.css">
+
+  <style>
+    .stage img { height: 118%; top: -4%; }
+    .stage .sel-ring { position: absolute; left: 50%; top: 11.6%; translate: calc(-50% - 205px) 0; width: 142px; height: 46px; border: 2px solid var(--wb-accent); border-radius: var(--wb-radius-md); box-shadow: 0 0 0 5px color-mix(in srgb, var(--wb-accent) 16%, transparent); pointer-events: none; }
+    @media (max-width: 1180px) { .stage .sel-ring { display: none; } }
+    @media (max-width: 760px) { .stage img { height: auto; width: 100%; top: 0; } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/><path d="M7 4l5 5 5-5" opacity=".45"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/><path d="M7 21l5-5 5 5" opacity=".45"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="start.html"><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
+
+  <nav class="nav" aria-label="Pages">
+    <a href="canvas.html" aria-current="page">Canvas</a>
+    <a href="browse.html">Browse</a>
+    <a href="#">List</a>
+    <a href="search.html">Search</a>
+    <a href="#">Views</a>
+  </nav>
+  <div class="right">
+    <a class="scheme-btn" href="start.html" title="Change the loaded vocabulary">
+      <span class="dot"></span><span class="name">Rock types</span><span class="tag">example</span><span class="meta">49</span>
+      <svg class="icon-svg sm"><use href="#i-chev"/></svg>
+    </a>
+    <button class="btn icon ghost" title="Theme: auto"><svg class="icon-svg"><use href="#i-sun"/></svg></button>
+    <button class="btn icon ghost" title="Keyboard shortcuts and help"><svg class="icon-svg"><use href="#i-help"/></svg></button>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="rail" aria-label="Side panels">
+    <button class="btn icon ghost" id="rail-source" title="Source (Turtle, URL or endpoint)" aria-pressed="false"><svg class="icon-svg"><use href="#i-code"/></svg></button>
+    <button class="btn icon ghost" title="Options: style, scheme, language"><svg class="icon-svg"><use href="#i-sliders"/></svg></button>
+    <span class="grow"></span>
+    <button class="btn icon ghost" title="Show or hide the details panel" aria-pressed="true"><svg class="icon-svg"><use href="#i-panel"/></svg></button>
+  </nav>
+
+  <aside class="drawer" id="drawer" hidden>
+    <div class="drawer-head">
+      <h3>Source</h3>
+      <div class="row">
+        <span class="tag">Turtle</span>
+        <button class="btn icon ghost sm" id="drawer-close" title="Close"><svg class="icon-svg sm"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div class="row">
+        <select aria-label="Example"><option>Rock types</option><option>Land cover (en, fr)</option><option>Boreholes (ontology)</option></select>
+        <button class="btn">Open…</button>
+      </div>
+      <textarea spellcheck="false" aria-label="Turtle">PREFIX rt: <https://example.org/def/rock-types/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+<https://example.org/def/rock-types>
+    a skos:ConceptScheme ;
+    skos:prefLabel "Rock types"@en ;
+    skos:definition "Classification of rocks by origin, texture and composition."@en ;
+    skos:hasTopConcept rt:igneous, rt:sedimentary, rt:metamorphic .
+
+rt:igneous
+    a skos:Concept ;
+    skos:prefLabel "Igneous rock"@en ;
+    skos:definition "Rock formed by cooling and solidification of magma or lava."@en ;
+    skos:topConceptOf <https://example.org/def/rock-types> ;
+    skos:inScheme <https://example.org/def/rock-types> .</textarea>
+      <div class="status">49 concepts · 1 scheme · 18 ms</div>
+      <label class="field"><span>Style</span><select><option>Auto · SKOS</option><option>SKOS</option><option>Ontology</option></select></label>
+      <label class="field"><span>Language</span><select><option>en</option></select></label>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Layout">
+        <button aria-pressed="true" title="Narrower concepts inside their broader concept">Nested</button>
+        <button title="Leaf siblings in a column; branches in a row">Compact</button>
+        <button title="ELK layered layout">Layered</button>
+      </div>
+      <label class="tog" title="Show all skos:related links"><input type="checkbox" id="related"> Related</label>
+      <span class="sep"></span>
+      <div class="filterbox" role="search">
+        <svg class="icon-svg sm"><use href="#i-search"/></svg>
+        <input type="search" id="q" value="gran" aria-label="Filter concepts" autocomplete="off">
+        <output id="qcount">2 of 49</output>
+        <button class="btn icon ghost sm" title="Previous match (Shift+Enter)"><svg class="icon-svg sm"><use href="#i-up"/></svg></button>
+        <button class="btn icon ghost sm" title="Next match (Enter)"><svg class="icon-svg sm"><use href="#i-down"/></svg></button>
+      </div>
+      <button class="btn ghost" title="Collapse everything except the paths to matches">Show matches</button>
+      <label class="tog" title="Also search skos:definition"><input type="checkbox" id="qdefs"> Definitions</label>
+      <span class="spacer"></span>
+      <div class="btn-group" role="group" aria-label="Canvas">
+        <button class="btn icon" title="Fit to window (F)"><svg class="icon-svg"><use href="#i-fit"/></svg></button>
+        <button class="btn icon" title="Expand all"><svg class="icon-svg"><use href="#i-expand"/></svg></button>
+        <button class="btn icon" title="Collapse all"><svg class="icon-svg"><use href="#i-collapse"/></svg></button>
+      </div>
+      <button class="btn export-btn" title="Download as SVG, PNG or Markdown"><svg class="icon-svg sm"><use href="#i-download"/></svg> Export <svg class="icon-svg sm"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="stage">
+      <img class="only-light" src="img/canvas-light.png" alt="Rock types drawn as nested cards">
+      <img class="only-dark" src="img/canvas-dark.png" alt="Rock types drawn as nested cards, dark theme">
+      <div class="sel-ring" aria-hidden="true"></div>
+      <div class="legend"><span><i></i>narrower</span><span><i class="dash"></i>2nd broader</span><span><i class="dots"></i>related</span></div>
+      <div class="zoom">
+        <button class="btn icon ghost sm" title="Zoom out"><svg class="icon-svg sm"><use href="#i-minus"/></svg></button>
+        <span class="pct">67%</span>
+        <button class="btn icon ghost sm" title="Zoom in"><svg class="icon-svg sm"><use href="#i-plus"/></svg></button>
+        <button class="btn icon ghost sm" title="Fit"><svg class="icon-svg sm"><use href="#i-fit"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" aria-live="polite" style="--branch: var(--wb-b0)">
+    <div class="panel-head">
+      <div class="crumbs"><a href="#">Rock types</a><span class="sep">›</span><a href="#">Igneous rock</a></div>
+      <h2><span class="dot"></span>Plutonic rock</h2>
+      <div class="iri"><span>https://example.org/def/rock-types/plutonic</span><button class="btn icon ghost sm" title="Copy IRI"><svg class="icon-svg sm"><use href="#i-copy"/></svg></button></div>
+      <div class="panel-actions">
+        <a class="btn sm" href="#"><svg class="icon-svg sm"><use href="#i-open"/></svg> Page</a>
+        <a class="btn sm" href="browse.html"><svg class="icon-svg sm"><use href="#i-cols"/></svg> Browse here</a>
+        <button class="btn sm ghost" title="Collapse this card"><svg class="icon-svg sm"><use href="#i-collapse"/></svg></button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <p class="def">Igneous rock that crystallised slowly at depth, giving a coarse-grained texture.</p>
+      <dl>
+        <dt>alt label</dt><dd class="text">intrusive rock <span class="tag">@en</span></dd>
+        <dt>broader</dt><dd class="chips"><a class="chip" href="#"><span class="dot"></span>Igneous rock</a></dd>
+        <dt>narrower <span class="pill">4</span></dt>
+        <dd class="chips">
+          <a class="chip" href="#"><span class="dot"></span>Diorite</a>
+          <a class="chip" href="#"><span class="dot"></span>Gabbro</a>
+          <a class="chip" href="#"><span class="dot"></span>Granite</a>
+          <a class="chip" href="#"><span class="dot"></span>Peridotite</a>
+        </dd>
+        <dt>in scheme</dt><dd class="chips"><a class="chip" href="#"><span class="dot" style="background: var(--wb-fg)"></span>Rock types</a></dd>
+      </dl>
+      <details><summary>Turtle · 7 triples</summary><pre>rt:plutonic
+    a skos:Concept ;
+    skos:prefLabel "Plutonic rock"@en ;
+    skos:altLabel "intrusive rock"@en ;
+    skos:definition "Igneous rock that …"@en ;
+    skos:broader rt:igneous ;
+    skos:inScheme &lt;…/rock-types&gt; .</pre></details>
+    </div>
+    <div class="panel-foot"><span>49 concepts · depth 4</span><span>Esc clears selection</span></div>
+  </aside>
+</div>
+
+<nav class="mocknav" aria-label="Mocks"><span class="lbl">mock</span><a href="start.html">Start</a><a href="start-options.html">Start options</a><a href="canvas.html" aria-current="page">Canvas</a><a href="browse.html">Browse</a><a href="search.html">Search</a></nav>
+<script>
+  const d = document.getElementById('drawer'), b = document.getElementById('rail-source');
+  const set = (on) => { d.hidden = !on; b.setAttribute('aria-pressed', String(on)); };
+  b.addEventListener('click', () => set(d.hidden));
+  document.getElementById('drawer-close').addEventListener('click', () => set(false));
+</script>
+</body>
+</html>

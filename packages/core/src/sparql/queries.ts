@@ -1,14 +1,24 @@
 /**
- * The SPARQL queries wrybill runs against an endpoint, written in sqlib's parameter conventions
- * (see params.ts) so they can be stored in a sqlib library and exported as a static bundle
- * without changes. Keys are the names they would have in that library.
+ * The text of every named query wrybill runs, for every source. This file is where the text is
+ * written; `pnpm bundle` packages it as a sqlib export bundle (bundle.generated.ts), and the sqlib
+ * runtime in the page or a sqlib server substitutes the arguments and runs it. The text follows
+ * sqlib's parameter conventions (see params.ts), so it can also be stored unchanged in a sqlib
+ * library; keys are the names it must have there. See docs/architecture.md, "Where the query
+ * text lives".
  */
 
 const PREFIXES = `PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX schema: <https://schema.org/>
 `;
+
+const LUC = 'PREFIX luc: <urn:jena:lucene:index#>';
+
+/** The parameters of a luc:query that pages through hits. */
+const HIT_PARAMS = ['index', 'fields', 'text', 'filter', 'sort', 'limit', 'offset'].map(v => `  VALUES ?${v} { UNDEF }`).join('\n');
 
 export const QUERIES = {
   /** Every concept scheme, one row per label, with how many concepts name it with skos:inScheme. */
@@ -23,35 +33,91 @@ SELECT ?scheme ?label ?concepts WHERE {
   OPTIONAL { ?scheme skos:prefLabel|dcterms:title|rdfs:label|schema:name ?label }
 }`,
 
-  /** All triples about one scheme. Parameter: ?scheme. */
+  /** All triples about one scheme, as ?s ?p ?o rows. Parameter: ?scheme. */
   'wrybill-scheme': `${PREFIXES}
-CONSTRUCT { ?scheme ?p ?o } WHERE {
+SELECT (?scheme AS ?s) ?p ?o WHERE {
   VALUES ?scheme { UNDEF }
   ?scheme ?p ?o .
 }`,
 
   /**
-   * One page of a scheme's concepts, with all triples about each. A concept belongs when it
-   * names the scheme, is one of its top concepts, or is reachable from a top concept through
-   * skos:narrower or skos:broader. Concepts are ordered by IRI so pages do not overlap.
+   * One page of a scheme's concepts, with all triples about each, as ?s ?p ?o rows. This query
+   * defines a scheme's members: a concept belongs when it names the scheme, is one of its top
+   * concepts, or is reachable from a top concept through skos:narrower or skos:broader.
+   * Concepts are ordered by IRI so pages do not overlap.
    * Parameters: ?scheme; LIMIT 0001 (page size); OFFSET 0002 (page start).
    */
   'wrybill-scheme-concepts': `${PREFIXES}
-CONSTRUCT { ?c ?p ?o } WHERE {
+SELECT ?s ?p ?o WHERE {
   {
-    SELECT DISTINCT ?c WHERE {
+    SELECT DISTINCT ?s WHERE {
       VALUES ?scheme { UNDEF }
       {
-        ?c skos:inScheme|skos:topConceptOf ?scheme
+        ?s skos:inScheme|skos:topConceptOf ?scheme
       } UNION {
-        ?scheme skos:hasTopConcept ?c
+        ?scheme skos:hasTopConcept ?s
       } UNION {
         ?scheme skos:hasTopConcept|^skos:topConceptOf ?top .
-        ?c (skos:broader|^skos:narrower)+ ?top .
+        ?s (skos:broader|^skos:narrower)+ ?top .
       }
-    } ORDER BY ?c LIMIT 0001 OFFSET 0002
+    } ORDER BY ?s LIMIT 0001 OFFSET 0002
   }
-  ?c ?p ?o .
+  ?s ?p ?o .
+}`,
+
+  /**
+   * One page of the concepts that belong to no scheme, with all triples about each, as ?s ?p ?o
+   * rows. A resource is a concept when it is typed skos:Concept or is the subject of
+   * skos:broader, skos:narrower or skos:related; it belongs to no scheme when it names none
+   * with skos:inScheme or skos:topConceptOf and no scheme names it with skos:hasTopConcept.
+   * Parameters: LIMIT 0001 (page size); OFFSET 0002 (page start).
+   */
+  'wrybill-unscheme-concepts': `${PREFIXES}
+SELECT ?s ?p ?o WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { ?s a skos:Concept } UNION { ?s skos:broader|skos:narrower|skos:related ?other }
+      FILTER(isIRI(?s))
+      FILTER NOT EXISTS { ?s skos:inScheme|skos:topConceptOf ?in }
+      FILTER NOT EXISTS { ?by skos:hasTopConcept ?s }
+      FILTER NOT EXISTS { ?s a skos:ConceptScheme }
+    } ORDER BY ?s LIMIT 0001 OFFSET 0002
+  }
+  ?s ?p ?o .
+}`,
+
+  /**
+   * Every owl:Ontology declared in a named graph, one row per label, with how many classes and
+   * properties that graph types. An ontology outside a named graph is not listed, because its
+   * closure, 'wrybill-ontology', is the graph that declares it.
+   */
+  'wrybill-ontologies': `${PREFIXES}
+SELECT ?ontology ?label ?terms WHERE {
+  {
+    SELECT ?ontology ?g (COUNT(DISTINCT ?t) AS ?terms) WHERE {
+      GRAPH ?g {
+        ?ontology a owl:Ontology .
+        OPTIONAL {
+          VALUES ?kind { owl:Class rdfs:Class owl:ObjectProperty owl:DatatypeProperty owl:AnnotationProperty rdf:Property }
+          ?t a ?kind .
+          FILTER(isIRI(?t))
+        }
+      }
+    } GROUP BY ?ontology ?g
+  }
+  OPTIONAL { GRAPH ?g { ?ontology dcterms:title|rdfs:label|skos:prefLabel|schema:name ?label } }
+}`,
+
+  /**
+   * Every triple in the named graph that declares one ontology, as ?s ?p ?o rows. The closure is
+   * returned in one response, not in pages, because blank node labels hold only within one
+   * response and an ontology's restrictions and lists are blank nodes. Parameter: ?ontology.
+   */
+  'wrybill-ontology': `${PREFIXES}
+SELECT ?s ?p ?o WHERE {
+  VALUES ?ontology { UNDEF }
+  GRAPH ?g { ?ontology a owl:Ontology }
+  GRAPH ?g { ?s ?p ?o }
 }`,
 
   /**
@@ -142,17 +208,38 @@ SELECT ?scheme (COUNT(DISTINCT ?c) AS ?n) WHERE {
   FILTER(isLiteral(?m) && CONTAINS(LCASE(STR(?m)), LCASE(STR(?q))))
 } GROUP BY ?scheme`,
 
-  /** The default view of one resource: whatever the endpoint returns for DESCRIBE. Parameter: ?resource. */
-  'wrybill-describe': `DESCRIBE ?resource WHERE {
+  /**
+   * The triples about one resource, and about the blank nodes it names, up to two blank nodes
+   * deep, as ?s ?p ?o rows. Parameter: ?resource.
+   */
+  'wrybill-resource': `SELECT (COALESCE(?b2, ?b1, ?resource) AS ?s) ?p ?o WHERE {
   VALUES ?resource { UNDEF }
+  {
+    ?resource ?p ?o .
+  } UNION {
+    ?resource ?p1 ?b1 .
+    FILTER(isBlank(?b1))
+    ?b1 ?p ?o .
+  } UNION {
+    ?resource ?p1 ?b1 .
+    FILTER(isBlank(?b1))
+    ?b1 ?p2 ?b2 .
+    FILTER(isBlank(?b2))
+    ?b2 ?p ?o .
+  }
 }`,
 
-  /** Resources that refer to one resource, and by which property. Parameters: ?resource; LIMIT 0001. */
+  /**
+   * Resources that refer to one resource, and by which property, a page at a time. There is no
+   * ORDER BY, which would sort every referrer to return one page; pages rely on the store
+   * returning rows in the same order each time, as stores usually do.
+   * Parameters: ?resource; LIMIT 0001 (page size); OFFSET 0002 (page start).
+   */
   'wrybill-referrers': `SELECT DISTINCT ?s ?p WHERE {
   VALUES ?resource { UNDEF }
   ?s ?p ?resource .
   FILTER(isIRI(?s))
-} LIMIT 0001`,
+} LIMIT 0001 OFFSET 0002`,
 
   /**
    * The label properties of one resource, for the label cache. Answers one IRI at a time, like
@@ -164,6 +251,113 @@ SELECT ?p ?label WHERE {
   VALUES ?p { skos:prefLabel rdfs:label dcterms:title schema:name skos:definition }
   ?resource ?p ?label .
   FILTER(isLiteral(?label))
+}`,
+
+  /**
+   * The concepts of some concept schemes: those that name a scheme, are one of its top
+   * concepts, or are named by it as a top concept. Parameters: ?scheme; LIMIT 0001.
+   */
+  'wrybill-scheme-members': `${PREFIXES}
+SELECT DISTINCT ?value WHERE {
+  VALUES ?scheme { UNDEF }
+  ?value skos:inScheme|skos:topConceptOf|^skos:hasTopConcept ?scheme .
+} LIMIT 0001`,
+
+  /**
+   * The queries below run against a jena-facet (fuseki-lucene-shacl) Lucene index. Each value
+   * a property function takes is a variable bound by its own parameter. The property functions
+   * reject an unbound argument, so every parameter must be given.
+   */
+
+  /** One index's configuration as written, from luc:config. Parameter: ?selector, the index id. */
+  'wrybill-lucene-config': `${LUC}
+CONSTRUCT { ?s ?p ?o } WHERE {
+  VALUES ?selector { UNDEF }
+  (?s ?p ?o) luc:config (?selector) .
+}`,
+
+  /** Figures about one index's contents, from luc:stats. Parameter: ?selector, the index id. */
+  'wrybill-lucene-stats': `${LUC}
+CONSTRUCT { ?s ?p ?o } WHERE {
+  VALUES ?selector { UNDEF }
+  (?s ?p ?o) luc:stats (?selector) .
+}`,
+
+  /**
+   * One page of hits from luc:query, with each entity's types. Parameters: ?index; ?fields,
+   * the field spec the query string searches; ?text, the query string; ?filter, CQL2-JSON or
+   * ""; ?sort, a sort spec as JSON or ""; ?limit; ?offset.
+   */
+  'wrybill-lucene-hits': `${LUC}
+SELECT ?entity ?score ?totalHits ?rank ?type WHERE {
+${HIT_PARAMS}
+  (?hit ?entity ?score ?totalHits ?rank) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset) .
+  OPTIONAL { ?entity a ?type }
+}`,
+
+  /**
+   * As wrybill-lucene-hits, with ?matchField and ?matchValue from luc:match: the fields the
+   * query string matched, with the stored value where the field stores one. luc:match reads the
+   * hits luc:query fetched in the same query, through ?hit.
+   */
+  'wrybill-lucene-hits-matches': `${LUC}
+SELECT ?entity ?score ?totalHits ?rank ?type ?matchField ?matchValue WHERE {
+${HIT_PARAMS}
+  (?hit ?entity ?score ?totalHits ?rank) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset) .
+  OPTIONAL { ?entity a ?type }
+  OPTIONAL { (?hit ?matchField ?matchValue ?snippet) luc:match () }
+}`,
+
+  /**
+   * Value counts from luc:facet. A range request's rows bind ?low and ?high instead of ?value.
+   * Parameters: ?index; ?fields and ?text, as for luc:query; ?facets, the facet requests as a
+   * JSON list; ?filter, CQL2-JSON or ""; ?maxValues, 0 for every value.
+   */
+  'wrybill-lucene-facets': `${LUC}
+SELECT ?field ?value ?low ?high ?count WHERE {
+  VALUES ?index { UNDEF }
+  VALUES ?fields { UNDEF }
+  VALUES ?text { UNDEF }
+  VALUES ?facets { UNDEF }
+  VALUES ?filter { UNDEF }
+  VALUES ?maxValues { UNDEF }
+  (?field ?value ?low ?high ?count) luc:facet (?index ?fields ?text ?facets ?filter ?maxValues 0) .
+}`,
+
+  /**
+   * Entities of an index whose default-search fields match ?text, under ?filter, ranked.
+   * Parameters: ?index; ?text, "" for every entity; ?filter, CQL2-JSON or ""; ?limit.
+   */
+  'wrybill-lucene-entities': `${LUC}
+SELECT ?value ?totalHits WHERE {
+  VALUES ?index { UNDEF }
+  VALUES ?text { UNDEF }
+  VALUES ?filter { UNDEF }
+  VALUES ?limit { UNDEF }
+  (?hit ?value ?score ?totalHits) luc:query (?index "default" ?text ?filter "" ?limit 0) .
+}`,
+
+  /**
+   * For the first ?sample entities of a match-all luc:query, how many have a value for each
+   * predicate. ?total is how many entities the index holds. Parameters: ?index; ?sample.
+   */
+  'wrybill-lucene-coverage': `${LUC}
+SELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total) WHERE {
+  {
+    SELECT ?s ?totalHits WHERE {
+      VALUES ?index { UNDEF }
+      VALUES ?sample { UNDEF }
+      (?hit ?s ?score ?totalHits) luc:query (?index "default" "" "" "" ?sample 0) .
+    }
+  }
+  ?s ?p ?o .
+} GROUP BY ?p`,
+
+  /** The values of some predicates for some entities. Parameters: ?entity; ?p. */
+  'wrybill-entity-values': `SELECT ?entity ?p ?o WHERE {
+  VALUES ?entity { UNDEF }
+  VALUES ?p { UNDEF }
+  ?entity ?p ?o .
 }`,
 } as const;
 

@@ -1,17 +1,22 @@
-import { EndpointRunner, SparqlError, table, type Binding, type Row } from '@wrybill/core';
+import { SparqlError, table, type Binding, type Row } from '@wrybill/core';
+import { runnerFor, sourceInfo } from './runner.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 
 /**
- * Backend search: the endpoint does the matching, over every skos:Concept it holds, with the
+ * Backend search: the source does the matching, over every skos:Concept it holds, with the
  * parameterised queries 'wrybill-search', 'wrybill-search-count' and 'wrybill-search-schemes'.
  * Matching is a case-insensitive substring of a prefLabel, altLabel, notation or rdfs:label;
- * the endpoint ranks hits. The only facet is the scheme.
+ * the source ranks hits. The only facet is the scheme. The source is any of the app's: an
+ * endpoint, a sqlib server, or Turtle in a store in the page (see runner.ts).
  */
 
 const PAGE = 25;
 
 export interface BackendSearchContext {
+  /** The key of the source to search (see runner.ts). */
   endpoint?: string;
+  /** The source's name, when it is Turtle in the page. */
+  sourceName?: string;
   lang: string;
   schemeLabel: (iri: string) => string | undefined;
 }
@@ -52,7 +57,7 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
   inflight?.abort();
   if (!q.trim()) { bar.innerHTML = facets.innerHTML = results.innerHTML = ''; return; }
   const ctl = inflight = new AbortController();
-  const runner = new EndpointRunner(ctx.endpoint!);
+  const runner = runnerFor(ctx.endpoint!);
   const qArg = { vars: ['q'], rows: [{ q: lit(q.trim()) }] };
   const inArg = table('in', state.scheme ? [state.scheme] : []);
   // No selected scheme leaves ?in as UNDEF, which matches every scheme.
@@ -88,7 +93,7 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
   ${state.scheme && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
 
   bar.innerHTML = String(html`
-    <span class="pill accent" title="Matched and ranked by the endpoint">Backend</span>
+    <span class="pill accent" title="Matched and ranked by the source's SPARQL queries">SPARQL</span>
     <span class="meta">${total} ${total === 1 ? 'hit' : 'hits'}</span>
     <span class="spacer"></span>
     <span class="meta">${`${(ms / 1000).toFixed(2)} s`}</span>`);
@@ -113,14 +118,17 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
 
 export function showBackendSearch(el: HTMLElement, ctx: BackendSearchContext, q: string, setQuery: (q: string) => void) {
   if (!ctx.endpoint) {
-    el.innerHTML = String(html`<div class="doc"><p class="empty">No endpoint</p><a class="btn" href="/" data-nav>Open canvas</a></div>`);
+    el.innerHTML = String(html`<div class="doc"><p class="empty">No source</p><a class="btn" href="/open" data-nav>Open data</a></div>`);
     return;
   }
   el.innerHTML = String(html`
     <div class="doc wide search backend">
       <header class="doc-head">
-        <div class="eyebrow">${ctx.endpoint}</div>
-        <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts on the endpoint" value="${q}" autocomplete="off" spellcheck="false">
+        <div class="bigbox">
+          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+          <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts in the source" value="${q}" autocomplete="off" spellcheck="false">
+          ${(() => { const info = sourceInfo(ctx.endpoint, ctx.sourceName); return html`<span class="in" title="${info.detail}">${info.via} · ${info.name}</span>`; })()}
+        </div>
       </header>
       <div class="s-bar"></div>
       <div class="s-body">

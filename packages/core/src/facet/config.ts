@@ -1,5 +1,7 @@
-import { Parser, Store, type Quad, type Term } from 'n3';
-import { termToSparql } from '../sparql/params.ts';
+import { Parser, Store, type Term } from 'n3';
+import type { Quad } from '../term.ts';
+import { literals } from '../sparql/params.ts';
+import type { QueryCall } from '../sparql/client.ts';
 
 /**
  * Reads jena-facet (fuseki-lucene-shacl) index configurations. An index's configuration comes
@@ -7,6 +9,9 @@ import { termToSparql } from '../sparql/params.ts';
  * configuration file in Turtle, which also names the Fuseki services (see `parseFacetConfig`).
  *
  * Only what a search form needs is read: fields, nested blocks and facet hierarchies.
+ *
+ * This module imports n3, for its Store and its Turtle parser. Only the Lucene page uses it, and
+ * the app loads that page on demand, so n3 is not part of the app's first download.
  */
 
 export const IDX = 'urn:jena:lucene:index#';
@@ -207,8 +212,8 @@ function reader(store: Store) {
 }
 
 /** The luc:config query for one index: its configuration as written, as triples. */
-export function lucConfigQuery(selector: string): string {
-  return `CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) <${IDX}config> (${termToSparql({ type: 'literal', value: selector })}) }`;
+export function lucConfigQuery(selector: string): QueryCall {
+  return { name: 'wrybill-lucene-config', params: { tables: literals({ selector }) } };
 }
 
 /**
@@ -216,7 +221,8 @@ export function lucConfigQuery(selector: string): string {
  * selector, or else the only text:TextIndexShacl. Undefined when the triples hold neither.
  */
 export function indexFromLucConfig(quads: Quad[], selector: string): TextIndexConfig | undefined {
-  const store = new Store(quads);
+  // n3's Store reads core's quads: they have the RDF/JS shape it indexes by.
+  const store = new Store(quads as never);
   const r = reader(store);
   const byId = store.getSubjects(TEXT + 'indexId', null, null).find(s => r.one(s, TEXT + 'indexId')?.value === selector);
   const typed = store.getSubjects(RDF_TYPE, TEXT + 'TextIndexShacl', null);
@@ -320,8 +326,8 @@ export interface IndexStats {
 }
 
 /** The luc:stats query for one index: figures about its contents, as triples. Not gated by text:exposeConfig. */
-export function lucStatsQuery(selector: string): string {
-  return `CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) <${IDX}stats> (${termToSparql({ type: 'literal', value: selector })}) }`;
+export function lucStatsQuery(selector: string): QueryCall {
+  return { name: 'wrybill-lucene-stats', params: { tables: literals({ selector }) } };
 }
 
 /**

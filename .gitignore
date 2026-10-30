@@ -4,3 +4,4 @@ dist/
 !src/**/*.svg
 !docs/**/*.svg
 .claude/
+.stack/

@@ -14,9 +14,11 @@ export const ALL_CONCEPTS = 'urn:wrybill:all-concepts';
 /**
  * Builds a spanning tree for one scheme.
  *
- * Members are concepts that name the scheme (skos:inScheme, skos:topConceptOf, skos:hasTopConcept) plus
- * every concept reachable from its top concepts through skos:narrower. When the scheme names no members,
- * or the document has no scheme, all concepts are used.
+ * When the vocabulary is a closure (see `buildVocab`), every concept is a member: the closure query
+ * chose them. Otherwise, for a whole document, members are concepts that name the scheme
+ * (skos:inScheme, skos:topConceptOf, skos:hasTopConcept) plus every concept reachable from its top
+ * concepts through skos:narrower. When the scheme names no members, or the document has no scheme,
+ * all concepts are used.
  *
  * Top concepts are the declared ones plus any member without a broader concept among the members.
  * Each concept's primary parent is chosen by breadth-first search from the top concepts, visiting
@@ -33,7 +35,7 @@ export function buildTree(vocab: Vocab, schemeIri?: string): Tree {
     { iri: ALL_CONCEPTS, label: 'All concepts', topConcepts: [] };
 
   const members = new Set<string>();
-  if (scheme.iri !== ALL_CONCEPTS) {
+  if (scheme.iri !== ALL_CONCEPTS && !vocab.closure) {
     // A narrower concept that names only other schemes stays out.
     const allowed = (c: Concept) => !c.schemes.length || c.schemes.includes(scheme.iri);
     const stack = [...scheme.topConcepts, ...[...concepts.values()].filter(c => c.schemes.includes(scheme.iri)).map(c => c.iri)];

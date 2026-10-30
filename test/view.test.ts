@@ -1,8 +1,6 @@
-import { Parser, type Quad } from 'n3';
-import oxigraph from 'oxigraph';
+import { storeRunner } from './store.ts';
 import {
-  buildViewQuery, exportView, loadView, readViewSettings, substitute, table, viewConstruct,
-  type Parameters, type Row, type Runner, type ViewSettings,
+  buildViewQuery, exportView, loadView, readViewSettings, substitute, table, viewConstruct, type RdfTerm, type ViewSettings,
 } from '@wrybill/core';
 import { escapeHtml, html, unsafe, url } from '@wrybill/render';
 import { describe, expect, it } from 'vitest';
@@ -33,31 +31,7 @@ const DATA = `
 <${S}/c> skos:inScheme <${S}> .
 `;
 
-/** A Runner over an in-memory Oxigraph store, so queries run as an endpoint would run them. */
-function storeRunner(ttl: string): Runner & { sent: string[] } {
-  const store = new oxigraph.Store();
-  store.load(ttl, { format: 'text/turtle' });
-  const sent: string[] = [];
-  const construct = async (q: string, params?: Parameters): Promise<Quad[]> => {
-    const text = substitute(q, params);
-    sent.push(text);
-    return new Parser().parse(store.query(text, { results_format: 'text/turtle' }) as string);
-  };
-  const selectText = async (q: string, params?: Parameters): Promise<Row[]> => {
-    const text = substitute(q, params);
-    sent.push(text);
-    return JSON.parse(store.query(text, { results_format: 'application/sparql-results+json' }) as string).results.bindings;
-  };
-  return {
-    sent,
-    select: async () => [],
-    selectText,
-    constructText: construct,
-    construct: async (name, params) => name === 'wrybill-scheme'
-      ? construct(`CONSTRUCT { ?scheme ?p ?o } WHERE { VALUES ?scheme { UNDEF } ?scheme ?p ?o }`, params)
-      : [],
-  };
-}
+const same = (a: RdfTerm, b: RdfTerm) => a.termType === b.termType && a.value === b.value;
 
 describe('buildViewQuery', () => {
   const q = buildViewQuery(view);
@@ -88,17 +62,17 @@ describe('buildViewQuery', () => {
 
 describe('loadView', () => {
   it('rebuilds nested values, keeping each blank node\'s fields together', async () => {
-    const { quads } = await loadView(storeRunner(DATA), S, buildViewQuery(view));
+    const { quads } = await loadView(await storeRunner(DATA), S, buildViewQuery(view));
     const addresses = quads.filter(q => q.subject.value === `${S}/a` && q.predicate.value === SDO + 'address').map(q => q.object);
     expect(addresses).toHaveLength(2);
-    const pairs = addresses.map(n => quads.filter(q => q.subject.equals(n)).map(q => q.object.value).sort());
+    const pairs = addresses.map(n => quads.filter(q => same(q.subject, n)).map(q => q.object.value).sort());
     expect(pairs.sort()).toEqual([['1 High St', 'Perth'], ['2 Low Rd', 'Hobart']]);
     expect(quads.some(q => q.predicate.value === SDO + 'citation')).toBe(false);
     expect(quads.find(q => q.predicate.value === SKOS + 'prefLabel' && q.subject.value === `${S}/a`)?.object).toMatchObject({ value: 'A', language: 'en' });
   });
 
   it('marks missing required fields, including a concept with no values for any field', async () => {
-    const { view: v } = await loadView(storeRunner(DATA), S, buildViewQuery(view));
+    const { view: v } = await loadView(await storeRunner(DATA), S, buildViewQuery(view));
     expect(v.card).toEqual([PROV]);
     expect(v.details).toEqual([SKOS + 'scopeNote', SDO + 'address']);
     expect(v.missing.has(`${S}/a`)).toBe(false);
@@ -107,7 +81,7 @@ describe('loadView', () => {
   });
 
   it('pages by focus node, so a page counts concepts rather than rows', async () => {
-    const runner = storeRunner(DATA);
+    const runner = await storeRunner(DATA);
     const progress: number[] = [];
     await loadView(runner, S, buildViewQuery(view), { pageSize: 2, onProgress: n => progress.push(n) });
     expect(progress).toEqual([2, 3]);
@@ -116,26 +90,29 @@ describe('loadView', () => {
   it('does not merge blank nodes from different pages that share a label', async () => {
     const one = `<${S}/a> <${SKOS}inScheme> <${S}> ; <${SDO}address> [ <${SDO}streetAddress> "x" ] .
                  <${S}/b> <${SKOS}inScheme> <${S}> ; <${SDO}address> [ <${SDO}streetAddress> "y" ] .`;
-    const { quads } = await loadView(storeRunner(one), S, buildViewQuery(view), { pageSize: 1 });
+    const { quads } = await loadView(await storeRunner(one), S, buildViewQuery(view), { pageSize: 1 });
     const nodes = new Set(quads.filter(q => q.predicate.value === SDO + 'address').map(q => q.object.value));
     expect(nodes.size).toBe(2);
   });
 });
 
-describe('viewConstruct', () => {
+describe('exportView', () => {
   it('returns the source triples the SELECT reads, and nothing else', async () => {
-    const quads = await exportView(storeRunner(DATA), S, buildViewQuery(view), { pageSize: 2 });
+    const quads = await exportView(await storeRunner(DATA), S, buildViewQuery(view), { pageSize: 2 });
     const street = quads.filter(q => q.predicate.value === SDO + 'streetAddress').map(q => q.object.value).sort();
     expect(street).toEqual(['1 High St', '2 Low Rd', '3 Side Ln']);
     // Each address node keeps its own street and locality.
     const perth = quads.find(q => q.object.value === 'Perth')!.subject;
-    expect(quads.filter(q => q.subject.equals(perth)).map(q => q.object.value).sort()).toEqual(['1 High St', 'Perth']);
+    expect(quads.filter(q => same(q.subject, perth)).map(q => q.object.value).sort()).toEqual(['1 High St', 'Perth']);
     // No triple joins a concept straight to a nested value.
     expect(quads.some(q => q.subject.value === `${S}/a` && q.object.value === '1 High St')).toBe(false);
     expect(quads.some(q => q.predicate.value === SDO + 'citation')).toBe(false);
     expect(quads.filter(q => q.subject.value === `${S}/a` && q.predicate.value === SDO + 'address')).toHaveLength(2);
   });
 
+});
+
+describe('viewConstruct', () => {
   it('keeps the WHERE clause, including the field table', () => {
     const q = buildViewQuery(view);
     const c = viewConstruct(q);
