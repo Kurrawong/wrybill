@@ -50,8 +50,7 @@ interface State {
   viewId?: string;
   /** For an ontology: a tree of classes with their properties on each card, or of every term under its type. */
   owlTree: 'classes' | 'terms';
-  /** Whether the source drawer and the details panel are open on the canvas page. */
-  drawer: boolean;
+  /** Whether the details panel is shown on the canvas page. */
   panel: boolean;
 }
 
@@ -59,7 +58,7 @@ const KEY = 'wrybill:state';
 /** True on a browser that has never saved state: the first visit opens the Open screen. */
 let firstVisit = false;
 const load = (): State => {
-  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', via: 'direct', open: {}, owlTree: 'classes', drawer: false, panel: true };
+  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', via: 'direct', open: {}, owlTree: 'classes', panel: true };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!s) { firstVisit = true; return fallback; }
@@ -405,8 +404,6 @@ function useSqlib() {
   void connect();
 }
 
-$('ep-form').addEventListener('submit', e => { e.preventDefault(); useEndpoint(endpointInput.value.trim()); });
-$('sqlib-form').addEventListener('submit', e => { e.preventDefault(); useSqlib(); });
 
 // ---------- Turtle source ----------
 
@@ -495,7 +492,6 @@ function loadUrl(u: string) {
   void connect();
 }
 
-$('url-form').addEventListener('submit', e => { e.preventDefault(); loadUrl(urlInput.value); });
 
 langSel.addEventListener('change', () => { state.lang = langSel.value; apply(); });
 
@@ -549,18 +545,14 @@ $('export-md').addEventListener('click', () => {
   download(new Blob([renderMarkdown(tree)], { type: 'text/markdown' }), `${fileStem()}.md`);
 });
 
-// ---------- rail: the source drawer and the details panel ----------
+// ---------- details panel toggle ----------
 
-const drawer = $('drawer'), railSource = $<HTMLButtonElement>('rail-source'), railPanel = $<HTMLButtonElement>('rail-panel');
-function drawRail() {
-  drawer.hidden = !state.drawer;
-  railSource.setAttribute('aria-pressed', String(state.drawer));
+const panelBtn = $<HTMLButtonElement>('panel-btn');
+function drawPanel() {
   panel.hidden = !state.panel;
-  railPanel.setAttribute('aria-pressed', String(state.panel));
+  panelBtn.setAttribute('aria-pressed', String(state.panel));
 }
-railSource.addEventListener('click', () => { state.drawer = !state.drawer; save(); drawRail(); });
-$('drawer-close').addEventListener('click', () => { state.drawer = false; save(); drawRail(); });
-railPanel.addEventListener('click', () => { state.panel = !state.panel; save(); drawRail(); setTimeout(() => canvas.fit(), 50); });
+panelBtn.addEventListener('click', () => { state.panel = !state.panel; save(); drawPanel(); setTimeout(() => canvas.fit(), 50); });
 
 // A copy button anywhere copies its IRI and says so for a moment.
 document.addEventListener('click', e => {
@@ -644,28 +636,10 @@ let page: Page = 'canvas';
 const dataset = (): Dataset | undefined =>
   vocab && tree ? { vocab, tree, view: currentView, viewName: loadedBy.get(sourceKey())?.viewName, lang: state.lang } : undefined;
 
-/** The button at the top right: what is open, from which source and how its queries run. It goes to the Open screen. */
+/** The window title names what is open; the Data button in the top bar is the way to change it. */
 function renderContext() {
-  const key = sourceKey();
-  const name = $('scheme-name'), tag = $('scheme-tag'), meta = $('scheme-n');
-  const shown = key ? loadedBy.get(key) : undefined;
-  const root = shown && tree ? tree.nodes.get(tree.root) : undefined;
-  if (!key || !root) {
-    name.textContent = key && loading ? 'Loading…' : 'Open data';
-    name.classList.remove('iri');
-    tag.hidden = true;
-    meta.textContent = '';
-    return;
-  }
-  const info = sourceInfo(key, sourceName());
-  name.textContent = [root.label, shown?.viewName].filter(Boolean).join(' · ');
-  name.classList.toggle('iri', !!root.unlabelled);
-  tag.hidden = false;
-  tag.textContent = info.via;
-  tag.title = info.detail;
-  // An example's name is usually its scheme's label; it is not said twice.
-  meta.textContent = info.name === root.label ? '' : info.name;
-  meta.title = info.detail;
+  const root = loadedBy.get(sourceKey()) && tree ? tree.nodes.get(tree.root) : undefined;
+  document.title = root ? `${root.label} · wrybill` : 'wrybill';
 }
 
 /** Whether the current page shows the loaded data, and so is drawn again when it changes. The Lucene search reads the endpoint's index instead. */
@@ -793,7 +767,7 @@ function route() {
   pageEl.hidden = !DOC_PAGES.includes(page);
   if (page === 'search') lastSearch = location.pathname + location.search;
   $<HTMLAnchorElement>('nav-search').href = lastSearch;
-  document.querySelectorAll<HTMLAnchorElement>('.topbar .nav a, .scheme-btn').forEach(a => {
+  document.querySelectorAll<HTMLAnchorElement>('.topbar .nav a, #data-btn').forEach(a => {
     if (a.dataset.route === page) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -887,6 +861,19 @@ const openHooks: OpenHooks = {
     else showStatus('The text of this entry was too large to keep. Open the file again.', true);
   },
   url: () => state.url,
+  text: () => (state.mode === 'turtle' ? state.text : ''),
+  languages: () => vocab?.languages ?? [],
+  lang: () => state.lang,
+  setLang(l: string) { state.lang = langSel.value = l; apply(); },
+  views() {
+    const scheme = openScheme();
+    if (!scheme) return [];
+    const saved = viewsFor(sourceKey(), scheme).map(v => ({ id: v.id, label: v.name }));
+    return [{ id: '', label: 'All properties' }, ...(unsaved && state.viewId === 'unsaved' ? [{ id: 'unsaved', label: 'Unsaved view' }] : []), ...saved];
+  },
+  view: () => state.viewId ?? '',
+  setView(id: string) { viewSel.value = id; viewSel.dispatchEvent(new Event('change')); },
+  buildView() { navigate('/build'); },
   go() { navigate('/'); },
 };
 
@@ -900,7 +887,7 @@ fillExamples();
 setView(state.view);
 setMode(state.mode);
 setVia(state.via);
-drawRail();
+drawPanel();
 if (state.viewId === 'unsaved') state.viewId = undefined;
 // A first visit lands on the Open screen, with the first example already drawn behind it.
 if (firstVisit && (location.pathname.replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', '/open');

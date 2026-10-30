@@ -54,10 +54,7 @@
       <a href="/views" data-nav data-route="views">Views</a>
     </nav>
     <div class="right">
-      <a class="scheme-btn" id="scheme-btn" href="/open" data-nav data-route="open" title="What is loaded. Click to open something else.">
-        <span class="dot" id="scheme-dot"></span><span class="name" id="scheme-name">Open data</span><span class="tag" id="scheme-tag" hidden></span><span class="meta" id="scheme-n"></span>
-        <svg class="i sm"><use href="#i-chev"/></svg>
-      </a>
+      <a class="btn" id="data-btn" href="/open" data-nav data-route="open" title="Open data: paste Turtle, open a file or URL, or connect an endpoint"><svg class="i sm"><use href="#i-db"/></svg> Data</a>
       <button class="btn icon ghost" id="theme-btn" title="Theme: follows the system. Click for light, then dark." aria-label="Theme">
         <svg class="i" id="theme-icon"><use href="#i-auto"/></svg>
       </button>
@@ -81,68 +78,6 @@
   </header>
 
   <div class="app">
-    <nav class="rail" aria-label="Side panels">
-      <button class="btn icon ghost" id="rail-source" title="Source: Turtle, URL or endpoint" aria-label="Source" aria-pressed="false"><svg class="i"><use href="#i-code"/></svg></button>
-      <span class="grow"></span>
-      <button class="btn icon ghost" id="rail-panel" title="Show or hide the details panel" aria-label="Details panel" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
-    </nav>
-
-    <aside class="source drawer" id="drawer" hidden>
-      <div class="drawer-head">
-        <h3>Source</h3>
-        <button class="btn icon ghost sm" id="drawer-close" title="Close" aria-label="Close the source drawer"><svg class="i sm"><use href="#i-x"/></svg></button>
-      </div>
-      <div class="tabs" role="tablist" aria-label="Source">
-        <button role="tab" id="tab-turtle" data-mode="turtle" aria-controls="pane-turtle">Turtle</button>
-        <button role="tab" id="tab-sparql" data-mode="sparql" aria-controls="pane-sparql">SPARQL</button>
-        <button role="tab" id="tab-url" data-mode="url" aria-controls="pane-url" title="A Turtle file on the web, such as a raw file on GitHub">URL</button>
-      </div>
-      <div class="pane" id="pane-turtle" role="tabpanel" aria-labelledby="tab-turtle">
-        <div class="row">
-          <select id="example" aria-label="Example"></select>
-          <button class="btn" id="open" title="Open a Turtle file">Open…</button>
-          <input type="file" id="file" accept=".ttl,.turtle,.nt,.trig,text/turtle" hidden>
-        </div>
-        <textarea id="ttl" spellcheck="false" autocomplete="off" aria-label="Turtle"></textarea>
-      </div>
-      <div class="pane" id="pane-sparql" role="tabpanel" aria-labelledby="tab-sparql" hidden>
-        <div class="seg" role="group" aria-label="Queries run" id="via-seg" hidden>
-          <button data-via="direct" title="sqlib runtime in this page, sent to the endpoint">Direct</button>
-          <button data-via="sqlib" id="via-sqlib">sqlib</button>
-        </div>
-        <form class="row" id="ep-form">
-          <input type="url" id="endpoint" list="endpoints" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint" required>
-          <button class="btn" type="submit">Connect</button>
-        </form>
-        <datalist id="endpoints">
-          <option value="https://api.idnau.org//sparql">Indigenous Data Network</option>
-        </datalist>
-        <form class="row" id="sqlib-form" hidden>
-          <output class="sqlib-name" id="sqlib-name"></output>
-          <button class="btn" type="submit">Connect</button>
-        </form>
-      </div>
-      <div class="pane" id="pane-url" role="tabpanel" aria-labelledby="tab-url" hidden>
-        <form class="row" id="url-form">
-          <input type="url" id="url" list="urls" placeholder="https://raw.githubusercontent.com/…/vocab.ttl" aria-label="Turtle file URL" required>
-          <button class="btn" type="submit">Load</button>
-        </form>
-        <datalist id="urls">
-          <option value="https://raw.githubusercontent.com/OSTrails/FAIR_testing_resource_vocabulary/refs/heads/main/release/1.3.0/ontology.ttl">FAIR testing resource vocabulary</option>
-        </datalist>
-        <textarea id="url-ttl" readonly spellcheck="false" aria-label="Fetched Turtle"></textarea>
-      </div>
-      <div class="schemes" id="items" role="listbox" aria-label="Contents"></div>
-      <div class="row" id="view-row" hidden>
-        <select id="view-sel" aria-label="View" title="Which properties to fetch and show"></select>
-        <button class="btn" id="build" title="Choose properties and how to show them">Build view…</button>
-      </div>
-      <div class="status" id="status" role="status"></div>
-      <div class="opts">
-        <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
-      </div>
-    </aside>
-
     <section class="main">
       <div class="toolbar">
         <div class="seg" role="group" aria-label="Layout" id="layout-seg">
@@ -178,11 +113,64 @@
             <button class="menu-row" id="export-md" title="The hierarchy as nested &lt;details&gt; in a Markdown file">Markdown outline</button>
           </div>
         </details>
+        <button class="btn icon ghost" id="panel-btn" title="Show or hide the details panel" aria-label="Details panel" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
       </div>
       <wrybill-canvas id="canvas"></wrybill-canvas>
     </section>
 
     <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <!-- The source form. It is never shown: the Open page (src/open.ts) is its face and drives it through
+       openHooks in src/main.ts, which keeps the source state (mode, text, endpoint, how queries run, contents, language, view) here. -->
+  <div class="source-form" id="source-form" hidden>
+      <div class="tabs" role="tablist" aria-label="Source">
+        <button role="tab" id="tab-turtle" data-mode="turtle" aria-controls="pane-turtle">Turtle</button>
+        <button role="tab" id="tab-sparql" data-mode="sparql" aria-controls="pane-sparql">SPARQL</button>
+        <button role="tab" id="tab-url" data-mode="url" aria-controls="pane-url" title="A Turtle file on the web, such as a raw file on GitHub">URL</button>
+      </div>
+      <div class="pane" id="pane-turtle" role="tabpanel" aria-labelledby="tab-turtle">
+        <div class="row">
+          <select id="example" aria-label="Example"></select>
+          <button class="btn" id="open" title="Open a Turtle file">Open…</button>
+          <input type="file" id="file" accept=".ttl,.turtle,.nt,.trig,text/turtle" hidden>
+        </div>
+        <textarea id="ttl" spellcheck="false" autocomplete="off" aria-label="Turtle"></textarea>
+      </div>
+      <div class="pane" id="pane-sparql" role="tabpanel" aria-labelledby="tab-sparql" hidden>
+        <div class="seg" role="group" aria-label="Queries run" id="via-seg" hidden>
+          <button data-via="direct">Direct</button>
+          <button data-via="sqlib" id="via-sqlib">sqlib</button>
+        </div>
+        <div class="row" id="ep-form">
+          <input type="url" id="endpoint" list="endpoints" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint" required>
+          <button class="btn" type="submit">Connect</button>
+        </div>
+        <datalist id="endpoints">
+          <option value="https://api.idnau.org//sparql">Indigenous Data Network</option>
+        </datalist>
+        <div class="row" id="sqlib-form" hidden>
+          <output class="sqlib-name" id="sqlib-name"></output>
+        </div>
+      </div>
+      <div class="pane" id="pane-url" role="tabpanel" aria-labelledby="tab-url" hidden>
+        <div class="row" id="url-form">
+          <input type="url" id="url" list="urls" placeholder="https://raw.githubusercontent.com/…/vocab.ttl" aria-label="Turtle file URL" required>
+          <button class="btn" type="submit">Load</button>
+        </div>
+        <datalist id="urls">
+          <option value="https://raw.githubusercontent.com/OSTrails/FAIR_testing_resource_vocabulary/refs/heads/main/release/1.3.0/ontology.ttl">FAIR testing resource vocabulary</option>
+        </datalist>
+        <textarea id="url-ttl" readonly spellcheck="false" aria-label="Fetched Turtle"></textarea>
+      </div>
+      <div class="schemes" id="items" role="listbox" aria-label="Contents"></div>
+      <div class="row" id="view-row" hidden>
+        <select id="view-sel" aria-label="View"></select>
+        <button class="btn" id="build">Build view…</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <div class="opts">
+        <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
+      </div>
   </div>
   <main class="builder" id="builder" hidden></main>
   <main class="page" id="page" hidden></main>

@@ -21,6 +21,24 @@ const searches = new WeakMap<Tree, ConceptSearch>();
 const scrolls = new Map<string, number>();
 /** The concept to focus after the next draw, for keyboard navigation. */
 let focusAfter: string | undefined;
+let resizer: ResizeObserver | undefined;
+
+/** Column widths. Phones show one column per screen instead (app.css). */
+const COL_W = 260, STRIP_W = 36, DETAIL_W = 400;
+
+/**
+ * Every column has the same width. When the window has no room for them all beside the details,
+ * the leftmost columns collapse to strips, one at a time, until the rest fit. The last list
+ * column never collapses.
+ */
+function fitColumns(cols: HTMLElement) {
+  const lists = [...cols.querySelectorAll<HTMLElement>('.col[data-parent]')];
+  const phone = matchMedia('(max-width: 760px)').matches;
+  const room = cols.clientWidth - DETAIL_W;
+  let collapse = 0;
+  if (!phone) while (collapse < lists.length - 1 && (lists.length - collapse) * COL_W + collapse * STRIP_W > room) collapse++;
+  lists.forEach((c, i) => c.classList.toggle('collapsed', i < collapse));
+}
 
 const icon = (name: string, sm = true) => html`<svg class="${sm ? 'i sm' : 'i'}" aria-hidden="true"><use href="${`#i-${name}`}"/></svg>`;
 
@@ -95,7 +113,7 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
           const n = t.nodes.get(p)!;
           const selected = path[path.indexOf(p) + 1];
           const q = filters.get(p) ?? '';
-          return html`<section class="${selected ? 'col faded' : 'col'}" data-parent="${p}" style="${`--branch:${colorOf(t, p)}`}">
+          return html`<section class="${selected ? 'col faded' : 'col'}" data-parent="${p}" data-selected="${selected ?? ''}" style="${`--branch:${colorOf(t, p)}`}">
             <header class="col-head">
               <span class="dot"></span>
               <span class="t" title="${n.label}">${p === t.root ? 'Top concepts' : n.label}</span>
@@ -114,6 +132,10 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   renderPanel(el.querySelector<HTMLElement>('.col.detail .panel')!, d.vocab, t, current, d.view, { where: 'browse' });
   for (const col of el.querySelectorAll<HTMLElement>('.col[data-parent]')) col.querySelector('.col-list')!.scrollTop = scrolls.get(col.dataset.parent!) ?? 0;
   const cols = el.querySelector<HTMLElement>('.cols')!;
+  fitColumns(cols);
+  resizer?.disconnect();
+  resizer = new ResizeObserver(() => fitColumns(cols));
+  resizer.observe(cols);
   const lists = cols.querySelectorAll<HTMLElement>('.col[data-parent]');
   const last = lists[lists.length - 1];
   if (last) cols.scrollLeft = Math.max(0, last.offsetLeft - 8);
@@ -141,6 +163,8 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
     }, 100);
   };
   el.onclick = e => {
+    const strip = (e.target as Element).closest<HTMLElement>('.col.collapsed');
+    if (strip) { navigate(browseHref(strip.dataset.selected || undefined)); return; }
     const b = (e.target as Element).closest<HTMLElement>('[data-filter-toggle], [data-go]');
     if (!b) return;
     if (b.dataset.filterToggle) {
