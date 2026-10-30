@@ -30,6 +30,28 @@ export interface Parameters {
 
 const VALUES_SLOT = /VALUES\s+(\?\w+|\(\s*(?:\?\w+\s*)+\))\s*\{\s*(UNDEF|\(\s*(?:UNDEF\s*)+\))\s*\}/gi;
 
+/** A parameter slot in a query's text: the span of its all-UNDEF `VALUES` clause and its variables. */
+export interface Slot { start: number; end: number; vars: string[] }
+
+/** The table parameters a query declares, in text order. */
+export function findSlots(query: string): Slot[] {
+  return [...query.matchAll(VALUES_SLOT)].map(m => ({
+    start: m.index,
+    end: m.index + m[0].length,
+    vars: m[1].replace(/[()]/g, ' ').trim().split(/\s+/).map(v => v.slice(1)),
+  }));
+}
+
+/** The named LIMIT and OFFSET parameters a query declares (`LIMIT 000n`, `OFFSET 000n`), with their spans. */
+export function findPageParameters(query: string): { name: string; kind: 'limit' | 'offset'; start: number; end: number }[] {
+  return [...query.matchAll(/\b(LIMIT|OFFSET)\s+000(\d+)\b/gi)].map(m => ({
+    name: String(Number(m[2])),
+    kind: m[1].toLowerCase() as 'limit' | 'offset',
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
+}
+
 export function termToSparql(t: Term | undefined): string {
   if (!t) return 'UNDEF';
   if (t.type === 'uri') {
@@ -50,6 +72,20 @@ export const table = (name: string, values: (string | Term)[], kind: 'uri' | 'li
   vars: [name],
   rows: values.map(v => ({ [name]: typeof v === 'string' ? (kind === 'uri' ? iri(v) : lit(v)) : v })),
 });
+
+const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
+
+/**
+ * One single-row table argument per entry, for parameters that each take one value: a string
+ * becomes a plain literal, a number an xsd:integer.
+ */
+export function literals(values: Record<string, string | number>): TableArgument[] {
+  return Object.entries(values).map(([name, v]) => {
+    if (typeof v === 'number' && !Number.isInteger(v)) throw new Error(`${name} must be an integer`);
+    const term: Term = typeof v === 'number' ? { type: 'literal', value: String(v), datatype: XSD_INTEGER } : lit(v);
+    return { vars: [name], rows: [{ [name]: term }] };
+  });
+}
 
 export function substitute(query: string, params: Parameters = {}): string {
   const tables = params.tables ?? [];

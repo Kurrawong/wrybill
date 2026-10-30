@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { Parser } from 'n3';
+import { parseQuads } from '@wrybill/core/n3';
 import {
-  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
 } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
@@ -36,10 +36,11 @@ describe('serviceFor', () => {
 });
 
 describe('luc:stats', () => {
-  const quads = new Parser().parse(readFileSync(new URL('./fixtures/luc-stats.ttl', import.meta.url), 'utf8'));
+  const quads = parseQuads(readFileSync(new URL('./fixtures/luc-stats.ttl', import.meta.url), 'utf8'));
 
   it('quotes the selector as a literal', () => {
-    expect(lucStatsQuery('a"b')).toBe('CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) <urn:jena:lucene:index#stats> ("a\\"b") }');
+    expect(lucStatsQuery('a"b').params).toEqual({ tables: [{ vars: ['selector'], rows: [{ selector: { type: 'literal', value: 'a"b' } }] }] });
+    expect(callText(lucStatsQuery('a"b'))).toContain('VALUES ?selector { "a\\"b" }');
   });
 
   it('reads the index figures from the subject with luc:entityCount, whatever its node', () => {
@@ -61,10 +62,10 @@ describe('luc:stats', () => {
 
 describe('luc:config', () => {
   // Captured from the jena-facet demo server's /mining/query with lucConfigQuery("default").
-  const quads = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining.ttl', import.meta.url), 'utf8'));
+  const quads = parseQuads(readFileSync(new URL('./fixtures/luc-config-mining.ttl', import.meta.url), 'utf8'));
 
   it('quotes the selector as a literal', () => {
-    expect(lucConfigQuery('a"b')).toBe('CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) <urn:jena:lucene:index#config> ("a\\"b") }');
+    expect(callText(lucConfigQuery('a"b'))).toContain('VALUES ?selector { "a\\"b" }');
   });
 
   it('reads the index, its shapes and its fields, with defaults for absent flags', () => {
@@ -79,7 +80,7 @@ describe('luc:config', () => {
   });
 
   it('reads nested blocks, their fields and the full path to each value', () => {
-    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const inst = parseQuads(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
     const ix = indexFromLucConfig(inst, 'instance')!;
     const ids = ix.nested.find(b => b.joinPredicate === 'https://schema.org/identifier')!;
     expect(ids).toMatchObject({ name: 'identifier', fields: [F + 'identifierType', F + 'identifierValueExact', F + 'identifierValueText'] });
@@ -90,7 +91,7 @@ describe('luc:config', () => {
   });
 
   it('reads facet hierarchies on shapes and nested blocks, and offers their next levels for nesting', () => {
-    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const inst = parseQuads(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
     const ix = indexFromLucConfig(inst, 'instance')!;
     expect(ix.hierarchies.map(h => h.dimension).sort()).toEqual(['identifierType_identifierValueExact', 'state_commodity']);
     expect(ix.hierarchies.find(h => h.dimension === 'identifierType_identifierValueExact')?.nestedIn).toBeDefined();
@@ -100,7 +101,7 @@ describe('luc:config', () => {
   });
 
   it('tells fields that hold labels from fields that hold the IRIs', () => {
-    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const inst = parseQuads(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
     const fields = Object.fromEntries(indexFromLucConfig(inst, 'instance')!.fields.map(f => [f.name, f]));
     expect(holdsLabels(fields.attributionRole)).toBe(true);
     expect(holdsLabels(fields.identifierType)).toBe(false);
@@ -108,7 +109,7 @@ describe('luc:config', () => {
   });
 
   it('starts a form with each nested block together and an exact twin of a prefix field hidden', () => {
-    const inst = new Parser().parse(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
+    const inst = parseQuads(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
     const ix = indexFromLucConfig(inst, 'instance')!;
     const names = defaultForm(ix).items.map(i => i.field.replace(F, ''));
     const at = names.indexOf('identifierType');
@@ -116,7 +117,7 @@ describe('luc:config', () => {
   });
 
   it('finds an index by its selector among several, and nothing when absent', () => {
-    const several = new Parser().parse(readFileSync(new URL('../examples/jena-facet/config.ttl', import.meta.url), 'utf8'));
+    const several = parseQuads(readFileSync(new URL('../examples/jena-facet/config.ttl', import.meta.url), 'utf8'));
     expect(indexFromLucConfig(several, 'vocab')?.targetClasses).toEqual(['http://www.w3.org/2004/02/skos/core#Concept']);
     expect(indexFromLucConfig([], 'default')).toBeUndefined();
   });
@@ -174,11 +175,13 @@ describe('lookups', () => {
   });
 
   it('search the reference index with the typed text, within a scope when one is set', () => {
-    const scoped = lookupQuery('vocab', { kind: 'ref', field: F + 'scheme', values: ['https://example.org/def/rock-types'] }, 'granite', 100);
-    expect(scoped).toContain('luc:query ("vocab" "default" "granite" "{\\"op\\":\\"in\\"');
-    expect(scoped).toContain(' 100 0)');
+    const scoped = callText(lookupQuery('vocab', { kind: 'ref', field: F + 'scheme', values: ['https://example.org/def/rock-types'] }, 'granite', 100));
+    expect(scoped).toContain('VALUES ?index { "vocab" }');
+    expect(scoped).toContain('VALUES ?text { "granite" }');
+    expect(scoped).toContain('VALUES ?filter { "{\\"op\\":\\"in\\"');
+    expect(scoped).toContain('VALUES ?limit { "100"^^<http://www.w3.org/2001/XMLSchema#integer> }');
     // A scope with no field, or no values, filters nothing.
-    expect(lookupQuery('vocab', { kind: 'ref', field: '', values: [] }, 'granite', 100)).toContain('"granite" "" ""');
+    expect(callText(lookupQuery('vocab', { kind: 'ref', field: '', values: [] }, 'granite', 100))).toContain('VALUES ?filter { "" }');
   });
 });
 
@@ -244,5 +247,40 @@ describe('search box fields and cards', () => {
     const json = formToJsonLd(form) as Record<string, unknown>;
     expect(json['@context']).toMatchObject({ cardProperty: { '@container': '@list' } });
     expect(formFromJsonLd(JSON.parse(JSON.stringify(json)))).toEqual(form);
+  });
+});
+
+describe('Lucene queries', () => {
+  const field = { iri: F + 'year', name: 'year', paths: ['<https://example.org/year>'], stored: true } as never;
+  const calls = {
+    hits: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0 }),
+    matches: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0, matches: true }),
+    facets: facetQuery('i', 'brolga', '', [F + 'year']),
+    coverage: coverageQuery('i', 10),
+    cards: cardValuesQuery(['https://example.org/a'], ['https://example.org/p']),
+    ref: refValuesQuery('r', { kind: 'ref', field: F + 'scheme', values: ['s'] }, '', 10),
+    lookup: lookupQuery('r', undefined, 'x', 10),
+    schemes: schemeValuesQuery(['https://example.org/s'], 10),
+    config: lucConfigQuery('i'),
+    stats: lucStatsQuery('i'),
+  };
+
+  it('are named queries whose stored text holds no values', () => {
+    for (const c of Object.values(calls)) {
+      expect('name' in c).toBe(true);
+      const text = QUERIES[(c as { name: keyof typeof QUERIES }).name];
+      expect(text).not.toMatch(/brolga|example\.org/);
+      for (const v of text.matchAll(/VALUES\s+[^{]*\{([^}]*)\}/g)) expect(v[1].trim()).toMatch(/^(UNDEF|\(\s*(UNDEF\s*)+\))$/);
+    }
+  });
+
+  it('write only the field paths into the text of the queries that read them', () => {
+    const bounds = boundsQuery('i', field);
+    const suggest = suggestQuery({ index: 'i', field, typed: 'br', text: 'brolga', filter: '', limit: 5 });
+    for (const c of [bounds, suggest]) {
+      expect('text' in c && c.text).toContain('<https://example.org/year>');
+      expect('text' in c && c.text).not.toMatch(/brolga|"i"|"br"/);
+    }
+    expect(callText(bounds)).toContain('VALUES (?end ?sort) { ("min" "{\\"field\\":');
   });
 });

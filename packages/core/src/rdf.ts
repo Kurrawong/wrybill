@@ -1,4 +1,4 @@
-import type { Quad, Term } from 'n3';
+import type { Literal, Quad, Term } from './term.ts';
 
 /** Helpers for reading parsed triples. Internal to the package; not exported from its index. */
 
@@ -18,7 +18,7 @@ export function index(quads: Quad[]): Index {
 
 /** Picks one literal: the exact language, then a regional variant of it, then no language, then the first. */
 export function pick(terms: Term[] | undefined, lang: string): string | undefined {
-  const lits = (terms ?? []).filter(t => t.termType === 'Literal') as Array<Term & { language: string }>;
+  const lits = (terms ?? []).filter((t): t is Literal => t.termType === 'Literal');
   if (!lits.length) return undefined;
   const sorted = [...lits].sort((a, b) => a.value.localeCompare(b.value));
   return (

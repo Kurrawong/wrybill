@@ -1,5 +1,4 @@
-import { DataFactory, type Quad, type Term as RdfTerm } from 'n3';
-import type { Binding, Row } from './sparql/client.ts';
+import { dedupe, namedNode, quad, termReader as bindingReader, type BlankNode, type Quad, type Row } from './term.ts';
 
 /**
  * A view: which properties of a scheme's concepts to fetch and how to show them.
@@ -207,17 +206,11 @@ export function viewResult(view: ViewSettings): ViewResult {
   };
 }
 
-const { namedNode, literal, blankNode, quad } = DataFactory;
-
-let responses = 0;
 
 /** Turns a view's SELECT rows into triples, and lists the focus nodes in the order they first appear. */
 export function viewRowsToQuads(rows: Row[]): { quads: Quad[]; focus: string[] } {
-  // Blank node labels are scoped to one response; prefix them so two pages cannot share one.
-  const scope = `v${responses++}_`;
-  const term = (b: Binding): RdfTerm => b.type === 'uri' ? namedNode(b.value)
-    : b.type === 'bnode' ? blankNode(scope + b.value)
-    : literal(b.value, b['xml:lang'] || (b.datatype ? namedNode(b.datatype) : undefined));
+  // Blank node labels are scoped to one response; the reader prefixes them so two pages cannot share one.
+  const term = bindingReader();
   const quads: Quad[] = [];
   const focus = new Set<string>();
   for (const r of rows) {
@@ -226,21 +219,14 @@ export function viewRowsToQuads(rows: Row[]): { quads: Quad[]; focus: string[] }
     const s = namedNode(r.focus.value);
     if (r.p1?.type !== 'uri') continue;
     const p1 = namedNode(r.p1.value);
-    if (r.v1) quads.push(quad(s, p1, term(r.v1) as never));
+    if (r.v1) quads.push(quad(s, p1, term(r.v1)));
     else if (r.n1 && r.p2?.type === 'uri' && r.v2) {
       const n1 = term(r.n1);
-      quads.push(quad(s, p1, n1 as never), quad(n1 as never, namedNode(r.p2.value), term(r.v2) as never));
+      quads.push(quad(s, p1, n1));
+      if (n1.termType !== 'Literal') quads.push(quad(n1 as BlankNode, namedNode(r.p2.value), term(r.v2)));
     }
   }
   return { quads: dedupe(quads), focus: [...focus] };
-}
-
-function dedupe(quads: Quad[]): Quad[] {
-  const seen = new Set<string>();
-  return quads.filter(q => {
-    const k = `${q.subject.termType}${q.subject.value} ${q.predicate.value} ${q.object.termType}${q.object.value}${'language' in q.object ? q.object.language : ''}${'datatype' in q.object ? q.object.datatype.value : ''}`;
-    return !seen.has(k) && !!seen.add(k);
-  });
 }
 
 /** For each focus node, the required fields it has no value for. */

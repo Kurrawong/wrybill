@@ -1,4 +1,5 @@
-import { termToSparql } from '../sparql/params.ts';
+import { literals, table } from '../sparql/params.ts';
+import type { QueryCall } from '../sparql/client.ts';
 import { WB } from '../view.ts';
 import { IDX as IDX_NS, type FacetHierarchy, type IndexField, type TextIndexConfig } from './config.ts';
 
@@ -318,49 +319,33 @@ export function cqlFilter(criteria: Criterion[]): string {
   return JSON.stringify(clauses.length === 1 ? clauses[0] : { op: 'and', args: clauses });
 }
 
-const str = (s: string) => termToSparql({ type: 'literal', value: s });
-
-const LABEL_PATH = '<http://www.w3.org/2004/02/skos/core#prefLabel>|<http://www.w3.org/2000/01/rdf-schema#label>|<http://purl.org/dc/terms/title>|<https://schema.org/name>';
-
 export interface HitsQuery { index: string; fields?: string; text: string; filter: string; sort?: { field: string; order: 'asc' | 'desc' }; limit: number; offset: number; matches?: boolean }
 
+const sortSpec = (field: string, order: 'asc' | 'desc') => JSON.stringify({ field, order, missing: 'last' });
+
 /**
- * One page of hits from luc:query, with each entity's labels and types. With `matches`, also
- * ?matchField and ?matchValue from luc:match: the fields the query string matched, with the
- * stored value where the field stores one.
+ * One page of hits from luc:query, with each entity's types. With `matches`, also ?matchField
+ * and ?matchValue from luc:match (see wrybill-lucene-hits-matches).
  */
-export function hitsQuery(q: HitsQuery): string {
-  const sort = q.sort ? JSON.stringify({ field: q.sort.field, order: q.sort.order, missing: 'last' }) : '';
-  return `PREFIX luc: <${IDX_NS}>
-SELECT ?entity ?score ?totalHits ?rank ?label ?type${q.matches ? ' ?matchField ?matchValue' : ''} WHERE {
-  (?hit ?entity ?score ?totalHits ?rank) luc:query (${str(q.index)} ${str(q.fields ?? 'default')} ${str(q.text)} ${str(q.filter)} ${str(sort)} ${q.limit} ${q.offset}) .
-  OPTIONAL { ?entity ${LABEL_PATH} ?label FILTER(isLiteral(?label)) }
-  OPTIONAL { ?entity a ?type }${q.matches ? `
-  OPTIONAL { (?hit ?matchField ?matchValue ?snippet) luc:match () }` : ''}
-}`;
+export function hitsQuery(q: HitsQuery): QueryCall {
+  const sort = q.sort ? sortSpec(q.sort.field, q.sort.order) : '';
+  return {
+    name: q.matches ? 'wrybill-lucene-hits-matches' : 'wrybill-lucene-hits',
+    params: { tables: literals({ index: q.index, fields: q.fields ?? 'default', text: q.text, filter: q.filter, sort, limit: q.limit, offset: q.offset }) },
+  };
 }
 
 /**
  * For a sample of the index's entities (the first `sample` of a match-all luc:query), how many
- * have a value for each predicate. ?sampled is how many entities the sample holds.
+ * have a value for each predicate. ?total is how many entities the index holds.
  */
-export function coverageQuery(index: string, sample: number): string {
-  return `PREFIX luc: <${IDX_NS}>
-SELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total) WHERE {
-  { SELECT ?s ?totalHits WHERE { (?hit ?s ?score ?totalHits) luc:query (${str(index)} "default" "" "" "" ${sample} 0) } }
-  ?s ?p ?o .
-} GROUP BY ?p`;
+export function coverageQuery(index: string, sample: number): QueryCall {
+  return { name: 'wrybill-lucene-coverage', params: { tables: literals({ index, sample }) } };
 }
 
-/** The values of some predicates for some entities, with a label for each IRI value. */
-export function cardValuesQuery(entities: string[], properties: string[]): string {
-  const iris = (xs: string[]) => xs.map(x => termToSparql({ type: 'uri', value: x })).join(' ');
-  return `SELECT ?entity ?p ?o ?label WHERE {
-  VALUES ?entity { ${iris(entities)} }
-  VALUES ?p { ${iris(properties)} }
-  ?entity ?p ?o .
-  OPTIONAL { ?o ${LABEL_PATH} ?label FILTER(isLiteral(?label)) }
-}`;
+/** The values of some predicates for some entities. */
+export function cardValuesQuery(entities: string[], properties: string[]): QueryCall {
+  return { name: 'wrybill-entity-values', params: { tables: [table('entity', entities), table('p', properties)] } };
 }
 
 /** A range facet request: counts between consecutive `ranges` edges; null leaves an end open. */
@@ -368,30 +353,37 @@ export interface RangeRequest { field: string; ranges: (number | string | null)[
 
 /**
  * Value counts of some facetable fields for a search, from luc:facet. A range request's rows
- * bind ?low and ?high instead of ?value. maxValues 0 returns every value. `fieldSpec` is the
+ * bind ?low and ?high instead of ?value. maxValues 0 returns every value. `spec` is the
  * search text's field spec, as for luc:query.
  */
-export function facetQuery(index: string, text: string, filter: string, fields: (string | RangeRequest)[], maxValues = 0, spec = 'default'): string {
-  return `PREFIX luc: <${IDX_NS}>
-SELECT ?field ?value ?low ?high ?count WHERE {
-  (?field ?value ?low ?high ?count) luc:facet (${str(index)} ${str(spec)} ${str(text)} ${str(JSON.stringify(fields))} ${str(filter)} ${maxValues} 0) .
-}`;
+export function facetQuery(index: string, text: string, filter: string, fields: (string | RangeRequest)[], maxValues = 0, spec = 'default'): QueryCall {
+  return { name: 'wrybill-lucene-facets', params: { tables: literals({ index, fields: spec, text, facets: JSON.stringify(fields), filter, maxValues }) } };
 }
 
 /**
  * The lowest and highest value of a sortable field among the index's entities: the first hit
  * sorted each way, with its values read through the field's paths. ?end is "min" or "max".
+ *
+ * The field's paths come from the index's SHACL shapes and are written into the query text,
+ * because SPARQL cannot take a property path as a parameter. The text is fixed for a given
+ * index configuration; the index and both sort specs are parameters.
  */
-export function boundsQuery(index: string, field: IndexField): string {
-  const end = (order: 'asc' | 'desc') => `{
-    (?hit ?entity ?score ?totalHits) luc:query (${str(index)} "default" "" "" ${str(JSON.stringify({ field: field.iri, order, missing: 'last' }))} 1 0) .
-    ?entity ${field.paths.join('|')} ?value .
-    BIND("${order === 'asc' ? 'min' : 'max'}" AS ?end)
-  }`;
-  return `PREFIX luc: <${IDX_NS}>
+export function boundsQuery(index: string, field: IndexField): QueryCall {
+  return {
+    text: `PREFIX luc: <${IDX_NS}>
 SELECT ?end ?value WHERE {
-  ${end('asc')} UNION ${end('desc')}
-}`;
+  VALUES ?index { UNDEF }
+  VALUES (?end ?sort) { (UNDEF UNDEF) }
+  (?hit ?entity ?score ?totalHits) luc:query (?index "default" "" "" ?sort 1 0) .
+  ?entity ${field.paths.join('|')} ?value .
+}`,
+    params: {
+      tables: [
+        ...literals({ index }),
+        { vars: ['end', 'sort'], rows: (['asc', 'desc'] as const).map(order => ({ end: { type: 'literal', value: order === 'asc' ? 'min' : 'max' }, sort: { type: 'literal', value: sortSpec(field.iri, order) } })) },
+      ],
+    },
+  };
 }
 
 /** Bucket edges for a numeric field's histogram: round steps of 1, 2 or 5 × 10^n, at most `max` buckets. */
@@ -439,63 +431,56 @@ export interface SuggestQuery { index: string; field: IndexField; typed: string;
 /**
  * Typeahead for an edge-n-gram field: the first `limit` entities whose field matches the typed
  * text, under the rest of the search (`text`, and `filter` without this field's own clause),
- * with the field's values and the entity's labels. Values are read through the field's paths
+ * with the field's values. Values are read through the field's paths
  * in the data, which can return values that did not match, so callers keep only those that
  * start with the typed text. luc:match is used only for a stored field with no readable path:
  * it reports matches made through the query string, not through the filter.
  */
-export function suggestQuery(q: SuggestQuery): string {
+export function suggestQuery(q: SuggestQuery): QueryCall {
   const own = { op: 'text_query', args: [prop(q.field.iri), q.typed.trim()] };
   const filter = q.filter ? JSON.stringify({ op: 'and', args: [JSON.parse(q.filter), own] }) : JSON.stringify(own);
+  // The field's paths, from the index's SHACL shapes, are written into the text: SPARQL cannot
+  // take a property path as a parameter. Everything else is a parameter.
   const values = q.field.paths.length ? `?entity ${q.field.paths.join('|')} ?value .`
-    : q.field.stored ? `(?hit ?matched ?value ?snippet) luc:match () . FILTER(?matched = <${q.field.iri}>)` : '';
-  return `PREFIX luc: <${IDX_NS}>
-SELECT ?entity ?value ?label ?rank WHERE {
-  (?hit ?entity ?score ?totalHits ?rank) luc:query (${str(q.index)} ${str(q.fields ?? 'default')} ${str(q.text)} ${str(filter)} "" ${q.limit} 0) .
-  ${values ? `OPTIONAL { ${values} }` : ''}
-  OPTIONAL { ?entity ${LABEL_PATH} ?label FILTER(isLiteral(?label)) }
-} ORDER BY ?rank`;
+    : q.field.stored ? '(?hit ?matched ?value ?snippet) luc:match () . FILTER(?matched = ?field)' : '';
+  return {
+    text: `PREFIX luc: <${IDX_NS}>
+SELECT ?entity ?value ?rank WHERE {
+  VALUES ?index { UNDEF }
+  VALUES ?fields { UNDEF }
+  VALUES ?text { UNDEF }
+  VALUES ?filter { UNDEF }
+  VALUES ?limit { UNDEF }
+  VALUES ?field { UNDEF }
+  (?hit ?entity ?score ?totalHits ?rank) luc:query (?index ?fields ?text ?filter "" ?limit 0) .${values ? `
+  OPTIONAL { ${values} }` : ''}
+} ORDER BY ?rank`,
+    params: { tables: [...literals({ index: q.index, fields: q.fields ?? 'default', text: q.text, filter, limit: q.limit }), table('field', [q.field.iri])] },
+  };
 }
 
 /**
- * Entities of the reference index whose `field` holds one of `values`, with labels. With
- * `typed` and a `prefixField`, only those whose prefix field matches the typed text.
+ * Entities of the reference index whose `field` holds one of `values`. With `typed` and a
+ * `prefixField`, only those whose prefix field matches the typed text.
  */
-export function refValuesQuery(refIndex: string, s: Extract<ValueSource, { kind: 'ref' }>, typed: string, limit: number): string {
+export function refValuesQuery(refIndex: string, s: Extract<ValueSource, { kind: 'ref' }>, typed: string, limit: number): QueryCall {
   const clauses: object[] = [];
   if (s.values.length) clauses.push({ op: 'in', args: [prop(s.field), s.values] });
   if (typed.trim() && s.prefixField) clauses.push({ op: 'text_query', args: [prop(s.prefixField), typed.trim()] });
   const filter = !clauses.length ? '' : JSON.stringify(clauses.length === 1 ? clauses[0] : { op: 'and', args: clauses });
-  return `PREFIX luc: <${IDX_NS}>
-SELECT ?value ?label ?totalHits WHERE {
-  (?hit ?value ?score ?totalHits) luc:query (${str(refIndex)} "default" "" ${str(filter)} "" ${limit} 0) .
-  OPTIONAL { ?value ${LABEL_PATH} ?label FILTER(isLiteral(?label)) }
-}`;
+  return { name: 'wrybill-lucene-entities', params: { tables: literals({ index: refIndex, text: '', filter, limit }) } };
 }
 
 /**
  * Entities of the reference index whose default-search fields match `text`, as in luc:query's
  * query string, within the scope of `scope` when it names a field. For resolving a lookup.
  */
-export function lookupQuery(refIndex: string, scope: Extract<ValueSource, { kind: 'ref' }> | undefined, text: string, limit: number): string {
+export function lookupQuery(refIndex: string, scope: Extract<ValueSource, { kind: 'ref' }> | undefined, text: string, limit: number): QueryCall {
   const filter = scope?.field && scope.values.length ? JSON.stringify({ op: 'in', args: [prop(scope.field), scope.values] }) : '';
-  return `PREFIX luc: <${IDX_NS}>
-SELECT ?value ?label ?totalHits WHERE {
-  (?hit ?value ?score ?totalHits) luc:query (${str(refIndex)} "default" ${str(text)} ${str(filter)} "" ${limit} 0) .
-  OPTIONAL { ?value ${LABEL_PATH} ?label FILTER(isLiteral(?label)) }
-}`;
+  return { name: 'wrybill-lucene-entities', params: { tables: literals({ index: refIndex, text, filter, limit }) } };
 }
 
-/** The concepts of some schemes, with labels (skos:prefLabel, rdfs:label, dcterms:title or schema:name). */
-export function schemeValuesQuery(schemes: string[], limit: number): string {
-  return `PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?value ?label WHERE {
-  {
-    SELECT DISTINCT ?value WHERE {
-      VALUES ?scheme { ${schemes.map(s => termToSparql({ type: 'uri', value: s })).join(' ')} }
-      ?value skos:inScheme|skos:topConceptOf|^skos:hasTopConcept ?scheme .
-    } LIMIT ${limit}
-  }
-  OPTIONAL { ?value ${LABEL_PATH} ?label FILTER(isLiteral(?label)) }
-}`;
+/** The concepts of some schemes. */
+export function schemeValuesQuery(schemes: string[], limit: number): QueryCall {
+  return { name: 'wrybill-scheme-members', params: { tables: [table('scheme', schemes)], limits: { 1: limit } } };
 }

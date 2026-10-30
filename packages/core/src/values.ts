@@ -1,12 +1,12 @@
-import type { Quad } from 'n3';
+import type { Literal, Quad, Term } from './term.ts';
 import { compact } from './parse.ts';
 import type { Vocab } from './types.ts';
 
-export type RdfTerm = Quad['object'];
+export type RdfTerm = Term;
 
 /** Literals in the preferred language when there are any, then untagged ones, otherwise all. */
 export function pickLiterals(terms: RdfTerm[], lang: string): string[] {
-  const lits = terms.filter(t => t.termType === 'Literal') as (RdfTerm & { language: string })[];
+  const lits = terms.filter((t): t is Literal => t.termType === 'Literal');
   const inLang = lits.filter(l => l.language === lang || l.language.split('-')[0] === lang);
   const untagged = lits.filter(l => !l.language);
   const chosen = inLang.length ? inLang : untagged.length ? untagged : lits;
@@ -48,7 +48,10 @@ export type ShownValue =
   | { kind: 'concept'; id: string; text: string; unlabelled: boolean }
   | { kind: 'iri'; iri: string; text: string; labelled: boolean }
   | { kind: 'literal'; text: string; lang?: string; datatype?: string }
-  | { kind: 'blank'; text: string };
+  | { kind: 'blank'; text: string; rows?: BlankRow[] };
+
+/** One property of a blank node shown in place, with its values, which can be blank nodes in turn. */
+export interface BlankRow { key: string; title?: string; values: ShownValue[] }
 
 /**
  * How a value reads. A concept shows its label. Another IRI shows its label from `labels` (for
@@ -63,7 +66,7 @@ export function showValue(t: RdfTerm, vocab: Vocab, labels?: ReadonlyMap<string,
     return { kind: 'iri', iri: t.value, text: label ?? compact(t.value, vocab.prefixes) ?? t.value, labelled: !!label };
   }
   if (t.termType === 'Literal') {
-    const l = t as RdfTerm & { language: string; datatype: { value: string } };
+    const l = t;
     const dt = l.datatype?.value;
     return {
       kind: 'literal', text: l.value, lang: l.language || undefined,

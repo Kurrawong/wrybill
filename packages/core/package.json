@@ -5,11 +5,16 @@
   "type": "module",
   "description": "Parsing, tree building, layouts, search and SPARQL access for wrybill. No DOM.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./n3": "./src/n3.ts"
   },
   "dependencies": {
+    "@sparql-query-lib/runtime": "^0.1.0",
+    "@sparql-query-lib/runtime-oxigraph": "^0.1.0",
     "elkjs": "^0.12.0",
     "minisearch": "^7.2.0",
-    "n3": "^2.13.9"
-  }
+    "n3": "^2.13.9",
+    "oxigraph": "0.5.11"
+  },
+  "sideEffects": false
 }

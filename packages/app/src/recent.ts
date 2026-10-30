@@ -1,17 +1,19 @@
+import type { Item } from '@wrybill/core';
+
 /**
  * Recently opened data, kept in this browser. An entry names a source the Open screen can load
- * again: a bundled example, a URL, an endpoint and scheme, or Turtle that was pasted or opened
+ * again: a bundled example, a URL, an endpoint or the sqlib server with the item opened from it, or Turtle that was pasted or opened
  * from a file. Pasted text is kept with the entry when it is small enough.
  */
 
-export type RecentKind = 'example' | 'text' | 'url' | 'endpoint';
+export type RecentKind = 'example' | 'text' | 'url' | 'endpoint' | 'sqlib';
 
 export interface Recent {
   kind: RecentKind;
-  /** The example id, the URL, or the endpoint. */
+  /** The example id, the URL, the endpoint, or the sqlib source key. */
   ref: string;
-  /** For an endpoint, the scheme opened. */
-  scheme?: string;
+  /** The scheme, ontology or unschemed concepts opened from the source. */
+  item?: Item;
   label: string;
   /** A short line: "49 concepts" or "19 classes". */
   note: string;
@@ -31,7 +33,7 @@ export function loadRecent(): Recent[] {
   } catch { return []; }
 }
 
-const same = (a: Recent, b: Recent) => a.kind === b.kind && a.ref === b.ref && (a.scheme ?? '') === (b.scheme ?? '');
+const same = (a: Recent, b: Recent) => a.kind === b.kind && a.ref === b.ref && (a.item?.kind ?? '') === (b.item?.kind ?? '') && (a.item?.iri ?? '') === (b.item?.iri ?? '');
 
 export function noteRecent(entry: Omit<Recent, 'at'>): void {
   const e: Recent = { ...entry, at: new Date().toISOString() };

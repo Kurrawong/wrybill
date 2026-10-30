@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
 import {
-  EndpointRunner, ParseError, SparqlError, buildTree, buildVocab, expandAll, layout, listSchemes, loadScheme, parseTurtle, prefixesFor, type View,
+  BUNDLE, ParseError, RuntimeRunner, STORE_PAGE_SIZE, SparqlError, buildTree, discover, expandAll, firstItem, holds, layout, loadItem, prefixesOf, storeSource, vocabOf,
+  type Item, type Runner, type View,
 } from '@wrybill/core';
 import { renderMarkdown, renderSVG } from '@wrybill/render';
 
 const USAGE = `Usage: wrybill <file.ttl | -> [options]
-       wrybill --endpoint <url> --scheme <iri> [options]
+       wrybill --endpoint <url> [options]
+       wrybill <file.ttl | -> --list
        wrybill --endpoint <url> --list
 
   -e, --endpoint <url>  Read from this SPARQL endpoint instead of a file
-      --list            With --endpoint: list the endpoint's concept schemes and stop
+      --list            List the concept schemes and ontologies and stop
 
   -f, --format <fmt>    svg | md (default: svg)
   -o, --out <file>      Write the output here (default: stdout)
       --layout <name>   svg: nested | compact | layered (default: nested)
-  -s, --scheme <iri>    Concept scheme to draw (default for a file: the first, sorted by IRI)
+  -s, --scheme <iri>    Concept scheme or ontology to draw (default: the first scheme by label,
+                        else the first ontology, else the concepts in no scheme)
   -l, --lang <tag>      Label language (default: en)
   -a, --aspect <ratio>  Nested view: target width:height ratio (default: 1.6)
   -r, --related         svg: draw skos:related links
@@ -46,7 +50,7 @@ const { values, positionals } = parseArgs({
   },
 });
 
-if (values.help || (values.endpoint ? positionals.length !== 0 || !(values.list || values.scheme) : positionals.length !== 1)) {
+if (values.help || positionals.length !== (values.endpoint ? 0 : 1)) {
   console.error(USAGE);
   process.exit(values.help ? 0 : 2);
 }
@@ -60,34 +64,47 @@ if (!['nested', 'compact', 'layered'].includes(view)) {
   process.exit(2);
 }
 
+// A file is loaded into an Oxigraph store and read with the same queries as an endpoint.
 const source = values.endpoint ?? positionals[0];
-let vocab;
+let vocab, item: Item;
 try {
-  if (values.endpoint) {
-    const runner = new EndpointRunner(values.endpoint);
-    if (values.list) {
-      for (const s of await listSchemes(runner, values.lang)) console.log(`${String(s.concepts).padStart(6)}  ${s.label}  <${s.iri}>`);
-      process.exit(0);
-    }
-    const quads = await loadScheme(runner, values.scheme!, { onProgress: n => process.stderr.write(`\rwrybill: loaded ${n} concepts`) });
-    process.stderr.write('\n');
-    vocab = buildVocab(quads, prefixesFor(values.scheme!, quads), values.lang);
-  } else {
-    vocab = parseTurtle(readFileSync(source === '-' ? 0 : source, 'utf8'), { lang: values.lang });
+  let runner: Runner, declared: Record<string, string> = {};
+  if (values.endpoint) runner = new RuntimeRunner(values.endpoint, BUNDLE);
+  else {
+    const graph = source === '-' ? 'urn:wrybill:stdin' : pathToFileURL(source).href;
+    const store = await storeSource(source, [{ content: readFileSync(source === '-' ? 0 : source, 'utf8'), graph, baseIri: graph }], BUNDLE);
+    runner = store.runner;
+    declared = store.prefixes;
   }
+  const contents = await discover(runner, values.lang);
+  if (values.list) {
+    for (const s of contents.schemes) console.log(`${String(s.concepts).padStart(6)}  scheme    ${s.label}  <${s.iri}>`);
+    for (const o of contents.ontologies) console.log(`${String(o.terms).padStart(6)}  ontology  ${o.label}  <${o.iri}>`);
+    process.exit(0);
+  }
+  item = firstItem(contents);
+  if (values.scheme) {
+    const named = [{ kind: 'scheme', iri: values.scheme }, { kind: 'ontology', iri: values.scheme }] as Item[];
+    const found = named.find(i => holds(contents, i));
+    if (!found) {
+      const all = [...contents.schemes, ...contents.ontologies].map(s => `<${s.iri}>`).join(', ') || 'none';
+      console.error(`wrybill: no scheme or ontology <${values.scheme}> in ${source}; found: ${all}`);
+      process.exit(1);
+    }
+    item = found;
+  }
+  const loaded = await loadItem(runner, item, { pageSize: values.endpoint ? undefined : STORE_PAGE_SIZE, onProgress: n => { if (values.endpoint) process.stderr.write(`\rwrybill: loaded ${n} concepts`); } });
+  if (values.endpoint) process.stderr.write('\n');
+  vocab = vocabOf(loaded, prefixesOf(loaded, declared), values.lang);
 } catch (e) {
   if (e instanceof ParseError || e instanceof SparqlError) {
-    const where = e instanceof ParseError && e.line ? `${source}:${e.line}` : source;
-    console.error(`wrybill: ${where}: ${e.message}`);
+    // A SparqlError already names the endpoint or file it came from.
+    console.error(e instanceof ParseError ? `wrybill: ${source}${e.line ? `:${e.line}` : ''}: ${e.message}` : `wrybill: ${e.message}`);
     process.exit(1);
   }
   throw e;
 }
-if (values.scheme && !vocab.schemes.some(s => s.iri === values.scheme)) {
-  console.error(`wrybill: no scheme <${values.scheme}> in ${source}; found: ${vocab.schemes.map(s => `<${s.iri}>`).join(', ') || 'none'}`);
-  process.exit(1);
-}
-const tree = buildTree(vocab, values.scheme);
+const tree = buildTree(vocab, item.kind === 'unschemed' ? undefined : item.iri);
 let output: string;
 if (values.format === 'md') {
   output = renderMarkdown(tree, { openDepth: Number(values['open-depth']), image: values.image });

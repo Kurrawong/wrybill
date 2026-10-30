@@ -1,4 +1,4 @@
-import type { Term } from 'n3';
+import type { Term } from './term.ts';
 import { compact } from './parse.ts';
 import { index, iris, type Index } from './rdf.ts';
 import { buildTree } from './tree.ts';

@@ -1,2 +1,10 @@
 packages:
   - packages/*
+
+# @sparql-query-lib/runtime and @sparql-query-lib/runtime-oxigraph are not on the npm registry
+# yet. Until they are, they resolve to a sqlib checkout beside this one, built with
+# `pnpm --filter @sparql-query-lib/runtime --filter @sparql-query-lib/runtime-oxigraph build`.
+# Delete these overrides once the packages are published.
+overrides:
+  '@sparql-query-lib/runtime': 'link:../sqlib/packages/runtime'
+  '@sparql-query-lib/runtime-oxigraph': 'link:../sqlib/packages/runtime-oxigraph'

@@ -50,6 +50,11 @@
   .scheme-btn .meta { white-space: nowrap; }
   .scheme-btn .i { color: var(--wb-muted); }
 
+  /* The Jena-Lucene scope's index names */
+  .lucene-idx { display: flex; align-items: flex-end; gap: var(--wb-space-2); flex-wrap: wrap; }
+  .lucene-idx .field { flex-direction: column; align-items: stretch; }
+  .lucene-idx input { width: 16ch; font: var(--wb-text-xs) var(--wb-mono); }
+
   /* Popover menus: a <details> whose summary is a button. */
   .menu { position: relative; }
   .menu > summary { margin: 0; font: inherit; color: inherit; }
@@ -97,6 +102,11 @@
   .drawer .pane { display: flex; flex-direction: column; gap: var(--wb-space-2-5); flex: 1; min-height: 0; }
   .schemes { flex: 1; min-height: 120px; overflow: auto; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md); background: var(--wb-canvas); }
   .schemes:empty { display: none; }
+  /* With a Turtle editor open, the contents list keeps to its rows and the editor takes the rest. */
+  .source:has(#pane-sparql[hidden]) .schemes { flex: 0 1 auto; min-height: 0; max-height: 30%; }
+  #pane-sparql { flex: none; }
+  .schemes .group { padding: var(--wb-space-1-5) var(--wb-space-2-5) var(--wb-space-1); border-bottom: 1px solid var(--wb-border); }
+  .sqlib-name { flex: 1; min-width: 0; align-self: center; font: var(--wb-text-xs) var(--wb-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .scheme {
     display: flex; align-items: baseline; gap: var(--wb-space-2); width: 100%;
     padding: var(--wb-space-1-5) var(--wb-space-2-5); border: 0; border-bottom: 1px solid var(--wb-border);
@@ -246,7 +256,18 @@
   .vals .res:hover { text-decoration: underline; }
   .vals .res.iri { font: var(--wb-text-xs) var(--wb-mono); }
   .pager { display: flex; align-items: center; gap: var(--wb-space-2); }
+  /* The results fill the visible page (see anchorPager in lucene.ts), so the pager sits at its bottom. */
+  .lucene .s-results { display: flex; flex-direction: column; }
+  .doc.lucene { padding-bottom: var(--wb-space-2); }
+  .lucene .pager {
+    position: sticky; bottom: 0; z-index: 2; margin-top: auto;
+    padding: var(--wb-space-2) 0; background: var(--wb-bg); border-top: 1px solid var(--wb-border);
+  }
   .pager .range { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+  .res-top { display: flex; align-items: center; justify-content: space-between; gap: var(--wb-space-3); margin-bottom: var(--wb-space-3); }
+  .res-top .back { font-size: var(--wb-text-sm); }
+  .res-go { flex: 0 1 380px; }
+  .res-go input { width: 100%; font: var(--wb-text-xs) var(--wb-mono); }
   .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wb-space-1-5); }
   .crumbs .sep { color: var(--wb-muted); }
   .concept section { display: flex; flex-direction: column; gap: var(--wb-space-2); }
@@ -258,6 +279,28 @@
   }
   .concept dl.props dt { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); padding-top: var(--wb-space-0-5); overflow-wrap: anywhere; }
   .concept dl.props dd { margin: 0; min-width: 0; }
+  /* A blank node's properties, nested in the value cell of the property that names it. */
+  .concept dl.nested {
+    margin: 0; display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: var(--wb-space-1-5) var(--wb-space-3);
+    padding: var(--wb-space-2) var(--wb-space-3); background: var(--wb-canvas); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md);
+  }
+  .concept dl.nested dt { font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); padding-top: var(--wb-space-0-5); overflow-wrap: anywhere; }
+  .concept dl.nested dd { margin: 0; min-width: 0; }
+  .concept .vals:has(> dl.nested) { display: flex; flex-direction: column; align-items: stretch; gap: var(--wb-space-2); }
+  /* Inbound references put the subject first and the property after it, as in the triple. */
+  .concept dl.inbound { grid-template-columns: minmax(0, max-content) minmax(120px, 1fr); }
+  .concept dl.inbound dt { font: inherit; color: inherit; padding-top: 0; }
+  /* The rows and Show more share one card, so the button reads as part of the list. */
+  .concept .inbound-card { background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); padding: var(--wb-space-3) var(--wb-space-4); }
+  .concept .inbound-card dl.props { background: none; border: 0; border-radius: 0; padding: 0; }
+  .concept .inbound-card .more-row {
+    margin: var(--wb-space-3) calc(-1 * var(--wb-space-4)) calc(-1 * var(--wb-space-3));
+    padding: var(--wb-space-1-5) var(--wb-space-3);
+    border-top: 1px solid var(--wb-border); background: var(--wb-canvas);
+    border-radius: 0 0 var(--wb-radius-lg) var(--wb-radius-lg);
+  }
+  .concept .inbound-card .more-row .btn { color: var(--wb-muted); }
+  .concept dl.inbound dd { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); padding-top: var(--wb-space-0-5); overflow-wrap: anywhere; }
   .ctx-canvas { height: 340px; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); overflow: hidden; }
   .ctx-canvas wrybill-canvas { height: 100%; }
 
@@ -496,9 +539,9 @@
   .score i { display: block; height: 100%; background: var(--wb-accent); }
 
   /* Lucene search */
-  .l-head { display: flex; align-items: center; gap: var(--wb-space-2); }
+  .l-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wb-space-2); }
   .l-head select { height: 28px; font-size: var(--wb-text-sm); }
-  .l-endpoint { flex: 1; min-width: 0; max-width: 520px; }
+  .l-endpoint { flex: 1 1 240px; min-width: 0; max-width: 520px; }
   .l-endpoint input { width: 100%; height: 28px; font: var(--wb-text-xs) var(--wb-mono); }
   .lucene .s-body { grid-template-columns: 260px minmax(0, 1fr); }
   /* The form can be taller than the window; sticky would hide its end. */
@@ -572,6 +615,54 @@
   .e-stat { white-space: nowrap; }
   .c-roles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--wb-space-3); }
   .l-matched { display: flex; flex-wrap: wrap; gap: 2px var(--wb-space-2); margin: var(--wb-space-1) 0 0; }
+  /*
+   * Lucene SPARQL: drawers at the window's edges (facets left, hits right), or one pane across
+   * the bottom (hits left, facets right). An open drawer narrows the page beside it rather than
+   * covering it, and keeps the page's scrollbar in view.
+   */
+  .page { --q-w: min(440px, 30vw); }
+  /* The open drawer's tab sits on its inner edge, so the page also gives up the tab's width. */
+  .page:has(.q-facets.open) { margin-left: calc(var(--q-w) + 24px); }
+  .page:has(.q-hits.open) { margin-right: calc(var(--q-w) + 24px); }
+  .l-query pre.sq { margin: 0; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); white-space: pre; overflow: auto; }
+  .sq-keyword { color: var(--wb-accent); }
+  .sq-var { color: var(--wb-fg); font-weight: var(--wb-weight-medium); }
+  .sq-iri, .sq-pname, .sq-comment { color: var(--wb-muted); }
+  .sq-string { color: var(--wb-warn); }
+  .sq-number, .sq-lang { color: var(--wb-danger); }
+  .q-item { display: flex; flex-direction: column; gap: var(--wb-space-1-5); }
+  .q-item + .q-item { margin-top: var(--wb-space-4); }
+  .q-head { display: flex; align-items: center; gap: var(--wb-space-2); }
+  .q-tab {
+    padding: var(--wb-space-1-5) var(--wb-space-2); cursor: pointer;
+    font: var(--wb-text-2xs) var(--wb-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--wb-muted);
+    background: var(--wb-surface); border: 1px solid var(--wb-border);
+  }
+  .q-tab:hover, .q-tab[aria-expanded="true"] { color: var(--wb-fg); }
+  .q-drawer {
+    position: fixed; top: 48px; bottom: 0; z-index: 20; width: var(--q-w);
+    background: var(--wb-surface); transition: transform var(--wb-dur-base) var(--wb-ease);
+  }
+  .q-drawer.open { transform: none; }
+  .q-facets { left: 0; border-right: 1px solid var(--wb-border); }
+  .q-hits { right: 0; border-left: 1px solid var(--wb-border); }
+  .q-facets:not(.open) { transform: translateX(-100%); }
+  .q-hits:not(.open) { transform: translateX(100%); }
+  .q-body { height: 100%; overflow: auto; padding: var(--wb-space-4); }
+  .q-drawer:not(.open) .q-body { visibility: hidden; }
+  .q-drawer .q-tab { position: absolute; top: 120px; writing-mode: vertical-rl; }
+  .q-facets .q-tab { left: 100%; border-left: 0; border-radius: 0 var(--wb-radius-sm) var(--wb-radius-sm) 0; }
+  .q-hits .q-tab { right: 100%; border-right: 0; border-radius: var(--wb-radius-sm) 0 0 var(--wb-radius-sm); }
+  .q-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; }
+  .q-bottom.open { background: var(--wb-surface); border-top: 1px solid var(--wb-border); box-shadow: var(--wb-shadow-lg); }
+  .q-bottom .q-tab { position: absolute; bottom: 100%; left: var(--wb-space-4); border-bottom: 0; border-radius: var(--wb-radius-sm) var(--wb-radius-sm) 0 0; }
+  .q-bottom:not(.open) .q-tab { bottom: 0; }
+  .q-bottom.open .q-tab { background: var(--wb-surface); }
+  /* The pane is as tall as its longer query, up to 45% of the window; lines wrap rather than scroll sideways. */
+  .q-halves { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .q-half { min-width: 0; max-height: 45vh; overflow-y: auto; padding: var(--wb-space-3) var(--wb-space-4); }
+  .q-bottom pre.sq { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  .q-half + .q-half { border-left: 1px solid var(--wb-border); }
   .c-ttl { font: var(--wb-text-2xs) var(--wb-mono); white-space: pre; resize: vertical; width: 100%; }
   .error { color: var(--wb-danger); }
 
@@ -612,5 +703,9 @@
     .s-facets { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hit { grid-template-columns: minmax(0, 1fr); }
     .hit-acts { grid-column: 1; grid-row: auto; flex-direction: row; align-items: center; }
+    .page { --q-w: 88vw; }
+    .page:has(.q-drawer.open) { margin: 0; }
+    .q-drawer.open { box-shadow: var(--wb-shadow-lg); }
+    .q-halves { grid-template-columns: minmax(0, 1fr); }
   }
 }

@@ -1,7 +1,7 @@
-import { Parser, type Quad, type Term } from 'n3';
+import type { Quad } from './term.ts';
 import { buildOntology } from './owl.ts';
 import { index, iris, pick } from './rdf.ts';
-import { detectStyle, type StyleId } from './style.ts';
+import type { StyleId } from './style.ts';
 import type { Concept, Scheme, Vocab } from './types.ts';
 
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
@@ -20,13 +20,6 @@ export class ParseError extends Error {
   }
 }
 
-export interface ParseOptions {
-  /** Preferred label language. Defaults to 'en'. */
-  lang?: string;
-  baseIRI?: string;
-  /** How to read the document. 'auto', the default, picks the style from the types used (see `detectStyle`). */
-  style?: StyleId | 'auto';
-}
 
 export function compact(iri: string, prefixes: Record<string, string>): string | undefined {
   let best: string | undefined;
@@ -40,25 +33,15 @@ export function compact(iri: string, prefixes: Record<string, string>): string |
   return best;
 }
 
-export function parseTurtle(text: string, opts: ParseOptions = {}): Vocab {
-  const lang = opts.lang ?? 'en';
-  const prefixes: Record<string, string> = {};
-  let quads: Quad[];
-  try {
-    const parser = new Parser({ baseIRI: opts.baseIRI });
-    // n3 2.x parses synchronously and returns the quads when no onQuad callback is given.
-    const parse = parser.parse as unknown as (input: string, cb: { onPrefix: (p: string, iri: Term) => void }) => Quad[];
-    quads = parse.call(parser, text, { onPrefix: (p, iri) => { prefixes[p] = iri.value; } });
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    const line = Number(msg.match(/line (\d+)/)?.[1]) || undefined;
-    throw new ParseError(msg.replace(/\s*on line \d+\.?/, '').replace(/\.$/, ''), line);
-  }
-  const style = !opts.style || opts.style === 'auto' ? detectStyle(quads) : opts.style;
-  return buildVocab(quads, prefixes, lang, style);
-}
-
-export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang = 'en', style: StyleId = 'skos'): Vocab {
+/**
+ * Reads quads as a SKOS vocabulary, or as an ontology when `style` is 'owl'.
+ *
+ * With `focus`, the concepts are exactly those resources: the focus nodes of a closure query such
+ * as 'wrybill-scheme-concepts', which decides membership. Without it, every resource the quads
+ * type as skos:Concept or link with a SKOS relation is a concept, which is how `parseTurtle`
+ * reads a whole document.
+ */
+export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang = 'en', style: StyleId = 'skos', focus?: string[]): Vocab {
   if (style === 'owl') return buildOntology(quads, prefixes, lang);
   const idx = index(quads);
   const get = (s: string, p: string) => idx.get(s)?.get(p);
@@ -73,6 +56,10 @@ export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang
     else if (p === SKOS + 'broader' || p === SKOS + 'narrower' || p === SKOS + 'related') { conceptIris.add(s); conceptIris.add(o); }
     else if (p === SKOS + 'inScheme' || p === SKOS + 'topConceptOf') { conceptIris.add(s); schemeIris.add(o); }
     else if (p === SKOS + 'hasTopConcept') { schemeIris.add(s); conceptIris.add(o); }
+  }
+  if (focus) {
+    conceptIris.clear();
+    for (const f of focus) conceptIris.add(f);
   }
   for (const s of schemeIris) conceptIris.delete(s);
 
@@ -130,5 +117,5 @@ export function buildVocab(quads: Quad[], prefixes: Record<string, string>, lang
     if (q.predicate.value === SKOS + 'prefLabel' && q.object.termType === 'Literal' && (q.object as any).language)
       languages.add((q.object as any).language);
 
-  return { schemes, concepts, prefixes, languages: [...languages].sort(), quads, style: 'skos' };
+  return { schemes, concepts, prefixes, languages: [...languages].sort(), quads, style: 'skos', ...(focus ? { closure: true } : {}) };
 }

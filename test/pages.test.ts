@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { buildTree, parseTurtle, showValue, triplesReferring, valuesOf, type ShownValue } from '@wrybill/core';
+import { parseTurtle } from '@wrybill/core/n3';
+import { buildTree, showValue, triplesReferring, valuesOf, type ShownValue } from '@wrybill/core';
 import { renderListResults, renderResourcePage, renderValue, resourceHref } from '@wrybill/render';
 import { DataFactory } from 'n3';
 import { describe, expect, it } from 'vitest';

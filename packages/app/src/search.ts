@@ -4,52 +4,85 @@ import { browseHref } from './browse.ts';
 import type { Dataset } from './pages.ts';
 import { SKOS, term } from './terms.ts';
 import { showBackendSearch } from './backend-search.ts';
-import { showLucene } from './lucene.ts';
 import type { SchemeSummary } from '@wrybill/core';
 
 /**
  * One Search page with three scopes. Browser: the scheme loaded in this browser, with facets
- * (this file). SPARQL: the endpoint matches and ranks (backend-search.ts). Jena-Lucene: a form
- * over the endpoint's text indexes (lucene.ts). The two endpoint scopes are disabled until a
- * SPARQL source is connected.
+ * (this file). SPARQL: the source matches and ranks, with stored queries, whatever the source is
+ * (backend-search.ts). Jena-Lucene: a form over a SPARQL endpoint's text indexes (lucene.ts),
+ * which loads with the RDF parser it needs when the scope is first opened.
  */
 export type Scope = 'browser' | 'sparql' | 'lucene';
 
 export interface SearchPageContext {
   scope: Scope;
   dataset: Dataset | undefined;
+  /** The key of the current source (see runner.ts), if there is one. */
+  source?: string;
+  sourceName?: string;
+  /** The source's key when it is a SPARQL endpoint or the sqlib server, which Jena-Lucene needs. */
   endpoint?: string;
   lang: string;
   schemeLabel: (iri: string) => string | undefined;
   schemes: () => SchemeSummary[];
-  setEndpoint: (url: string) => void;
+  /** The jena-text index names to search, and names to suggest. */
+  indexes: { instance: string; reference: string; names: string[] };
+  setIndexes: (instance: string, reference: string) => void;
+  chooseSource: () => void;
   setScope: (scope: Scope) => void;
 }
 
+let lucene: Promise<typeof import('./lucene.ts')> | undefined;
+/** The Lucene module, loaded on first use. */
+export const loadLucene = () => (lucene ??= import('./lucene.ts'));
+
 export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: string, setQuery: (q: string) => void) {
-  const ep = !!ctx.endpoint;
-  const scopes: [Scope, string, string][] = [
-    ['browser', 'Browser', 'The data loaded in this browser. Search, facets and filters run here.'],
-    ['sparql', 'SPARQL', ep ? 'The endpoint matches and ranks, over every concept it holds' : 'Needs a SPARQL endpoint'],
-    ['lucene', 'Jena-Lucene', ep ? 'Full text through jena-text indexes at the endpoint' : 'Needs a SPARQL endpoint with jena-text'],
+  const src = !!ctx.source, ep = !!ctx.endpoint;
+  const scopes: [Scope, string, string, boolean][] = [
+    ['browser', 'Browser', 'The data loaded in this browser. Search, facets and filters run here.', true],
+    ['sparql', 'SPARQL', src ? 'The source matches and ranks, over every concept it holds' : 'Needs a source', src],
+    ['lucene', 'Jena-Lucene', ep ? 'Full text through jena-text indexes at the endpoint' : 'Needs a SPARQL endpoint with jena-text', ep],
   ];
+  const ix = ctx.indexes;
   el.innerHTML = String(html`
     <div class="search-page">
       <div class="scope">
-        <div class="seg" role="group" aria-label="Where to search">${scopes.map(([id, label, title]) => html`
-          <button type="button" data-scope="${id}" aria-pressed="${id === ctx.scope}" title="${title}" ${id !== 'browser' && !ep && html`disabled`}>${label}</button>`)}
+        <div class="seg" role="group" aria-label="Where to search">${scopes.map(([id, label, title, on]) => html`
+          <button type="button" data-scope="${id}" aria-pressed="${id === ctx.scope}" title="${title}" ${!on && html`disabled`}>${label}</button>`)}
         </div>
-        ${!ep && html`<span class="meta">SPARQL and Jena-Lucene need an endpoint. <a href="/open" data-nav>Connect one</a></span>`}
+        ${!ep && html`<span class="meta">Jena-Lucene needs an endpoint. <a href="/open" data-nav>Connect one</a></span>`}
+        ${ctx.scope === 'lucene' && ep && html`<form class="lucene-idx" data-indexes>
+          <label class="field"><span title="text:indexId of the index holding the data searched">Instance</span><input name="instance" list="lucene-names" value="${ix.instance}" required autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span title="text:indexId of the index holding the controlled terms. Empty when one index holds both.">Terminology</span><input name="reference" list="lucene-names" value="${ix.reference}" autocomplete="off" spellcheck="false"></label>
+          <datalist id="lucene-names">${ix.names.map(n => html`<option value="${n}"></option>`)}</datalist>
+          <button class="btn" type="submit">Load indexes</button>
+        </form>`}
       </div>
       <div class="scope-body"></div>
     </div>`);
-  el.querySelector('.scope')!.addEventListener('click', e => {
+  const bar = el.querySelector<HTMLElement>('.scope')!;
+  bar.addEventListener('click', e => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-scope]');
     if (b && !b.disabled && b.dataset.scope !== ctx.scope) ctx.setScope(b.dataset.scope as Scope);
   });
+  bar.addEventListener('submit', e => {
+    const f = (e.target as Element).closest<HTMLFormElement>('[data-indexes]');
+    if (!f) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const value = (name: string) => (f.elements.namedItem(name) as HTMLInputElement).value.trim();
+    if (value('instance')) ctx.setIndexes(value('instance'), value('reference'));
+  });
   const body = el.querySelector<HTMLElement>('.scope-body')!;
-  if (ctx.scope === 'sparql') showBackendSearch(body, { endpoint: ctx.endpoint, lang: ctx.lang, schemeLabel: ctx.schemeLabel }, q, setQuery);
-  else if (ctx.scope === 'lucene') showLucene(body, { endpoint: ctx.endpoint, lang: ctx.lang, schemes: ctx.schemes, setEndpoint: ctx.setEndpoint }, q, setQuery);
+  if (ctx.scope === 'sparql') showBackendSearch(body, { endpoint: ctx.source, sourceName: ctx.sourceName, lang: ctx.lang, schemeLabel: ctx.schemeLabel }, q, setQuery);
+  else if (ctx.scope === 'lucene' && !ep) body.innerHTML = String(html`<div class="doc"><p class="empty">No SPARQL endpoint</p></div>`);
+  else if (ctx.scope === 'lucene') {
+    body.innerHTML = '<div class="doc"><p class="empty">Loading…</p></div>';
+    void loadLucene().then(m => {
+      if (!body.isConnected) return;
+      m.showLucene(body, { endpoint: ctx.endpoint, lang: ctx.lang, schemes: ctx.schemes, chooseSource: ctx.chooseSource }, q, setQuery);
+    });
+  }
   else showSearch(body, ctx.dataset, q, setQuery);
 }
 

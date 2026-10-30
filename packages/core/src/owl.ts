@@ -1,4 +1,4 @@
-import type { Quad } from 'n3';
+import type { Quad } from './term.ts';
 import { index, iris, pick } from './rdf.ts';
 import type { Concept, Scheme, Vocab } from './types.ts';
 

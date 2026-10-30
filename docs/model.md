@@ -4,7 +4,9 @@ Every view draws a tree, so wrybill has to reduce a scheme's broader/narrower gr
 
 ## Reading the RDF
 
-A resource is treated as a concept if it is typed `skos:Concept`, or if it is the subject or object of `skos:broader`, `skos:narrower` or `skos:related`, or the subject of `skos:inScheme` or `skos:topConceptOf`. A resource is treated as a scheme if it is typed `skos:ConceptScheme` or is named by one of those scheme properties.
+The app and the CLI read a scheme through its closure query, `wrybill-scheme-concepts` (see [sparql.md](sparql.md)), for every source, Turtle in the page included. The concepts are the resources that query returns; a resource that only appears as the object of a link, such as a broader concept outside the scheme, is not one. A resource is treated as a scheme if it is typed `skos:ConceptScheme` or is named by `skos:inScheme`, `skos:topConceptOf` or `skos:hasTopConcept`.
+
+`parseTurtle` in [packages/core/src/n3.ts](../packages/core/src/n3.ts) reads a whole document instead. The `src` attribute of `<wrybill-canvas>` uses it. There, a resource is treated as a concept if it is typed `skos:Concept`, or if it is the subject or object of `skos:broader`, `skos:narrower` or `skos:related`, or the subject of `skos:inScheme` or `skos:topConceptOf`.
 
 `skos:broader` and `skos:narrower` are read as inverses: stating either one gives both. `skos:related` is read as symmetric. Links to resources that are not concepts are ignored.
 
@@ -12,13 +14,15 @@ Each label is chosen in this order: `skos:prefLabel` in the selected language, t
 
 ## Choosing the concepts in a scheme
 
-A scheme's members are:
+Through the closure query, a scheme's members are:
 
 1. its top concepts (`skos:hasTopConcept`, `skos:topConceptOf`), and
 2. concepts that name it with `skos:inScheme`, and
-3. every concept reachable from those through `skos:narrower`, unless that concept names only other schemes.
+3. every concept reachable from a top concept through `skos:narrower` or `skos:broader`, including one that names only other schemes.
 
-If no member is found this way, or the document has no scheme, every concept is drawn under a placeholder root called "All concepts".
+A source with no schemes and no ontologies shows its concepts in no scheme, from `wrybill-unscheme-concepts`, under a placeholder root called "All concepts".
+
+`parseTurtle` reads a whole document, so `buildTree` chooses the members from it: the top concepts, the concepts that name the scheme with `skos:inScheme`, and every concept reachable from those through `skos:narrower`, unless that concept names only other schemes. If no member is found this way, or the document has no scheme, every concept is drawn under "All concepts". The two rules give the same members for a document with one scheme; with several schemes, a narrower concept that names only another scheme is a member through the closure query and not through `parseTurtle`. [test/sources.test.ts](../test/sources.test.ts) has an example.
 
 ## Top concepts
 

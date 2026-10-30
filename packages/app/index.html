@@ -48,8 +48,9 @@
       <a href="/" data-nav data-route="canvas">Canvas</a>
       <a href="/browse" data-nav data-route="browse">Browse</a>
       <a href="/list" data-nav data-route="list">List</a>
+      <a href="/resource" data-nav data-route="resource" id="nav-resource">Resource</a>
       <a href="/ontology" data-nav data-route="ontology" id="nav-ontology" hidden>Document</a>
-      <a href="/search" data-nav data-route="search">Search</a>
+      <a href="/search" data-nav data-route="search" id="nav-search">Search</a>
       <a href="/views" data-nav data-route="views">Views</a>
     </nav>
     <div class="right">
@@ -105,6 +106,10 @@
         <textarea id="ttl" spellcheck="false" autocomplete="off" aria-label="Turtle"></textarea>
       </div>
       <div class="pane" id="pane-sparql" role="tabpanel" aria-labelledby="tab-sparql" hidden>
+        <div class="seg" role="group" aria-label="Queries run" id="via-seg" hidden>
+          <button data-via="direct" title="sqlib runtime in this page, sent to the endpoint">Direct</button>
+          <button data-via="sqlib" id="via-sqlib">sqlib</button>
+        </div>
         <form class="row" id="ep-form">
           <input type="url" id="endpoint" list="endpoints" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint" required>
           <button class="btn" type="submit">Connect</button>
@@ -112,11 +117,10 @@
         <datalist id="endpoints">
           <option value="https://api.idnau.org//sparql">Indigenous Data Network</option>
         </datalist>
-        <div class="schemes" id="schemes" role="listbox" aria-label="Concept schemes"></div>
-        <div class="row" id="view-row" hidden>
-          <select id="view-sel" aria-label="View" title="Which properties to fetch and show"></select>
-          <button class="btn" id="build" title="Choose properties and how to show them">Build view…</button>
-        </div>
+        <form class="row" id="sqlib-form" hidden>
+          <output class="sqlib-name" id="sqlib-name"></output>
+          <button class="btn" type="submit">Connect</button>
+        </form>
       </div>
       <div class="pane" id="pane-url" role="tabpanel" aria-labelledby="tab-url" hidden>
         <form class="row" id="url-form">
@@ -128,12 +132,13 @@
         </datalist>
         <textarea id="url-ttl" readonly spellcheck="false" aria-label="Fetched Turtle"></textarea>
       </div>
+      <div class="schemes" id="items" role="listbox" aria-label="Contents"></div>
+      <div class="row" id="view-row" hidden>
+        <select id="view-sel" aria-label="View" title="Which properties to fetch and show"></select>
+        <button class="btn" id="build" title="Choose properties and how to show them">Build view…</button>
+      </div>
       <div class="status" id="status" role="status"></div>
       <div class="opts">
-        <label class="field" id="style-field"><span>Profile</span><select id="style" title="Read the document as a SKOS vocabulary or as an ontology. Auto picks the one whose types most subjects have.">
-          <option value="auto">Auto</option><option value="skos">Vocabulary</option><option value="owl">Ontology</option>
-        </select></label>
-        <label class="field" id="scheme-field" hidden><span>Scheme</span><select id="scheme"></select></label>
         <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
       </div>
     </aside>

@@ -1,7 +1,8 @@
 import {
-  EndpointRunner, SparqlError, buildViewQuery, compact, defaultRole, profileScheme, readViewSettings, rolesFor, wellKnownPrefixes,
+  SparqlError, buildViewQuery, compact, defaultRole, profileScheme, readViewSettings, rolesFor, wellKnownPrefixes,
   type Field, type Profile, type Role, type ViewSettings,
 } from '@wrybill/core';
+import { runnerFor, sourceInfo } from './runner.ts';
 import { html, render, nothing } from 'lit-html';
 import { deleteView, saveView, viewsFor, type SavedView } from './views.ts';
 
@@ -21,7 +22,10 @@ const ROLE_TIP: Record<Role, string> = {
 };
 
 export interface BuilderTarget {
+  /** The key of the source to profile (see runner.ts). */
   endpoint: string;
+  /** The source's name, when it is Turtle in the page. */
+  sourceName?: string;
   scheme: string;
   schemeLabel: string;
   /** The view to edit; a new one when absent. */
@@ -89,7 +93,7 @@ export async function openBuilder(el: HTMLElement, target: BuilderTarget, h: Bui
   inflight?.abort();
   inflight = new AbortController();
   try {
-    const profile = await profileScheme(new EndpointRunner(target.endpoint), target.scheme, 1000, inflight.signal);
+    const profile = await profileScheme(runnerFor(target.endpoint), target.scheme, 1000, inflight.signal);
     if (!state || state.target !== target) return;
     state.profile = profile;
     // A saved view fetches only what it lists, so a property it does not mention is ignored;
@@ -177,8 +181,8 @@ function draw() {
         <div class="eyebrow">View builder</div>
         <h1>${s.target.schemeLabel}</h1>
         <div class="meta">${profile
-          ? `${profile.sampled >= profile.sampleSize ? `First ${profile.sampled}` : profile.sampled} concepts · ${profile.properties.length} properties · ${s.target.endpoint}`
-          : s.error ? '' : `Profiling ${s.target.endpoint}…`}</div>
+          ? `${profile.sampled >= profile.sampleSize ? `First ${profile.sampled}` : profile.sampled} concepts · ${profile.properties.length} properties · ${sourceInfo(s.target.endpoint, s.target.sourceName).name}`
+          : s.error ? '' : `Profiling ${sourceInfo(s.target.endpoint, s.target.sourceName).name}…`}</div>
       </div>
     </header>
     <div class="b-body">

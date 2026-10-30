@@ -12,6 +12,15 @@ export * from './view.ts';
 export * from './sparql/params.ts';
 export * from './sparql/queries.ts';
 export * from './sparql/client.ts';
+export * from './sparql/bundle.ts';
+export * from './sparql/runners.ts';
+export * from './sparql/store.ts';
+export * from './sparql/items.ts';
+export {
+  blankNode, dedupe, literal, namedNode, quad, quadKey, quadsFromRows, termReader,
+  type BlankNode, type Literal, type NamedNode, type Quad,
+} from './term.ts';
+export { BUNDLE } from './sparql/bundle.generated.ts';
 export * from './values.ts';
 export * from './facet/config.ts';
 export * from './facet/form.ts';

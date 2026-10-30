@@ -1,6 +1,6 @@
 # Views
 
-A view says which properties of a scheme's concepts to fetch from a SPARQL endpoint and how to show them. The view builder (**Build view…** on the SPARQL source) creates one; a saved view is a single SELECT query. Its settings travel inside the query, so anything that can run SPARQL can run it unchanged. The same query in CONSTRUCT form returns the source triples the view selects, for RDF export.
+A view says which properties of a scheme's concepts to fetch and how to show them. The view builder (**Build view…** under the source's contents, for any source) creates one; a saved view is a single SELECT query. Its settings travel inside the query, so anything that can run SPARQL can run it unchanged. The same query in CONSTRUCT form returns the source triples the view selects, for RDF export.
 
 ## Building a view
 
@@ -70,10 +70,10 @@ CONSTRUCT {
 } WHERE {
 ```
 
-and keeps the rest of the query. The two depths bind different variables, and a template triple is produced only when all its variables are bound, so each row gives back exactly the source triples it came from. **Turtle** on the Views page runs this a page at a time and downloads the result. A blank node keeps one label throughout one response, so the structure under it holds together.
+and keeps the rest of the query. The two depths bind different variables, and a template triple is produced only when all its variables are bound, so each row gives back exactly the source triples it came from. A blank node keeps one label throughout one response, so the structure under it holds together.
 
-Views saved before views were SELECT queries are rebuilt from their `# wrybill-view` comment when the app reads them.
+**Turtle** on the Views page gets the same triples without a CONSTRUCT, so the browser needs no RDF parser: it runs the SELECT a page at a time, turns the rows into triples as the canvas does, and writes them as Turtle, each triple once.
 
 ## Storage
 
-Saved views are kept in the browser's `localStorage` under `wrybill:views`, each with its name, endpoint, scheme and query. They do not leave the browser, and clearing the site's data removes them. Storage is separate for each address, including the port, so views saved at `localhost:5178` are not listed at `localhost:5180`. **Export** on the Views page writes them all to `wrybill-views.json`, a file of the form `{"wrybill": "views", "version": 1, "views": [...]}`; **Import…** adds the views in such a file, replacing any saved view with the same id. Because a view is only its query text, it can also be stored as a query in [sqlib](https://github.com/recalcitrantsupplant/sqlib) and run through its API or a static export.
+Saved views are kept in the browser's `localStorage` under `wrybill:views`, each with its name, source, scheme and query. The source is the key [packages/app/src/runner.ts](../packages/app/src/runner.ts) uses: an endpoint URL, `sqlib:` for the configured sqlib server, `page:` and an example's id for Turtle in the editor, or `url:` and a URL. A view for Turtle typed into the editor applies to whatever the editor holds when it is opened. They do not leave the browser, and clearing the site's data removes them. Storage is separate for each address, including the port, so views saved at `localhost:5178` are not listed at `localhost:5180`. **Export** on the Views page writes them all to `wrybill-views.json`, a file of the form `{"wrybill": "views", "version": 1, "views": [...]}`; **Import…** adds the views in such a file, replacing any saved view with the same id. Because a view is only its query text, it can also be stored as a query in [sqlib](https://github.com/recalcitrantsupplant/sqlib) and run through its API or a static export. When a sqlib server is configured, **Save to sqlib** on the Views page does this (see [sparql.md](sparql.md)).

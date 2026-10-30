@@ -15,5 +15,10 @@
     "@wrybill/render": "workspace:*",
     "@wrybill/style": "workspace:*",
     "lit-html": "^3.3.3"
+  },
+  "devDependencies": {
+    "@kurrawongai/codemirror-lang-sparql12": "^0.5.0",
+    "@lezer/common": "^1.5.3",
+    "@lezer/highlight": "^1.2.5"
   }
 }

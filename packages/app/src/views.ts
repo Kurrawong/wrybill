@@ -1,4 +1,3 @@
-import { buildViewQuery, type Field, type Role } from '@wrybill/core';
 
 /**
  * Saved views, kept in this browser's localStorage. A saved view is its query plus where it
@@ -8,35 +7,23 @@ import { buildViewQuery, type Field, type Role } from '@wrybill/core';
 export interface SavedView {
   id: string;
   name: string;
+  /** The key of the source the view reads (see runner.ts): an endpoint URL, `sqlib:`, or `page:` or `url:` for Turtle in the page. */
   endpoint: string;
   scheme: string;
   /** The scheme's label when the view was saved, for listing views without contacting the endpoint. */
   schemeLabel?: string;
   query: string;
   saved: string;
+  /** The sqlib query the view was saved as, when it has been. */
+  sqlibQuery?: string;
 }
 
 const KEY = 'wrybill:views';
 
-/**
- * A view saved before views were SELECT queries carries its settings as JSON in a
- * `# wrybill-view` comment on a CONSTRUCT query; it is rebuilt as a SELECT from those settings.
- */
-function upgrade(v: SavedView): SavedView {
-  const m = v.query.match(/^# wrybill-view (\{.*\})$/m);
-  if (!m) return v;
-  try {
-    const old = JSON.parse(m[1]) as { roles?: Record<string, Role>; required?: string[] };
-    const fields: Field[] = Object.entries(old.roles ?? {}).filter(([, r]) => r !== 'ignore')
-      .map(([p, r]) => ({ path: [p], role: r as Field['role'], ...(old.required?.includes(p) ? { required: true } : {}) }));
-    return { ...v, query: buildViewQuery({ fields }) };
-  } catch { return v; }
-}
-
 export function loadViews(): SavedView[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(v) ? v.map(upgrade) : [];
+    return Array.isArray(v) ? v : [];
   } catch { return []; }
 }
 

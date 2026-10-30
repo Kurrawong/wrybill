@@ -1,16 +1,17 @@
 import {
-  ConceptSearch, EndpointRunner, SparqlError, compact, exportView, prefixesFor, pickLiterals, showValue, table, toTurtle, triplesAbout, triplesReferring, valuesOf,
+  ConceptSearch, SparqlError, compact, exportView, loadResource, prefixesFor, pickLiterals, saveSqlibQuery, showValue, table, toTurtle, valuesOf,
   wellKnownPrefixes, type Quad, type RdfTerm, type ShownValue, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
+import { SQLIB, runnerFor, sourceInfo } from './runner.ts';
 import '@wrybill/canvas';
 import {
-  html, renderListResults, renderResourcePage, resourceHref, type ListColumn, type ListRow, type ResourceSection,
+  html, renderInbound, renderListResults, renderResourcePage, resourceHref, resourceTop, type ListColumn, type ListRow, type ResourceSection,
 } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
 import { SKOS, noteUnlabelled, term, RDFS_RESOURCE } from './terms.ts';
 import { RADIUS, SPACE, TEXT } from '@wrybill/style';
 import { currentPalette } from './palette.ts';
-import { exportViews, importViews, loadViews, deleteView, type SavedView } from './views.ts';
+import { exportViews, importViews, loadViews, deleteView, saveView, type SavedView } from './views.ts';
 
 /** What the list and concept pages draw from: the scheme currently loaded in the app. */
 export interface Dataset {
@@ -120,26 +121,35 @@ const RELATION_PROPS = ['broader', 'narrower', 'related'].map(k => SKOS + k);
 const DEFINITION_PROPS = [SKOS + 'definition', 'http://purl.org/dc/terms/description', 'https://schema.org/description'];
 
 export interface ResourceSource {
-  /** The SPARQL endpoint to describe from; without one, the loaded Turtle is used. */
+  /** The key of the source to read the resource from (see runner.ts). */
   endpoint?: string;
+  /** The source's name, shown as where the triples came from. */
+  name?: string;
+  /** The page the resource was opened from. */
+  back?: { href: string; label: string };
 }
 
-const described = new Map<string, Promise<{ quads: Quad[]; referrers: { s: string; p: string }[] }>>();
+/** Inbound references per page; a resource can have very many. One more is asked for, to know whether there are more. */
+const INBOUND_PAGE = 5;
 
-/** The default view of a resource: DESCRIBE, plus what refers to it, cached for the session. */
+type Referrer = { s: string; p: string };
+
+/** One page of the resources that refer to `iri`, and whether there are more after it. */
+async function referrersPage(endpoint: string, iri: string, offset: number): Promise<{ referrers: Referrer[]; more: boolean }> {
+  const rows = await runnerFor(endpoint).select('wrybill-referrers', { tables: [table('resource', [iri])], limits: { 1: INBOUND_PAGE + 1 }, offsets: { 2: offset } });
+  const all = rows.filter(r => r.s && r.p).map(r => ({ s: r.s!.value, p: r.p!.value }));
+  return { referrers: all.slice(0, INBOUND_PAGE), more: rows.length > INBOUND_PAGE };
+}
+
+const described = new Map<string, Promise<{ quads: Quad[]; referrers: Referrer[]; more: boolean }>>();
+
+/** The default view of a resource: its triples and the blank nodes under it, plus what refers to it, cached for the session. */
 function describe(endpoint: string, iri: string) {
   const key = `${endpoint} ${iri}`;
   let p = described.get(key);
   if (!p) {
-    const runner = new EndpointRunner(endpoint);
-    const arg = { tables: [table('resource', [iri])] };
-    p = Promise.all([
-      runner.construct('wrybill-describe', arg),
-      runner.select('wrybill-referrers', { ...arg, limits: { 1: 200 } }),
-    ]).then(([quads, rows]) => ({
-      quads,
-      referrers: rows.filter(r => r.s && r.p).map(r => ({ s: r.s!.value, p: r.p!.value })),
-    }));
+    p = Promise.all([loadResource(runnerFor(endpoint), iri), referrersPage(endpoint, iri, 0)])
+      .then(([quads, page]) => ({ quads, ...page }));
     p.catch(() => described.delete(key));
     described.set(key, p);
   }
@@ -147,23 +157,31 @@ function describe(endpoint: string, iri: string) {
 }
 
 let resourceTicket = 0;
-let resourceEndpoint: string | undefined;
 
 /** One resource: what the source says about it, grouped, with labels from the label cache. */
 export async function showResource(el: HTMLElement, d: Dataset | undefined, iri: string, src: ResourceSource) {
   const my = ++resourceTicket;
-  resourceEndpoint = src.endpoint;
-  if (!d && !src.endpoint) return noData(el);
+  el.onsubmit = e => {
+    const f = (e.target as Element).closest<HTMLFormElement>('[data-goto]');
+    if (!f) return;
+    e.preventDefault();
+    const next = new FormData(f).get('iri')?.toString().trim();
+    if (next) el.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: resourceHref(next) } }));
+  };
+  if (!iri) {
+    el.innerHTML = String(html`<div class="doc">${resourceTop(src.back)}</div>`);
+    el.querySelector<HTMLInputElement>('[data-goto] input')?.focus();
+    return;
+  }
+  if (!src.endpoint) return noData(el);
+  const endpoint: string = src.endpoint;
   el.innerHTML = String(html`<div class="doc"><p class="empty">Loading…</p></div>`);
 
   let quads: Quad[];
-  let referrers: { s: string; p: string }[];
+  let referrers: Referrer[];
+  let more: boolean;
   try {
-    if (src.endpoint) ({ quads, referrers } = await describe(src.endpoint, iri));
-    else {
-      quads = triplesAbout(d!.vocab, iri);
-      referrers = triplesReferring(d!.vocab, iri).filter(q => q.subject.termType === 'NamedNode').map(q => ({ s: q.subject.value, p: q.predicate.value }));
-    }
+    ({ quads, referrers, more } = await describe(endpoint, iri));
   } catch (e) {
     if (my !== resourceTicket) return;
     el.innerHTML = String(html`<div class="doc"><p class="empty">${e instanceof SparqlError ? e.message : String(e)}</p></div>`);
@@ -172,74 +190,106 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   const lang = d?.lang ?? 'en';
   const about = quads.filter(q => q.subject.value === iri);
   const vocab = d?.vocab ?? emptyVocab(quads);
-  const iris = [iri, ...about.map(q => q.predicate.value), ...about.filter(q => q.object.termType === 'NamedNode').map(q => q.object.value),
+  // Labels for the resource's properties and values, and for those of the blank nodes under it.
+  const shownQuads = quads.filter(q => q.subject.value === iri || q.subject.termType === 'BlankNode');
+  const iris = [iri, ...shownQuads.map(q => q.predicate.value), ...shownQuads.filter(q => q.object.termType === 'NamedNode').map(q => q.object.value),
     ...referrers.flatMap(r => [r.s, r.p])];
   // The page is drawn at once with the labels the data holds, then again when the label cache answers.
-  drawResource(el, d, iri, quads, referrers, new Map());
+  draw(new Map());
   const labels = await labelsFor(src.endpoint, iris.filter(i => !vocab.concepts.has(i)), lang);
   if (my !== resourceTicket) return;
   for (const i of new Set(iris)) {
     const c = vocab.concepts.get(i);
     if (c ? c.unlabelled : !labels.has(i)) noteUnlabelled(i, 'resource page');
   }
-  if (labels.size) drawResource(el, d, iri, quads, referrers, labels);
-}
+  if (labels.size) draw(labels);
 
-function drawResource(el: HTMLElement, d: Dataset | undefined, iri: string, quads: Quad[], referrers: { s: string; p: string }[], labels: Map<string, string>) {
-  const lang = d?.lang ?? 'en';
-  const about = quads.filter(q => q.subject.value === iri);
-  const vocab = d?.vocab ?? emptyVocab(quads);
-  const src = { endpoint: resourceEndpoint };
+  function draw(labels: Map<string, string>) {
+    const keyOf = (p: string) => labels.get(p) ?? key(vocab, p);
+    // A blank node is shown with its own properties, nested, as deep as the resource query reads
+    // them; the depth limit also stops a blank node that refers back to itself.
+    const show = (t: RdfTerm, depth = 0): ShownValue => {
+      if (t.termType !== 'BlankNode' || depth >= 4) return showValue(t, vocab, labels);
+      const own = quads.filter(q => q.subject.termType === 'BlankNode' && q.subject.value === t.value);
+      const byProp = new Map<string, RdfTerm[]>();
+      for (const q of own) byProp.set(q.predicate.value, [...(byProp.get(q.predicate.value) ?? []), q.object]);
+      const rows = [...byProp].map(([p, os]) => ({ key: keyOf(p), title: p, values: os.map(o => show(o, depth + 1)) }))
+        .sort((a, b) => collator.compare(a.key, b.key));
+      return { kind: 'blank', text: '(blank node)', rows };
+    };
+    const named = (id: string) => show({ termType: 'NamedNode', value: id } as RdfTerm);
+    const values = (p: string) => about.filter(q => q.predicate.value === p).map(q => show(q.object));
+    const props = [...new Set(about.map(q => q.predicate.value))];
+    const row = (p: string) => ({ key: keyOf(p), title: p, values: values(p) });
 
-  const show = (t: RdfTerm) => showValue(t, vocab, labels);
-  const named = (id: string) => show({ termType: 'NamedNode', value: id } as RdfTerm);
-  const keyOf = (p: string) => labels.get(p) ?? key(vocab, p);
-  const values = (p: string) => about.filter(q => q.predicate.value === p).map(q => show(q.object));
-  const props = [...new Set(about.map(q => q.predicate.value))];
-  const row = (p: string) => ({ key: keyOf(p), title: p, values: values(p) });
+    const n = d?.tree.nodes.get(iri);
+    const c = vocab.concepts.get(iri);
+    const ownLabel = c && !c.unlabelled ? c.label : n && !n.unlabelled ? n.label : labels.get(iri);
+    const path: ShownValue[] = [];
+    if (n && d) {
+      const root = d.tree.nodes.get(d.tree.root)!;
+      if (iri !== root.id) path.push({ kind: 'concept', id: root.id, text: root.label, unlabelled: root.unlabelled });
+      const ancestors: string[] = [];
+      for (let p = n.parent; p && p !== d.tree.root; p = d.tree.nodes.get(p)!.parent) ancestors.unshift(p);
+      path.push(...ancestors.map(named));
+    }
+    const definition = DEFINITION_PROPS.map(p => pickLiterals(about.filter(q => q.predicate.value === p).map(q => q.object), lang)[0]).find(Boolean);
+    const types = about.filter(q => q.predicate.value === RDF_TYPE).map(q => named(q.object.value).text);
 
-  const n = d?.tree.nodes.get(iri);
-  const c = vocab.concepts.get(iri);
-  const ownLabel = c && !c.unlabelled ? c.label : n && !n.unlabelled ? n.label : labels.get(iri);
-  const path: ShownValue[] = [];
-  if (n && d) {
-    const root = d.tree.nodes.get(d.tree.root)!;
-    if (iri !== root.id) path.push({ kind: 'concept', id: root.id, text: root.label, unlabelled: root.unlabelled });
-    const ancestors: string[] = [];
-    for (let p = n.parent; p && p !== d.tree.root; p = d.tree.nodes.get(p)!.parent) ancestors.unshift(p);
-    path.push(...ancestors.map(named));
+    // Each triple pointing here, as subject then property, in the order the source returned them,
+    // so rows already shown stay where they are when more are loaded.
+    const inboundRow = (r: Referrer, names: (id: string) => ShownValue, keys: (p: string) => string) => ({ subject: names(r.s), key: keys(r.p), title: r.p });
+    const inbound = referrers.map(r => inboundRow(r, named, keyOf));
+
+    const sections: ResourceSection[] = [
+      { title: 'Labels', rows: props.filter(p => LABEL_PROPS.has(p)).map(row) },
+      { title: 'Relations', rows: RELATION_PROPS.filter(p => props.includes(p)).map(row) },
+      { title: 'Properties', rows: props.filter(p => !LABEL_PROPS.has(p) && !RELATION_PROPS.includes(p) && p !== RDF_TYPE && !DEFINITION_PROPS.includes(p)).sort((a, b) => keyOf(a).localeCompare(keyOf(b))).map(row) },
+    ];
+    el.innerHTML = String(renderResourcePage({
+      id: iri, label: ownLabel ?? iri, unlabelled: !ownLabel,
+      eyebrow: types.length ? types.join(' · ') : term(RDFS_RESOURCE),
+      path, definition, missing: n?.missing ?? [], context: !!n,
+      actions: d && iri === d.tree.root ? [{ href: '/list', label: 'List concepts' }] : [],
+      sections, turtle: toTurtle(quads, vocab.prefixes),
+      source: src.name ?? endpoint,
+      back: src.back,
+      inbound,
+      inboundMore: more,
+    }));
+
+    // Show more: the next page of inbound references, with their labels, appended in place.
+    let offset = INBOUND_PAGE;
+    el.onclick = async e => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('[data-more-inbound]');
+      if (!b) return;
+      b.disabled = true;
+      let page;
+      try { page = await referrersPage(endpoint, iri, offset); } catch (err) {
+        b.disabled = false;
+        b.title = err instanceof SparqlError ? err.message : String(err);
+        return;
+      }
+      if (my !== resourceTicket) return;
+      offset += INBOUND_PAGE;
+      const fresh = await labelsFor(src.endpoint, page.referrers.flatMap(r => [r.s, r.p]).filter(i => !vocab.concepts.has(i) && !labels.has(i)), lang);
+      if (my !== resourceTicket) return;
+      for (const [k, v] of fresh) labels.set(k, v);
+      inbound.push(...page.referrers.map(r => inboundRow(r, named, keyOf)));
+      el.querySelector('[data-inbound]')!.outerHTML = String(renderInbound(inbound, ownLabel ?? iri, page.more));
+    };
+    const slot = el.querySelector<HTMLElement>('[data-context-canvas]');
+    if (!slot || !d) return;
+    const canvas = document.createElement('wrybill-canvas');
+    canvas.setAttribute('view', 'nested');
+    slot.appendChild(canvas);
+    canvas.tree = d.tree;
+    canvas.showPosition(iri);
+    canvas.addEventListener('select', e => {
+      const id = (e as CustomEvent<{ id: string }>).detail.id;
+      if (id !== iri) slot.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: resourceHref(id) } }));
+    });
   }
-  const definition = DEFINITION_PROPS.map(p => pickLiterals(about.filter(q => q.predicate.value === p).map(q => q.object), lang)[0]).find(Boolean);
-  const types = about.filter(q => q.predicate.value === RDF_TYPE).map(q => named(q.object.value).text);
-
-  const refs = new Map<string, string[]>();
-  for (const r of referrers) if (r.s !== iri) refs.set(r.p, [...new Set([...(refs.get(r.p) ?? []), r.s])]);
-
-  const sections: ResourceSection[] = [
-    { title: 'Labels', rows: props.filter(p => LABEL_PROPS.has(p)).map(row) },
-    { title: 'Relations', rows: RELATION_PROPS.filter(p => props.includes(p)).map(row) },
-    { title: 'Properties', rows: props.filter(p => !LABEL_PROPS.has(p) && !RELATION_PROPS.includes(p) && p !== RDF_TYPE && !DEFINITION_PROPS.includes(p)).sort((a, b) => keyOf(a).localeCompare(keyOf(b))).map(row) },
-    { title: 'Referred to by', rows: [...refs].map(([p, ids]) => ({ key: keyOf(p), title: p, values: ids.map(named) })) },
-  ];
-  el.innerHTML = String(renderResourcePage({
-    id: iri, label: ownLabel ?? iri, unlabelled: !ownLabel,
-    eyebrow: types.length ? types.join(' · ') : term(RDFS_RESOURCE),
-    path, definition, missing: n?.missing ?? [], context: !!n,
-    actions: d && iri === d.tree.root ? [{ href: '/list', label: 'List concepts' }] : [],
-    sections, turtle: toTurtle(quads, vocab.prefixes),
-    source: src.endpoint ? `DESCRIBE · ${src.endpoint}` : 'Loaded Turtle',
-  }));
-  const slot = el.querySelector<HTMLElement>('[data-context-canvas]');
-  if (!slot || !d) return;
-  const canvas = document.createElement('wrybill-canvas');
-  canvas.setAttribute('view', 'nested');
-  slot.appendChild(canvas);
-  canvas.tree = d.tree;
-  canvas.showPosition(iri);
-  canvas.addEventListener('select', e => {
-    const id = (e as CustomEvent<{ id: string }>).detail.id;
-    if (id !== iri) slot.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: resourceHref(id) } }));
-  });
 }
 
 /** A vocabulary holding only prefixes, for showing values when no scheme is loaded. */
@@ -273,17 +323,18 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
         ${message && html`<span class="b-msg" role="status">${message}</span>`}
       </div>
       ${views.length ? html`<table class="table">
-        <thead><tr><th>View</th><th>Scheme</th><th>Endpoint</th><th>Saved</th><th></th></tr></thead>
+        <thead><tr><th>View</th><th>Scheme</th><th>Source</th><th>Saved</th><th></th></tr></thead>
         <tbody>${views.map(v => html`<tr>
           <td class="name">${v.name}<details class="v-query"><summary>Query</summary><pre>${v.query}</pre></details></td>
           ${(() => { const label = v.schemeLabel ?? hooks.schemeLabel(v); return html`<td class="${label ? '' : 'iri'}" title="${v.scheme}">${label ?? v.scheme}</td>`; })()}
-          <td class="iri">${v.endpoint}</td>
+          ${(() => { const info = sourceInfo(v.endpoint); return html`<td class="via" title="${info.detail}"><span class="tag">${info.via}</span> ${info.name}</td>`; })()}
           <td class="num">${new Date(v.saved).toLocaleDateString()}</td>
           <td class="acts">
             <button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
             <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
             <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>
             <button class="link" type="button" data-act="turtle" data-id="${v.id}" title="Download the triples this view selects, as Turtle">Turtle</button>
+            ${SQLIB && html`<button class="link" type="button" data-act="sqlib" data-id="${v.id}" title="${v.sqlibQuery ? `Save a new version of ${v.sqlibQuery} in ${SQLIB.library}` : `Save as a query in ${SQLIB.library}`}">${v.sqlibQuery ? 'Update in sqlib' : 'Save to sqlib'}</button>`}
             <button class="link danger" type="button" data-act="delete" data-id="${v.id}">Delete</button>
           </td>
         </tr>`)}</tbody>
@@ -307,6 +358,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
       case 'list': if (v) hooks.openList(v); break;
       case 'edit': if (v) hooks.edit(v); break;
       case 'turtle': if (v) void downloadTurtle(el, v); break;
+      case 'sqlib': if (v) void saveToSqlib(el, hooks, v); break;
       case 'delete': if (v) { deleteView(v.id); showViews(el, hooks, 'Deleted'); } break;
     }
   };
@@ -319,7 +371,22 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
   };
 }
 
-/** Runs a view's CONSTRUCT form and downloads the result as Turtle. */
+/**
+ * Saves a view's query in the configured sqlib library, as a new query or as a new version of the
+ * one it was saved as before, and records the stored query on the view.
+ */
+async function saveToSqlib(el: HTMLElement, hooks: ViewsPageHooks, v: SavedView) {
+  if (!SQLIB) return;
+  try {
+    const id = await saveSqlibQuery(v.query, { api: SQLIB.api, library: SQLIB.library, name: v.name, queryId: v.sqlibQuery, comment: `Saved from wrybill: ${v.scheme}` });
+    saveView({ ...v, sqlibQuery: id });
+    showViews(el, hooks, 'Saved to sqlib');
+  } catch (e) {
+    showViews(el, hooks, e instanceof SparqlError ? e.message : String(e));
+  }
+}
+
+/** Runs a view's query and downloads the triples it selects as Turtle. */
 async function downloadTurtle(el: HTMLElement, v: SavedView) {
   const status = (msg: string) => {
     const s = el.querySelector('.list-tools .b-msg') ?? el.querySelector('.list-tools')!.appendChild(Object.assign(document.createElement('span'), { className: 'b-msg' }));
@@ -329,7 +396,7 @@ async function downloadTurtle(el: HTMLElement, v: SavedView) {
   status('Exporting…');
   let quads: Quad[];
   try {
-    quads = await exportView(new EndpointRunner(v.endpoint), v.scheme, v.query, { onProgress: n => status(`Exporting… ${n}`) });
+    quads = await exportView(runnerFor(v.endpoint), v.scheme, v.query, { onProgress: n => status(`Exporting… ${n}`) });
   } catch (e) {
     status(e instanceof SparqlError ? e.message : String(e));
     return;
