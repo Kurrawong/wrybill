@@ -47,8 +47,7 @@ interface State {
   owlTree: 'classes' | 'terms';
   /** The file name when the Turtle came from a file, for the scheme switcher and the recent list. */
   fileName?: string;
-  /** Whether the source drawer and the details panel are open on the canvas page. */
-  drawer: boolean;
+  /** Whether the details panel is shown on the canvas page. */
   panel: boolean;
 }
 
@@ -56,7 +55,7 @@ const KEY = 'wrybill:state';
 /** True on a browser that has never saved state: the first visit opens the Open screen. */
 let firstVisit = false;
 const load = (): State => {
-  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', style: 'auto', owlTree: 'classes', drawer: false, panel: true };
+  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', style: 'auto', owlTree: 'classes', panel: true };
   try {
     // State saved before the rename from vocviz is still read.
     const s = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem('vocviz:state') ?? 'null');
@@ -449,18 +448,14 @@ $('export-md').addEventListener('click', () => {
   download(new Blob([renderMarkdown(tree)], { type: 'text/markdown' }), `${fileStem()}.md`);
 });
 
-// ---------- rail: the source drawer and the details panel ----------
+// ---------- details panel toggle ----------
 
-const drawer = $('drawer'), railSource = $<HTMLButtonElement>('rail-source'), railPanel = $<HTMLButtonElement>('rail-panel');
-function drawRail() {
-  drawer.hidden = !state.drawer;
-  railSource.setAttribute('aria-pressed', String(state.drawer));
+const panelBtn = $<HTMLButtonElement>('panel-btn');
+function drawPanel() {
   panel.hidden = !state.panel;
-  railPanel.setAttribute('aria-pressed', String(state.panel));
+  panelBtn.setAttribute('aria-pressed', String(state.panel));
 }
-railSource.addEventListener('click', () => { state.drawer = !state.drawer; save(); drawRail(); });
-$('drawer-close').addEventListener('click', () => { state.drawer = false; save(); drawRail(); });
-railPanel.addEventListener('click', () => { state.panel = !state.panel; save(); drawRail(); setTimeout(() => canvas.fit(), 50); });
+panelBtn.addEventListener('click', () => { state.panel = !state.panel; save(); drawPanel(); setTimeout(() => canvas.fit(), 50); });
 
 // A copy button anywhere copies its IRI and says so for a moment.
 document.addEventListener('click', e => {
@@ -544,17 +539,10 @@ let page: Page = 'canvas';
 const dataset = (): Dataset | undefined =>
   vocab && tree ? { vocab, tree, view: currentView, viewName: state.mode === 'sparql' ? remote?.viewName : undefined, lang: state.lang } : undefined;
 
-/** The scheme switcher in the top bar: what is loaded, from where, and how much. */
+/** The window title names what is loaded; the Data button in the top bar is the way to change it. */
 function renderContext() {
   const root = tree?.nodes.get(tree.root);
-  const viewName = state.mode === 'sparql' ? remote?.viewName : undefined;
-  const name = $('scheme-name'), tag = $('scheme-tag'), count = $('scheme-n');
-  if (!root) { name.textContent = loading ? 'Loading…' : 'Open data'; tag.hidden = true; count.textContent = ''; return; }
-  name.textContent = [root.label, viewName].filter(Boolean).join(' · ');
-  name.classList.toggle('iri', !!root.unlabelled);
-  tag.hidden = false;
-  tag.textContent = state.mode === 'sparql' ? 'endpoint' : state.mode === 'url' ? 'url' : state.source !== 'custom' ? 'example' : state.fileName ? 'file' : 'turtle';
-  count.textContent = tree ? String(tree.order.length - 1) : '';
+  document.title = root ? `${root.label} · wrybill` : 'wrybill';
 }
 
 /** Redraws the current document page when the data under it changes. */
@@ -629,7 +617,7 @@ function route() {
   appEl.hidden = page !== 'canvas';
   builderEl.hidden = page !== 'build';
   pageEl.hidden = !DOC_PAGES.includes(page);
-  document.querySelectorAll<HTMLAnchorElement>('.nav a, .scheme-btn').forEach(a => {
+  document.querySelectorAll<HTMLAnchorElement>('.nav a, #data-btn').forEach(a => {
     if (a.dataset.route === page || (page === 'resource' && a.dataset.route === 'list')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -733,6 +721,17 @@ const openHooks: OpenHooks = {
     else showStatus('The text of this entry was too large to keep. Open the file again.', true);
   },
   url: () => state.url,
+  text: () => (state.mode === 'turtle' ? state.text : ''),
+  schemeChoices: () => (state.mode === 'sparql' ? [] : [...schemeSel.options].map(o => ({ iri: o.value, label: o.textContent ?? o.value }))),
+  scheme: () => state.scheme,
+  setScheme(iri: string) { state.scheme = schemeSel.value = iri; apply(); },
+  languages: () => vocab?.languages ?? [],
+  lang: () => state.lang,
+  setLang(l: string) { state.lang = langSel.value = l; apply(); if (state.mode === 'sparql' && schemes.length) renderSchemes(); },
+  views: () => (state.mode === 'sparql' && state.endpointScheme ? [...viewSel.options].map(o => ({ id: o.value, label: o.textContent ?? o.value })) : []),
+  view: () => state.viewId ?? '',
+  setView(id: string) { viewSel.value = id; viewSel.dispatchEvent(new Event('change')); },
+  buildView() { navigate('/build'); },
   go() { navigate('/'); },
 };
 
@@ -746,7 +745,7 @@ relatedBox.checked = canvas.related = state.related;
 fillExamples();
 setView(state.view);
 setMode(state.mode);
-drawRail();
+drawPanel();
 if (state.viewId === 'unsaved') state.viewId = undefined;
 // A first visit lands on the Open screen, with the first example already drawn behind it.
 if (firstVisit && (location.pathname.replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', '/open');

@@ -42,6 +42,20 @@ export interface OpenHooks {
   openRecent(r: Recent): void;
   /** The URL last loaded, to fill the field. */
   url(): string;
+  /** The Turtle currently loaded, when it came as text, to edit in the paste pane. */
+  text(): string;
+  /** The schemes the loaded document holds (Turtle and URL sources), the one drawn, and the way to change it. */
+  schemeChoices(): { iri: string; label: string }[];
+  scheme(): string | undefined;
+  setScheme(iri: string): void;
+  languages(): string[];
+  lang(): string;
+  setLang(lang: string): void;
+  /** Saved views for the endpoint's scheme, with '' for every property. */
+  views(): { id: string; label: string }[];
+  view(): string;
+  setView(id: string): void;
+  buildView(): void;
   /** Go to the canvas with what is loaded. */
   go(): void;
 }
@@ -109,8 +123,21 @@ function detected(h: OpenHooks): SafeHtml {
       ${profile('data', 'Data', 'Search, resource pages and facets over any typed subjects. No tree.')}
       ${profile('custom', 'Custom…', 'Choose the tree property, the label properties and the pages.')}
     </div>
-    <div class="detect-foot"><span class="meta">The profile can be changed later from the source drawer.</span><span class="spacer"></span><button class="btn primary" type="button" data-go>Open</button></div>
+    ${options(h)}
+    <div class="detect-foot"><span class="meta">Come back here to change the profile, scheme, language or view.</span><span class="spacer"></span><button class="btn primary" type="button" data-go>Open</button></div>
   </div>`;
+}
+
+/** The choices that shape the drawing: which scheme, which language, which view. Shown only when there is a choice. */
+function options(h: OpenHooks): SafeHtml {
+  const schemes = h.schemeChoices(), langs = h.languages(), views = h.views();
+  const sel = (opt: string, label: string, value: string, items: { value: string; label: string }[]) => html`<label class="field"><span>${label}</span><select data-opt="${opt}" aria-label="${label}">${items.map(i => html`<option value="${i.value}" ${i.value === value && html`selected`}>${i.label}</option>`)}</select></label>`;
+  const parts: SafeHtml[] = [];
+  if (schemes.length > 1) parts.push(sel('scheme', 'Scheme', h.scheme() ?? '', schemes.map(s => ({ value: s.iri, label: s.label }))));
+  if (langs.length > 1) parts.push(sel('lang', 'Language', h.lang(), langs.map(l => ({ value: l, label: l }))));
+  if (views.length) parts.push(html`${sel('view', 'View', h.view(), views.map(v => ({ value: v.id, label: v.label })))}<button class="btn" type="button" data-build title="Choose properties and how to show them">Build view…</button>`);
+  if (!parts.length) return html``;
+  return html`<div class="detect-opts">${parts}</div>`;
 }
 
 function examples(): SafeHtml {
@@ -147,6 +174,8 @@ function recent(): SafeHtml {
 
 export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
   page.source ??= initial;
+  // The paste pane starts with what is loaded, so it can be edited and read again.
+  if (!page.draft) page.draft = h.text();
   const wasFocused = document.activeElement instanceof HTMLElement && el.contains(document.activeElement) ? document.activeElement.getAttribute('name') ?? document.activeElement.dataset.paste !== undefined ? 'paste' : null : null;
   el.innerHTML = String(html`
     <div class="doc open">
@@ -178,17 +207,18 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
 
   const recents = loadRecent();
   el.onclick = e => {
-    const t = (e.target as Element).closest<HTMLElement>('[data-source], [data-read], [data-go], [data-example], [data-recent], [data-forget], [data-try-url], [data-try-endpoint], [data-scheme]');
+    const t = (e.target as Element).closest<HTMLElement>('[data-source], [data-read], [data-go], [data-example], [data-recent], [data-forget], [data-try-url], [data-try-endpoint], [data-scheme], [data-build]');
     if (!t) return;
+    if ('build' in t.dataset) { h.buildView(); return; }
     if (t.dataset.source) { page.source = t.dataset.source as Source; showOpen(el, h, page.source); el.querySelector<HTMLElement>('.pane textarea, .pane input')?.focus(); }
     else if ('read' in t.dataset) { if (page.draft.trim()) h.openText(page.draft); }
     else if ('go' in t.dataset) h.go();
-    else if (t.dataset.example) h.openExample(t.dataset.example);
-    else if (t.dataset.recent) h.openRecent(recents[Number(t.dataset.recent)]);
+    else if (t.dataset.example) { page.draft = ''; h.openExample(t.dataset.example); }
+    else if (t.dataset.recent) { page.draft = ''; h.openRecent(recents[Number(t.dataset.recent)]); }
     else if (t.dataset.forget) { forgetRecent(recents[Number(t.dataset.forget)]); showOpen(el, h, page.source!); }
-    else if (t.dataset.tryUrl) h.openUrl(t.dataset.tryUrl);
-    else if (t.dataset.tryEndpoint) h.connect(t.dataset.tryEndpoint);
-    else if (t.dataset.scheme) h.openScheme(t.dataset.scheme);
+    else if (t.dataset.tryUrl) { page.draft = ''; h.openUrl(t.dataset.tryUrl); }
+    else if (t.dataset.tryEndpoint) { page.draft = ''; h.connect(t.dataset.tryEndpoint); }
+    else if (t.dataset.scheme) { page.draft = ''; h.openScheme(t.dataset.scheme); }
   };
   el.oninput = e => {
     const t = e.target as HTMLElement;
@@ -197,11 +227,15 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
   el.onchange = e => {
     const t = e.target as HTMLInputElement;
     if (t.name === 'profile') { const d = h.detected(); h.setProfile(d && t.value === d.style && d.auto ? 'auto' : (t.value as Profile)); }
-    else if ('file' in t.dataset && t.files?.[0]) { h.openFile(t.files[0]); t.value = ''; }
+    else if (t.dataset.opt === 'scheme') h.setScheme(t.value);
+    else if (t.dataset.opt === 'lang') h.setLang(t.value);
+    else if (t.dataset.opt === 'view') h.setView(t.value);
+    else if ('file' in t.dataset && t.files?.[0]) { page.draft = ''; h.openFile(t.files[0]); t.value = ''; }
   };
   el.onsubmit = e => {
     const f = e.target as HTMLFormElement;
     e.preventDefault();
+    page.draft = '';
     if ('urlForm' in f.dataset) h.openUrl((f.elements.namedItem('url') as HTMLInputElement).value.trim());
     else if ('endpointForm' in f.dataset) h.connect((f.elements.namedItem('endpoint') as HTMLInputElement).value.trim());
   };
@@ -211,7 +245,7 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
   el.ondrop = e => {
     e.preventDefault();
     const f = e.dataTransfer?.files?.[0];
-    if (f) h.openFile(f);
+    if (f) { page.draft = ''; h.openFile(f); }
   };
   if (wasFocused === 'paste') el.querySelector<HTMLTextAreaElement>('[data-paste]')?.focus();
 }
