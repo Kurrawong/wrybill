@@ -1,7 +1,8 @@
 /*
  * The named components. Each is one class, with variants as a second class:
  *   .btn (.primary .ghost .sm .icon)  .link (.danger)  .seg  .tabs  .nav  .chip  .pill (.accent .warn .branch)
- *   .tag  .card (.flat)  .table  .eyebrow  .meta  .empty  .field-stack  .muted  .mono  .serif
+ *   .tag  .card (.flat)  .table  .eyebrow  .meta  .empty (.actions)  .field-stack  .muted  .mono  .serif
+ *   .suggest  .chip.removable  .row.ghost  .spine  .group  .minimap  .lit  .dim  .prose
  * /styles in the app shows each one in both themes.
  */
 @layer wb.tokens, wb.base, wb.primitives;
@@ -91,6 +92,19 @@
     &:hover { border-color: color-mix(in srgb, var(--branch, var(--wb-edge)) 55%, var(--wb-border)); background: var(--wb-surface-hover); }
     & .dot { flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--branch, var(--wb-muted)); }
     &.iri { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); overflow-wrap: anywhere; }
+    /* An applied filter: the facet in the muted colour, then the value, then a cross that removes it. */
+    &.removable { padding-right: var(--wb-space-1); background: var(--wb-accent-soft); border-color: transparent; }
+    &.removable .facet { color: var(--wb-muted); }
+    &.removable .x {
+      display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: var(--wb-space-0-5);
+      border-radius: var(--wb-radius-xs); color: var(--wb-muted); font-size: var(--wb-text-sm); line-height: 1;
+    }
+    &.removable:hover .x { background: color-mix(in srgb, var(--wb-accent) 18%, transparent); color: var(--wb-fg); }
+    /* The dot's shape says what kind of term this is in an ontology; colour alone never carries it. */
+    & .dot.k-property { border-radius: 50%; }
+    & .dot.k-datatype { border-radius: 0; transform: rotate(45deg) scale(.85); }
+    & .dot.k-individual { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    &.deprecated { text-decoration: line-through; color: var(--wb-muted); }
   }
 
   /* Small counts and flags. */
@@ -145,6 +159,62 @@
   .eyebrow { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); letter-spacing: .04em; color: var(--wb-muted); }
   .meta { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); overflow-wrap: anywhere; }
   .empty { font: italic var(--wb-text-lg) var(--wb-serif); color: var(--wb-muted); }
+  /* An empty state with a way out: the sentence, then a row of actions. */
+  .empty .actions { display: flex; flex-wrap: wrap; gap: var(--wb-space-2); margin-top: var(--wb-space-3); font: var(--wb-text-sm) var(--wb-sans); }
+  /* Text people read at length: definitions and notes. Capped at a comfortable line. */
+  .prose { max-width: 65ch; }
+
+  /* An autocomplete list under a search box: concept suggestions, not query strings. The
+     completion is emphasised, not the typed part; the active row is shaded; no inner scrollbar. */
+  .suggest {
+    position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: var(--wb-space-1); list-style: none;
+    background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md); box-shadow: var(--wb-shadow-lg);
+    & .eyebrow { padding: var(--wb-space-1-5) var(--wb-space-2) var(--wb-space-0-5); }
+    & a, & button {
+      display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: var(--wb-space-2-5); align-items: center; width: 100%;
+      padding: var(--wb-space-1-5) var(--wb-space-2); border: 0; border-radius: var(--wb-radius-sm); background: transparent;
+      color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+    }
+    & a:hover, & button:hover, & .active { background: var(--wb-accent-soft); }
+    & .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--branch, var(--wb-muted)); }
+    & .lbl { font-size: var(--wb-text-sm); color: var(--wb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .lbl b { font-weight: var(--wb-weight-medium); color: var(--wb-fg); }
+    & .also, & .path { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .also { font: italic var(--wb-text-xs) var(--wb-serif); color: var(--wb-muted); }
+    & .path { font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); }
+  }
+  /* The page behind an open suggestion list. */
+  .suggest-dim { position: fixed; inset: 0; z-index: 19; background: color-mix(in srgb, var(--wb-fg) 12%, transparent); }
+
+  /* A row that stands for a concept whose canonical place is elsewhere: a second broader concept's view of it. */
+  .row.ghost, .item.ghost { opacity: .6; }
+  .row.ghost .dot, .item.ghost .dot { background: transparent; border: 1.5px dashed var(--branch, var(--wb-muted)); }
+
+  /* A column folded to a narrow spine: its name read top to bottom and its count. */
+  .spine {
+    display: flex; flex-direction: column; align-items: center; gap: var(--wb-space-2); width: 40px; padding: var(--wb-space-3) 0;
+    background: var(--wb-surface); border-right: 1px solid var(--wb-border); cursor: pointer;
+    & .t { writing-mode: vertical-rl; font-size: var(--wb-text-sm); font-weight: var(--wb-weight-medium); max-height: 60%; overflow: hidden; text-overflow: ellipsis; }
+    &:hover { background: var(--wb-surface-hover); }
+  }
+
+  /* A group frame for an array of concepts under a node label: dashed, italic, no dot, no IRI, not selectable. */
+  .group {
+    border: 1px dashed var(--wb-edge); border-radius: var(--wb-radius-md); background: transparent;
+    & > .label, & > summary { font: italic var(--wb-text-sm) var(--wb-serif); color: var(--wb-muted); padding: var(--wb-space-1) var(--wb-space-2); }
+  }
+
+  /* An overview of a large canvas: the visible cards as marks and the window as a rectangle. */
+  .minimap {
+    position: absolute; width: 160px; height: 110px; padding: 0; overflow: hidden;
+    background: color-mix(in srgb, var(--wb-surface) 88%, transparent); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md); box-shadow: var(--wb-shadow-lg);
+    & .mark { fill: var(--wb-edge); }
+    & .frame { fill: color-mix(in srgb, var(--wb-accent) 14%, transparent); stroke: var(--wb-accent); stroke-width: 1; }
+  }
+
+  /* Neighbour highlight on a canvas: the card in focus and the ones linked to it are lit; the rest dim to 40%. */
+  .lit { outline: 2px solid color-mix(in srgb, var(--branch, var(--wb-accent)) 70%, var(--wb-fg)); outline-offset: 1px; }
+  .dim { opacity: .4; }
   .muted { color: var(--wb-muted); }
   .mono { font-family: var(--wb-mono); }
   .serif { font-family: var(--wb-serif); }

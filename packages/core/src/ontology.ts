@@ -1,7 +1,8 @@
-import type { Term } from './term.ts';
+import type { Quad, Term } from './term.ts';
 import { compact } from './parse.ts';
 import { index, iris, type Index } from './rdf.ts';
-import { buildTree } from './tree.ts';
+import { buildTree, type TreeOptions } from './tree.ts';
+import { triplesAbout } from './values.ts';
 import type { CardRow, Concept, Expr, ExprPart, Tree, Vocab } from './types.ts';
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
@@ -310,7 +311,7 @@ function capRows(rows: CardRow[]): CardRow[] {
  * go on one more top-level node, `NO_DOMAIN`. An object property links each class in its domain
  * to each class in its range, as a related link.
  */
-export function buildClassTree(vocab: Vocab, schemeIri?: string): Tree {
+export function buildClassTree(vocab: Vocab, schemeIri?: string, opts: TreeOptions = {}): Tree {
   const model = ontologyOf(vocab);
   const concepts = new Map<string, Concept>();
   const schemes = vocab.schemes.map(s => s.iri);
@@ -340,7 +341,7 @@ export function buildClassTree(vocab: Vocab, schemeIri?: string): Tree {
       searchText: model.unattached.map(u => model.label(u.property).text),
     });
 
-  const tree = buildTree({ ...vocab, concepts, schemes: vocab.schemes.map(s => ({ ...s, topConcepts: [] })) }, schemeIri);
+  const tree = buildTree({ ...vocab, concepts, collections: [], schemes: vocab.schemes.map(s => ({ ...s, topConcepts: [] })) }, schemeIri, opts);
   let n = 0;
   for (const node of tree.nodes.values()) {
     if (node.id === NO_DOMAIN) node.rows = capRows(model.unattached.map(u => ({ kind: 'property', head: model.label(u.property), tail: u.range })));
@@ -406,6 +407,20 @@ export function ontologyEntry(vocab: Vocab, iri: string): Entry | undefined {
     return { ...base, kind: 'individual', fields };
   }
   return undefined;
+}
+
+/** Predicates every entry's fixed parts cover: its type, label, definition and the hierarchy, domain and range fields. */
+const ENTRY_PREDICATES = new Set([
+  RDF + 'type', RDFS + 'label', RDFS + 'comment', RDFS + 'subClassOf', RDFS + 'domain', RDFS + 'range',
+]);
+
+/**
+ * The triples about `iri` that an entry's fields do not show: every statement whose predicate is
+ * neither one of the fixed entry predicates nor in `covered`, in source order. Blank-node objects
+ * are kept; the caller decides how to show them.
+ */
+export function otherStatements(vocab: Vocab, iri: string, covered: Set<string>): Quad[] {
+  return triplesAbout(vocab, iri).filter(q => !ENTRY_PREDICATES.has(q.predicate.value) && !covered.has(q.predicate.value));
 }
 
 // ---------- document ----------

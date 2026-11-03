@@ -1,4 +1,4 @@
-import { H, LH, RB, RH, buildEdges, edgePath, exprText, rowAnchorWidth, type Box, type CardRow, type Layout, type Tree } from '@wrybill/core';
+import { GH, H, LH, RB, RH, buildEdges, edgePath, exprText, rowAnchorWidth, type Box, type CardRow, type Layout, type Tree } from '@wrybill/core';
 import { FONT, TEXT as T } from '@wrybill/style';
 import { DARK, LIGHT, branchColor, mix, tint, type Palette } from './theme.ts';
 
@@ -24,6 +24,7 @@ export interface SvgOptions {
 }
 
 const SANS = FONT.sans.replace(/"/g, "'");
+const SERIF = FONT.serif.replace(/"/g, "'");
 const MONO = FONT.mono.replace(/"/g, "'");
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -106,13 +107,24 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
   for (const e of edges) if (e.type === 'tree') out.push(path(e));
   out.push('</g>');
 
+  // Depth counts from the root drawn, so a focused subtree is styled like a whole scheme.
+  const d0 = tree.nodes.get(tree.root)!.depth;
   for (const id of tree.order) {
     if (!visible.has(id)) continue;
     const n = tree.nodes.get(id)!, b = boxes.get(id)!;
-    const isRoot = id === tree.root;
+    const isRoot = id === tree.root, depth = n.depth - d0;
     const c = branchColor(p, n.branch);
     const collapsed = n.kids.length > 0 && !visible.has(n.kids[0]);
     const g: string[] = [];
+
+    // An array of concepts under a node label: a dashed frame in the nested view, a dashed card
+    // elsewhere; the label in italic serif, no dot, no notation.
+    if (n.collection) {
+      const h = b.shape === 'group' ? b.h : H, ly = b.shape === 'group' ? GH / 2 + 4 : H / 2 + 4;
+      out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${h}" rx="8" fill="none" stroke="${p.edge}" stroke-dasharray="4 3"/>`);
+      out.push(`<text x="${b.x + 12}" y="${b.y + ly}" font-size="${T.sm}" font-family="${SERIF}" font-style="italic" fill="${p.muted}">${xml(fit(n.label, b.w - 22, T.sm, 400, false, measure))}</text>`);
+      continue;
+    }
 
     if (b.shape === 'row') {
       const cy = b.y + LH / 2;
@@ -132,9 +144,9 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
     if (b.shape === 'box') {
       out.push(isRoot
         ? `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${p.canvas}" stroke="${p.edge}" stroke-dasharray="4 3"/>`
-        : `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${mix(c, p.surface, tint(n.depth))}" stroke="${mix(c, p.border, .26)}"/>`);
+        : `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="${mix(c, p.surface, tint(depth))}" stroke="${mix(c, p.border, .26)}"/>`);
     } else {
-      const stroke = dark ? p.fg : n.depth === 1 ? mix(c, p.border, .45) : p.border;
+      const stroke = dark ? p.fg : depth === 1 ? mix(c, p.border, .45) : p.border;
       // A collapsed card is drawn as a stack of three, as in the interactive canvas.
       const h = layout.view === 'nested' && n.rows ? b.h : H;
       if (collapsed) for (const d of [6, 3])
@@ -143,22 +155,23 @@ export function renderSVG(tree: Tree, layout: Layout, opts: SvgOptions = {}): st
     }
     if (rows) g.push(rowsSVG(rows, b, c, p, measure));
     const fg = dark ? p.surface : p.fg, muted = dark ? mix(p.surface, p.fg, .7) : p.muted;
-    const weight = n.depth <= 1 ? 600 : 500;
+    const weight = depth <= 1 ? 600 : 500;
     const chip = collapsed ? 44 : 10;
     g.push(isRoot
       ? `<circle cx="${b.x + 16}" cy="${b.y + H / 2}" r="4" fill="${dark ? p.surface : p.fg}"/>`
       : `<rect x="${b.x + 12}" y="${b.y + H / 2 - 4}" width="8" height="8" rx="2" fill="${c}"/>`);
+    const sub = [n.sub, n.note].filter(Boolean).join(' · ');
     if (n.unlabelled) {
       // No label in the source: the full IRI in monospace, over two lines when there is no notation.
       const max = b.w - 29 - chip, per = Math.max(1, Math.floor(max / (T['2xs'] * .6)));
-      const lines = n.sub ? [fit(n.label, max, T['2xs'], 400, true, measure)] : [n.label.slice(0, per), n.label.slice(per)].filter(Boolean);
+      const lines = sub ? [fit(n.label, max, T['2xs'], 400, true, measure)] : [n.label.slice(0, per), n.label.slice(per)].filter(Boolean);
       if (lines[1]) lines[1] = fit(lines[1], max, T['2xs'], 400, true, measure);
-      const y0 = n.sub ? 22 : lines.length > 1 ? 21 : 29;
+      const y0 = sub ? 22 : lines.length > 1 ? 21 : 29;
       lines.forEach((l, i) => g.push(`<text x="${b.x + 29}" y="${b.y + y0 + i * 13}" font-size="${T['2xs']}" font-family="${MONO}" fill="${muted}">${xml(l)}</text>`));
     } else {
       g.push(`<text x="${b.x + 29}" y="${b.y + 22}" font-size="${T.md}" font-weight="${weight}" fill="${fg}">${xml(fit(n.label, b.w - 29 - chip, T.md, weight, false, measure))}</text>`);
     }
-    g.push(`<text x="${b.x + 29}" y="${b.y + 37}" font-size="${T['2xs']}" font-family="${MONO}" fill="${muted}">${xml(fit(n.sub, b.w - 29 - chip, T['2xs'], 400, true, measure))}</text>`);
+    g.push(`<text x="${b.x + 29}" y="${b.y + 37}" font-size="${T['2xs']}" font-family="${MONO}" fill="${muted}">${xml(fit(sub, b.w - 29 - chip, T['2xs'], 400, true, measure))}</text>`);
     if (collapsed) {
       const label = `+${n.kids.length}`, w = label.length * 6.6 + 14, x = b.x + b.w - 8 - w;
       g.push(`<rect x="${x}" y="${b.y + H / 2 - 11}" width="${w}" height="22" rx="11" fill="${mix(c, p.surface, .14)}"/>`);

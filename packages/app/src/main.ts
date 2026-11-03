@@ -1,28 +1,32 @@
 import '@wrybill/canvas';
 import {
-  ALL_CONCEPTS, ONTOLOGY_VIEW, ParseError, SparqlError, UNSCHEMED, buildClassTree, buildTree, discover, firstItem, holds, loadItem, prefixesOf, sameItem, vocabOf,
-  type Contents, type Item, type Loaded, type Tree, type View, type ViewResult, type Vocab,
+  ALL_CONCEPTS, ONTOLOGY_VIEW, PARTS, ParseError, SparqlError, UNSCHEMED, ancestorsOf, buildClassTree, buildTree, compact, conceptsOf, discover, firstItem, holds, loadItem, prefixesOf,
+  readViewSettings, sameItem, vocabOf, wellKnownPrefixes,
+  type Contents, type Item, type Loaded, type SiblingOrder, type Tree, type View, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import { renderMarkdown, resourceHref } from '@wrybill/render';
 import { GUESSES, rolesFor, saveRoles } from './lucene-indexes.ts';
 import { SQLIB, SQLIB_KEY, declaredFor, kindOf, openStore, pageSizeFor, runnerFor, sourceInfo } from './runner.ts';
-import { closeBuilder, openBuilder } from './builder.ts';
+import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
 import { decorate } from './decorate.ts';
 import { showBrowse } from './browse.ts';
 import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
 import { showOntology } from './ontology.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
+import { closeSearchDesigner } from './search-designer.ts';
+import { closeResourceDesigner } from './resource-designer.ts';
 import { EXAMPLES } from './examples.ts';
 import { openStatus, showOpen, sourceFor, type OpenHooks, type OpenItem } from './open.ts';
 import { noteRecent, type Recent } from './recent.ts';
-import { viewsFor, type SavedView } from './views.ts';
+import { designsFor, viewsFor, type SavedView } from './views.ts';
 import '@wrybill/style/tokens.css';
 import '@wrybill/style/base.css';
 import '@wrybill/style/primitives.css';
 import './app.css';
 import { currentColors, effectiveTheme } from './palette.ts';
-import { renderPanel } from './panel.ts';
-import { loadTerms, unlabelledCount, unlabelledReport } from './terms.ts';
+import { renderPanel, type PanelOptions } from './panel.ts';
+import { loadTerms, members, unlabelledCount, unlabelledReport } from './terms.ts';
+import { labelsFor } from './labels.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
@@ -52,18 +56,37 @@ interface State {
   owlTree: 'classes' | 'terms';
   /** Whether the details panel is shown on the canvas page. */
   panel: boolean;
+  /** How siblings are ordered, in every view: by notation (then label) or by label. */
+  order: SiblingOrder;
+  /** Browse rows: one line, or with the first line of the definition under the label. */
+  density: Density;
+  /** What was last chosen for each scheme or ontology, by IRI: the layout, the order, the density and the open cards. */
+  schemes: Record<string, SchemeMemory>;
+  /** The resource and search designs in use, per source key: a saved design's id. Absent: the default. */
+  designs: Record<string, Partial<Record<'resource' | 'search', string>>>;
+}
+
+export type Density = 'compact' | 'comfortable';
+
+/** Per-scheme memory, kept in this browser. */
+interface SchemeMemory {
+  view?: View;
+  order?: SiblingOrder;
+  density?: Density;
+  /** The cards left open on the canvas, when fewer than the limit. */
+  expanded?: string[];
 }
 
 const KEY = 'wrybill:state';
 /** True on a browser that has never saved state: the first visit opens the Open screen. */
 let firstVisit = false;
 const load = (): State => {
-  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', via: 'direct', open: {}, owlTree: 'classes', panel: true };
+  const fallback: State = { mode: 'turtle', source: EXAMPLES[0].id, text: EXAMPLES[0].text, view: 'nested', related: false, lang: 'en', endpoint: '', url: '', via: 'direct', open: {}, owlTree: 'classes', panel: true, order: 'notation', density: 'compact', schemes: {}, designs: {} };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!s) { firstVisit = true; return fallback; }
     const ex = EXAMPLES.find(e => e.id === s.source);
-    const st: State = { ...fallback, ...s, text: ex ? ex.text : s.text ?? fallback.text, open: { ...(s.open ?? {}) } };
+    const st: State = { ...fallback, ...s, text: ex ? ex.text : s.text ?? fallback.text, open: { ...(s.open ?? {}) }, schemes: { ...(s.schemes ?? {}) }, designs: { ...(s.designs ?? {}) } };
     if (st.via === 'sqlib' && !SQLIB) st.via = 'direct';
     return st;
   } catch { return fallback; }
@@ -77,6 +100,71 @@ const save = () => {
 
 let vocab: Vocab | undefined;
 let tree: Tree | undefined;
+
+/** The memory for the open scheme or ontology, made on first use. */
+function memory(): SchemeMemory | undefined {
+  const item = state.open[sourceKey()];
+  if (!item) return undefined;
+  return (state.schemes[item.iri] ??= {});
+}
+
+/** Records a choice for the open scheme, keeping the newest 40 schemes. */
+function remember(patch: Partial<SchemeMemory>) {
+  const m = memory();
+  if (!m) return;
+  Object.assign(m, patch);
+  const keys = Object.keys(state.schemes);
+  if (keys.length > 40) for (const k of keys.slice(0, keys.length - 40)) delete state.schemes[k];
+  save();
+}
+
+// ---------- resource and search designs ----------
+
+/** Designs being edited and not saved, per source key and kind: their query text. Kept for the session only. */
+const unsavedDesigns = new Map<string, string>();
+
+/**
+ * The resource or search design in use for the current source: 'unsaved' with its text, a saved
+ * design's id with its text, or undefined for the default (the named queries).
+ */
+export function activeDesign(kind: 'resource' | 'search'): { id: string; query: string } | undefined {
+  const key = sourceKey();
+  const id = state.designs[key]?.[kind];
+  if (!id) return undefined;
+  if (id === 'unsaved') { const query = unsavedDesigns.get(`${key} ${kind}`); return query ? { id, query } : undefined; }
+  const v = designsFor(key, kind).find(d => d.id === id);
+  return v ? { id, query: v.query } : undefined;
+}
+
+/** Puts a design in use for the current source: a saved id, 'unsaved' with its text, or '' for the default. */
+export function useDesign(kind: 'resource' | 'search', id: string, query?: string) {
+  const key = sourceKey();
+  if (id === 'unsaved' && query !== undefined) unsavedDesigns.set(`${key} ${kind}`, query);
+  const d = { ...(state.designs[key] ?? {}) };
+  if (id) d[kind] = id; else delete d[kind];
+  state.designs[key] = d;
+  save();
+}
+
+/** The key of the current source, for designs saved against it. */
+export const currentSource = () => sourceKey();
+
+/** Sets the sibling order for every view and redraws what is open. */
+export function setOrder(order: SiblingOrder) {
+  if (order === state.order) return;
+  state.order = order;
+  remember({ order });
+  drawOrder();
+  apply();
+}
+
+/** Sets the row density of Browse. */
+export function setDensity(density: Density) {
+  if (density === state.density) return;
+  state.density = density;
+  remember({ density });
+  if (page === 'browse') renderPage();
+}
 
 // ---------- sources ----------
 
@@ -105,7 +193,7 @@ const forget = (key: string) => { contentsBy.delete(key); loadedBy.delete(key); 
 let currentView: ViewResult | undefined;
 /** True while a source is being read, so pages can say so instead of "No scheme loaded". */
 let loading = true;
-/** A view opened from the builder without saving. */
+/** The unsaved view: the scheme designer's query, loaded without saving. */
 let unsaved: string | undefined;
 let inflight: AbortController | undefined;
 /** The Turtle fetched for the URL tab, and the URL it came from. */
@@ -141,32 +229,36 @@ function show(make: (lang: string) => Vocab, rootIri: string | undefined, note: 
     vocab = make(state.lang);
   }
   setOptions(langSel, $('lang-field'), vocab.languages.map(l => [l, l]), state.lang);
+  // What this scheme was last shown with, in this browser.
+  const m = memory();
+  if (m?.order && m.order !== state.order) state.order = m.order;
+  if (m?.density && m.density !== state.density) state.density = m.density;
+  if (m?.view && m.view !== state.view) setView(m.view, false);
   const owl = vocab.style === 'owl', classes = owl && state.owlTree === 'classes';
-  tree = classes ? buildClassTree(vocab, rootIri) : buildTree(vocab, rootIri);
+  tree = classes ? buildClassTree(vocab, rootIri, { order: state.order }) : buildTree(vocab, rootIri, { order: state.order });
   showTreeChoice(owl);
   canvas.legend = classes ? ['subclass', '2nd superclass', 'object property'] : owl ? ['child', '2nd parent', 'link'] : ['narrower', '2nd broader', 'related'];
   relatedLabel.title = classes ? 'Show every object property between classes' : owl ? 'Show every domain, range and equivalence link' : 'Show all skos:related links';
   currentView = view;
   if (view) decorate(tree, vocab, view, state.lang);
   canvas.tree = tree;
-  if (revealAfterLoad) {
-    const at = revealAfterLoad;
-    revealAfterLoad = undefined;
-    if (tree.nodes.has(at)) { void canvas.reveal(at); setTimeout(() => { if (vocab && tree) renderPanel(panel, vocab, tree, at, currentView); }, 0); }
-  }
-  void loadTerms(sourceKey() || undefined, state.lang).then(changed => {
+  // The properties a view gives parts to name the details panel's rows and List's columns.
+  const named = view && !owl ? [...PARTS.flatMap(p => view.roles[p]), ...view.list] : [];
+  void loadTerms(sourceKey() || undefined, state.lang, named).then(changed => {
     if (!changed || !vocab || !tree) return;
-    renderPanel(panel, vocab, tree, tree.root, currentView);
+    renderPanel(panel, vocab, tree, tree.root, currentView, panelOpts());
     if (redrawsWithData()) renderPage();
   });
   // Compact and layered are wide; fitting the whole tree makes it unreadable, so start two levels deep.
   if (state.view !== 'nested') canvas.expandToDepth(2);
-  renderPanel(panel, vocab, tree, tree.root, view);
+  onCanvasShown();
+  renderPanel(panel, vocab, tree, tree.root, view, panelOpts());
   loading = false;
-  const n = tree.order.filter(id => tree!.nodes.get(id)!.concept && !tree!.nodes.get(id)!.concept!.group).length;
-  rememberRecent(tree, n, classes ? 'classes' : owl ? 'terms' : 'concepts');
+  const n = conceptsOf(tree).length;
+  const noun = (k: number) => classes ? (k === 1 ? 'class' : 'classes') : owl ? (k === 1 ? 'term' : 'terms') : members(vocab, k);
+  rememberRecent(tree, n, noun(n));
   onDataChanged();
-  showStatus(`${n} ${classes ? (n === 1 ? 'class' : 'classes') : `${owl ? 'term' : 'concept'}${n === 1 ? '' : 's'}`} · ${note}`, !n);
+  showStatus(`${n} ${noun(n)} · ${note}`, !n);
   save();
 }
 
@@ -194,7 +286,8 @@ function apply(): boolean {
   const l = loadedBy.get(sourceKey());
   if (!l) return false;
   const prefixes = prefixesOf(l, declaredFor(l.key));
-  show(lang => vocabOf(l, prefixes, lang), l.item.kind === 'unschemed' ? undefined : l.item.iri,
+  const rootLabel = l.item.kind === 'class' ? classLabelsBy.get(l.key)?.get(l.item.iri) : undefined;
+  show(lang => vocabOf(l, prefixes, lang, rootLabel), l.item.kind === 'unschemed' ? undefined : l.item.iri,
     `${l.viewName ? `${l.viewName} · ` : ''}loaded in ${l.ms < 1000 ? `${Math.round(l.ms)} ms` : `${(l.ms / 1000).toFixed(1)} s`}`,
     l.item.kind === 'ontology' ? ONTOLOGY_VIEW : l.view);
   return true;
@@ -226,18 +319,47 @@ async function connect() {
   }
   if (ctl !== inflight) return;
   contentsBy.set(key, contents);
+  void labelClasses(key, contents);
   renderItems();
   if (page === 'views' || page === 'open') renderPage();
   const want = state.open[key];
   void openItem(want && holds(contents, want) ? want : firstItem(contents), performance.now() - t0);
 }
 
-/** The label the discover queries gave an item. */
+/** Labels of the classes each source holds, from the label cache, by source key. */
+const classLabelsBy = new Map<string, Map<string, string>>();
+
+/** Fetches the labels of a source's classes, then redraws what names them. */
+async function labelClasses(key: string, contents: Contents) {
+  if (!contents.classes.length) return;
+  const found = await labelsFor(key, contents.classes.map(c => c.iri), state.lang).catch(() => new Map<string, string>());
+  if (!found.size || contentsBy.get(key) !== contents) return;
+  classLabelsBy.set(key, found);
+  if (key !== sourceKey()) return;
+  renderItems();
+  if (page === 'open') renderPage();
+  const item = state.open[key];
+  // The open class is the root of what is drawn, so its label is drawn again.
+  if (item?.kind === 'class' && found.has(item.iri) && loadedBy.get(key)?.item.iri === item.iri) apply();
+}
+
+/** A class's label from the label cache; until it arrives, its prefixed name or IRI. */
+function classLabel(key: string, iri: string): { label: string; unlabelled: boolean } {
+  const label = classLabelsBy.get(key)?.get(iri);
+  return label ? { label, unlabelled: false } : { label: compact(iri, { ...wellKnownPrefixes(), ...declaredFor(key) }) ?? iri, unlabelled: true };
+}
+
+/** The label the discover queries or the label cache gave an item. */
 function itemLabel(key: string, item: Item): string {
   const c = contentsBy.get(key);
+  if (item.kind === 'class') return classLabel(key, item.iri).label;
   const found = item.kind === 'scheme' ? c?.schemes.find(s => s.iri === item.iri) : item.kind === 'ontology' ? c?.ontologies.find(o => o.iri === item.iri) : undefined;
   return found?.label ?? (item.kind === 'unschemed' ? 'All concepts' : item.iri);
 }
+
+/** Whether a source lists the concepts in no scheme: it has no schemes or ontologies, and has concepts or no classes at all. */
+const listsUnschemed = (c: Contents) => !c.schemes.length && !c.ontologies.length && (!c.classes.length || c.classes.some(k => k.iri === SKOS_CONCEPT));
+const SKOS_CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept';
 
 /** Runs an item's closure query on the current source and shows the result. `spent` is time already spent reading the source. */
 async function openItem(item: Item, spent = 0) {
@@ -249,7 +371,7 @@ async function openItem(item: Item, spent = 0) {
   save();
   renderItems(item);
   renderViews();
-  const { query, name } = item.kind === 'scheme' ? currentQuery() : {};
+  const { query, name } = item.kind === 'scheme' || item.kind === 'class' ? currentQuery() : {};
   const label = itemLabel(key, item);
   loading = true;
   showStatus(`Loading ${label}…`);
@@ -263,6 +385,7 @@ async function openItem(item: Item, spent = 0) {
     return;
   }
   apply();
+  if (wantDesign) openDesign();
 }
 
 // ---------- contents list ----------
@@ -270,7 +393,7 @@ async function openItem(item: Item, spent = 0) {
 const itemList = $<HTMLDivElement>('items');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-/** Lists what the current source holds, schemes and ontologies in their own groups, with the open item selected. */
+/** Lists what the current source holds, schemes, ontologies and classes in their own groups, with the open item selected. */
 function renderItems(selected = state.open[sourceKey()]) {
   const c = contentsBy.get(sourceKey());
   if (!c) { itemList.innerHTML = ''; return; }
@@ -280,9 +403,13 @@ function renderItems(selected = state.open[sourceKey()]) {
   const groups: [string, string[]][] = [];
   if (c.schemes.length) groups.push(['Schemes', c.schemes.map(s => option({ kind: 'scheme', iri: s.iri }, s.label, s.unlabelled, String(s.concepts), 'Concepts with skos:inScheme'))]);
   if (c.ontologies.length) groups.push(['Ontologies', c.ontologies.map(o => option({ kind: 'ontology', iri: o.iri }, o.label, o.unlabelled, String(o.terms), 'Classes and properties'))]);
-  if (!groups.length) groups.push(['', [option(UNSCHEMED, 'All concepts', false, '', '')]]);
+  if (listsUnschemed(c)) groups.push(['', [option(UNSCHEMED, 'All concepts', false, '', '')]]);
+  if (c.classes.length) groups.push(['Classes', c.classes.map(k => {
+    const { label, unlabelled } = classLabel(sourceKey(), k.iri);
+    return option({ kind: 'class', iri: k.iri }, label, unlabelled, String(k.instances), 'Instances');
+  })]);
   itemList.innerHTML = groups.map(([title, opts]) =>
-    (groups.length > 1 ? `<div class="group eyebrow" role="presentation">${title}</div>` : '') + opts.join('')).join('');
+    (groups.length > 1 && title ? `<div class="group eyebrow" role="presentation">${title}</div>` : '') + opts.join('')).join('');
 }
 
 itemList.addEventListener('click', e => {
@@ -294,11 +421,13 @@ itemList.addEventListener('click', e => {
 
 const viewRow = $('view-row'), viewSel = $<HTMLSelectElement>('view-sel');
 
-/** The scheme open in the current source, which views apply to. */
-const openScheme = (): string | undefined => {
+/** The scheme or class open in the current source, which views apply to. */
+const openViewItem = (): Item | undefined => {
   const item = state.open[sourceKey()];
-  return item?.kind === 'scheme' && contentsBy.has(sourceKey()) ? item.iri : undefined;
+  return (item?.kind === 'scheme' || item?.kind === 'class') && contentsBy.has(sourceKey()) ? item : undefined;
 };
+/** The IRI of the scheme or class open in the current source, which views are saved against. */
+const openScheme = (): string | undefined => openViewItem()?.iri;
 
 function currentQuery(): { query?: string; name?: string } {
   if (state.viewId === 'unsaved' && unsaved) return { query: unsaved, name: 'Unsaved view' };
@@ -310,6 +439,10 @@ function currentQuery(): { query?: string; name?: string } {
 function renderViews() {
   const scheme = openScheme();
   viewRow.hidden = !scheme;
+  // The scheme designer belongs to the scheme it was opened for.
+  const designing = designedScheme();
+  if (designing && (designing.source !== sourceKey() || designing.scheme !== scheme)) closeSchemeDesigner();
+  drawDesignButtons();
   if (!scheme) return;
   const views = viewsFor(sourceKey(), scheme);
   if (state.viewId && state.viewId !== 'unsaved' && !views.some(v => v.id === state.viewId)) state.viewId = undefined;
@@ -322,8 +455,8 @@ function renderViews() {
 viewSel.addEventListener('change', () => {
   state.viewId = viewSel.value || undefined;
   save();
-  const scheme = openScheme();
-  if (scheme) void openItem({ kind: 'scheme', iri: scheme });
+  const item = openViewItem();
+  if (item) void openItem(item);
 });
 
 // ---------- source tabs ----------
@@ -498,16 +631,36 @@ langSel.addEventListener('change', () => { state.lang = langSel.value; apply(); 
 // ---------- toolbar ----------
 
 const viewButtons = [...document.querySelectorAll<HTMLButtonElement>('#layout-seg button')];
-function setView(v: View) {
+function setView(v: View, chosen = true) {
   // Compact and layered are wide; the whole tree fitted to the window is unreadable, so they start two levels deep.
   const fromNested = state.view === 'nested' && v !== 'nested';
   state.view = v;
   canvas.view = v;
   if (fromNested) canvas.expandToDepth(2);
   viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  if (chosen) remember({ view: v });
   save();
+  writeCanvasUrl();
 }
 viewButtons.forEach(b => b.addEventListener('click', () => setView(b.dataset.view as View)));
+
+/**
+ * The canvas page's address records its state, so the back button and a copied link return
+ * to the same place: `layout`, the selected concept (`at`) and, when the canvas is focused on
+ * a subtree, `focus`. A link is written, never navigated: the page stays where it is.
+ */
+function writeCanvasUrl() {
+  if (page !== 'canvas' || !tree) return;
+  const p = new URLSearchParams();
+  if (state.view !== 'nested') p.set('layout', state.view);
+  const focused = canvas.focused;
+  if (focused) p.set('focus', focused);
+  const sel = canvas.selected;
+  if (sel && sel !== tree.root && sel !== focused) p.set('at', sel);
+  const q = p.toString();
+  const href = q ? `/?${q}` : '/';
+  if (location.pathname + location.search !== href) history.replaceState(null, '', href);
+}
 
 const treeSeg = $('owl-tree'), treeButtons = [...treeSeg.querySelectorAll<HTMLButtonElement>('button')];
 const relatedLabel = relatedBox.closest('label')!;
@@ -524,9 +677,100 @@ treeButtons.forEach(b => b.addEventListener('click', () => {
 }));
 
 relatedBox.addEventListener('change', () => { state.related = canvas.related = relatedBox.checked; save(); });
-$('expand').addEventListener('click', () => canvas.expandAll());
-$('collapse').addEventListener('click', () => canvas.collapseAll());
+const canvasMenu = $<HTMLDetailsElement>('canvas-menu');
+$('expand').addEventListener('click', () => { canvasMenu.open = false; canvas.expandAll(); });
+$('collapse').addEventListener('click', () => { canvasMenu.open = false; canvas.collapseAll(); });
 $('fit').addEventListener('click', () => canvas.fit());
+
+// Sibling order, shared with Browse and List.
+const orderButtons = [...document.querySelectorAll<HTMLButtonElement>('#order-seg button')];
+function drawOrder() {
+  orderButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.order === state.order)));
+}
+orderButtons.forEach(b => b.addEventListener('click', () => setOrder(b.dataset.order as SiblingOrder)));
+
+// The path above a focused canvas: the ancestors as crumbs, then the concept in focus.
+const pathBar = $('canvas-path');
+function drawPath() {
+  const f = canvas.focused;
+  pathBar.hidden = !f || !tree;
+  if (!f || !tree) { pathBar.innerHTML = ''; return; }
+  const t = tree;
+  pathBar.innerHTML = ancestorsOf(t, f).map(c =>
+    `<button class="crumb" data-go="${esc(c)}">${esc(t.nodes.get(c)!.label)}</button><span class="sep">›</span>`).join('') +
+    `<b>${esc(t.nodes.get(f)!.label)}</b>`;
+}
+pathBar.addEventListener('click', e => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-go]');
+  if (!b || !tree) return;
+  canvas.focusOn(b.dataset.go === tree.root ? null : b.dataset.go!);
+});
+// The canvas also fires the native focus event; only its own carries a detail.
+canvas.addEventListener('focus', e => {
+  if (!(e instanceof CustomEvent)) return;
+  drawPath();
+  writeCanvasUrl();
+});
+// Escape leaves focus when nothing else is being typed or chosen.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || page !== 'canvas' || !canvas.focused) return;
+  const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+  if (typing || document.querySelector('details.menu[open]')) return;
+  canvas.focusOn(null);
+});
+// The open cards are remembered per scheme while the set is small.
+canvas.addEventListener('expand', e => {
+  const ids = (e as CustomEvent<{ ids: string[] }>).detail.ids;
+  remember({ expanded: ids.length < 500 ? ids : undefined });
+});
+
+/**
+ * Copies the address of this canvas: layout, focus and selection from `writeCanvasUrl`, plus the
+ * open cards as `open` (their ids) while fewer than 200 are open, else the level open throughout as `depth`.
+ */
+$('copy-link').addEventListener('click', () => {
+  if (!tree) return;
+  const b = $<HTMLButtonElement>('copy-link'), label = b.querySelector('span')!;
+  canvasMenu.open = false;
+  writeCanvasUrl();
+  const u = new URL(location.href);
+  const root = canvas.focused ?? tree.root;
+  const open = canvas.expanded.filter(id => id !== root);
+  if (open.length < 200) u.searchParams.set('open', open.join(',')); else u.searchParams.set('depth', String(canvas.expandedDepth));
+  history.replaceState(null, '', u);
+  const was = label.textContent;
+  navigator.clipboard?.writeText(location.href).then(() => {
+    label.textContent = 'Copied';
+    setTimeout(() => { label.textContent = was; }, 1200);
+  }, () => {});
+});
+
+/** Pending `?focus=`, `open=`, `depth=` and `at=` for the canvas, applied once the data is in. */
+let pendingCanvas: URLSearchParams | undefined;
+
+/** Applies the canvas page's address: focus first, then the open cards, then the selected concept. */
+function applyCanvasParams(params: URLSearchParams) {
+  if (!vocab || !tree) { pendingCanvas = params; return; }
+  pendingCanvas = undefined;
+  const focus = params.get('focus');
+  const target = focus && tree.nodes.has(focus) ? focus : null;
+  if (target !== canvas.focused) canvas.focusOn(target);
+  const open = params.get('open'), depth = params.get('depth');
+  if (open) canvas.expanded = open.split(',');
+  else if (depth && /^\d+$/.test(depth)) canvas.expandToDepth(+depth);
+  const at = params.get('at');
+  if (at && tree.nodes.has(at)) {
+    void canvas.reveal(at);
+    setTimeout(() => { if (vocab && tree) renderPanel(panel, vocab, tree, at, currentView, panelOpts()); }, 0);
+  }
+}
+
+/** After the canvas gets a tree: the order control, the path and any pending address. */
+function onCanvasShown() {
+  drawOrder();
+  drawPath();
+  if (pendingCanvas) applyCanvasParams(pendingCanvas);
+}
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
@@ -612,29 +856,104 @@ document.addEventListener('keydown', e => {
 
 // ---------- details panel ----------
 
+/** The panel's options on the canvas page: the language drawn and the way to change it. */
+const panelOpts = (): PanelOptions => ({ lang: state.lang, setLang: l => openHooks.setLang(l) });
+
 canvas.addEventListener('select', e => {
-  if (vocab && tree) renderPanel(panel, vocab, tree, (e as CustomEvent<{ id: string }>).detail.id, currentView);
+  if (vocab && tree) renderPanel(panel, vocab, tree, (e as CustomEvent<{ id: string }>).detail.id, currentView, panelOpts());
+  writeCanvasUrl();
 });
 panel.addEventListener('click', e => {
   const b = (e.target as Element).closest<HTMLElement>('[data-go]');
   if (!b || !vocab || !tree) return;
   e.preventDefault();
   canvas.reveal(b.dataset.go!);
-  renderPanel(panel, vocab, tree, b.dataset.go!, currentView);
+  renderPanel(panel, vocab, tree, b.dataset.go!, currentView, panelOpts());
 });
 
-// ---------- builder and routing ----------
+// ---------- scheme designer ----------
 
-/** A concept to reveal once the data is in, for /?at= before the first show. */
-let revealAfterLoad: string | undefined;
+const designBtn = $<HTMLButtonElement>('design-btn');
+/** Set when the designer should open once the scheme is loaded: from /build, "Design view…" or a saved view's Edit. */
+let wantDesign = false;
 
-const appEl = document.querySelector<HTMLElement>('.app')!, builderEl = $('builder'), pageEl = $('page');
-type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'search' | 'resource' | 'views' | 'styles' | 'build';
+/** Shows the Design buttons for a SKOS scheme or a class, pressed while its designer is open. */
+function drawDesignButtons() {
+  designBtn.hidden = !openScheme();
+  const open = String(schemeDesignerOpen());
+  document.querySelectorAll('.design-btn').forEach(b => b.setAttribute('aria-pressed', open));
+}
+
+/** Opens the view designer for the open scheme or class, or once it is loaded. */
+function openDesign() {
+  const item = openViewItem();
+  if (loading) { wantDesign = true; return; }
+  wantDesign = false;
+  if (!item) return;
+  const key = sourceKey();
+  openSchemeDesigner({
+    source: key,
+    scheme: item.iri,
+    schemeLabel: itemLabel(key, item),
+    members: item.kind === 'class' ? 'type' : 'scheme',
+    prefixes: () => vocab?.prefixes ?? {},
+    inUse: () => ({ id: state.viewId ?? '', ...currentQuery() }),
+    async preview(query) {
+      state.viewId = 'unsaved';
+      unsaved = query;
+      save();
+      keepCanvas();
+      await openItem(item);
+      return status.classList.contains('error') ? status.textContent || 'Not loaded' : undefined;
+    },
+    use(id) {
+      state.viewId = id || undefined;
+      save();
+      keepCanvas();
+      void openItem(item);
+    },
+    adopt(id, name) {
+      state.viewId = id;
+      unsaved = undefined;
+      const l = loadedBy.get(key);
+      if (l) l.viewName = name;
+      save();
+      renderViews();
+      if (page === 'list') renderPage();
+    },
+    closed: drawDesignButtons,
+  });
+  drawDesignButtons();
+}
+
+function toggleDesign() {
+  if (schemeDesignerOpen()) closeSchemeDesigner(); else openDesign();
+  drawDesignButtons();
+}
+designBtn.addEventListener('click', toggleDesign);
+
+/** Keeps the canvas where it is across a reload: the focus, the open cards and the selection. */
+function keepCanvas() {
+  if (page !== 'canvas' || !tree) return;
+  const p = new URLSearchParams();
+  if (canvas.focused) p.set('focus', canvas.focused);
+  p.set('open', canvas.expanded.join(','));
+  if (canvas.selected) p.set('at', canvas.selected);
+  pendingCanvas = p;
+}
+
+// ---------- routing ----------
+
+const appEl = document.querySelector<HTMLElement>('.app')!, pageEl = $('page');
+type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'search' | 'resource' | 'views' | 'styles';
 const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'search', 'resource', 'views', 'styles'];
 let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
-  vocab && tree ? { vocab, tree, view: currentView, viewName: loadedBy.get(sourceKey())?.viewName, lang: state.lang } : undefined;
+  vocab && tree ? {
+    vocab, tree, view: currentView, viewName: loadedBy.get(sourceKey())?.viewName, lang: state.lang, order: state.order, density: state.density, setOrder, setDensity, setLang: l => openHooks.setLang(l),
+    design: openScheme() ? { open: schemeDesignerOpen(), toggle: toggleDesign } : undefined,
+  } : undefined;
 
 /** The window title names what is open; the Data button in the top bar is the way to change it. */
 function renderContext() {
@@ -643,7 +962,7 @@ function renderContext() {
 }
 
 /** Whether the current page shows the loaded data, and so is drawn again when it changes. The Lucene search reads the endpoint's index instead. */
-const redrawsWithData = () => page !== 'canvas' && page !== 'build' && page !== 'styles' && !(page === 'search' && scopeParam() === 'lucene');
+const redrawsWithData = () => page !== 'canvas' && page !== 'styles' && !(page === 'search' && scopeParam() === 'lucene');
 
 /** Redraws the current document page when the data under it changes. */
 function onDataChanged() {
@@ -675,6 +994,8 @@ function renderPage() {
   const params = new URLSearchParams(location.search);
   // Pages set handlers on the shared element; one page's must not fire on the next.
   pageEl.oninput = pageEl.onchange = pageEl.onclick = pageEl.onsubmit = pageEl.onkeydown = pageEl.onmousedown = pageEl.ondragstart = pageEl.ondragover = pageEl.ondrop = pageEl.ondragend = null;
+  // The search designer belongs to the SPARQL scope of the Search page.
+  if (page !== 'search') closeSearchDesigner();
   if (page === 'open') showOpen(pageEl, openHooks, sourceFor(state.mode, state.via));
   else if (page === 'list') showList(pageEl, d);
   else if (page === 'ontology') showOntology(pageEl, d);
@@ -696,9 +1017,17 @@ function renderPage() {
       },
       chooseSource: () => navigate('/open'),
       setScope: sc => navigate(href(sc, new URLSearchParams(location.search).get('q') ?? '')),
-    }, params.get('q') ?? '', q => { history.replaceState(null, '', href(scope, q)); lastSearch = href(scope, q); });
+      design: { active: () => activeDesign('search'), use: (id, query) => useDesign('search', id, query) },
+    }, params.get('q') ?? '', q => {
+      // The browser scope writes its own URL, with its sort and facets, before calling this.
+      if (scope !== 'browser') history.replaceState(null, '', href(scope, q));
+      lastSearch = location.pathname + location.search;
+    });
   }
-  else if (page === 'resource') showResource(pageEl, d, params.get('iri') ?? '', { endpoint: key, name: key ? sourceInfo(key, sourceName()).name : undefined, back: lastPage });
+  else if (page === 'resource') showResource(pageEl, d, params.get('iri') ?? '', {
+    endpoint: key, name: key ? sourceInfo(key, sourceName()).name : undefined, back: lastPage,
+    design: { active: () => activeDesign('resource'), use: (id, query) => useDesign('resource', id, query) },
+  });
   else if (page === 'views') showViews(pageEl, viewHooks);
   else if (page === 'styles') {
     // The sample is read with the n3 parser, which loads for this page only.
@@ -722,7 +1051,8 @@ function useView(v: SavedView) {
     else { state.endpoint = endpointInput.value = v.endpoint; setVia('direct'); }
     setMode('sparql');
   }
-  state.open[v.endpoint] = { kind: 'scheme', iri: v.scheme };
+  // A view of a class reads its instances (see view.ts).
+  state.open[v.endpoint] = { kind: readViewSettings(v.query)?.members === 'type' ? 'class' : 'scheme', iri: v.scheme };
   state.viewId = v.id;
   unsaved = undefined;
   loadedBy.delete(v.endpoint);
@@ -734,19 +1064,42 @@ function useView(v: SavedView) {
 const viewHooks = {
   openCanvas(v: SavedView) { useView(v); navigate('/'); },
   openList(v: SavedView) { useView(v); navigate('/list'); },
-  edit(v: SavedView) { useView(v); navigate('/build'); },
-  schemeLabel: (v: SavedView) => contentsBy.get(v.endpoint)?.schemes.find(s => s.iri === v.scheme)?.label,
+  edit(v: SavedView) { useView(v); wantDesign = true; navigate('/'); },
+  schemeLabel: (v: SavedView) => contentsBy.get(v.endpoint)?.schemes.find(s => s.iri === v.scheme)?.label ?? classLabelsBy.get(v.endpoint)?.get(v.scheme),
+  use: useSavedDesign,
 };
+
+/** Puts a saved resource or search design in use for its source, switching to that source, and opens its page. */
+function useSavedDesign(v: SavedView) {
+  const kind = v.kind === 'search' ? 'search' : 'resource';
+  if (v.endpoint !== sourceKey()) {
+    if (v.endpoint.startsWith('page:')) {
+      const ex = EXAMPLES.find(e => `page:${e.id}` === v.endpoint);
+      if (ex) { state.source = ex.id; state.text = ttl.value = ex.text; fillExamples(); }
+      setMode('turtle');
+    } else if (v.endpoint.startsWith('url:')) {
+      state.url = urlInput.value = v.endpoint.slice(4);
+      setMode('url');
+    } else {
+      if (kindOf(v.endpoint) === 'sqlib') setVia('sqlib');
+      else { state.endpoint = endpointInput.value = v.endpoint; setVia('direct'); }
+      setMode('sparql');
+    }
+    useSource();
+  }
+  useDesign(kind, v.id);
+  navigate(kind === 'resource' ? '/resource' : '/search?scope=sparql');
+}
 
 function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  page = ({ '/open': 'open', '/build': 'build', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
-  const scheme = state.open[sourceKey()]?.kind === 'scheme' ? state.open[sourceKey()].iri : undefined;
-  if (page === 'build' && !scheme) { navigate('/', true); return; }
+  // /build was the full-page view builder; its links now open the canvas with the scheme designer.
+  if (path === '/build') { wantDesign = true; navigate('/', true); return; }
+  page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;
-    lastPage = label && page !== 'build' ? { href: location.pathname + location.search, label } : undefined;
+    lastPage = label ? { href: location.pathname + location.search, label } : undefined;
   }
   // Without an IRI, the resource page opens the last resource viewed, else what is open from the source.
   if (page === 'resource') {
@@ -757,13 +1110,14 @@ function route() {
   }
   const navResource = $<HTMLAnchorElement>('nav-resource');
   navResource.href = page === 'resource' ? location.pathname + location.search : lastResource ? resourceHref(lastResource) : '/resource';
-  // /?at=<iri> opens the canvas on a concept.
+  // The canvas page's address: ?layout= chooses the layout; ?focus= a subtree; ?open= or ?depth= the open cards; ?at= the selected concept.
   if (page === 'canvas') {
-    const at = new URLSearchParams(location.search).get('at');
-    if (at) { history.replaceState(null, '', '/'); if (vocab && tree?.nodes.has(at)) { void canvas.reveal(at); renderPanel(panel, vocab, tree, at, currentView); } else revealAfterLoad = at; }
+    const params = new URLSearchParams(location.search);
+    const layout = params.get('layout');
+    if (layout && ['nested', 'compact', 'layered'].includes(layout) && layout !== state.view) setView(layout as View);
+    applyCanvasParams(params);
   }
   appEl.hidden = page !== 'canvas';
-  builderEl.hidden = page !== 'build';
   pageEl.hidden = !DOC_PAGES.includes(page);
   if (page === 'search') lastSearch = location.pathname + location.search;
   $<HTMLAnchorElement>('nav-search').href = lastSearch;
@@ -772,26 +1126,10 @@ function route() {
     else a.removeAttribute('aria-current');
   });
   renderContext();
-  if (page !== 'build') closeBuilder();
-  if (page !== 'canvas' && page !== 'build') { renderPage(); window.scrollTo(0, 0); }
-  if (page !== 'build' || !scheme) return;
-  const key = sourceKey();
-  const savedView = viewsFor(key, scheme).find(v => v.id === state.viewId);
-  openBuilder(builderEl, {
-    endpoint: key,
-    sourceName: sourceName(),
-    scheme,
-    schemeLabel: contentsBy.get(key)?.schemes.find(s => s.iri === scheme)?.label ?? savedView?.schemeLabel ?? scheme,
-    view: savedView,
-  }, {
-    open(query, saved) {
-      if (saved) { state.viewId = saved.id; unsaved = undefined; } else { state.viewId = 'unsaved'; unsaved = query; }
-      save();
-      navigate('/');
-      void openItem({ kind: 'scheme', iri: scheme });
-    },
-    close() { navigate('/'); renderViews(); },
-  });
+  if (page !== 'canvas' && page !== 'browse' && page !== 'list') closeSchemeDesigner();
+  if (page !== 'resource') closeResourceDesigner();
+  if (page !== 'canvas') { renderPage(); window.scrollTo(0, 0); }
+  if (wantDesign && (page === 'canvas' || page === 'browse' || page === 'list')) openDesign();
 }
 
 function navigate(path: string, replace = false) {
@@ -808,35 +1146,44 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('navigate', e => navigate((e as CustomEvent<{ path: string }>).detail.path));
 
-$('build').addEventListener('click', () => navigate('/build'));
 addEventListener('popstate', route);
 addEventListener('palettechange', () => { if (location.pathname === '/styles') route(); });
 
 // ---------- the Open screen ----------
 
-const KIND_NAME: Record<Item['kind'], string> = { scheme: 'Scheme', ontology: 'Ontology', unschemed: 'Concepts in no scheme' };
+const KIND_NAME: Record<Item['kind'], string> = { scheme: 'Scheme', ontology: 'Ontology', class: 'Class', unschemed: 'Concepts in no scheme' };
 
 const openHooks: OpenHooks = {
   detected() {
     const key = sourceKey(), shown = loadedBy.get(key);
     if (!vocab || !tree || !shown) return undefined;
     const owl = vocab.style === 'owl';
-    const n = tree.order.filter(id => tree!.nodes.get(id)!.concept && !tree!.nodes.get(id)!.concept!.group).length;
+    const ids = conceptsOf(tree);
+    const n = ids.length;
     const depth = Math.max(0, ...tree.order.map(i => tree!.nodes.get(i)!.depth));
-    const note = [`${n} ${owl ? (state.owlTree === 'classes' ? 'classes' : 'terms') : 'concepts'}`, `depth ${depth}`, vocab.languages.join(', ')].filter(Boolean).join(' · ');
+    const note = [`${n} ${owl ? (state.owlTree === 'classes' ? 'classes' : 'terms') : members(vocab, n)}`, `depth ${depth}`].join(' · ');
     const info = sourceInfo(key, sourceName());
-    return { style: owl ? 'owl' : 'skos', label: tree.nodes.get(tree.root)!.label, note, extra: `${shown.quads.length} triples · ${info.via} · ${info.name}` };
+    const concept = (id: string) => tree!.nodes.get(id)!.concept!;
+    return {
+      style: owl ? 'owl' : vocab.instancesOf ? 'data' : 'skos', label: tree.nodes.get(tree.root)!.label, note, extra: `${shown.quads.length} triples · ${info.via} · ${info.name}`,
+      concepts: n, languages: vocab.languages,
+      poly: ids.filter(id => concept(id).broader.filter(b => tree!.nodes.has(b)).length > 1).length,
+      collections: vocab.collections?.length ?? 0,
+      notation: ids.some(id => !!concept(id).notation),
+    };
   },
   loading: () => loading,
   status: () => ({ text: status.textContent ?? '', error: status.classList.contains('error') }),
   contents() {
     const c = contentsBy.get(sourceKey());
     if (!c) return [];
-    const items: OpenItem[] = [
-      ...c.schemes.map(s => ({ item: { kind: 'scheme' as const, iri: s.iri }, label: s.label, unlabelled: s.unlabelled, note: `${KIND_NAME.scheme} · ${s.concepts} concepts` })),
-      ...c.ontologies.map(o => ({ item: { kind: 'ontology' as const, iri: o.iri }, label: o.label, unlabelled: o.unlabelled, note: `${KIND_NAME.ontology} · ${o.terms} terms` })),
+    const key = sourceKey();
+    return [
+      ...c.schemes.map(s => ({ item: { kind: 'scheme' as const, iri: s.iri }, label: s.label, unlabelled: s.unlabelled, note: `${KIND_NAME.scheme} · ${s.concepts} concepts`, group: 'Schemes' })),
+      ...c.ontologies.map(o => ({ item: { kind: 'ontology' as const, iri: o.iri }, label: o.label, unlabelled: o.unlabelled, note: `${KIND_NAME.ontology} · ${o.terms} terms`, group: 'Ontologies' })),
+      ...(listsUnschemed(c) ? [{ item: UNSCHEMED, label: 'All concepts', unlabelled: false, note: KIND_NAME.unschemed, group: '' }] : []),
+      ...c.classes.map(k => ({ item: { kind: 'class' as const, iri: k.iri }, ...classLabel(key, k.iri), note: `${KIND_NAME.class} · ${k.instances} ${k.instances === 1 ? 'instance' : 'instances'}`, group: 'Classes' })),
     ];
-    return items.length ? items : [{ item: UNSCHEMED, label: 'All concepts', unlabelled: false, note: KIND_NAME.unschemed }];
   },
   current: () => state.open[sourceKey()],
   openItem: item => void openItem(item),
@@ -873,8 +1220,9 @@ const openHooks: OpenHooks = {
   },
   view: () => state.viewId ?? '',
   setView(id: string) { viewSel.value = id; viewSel.dispatchEvent(new Event('change')); },
-  buildView() { navigate('/build'); },
+  buildView() { wantDesign = true; navigate('/'); },
   go() { navigate('/'); },
+  goBrowse() { navigate('/browse'); },
 };
 
 // ---------- start ----------

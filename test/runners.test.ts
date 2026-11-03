@@ -2,7 +2,7 @@ import {
   BUNDLE, QUERIES, RuntimeRunner, SqlibRunner, buildBundle, callText, facetQuery, hitsQuery, lookupQuery, lucConfigQuery, schemeValuesQuery, table, toWire, verifyBundleIntegrity,
 } from '@wrybill/core';
 import { parseQuads } from '@wrybill/core/n3';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const results = (bindings: object[]) => new Response(JSON.stringify({ head: { vars: [] }, results: { bindings } }), { headers: { 'Content-Type': 'application/sparql-results+json' } });
 
@@ -90,5 +90,23 @@ describe('parseQuads', () => {
     const q = parseQuads('@prefix ex: <http://e/> . PREFIX luc: <urn:jena:lucene:index#>\nex:a ex:b ex:c .', 'https://ex.org/sparql');
     expect(q).toHaveLength(1);
     expect(q.prefixes).toEqual({ ex: 'http://e/', luc: 'urn:jena:lucene:index#' });
+  });
+});
+
+describe('a request that fails without a status', () => {
+  const E = 'https://ex.org/sparql';
+  // fetch fails as a browser reports a CORS refusal, a dropped connection or a cut-off response.
+  const failing = (ms: number) => async () => {
+    now += ms;
+    throw new TypeError('Failed to fetch');
+  };
+  let now = 0;
+
+  it('is reported as unreachable when it fails at once, and as a timeout after 20 s or more', async () => {
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      await expect(new RuntimeRunner(E, BUNDLE, { fetch: failing(300) }).select('wrybill-schemes')).rejects.toThrow(`Could not reach ${E}. Check the URL, and that it allows requests from this page (CORS).`);
+      await expect(new RuntimeRunner(E, BUNDLE, { fetch: failing(65_000) }).select('wrybill-schemes')).rejects.toThrow(`${E} gave no complete answer after 65 s.`);
+    } finally { spy.mockRestore(); }
   });
 });

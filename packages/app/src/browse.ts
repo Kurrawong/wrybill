@@ -1,14 +1,18 @@
-import { ConceptSearch, type Tree } from '@wrybill/core';
+import { ConceptSearch, ancestorsOf, conceptParent, narrowerOf, type Tree } from '@wrybill/core';
 import { html, type SafeHtml } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { renderPanel } from './panel.ts';
+import { members } from './terms.ts';
 
 /**
  * Browse: the hierarchy as columns that fill the width. The first column holds the top concepts;
  * selecting a concept highlights it, fades its siblings, opens its narrower concepts as the next
- * column, and shows its details in the last column. A bar above the columns shows the path, a
- * jump box that finds any concept, and the way to the canvas. Each column can filter its own
- * list. The address is /browse?at=<iri>; the columns before it are rebuilt from the tree.
+ * column, and shows its details in the last column. A bar above the columns shows the path, the
+ * sibling order, the row density, a jump box that finds any concept, and the way to the canvas.
+ * Each column can filter its own list. A skos:Collection array is a group header among the rows,
+ * never a column of its own. A concept with a second broader concept is listed under it too, as a
+ * ghost row that leads to its canonical place. The address is /browse?at=<iri>; the columns
+ * before it are rebuilt from the tree.
  */
 
 export const browseHref = (iri?: string) => (iri ? `/browse?at=${encodeURIComponent(iri)}` : '/browse');
@@ -17,27 +21,32 @@ const canvasHref = (iri: string) => `/?at=${encodeURIComponent(iri)}`;
 /** Filter text per column, keyed by the column's parent, kept while moving through the hierarchy. */
 const filters = new Map<string, string>();
 const searches = new WeakMap<Tree, ConceptSearch>();
+/** Non-canonical broader links per broader concept, from the tree's poly links. */
+const ghosts = new WeakMap<Tree, Map<string, string[]>>();
 /** Scroll position per column, restored when the columns are redrawn. */
 const scrolls = new Map<string, number>();
 /** The concept to focus after the next draw, for keyboard navigation. */
 let focusAfter: string | undefined;
 let resizer: ResizeObserver | undefined;
+/** Type-ahead: the letters typed so far and when the last one came. */
+let typed = '', typedAt = 0;
+const TYPE_AHEAD_MS = 500;
 
 /** Column widths. Phones show one column per screen instead (app.css). */
-const COL_W = 260, STRIP_W = 36, DETAIL_W = 400;
+const COL_W = 260, SPINE_W = 40, DETAIL_W = 400;
 
 /**
- * Every column has the same width. When the window has no room for them all beside the details,
- * the leftmost columns collapse to strips, one at a time, until the rest fit. The last list
- * column never collapses.
+ * Every column has the same width. When more than three list columns are open and the window has
+ * no room for them all beside the details, the leftmost columns fold to spines, one at a time,
+ * until the rest fit. The last list column never folds.
  */
 function fitColumns(cols: HTMLElement) {
   const lists = [...cols.querySelectorAll<HTMLElement>('.col[data-parent]')];
   const phone = matchMedia('(max-width: 760px)').matches;
   const room = cols.clientWidth - DETAIL_W;
-  let collapse = 0;
-  if (!phone) while (collapse < lists.length - 1 && (lists.length - collapse) * COL_W + collapse * STRIP_W > room) collapse++;
-  lists.forEach((c, i) => c.classList.toggle('collapsed', i < collapse));
+  let fold = 0;
+  if (!phone && lists.length > 3) while (fold < lists.length - 1 && (lists.length - fold) * COL_W + fold * SPINE_W > room) fold++;
+  lists.forEach((c, i) => c.classList.toggle('spine', i < fold));
 }
 
 const icon = (name: string, sm = true) => html`<svg class="${sm ? 'i sm' : 'i'}" aria-hidden="true"><use href="${`#i-${name}`}"/></svg>`;
@@ -48,22 +57,81 @@ function searcher(tree: Tree): ConceptSearch {
   return s;
 }
 
+function ghostsOf(tree: Tree, parent: string): string[] {
+  let m = ghosts.get(tree);
+  if (!m) {
+    m = new Map();
+    for (const [b, n] of tree.poly) { const l = m.get(b); if (l) l.push(n); else m.set(b, [n]); }
+    ghosts.set(tree, m);
+  }
+  return m.get(parent) ?? [];
+}
+
 const colorOf = (t: Tree, id: string) => { const n = t.nodes.get(id)!; return n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % 8})`; };
 
+/** The dot's shape for an ontology term: class stays square; property, datatype and individual differ. */
+function kindClass(kind: string | undefined): string {
+  if (!kind) return 'dot';
+  if (kind.endsWith('ObjectProperty') || kind.endsWith('AnnotationProperty')) return 'dot k-property';
+  if (kind.endsWith('DatatypeProperty')) return 'dot k-datatype';
+  if (kind.endsWith('NamedIndividual')) return 'dot k-individual';
+  return 'dot';
+}
+
+const firstSentence = (text: string) => text.trim().split(/(?<=[.!?])\s/)[0];
+
+function row(d: Dataset, id: string, selected: string | undefined, level: number, pos: number, size: number, under?: string, member = false): SafeHtml {
+  const t = d.tree;
+  const n = t.nodes.get(id)!;
+  const c = n.concept;
+  const kids = narrowerOf(t, id).length;
+  const cls = ['item', member && 'member', under && 'ghost', c?.deprecated && 'deprecated'].filter(Boolean).join(' ');
+  const def = d.density === 'comfortable' && c?.definition ? firstSentence(c.definition) : '';
+  return html`<li><a class="${cls}" href="${browseHref(id)}" data-nav data-id="${id}" role="option" aria-selected="${id === selected}"
+      aria-level="${level}" aria-posinset="${pos}" aria-setsize="${size}" ${under && html`title="${`Also under ${under}`}"`} style="${`--branch:${colorOf(t, id)}`}">
+    <span class="${kindClass(c?.kind)}"></span>
+    <span class="b-text">
+      <span class="b-line"><span class="${n.unlabelled ? 'lbl iri' : 'lbl'}">${n.label}</span>${c?.external && html`<span class="tag">${c.external}</span>`}${under && html`<span class="tag">also</span>`}</span>
+      ${n.sub && html`<span class="sub">${n.sub}</span>`}${n.byline && html`<span class="byline meta" title="${n.byline}">${n.byline}</span>`}${def && html`<span class="def meta serif" title="${def}">${def}</span>`}
+    </span>
+    <span class="b-end">${n.missing && n.missing.length > 0 && html`<span class="pill warn" title="${`Missing: ${n.missing.join(', ')}`}">${n.missing.length}</span>`}${kids > 0 && html`<span class="n" title="${`${kids} narrower`}">${kids}${icon('chevr')}</span>`}</span>
+  </a></li>`;
+}
+
+/**
+ * The rows of one column: the narrower concepts of `parent`, each array as a group header followed
+ * by its members, then the concepts whose canonical place is elsewhere as ghost rows.
+ */
 function rows(d: Dataset, parent: string, selected: string | undefined): SafeHtml {
   const t = d.tree;
   const q = filters.get(parent)?.trim() ?? '';
   const hits = q ? new Set(searcher(t).search(q).map(h => h.id)) : undefined;
-  const kids = t.nodes.get(parent)!.kids.filter(k => !hits || hits.has(k) || k === selected);
-  if (!kids.length) return html`<li class="b-none">No matches</li>`;
-  return html`${kids.map(k => {
-    const n = t.nodes.get(k)!;
-    return html`<li><a class="item" href="${browseHref(k)}" data-nav data-id="${k}" role="option" aria-selected="${k === selected}" style="${`--branch:${colorOf(t, k)}`}">
-      <span class="dot"></span>
-      <span class="b-text"><span class="${n.unlabelled ? 'lbl iri' : 'lbl'}">${n.label}</span>${n.sub && html`<span class="sub">${n.sub}</span>`}</span>
-      <span class="b-end">${n.missing && n.missing.length > 0 && html`<span class="pill warn" title="${`Missing: ${n.missing.join(', ')}`}">${n.missing.length}</span>`}${n.kids.length > 0 && html`<span class="n" title="${`${n.kids.length} narrower`}">${n.kids.length}${icon('chevr')}</span>`}</span>
-    </a></li>`;
-  })}`;
+  const show = (k: string) => !hits || hits.has(k) || k === selected;
+  const level = t.nodes.get(parent)!.depth + 1;
+  // Flatten first, so position and count cover every option in the column, headers left out.
+  const entries: { id: string; header?: string; under?: string; member?: boolean }[] = [];
+  const walk = (ids: string[], member: boolean) => {
+    for (const k of ids) {
+      const n = t.nodes.get(k)!;
+      if (n.collection) {
+        if (!narrowerOf(t, k).some(show)) continue;
+        entries.push({ id: k, header: n.label });
+        walk(n.kids, true);
+      } else if (show(k)) entries.push({ id: k, member });
+    }
+  };
+  walk(t.nodes.get(parent)!.kids, false);
+  for (const g of ghostsOf(t, parent)) {
+    if (!show(g)) continue;
+    const cp = conceptParent(t, g);
+    entries.push({ id: g, under: cp ? t.nodes.get(cp)!.label : '' });
+  }
+  const options = entries.filter(e => !e.header);
+  if (!options.length) return html`<li class="b-none">No matches</li>`;
+  let pos = 0;
+  return html`${entries.map(e => e.header
+    ? html`<li class="b-group" role="presentation"><span class="label">${e.header}</span></li>`
+    : row(d, e.id, selected, level, ++pos, options.length, e.under, e.member))}`;
 }
 
 /** Up to eight concepts whose label matches the jump text, as a list the keyboard can walk. */
@@ -72,11 +140,13 @@ function jumpList(t: Tree, q: string): SafeHtml {
   if (!hits.length) return html``;
   return html`${hits.map((h, i) => {
     const n = t.nodes.get(h.id)!;
-    const path: string[] = [];
-    for (let p = n.parent; p && p !== t.root; p = t.nodes.get(p)!.parent) path.unshift(t.nodes.get(p)!.label);
+    const path = ancestorsOf(t, h.id).filter(p => p !== t.root).map(p => t.nodes.get(p)!.label);
     return html`<li><a class="${i === 0 ? 'jump-item active' : 'jump-item'}" href="${browseHref(h.id)}" data-nav style="${`--branch:${colorOf(t, h.id)}`}"><span class="dot"></span><span class="${n.unlabelled ? 'lbl iri' : 'lbl'}">${n.label}</span>${path.length > 0 && html`<span class="path">${path.join(' › ')}</span>`}</a></li>`;
   })}`;
 }
+
+const seg = (label: string, choices: [string, string][], current: string, attr: string) =>
+  html`<div class="seg" role="group" aria-label="${label}">${choices.map(([v, text]) => html`<button type="button" data-set="${attr}" data-value="${v}" aria-pressed="${v === current}">${text}</button>`)}</div>`;
 
 export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string | null, navigate: (path: string) => void) {
   if (!d) {
@@ -84,52 +154,59 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
     return;
   }
   const t = d.tree;
-  const target = at && t.nodes.has(at) ? at : undefined;
-  const path = [t.root];
-  if (target) {
-    const up: string[] = [];
-    for (let p: string | null = target; p && p !== t.root; p = t.nodes.get(p)!.parent) up.unshift(p);
-    path.push(...up);
-  }
+  const one = members(d.vocab, 1), many = members(d.vocab);
+  const aOne = `${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`;
+  const target = at && t.nodes.has(at) && !t.nodes.get(at)!.collection ? at : undefined;
+  const path = target ? [...ancestorsOf(t, target), target] : [t.root];
+  if (path[0] !== t.root) path.unshift(t.root);
   // A column for every node on the path that has narrower concepts.
-  const parents = path.filter(p => t.nodes.get(p)!.kids.length);
+  const parents = path.filter(p => narrowerOf(t, p).length);
   const current = target ?? t.root;
+  const href = (p: string | null) => browseHref(p && p !== t.root ? p : undefined);
 
   for (const col of el.querySelectorAll<HTMLElement>('.col[data-parent]')) scrolls.set(col.dataset.parent!, col.querySelector('.col-list')!.scrollTop);
   el.innerHTML = String(html`
-    <div class="browse">
+    <div class="${d.density === 'comfortable' ? 'browse comfortable' : 'browse'}">
       <div class="b-bar">
-        <nav class="crumbs" aria-label="Path">${path.map((p, i) => html`${i > 0 && html`<span class="sep">›</span>`}${i === path.length - 1 ? html`<b>${t.nodes.get(p)!.label}</b>` : html`<a href="${browseHref(p === t.root ? undefined : p)}" data-nav>${t.nodes.get(p)!.label}</a>`}`)}</nav>
+        <nav class="crumbs" aria-label="Path">${path.map((p, i) => {
+          const near = i === path.length - 2 ? ' near' : '';
+          return html`${i > 0 && html`<span class="${`sep${near}`}">›</span>`}${i === path.length - 1 ? html`<b>${t.nodes.get(p)!.label}</b>` : html`<a class="${near.trim()}" href="${href(p)}" data-nav>${t.nodes.get(p)!.label}</a>`}`;
+        })}</nav>
         <span class="spacer"></span>
+        ${seg('Order', [['notation', 'Notation'], ['label', 'Label']], d.order, 'order')}
+        ${seg('Density', [['compact', 'Compact'], ['comfortable', 'Comfortable']], d.density, 'density')}
         <div class="filterbox jump" role="search">
           ${icon('search')}
-          <input type="search" placeholder="Jump to a concept" aria-label="Jump to a concept" autocomplete="off" spellcheck="false" data-jump>
+          <input type="search" placeholder="${`Jump to ${aOne}`}" aria-label="${`Jump to ${aOne}`}" autocomplete="off" spellcheck="false" data-jump>
           <ul class="jump-list" hidden></ul>
         </div>
-        <a class="btn" href="${canvasHref(current)}" data-nav title="Show this concept on the canvas">${icon('grid')} Canvas</a>
+        ${d.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${d.design.open}" title="Design what this page fetches and shows">${icon('design')} Design</button>`}
+        <a class="btn" href="${canvasHref(current)}" data-nav title="${`Show this ${one} on the canvas`}">${icon('grid')} Canvas</a>
       </div>
       <div class="cols" role="group" aria-label="Hierarchy">
         ${parents.map(p => {
           const n = t.nodes.get(p)!;
           const selected = path[path.indexOf(p) + 1];
           const q = filters.get(p) ?? '';
+          const count = narrowerOf(t, p).length;
           return html`<section class="${selected ? 'col faded' : 'col'}" data-parent="${p}" data-selected="${selected ?? ''}" style="${`--branch:${colorOf(t, p)}`}">
             <header class="col-head">
+              ${p !== t.root && html`<a class="btn icon ghost sm b-back" href="${href(conceptParent(t, p))}" data-nav title="Back" aria-label="Back">${icon('chevr')}</a>`}
               <span class="dot"></span>
-              <span class="t" title="${n.label}">${p === t.root ? 'Top concepts' : n.label}</span>
-              <span class="pill" title="${`${n.kids.length} narrower`}">${n.kids.length}</span>
+              <span class="t" title="${n.label}">${p === t.root ? `Top ${many}` : n.label}</span>
+              <span class="pill" title="${`${count} narrower`}">${count}</span>
               <button class="btn icon ghost sm" type="button" data-filter-toggle="${p}" title="Filter this column" aria-label="Filter this column" aria-pressed="${!!q}">${icon('filter')}</button>
             </header>
-            <div class="col-filter" ${!q && html`hidden`}><input type="search" placeholder="Filter" aria-label="${`Filter narrower concepts of ${n.label}`}" value="${q}" data-filter="${p}" autocomplete="off" spellcheck="false"></div>
+            <div class="col-filter" ${!q && html`hidden`}><input type="search" placeholder="Filter" aria-label="${`Filter the column under ${n.label}`}" value="${q}" data-filter="${p}" autocomplete="off" spellcheck="false"></div>
             <ul class="col-list" role="listbox" aria-label="${n.label}">${rows(d, p, selected)}</ul>
           </section>`;
         })}
         <section class="col detail"><aside class="panel" aria-live="polite"></aside></section>
       </div>
-      <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>→</kbd> narrower</span><span><kbd>←</kbd> broader</span><span><kbd>/</kbd> jump</span><span><kbd>Enter</kbd> open the page</span></div>
+      <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Home</kbd><kbd>End</kbd> ends</span><span>type to jump</span><span><kbd>→</kbd> narrower</span><span><kbd>←</kbd> broader</span><span><kbd>/</kbd> jump box</span><span><kbd>Enter</kbd> open the page</span></div>
     </div>`);
 
-  renderPanel(el.querySelector<HTMLElement>('.col.detail .panel')!, d.vocab, t, current, d.view, { where: 'browse' });
+  renderPanel(el.querySelector<HTMLElement>('.col.detail .panel')!, d.vocab, t, current, d.view, { where: 'browse', lang: d.lang, setLang: d.setLang });
   for (const col of el.querySelectorAll<HTMLElement>('.col[data-parent]')) col.querySelector('.col-list')!.scrollTop = scrolls.get(col.dataset.parent!) ?? 0;
   const cols = el.querySelector<HTMLElement>('.cols')!;
   fitColumns(cols);
@@ -139,7 +216,7 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   const lists = cols.querySelectorAll<HTMLElement>('.col[data-parent]');
   const last = lists[lists.length - 1];
   if (last) cols.scrollLeft = Math.max(0, last.offsetLeft - 8);
-  if (focusAfter) el.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusAfter)}"]`)?.focus();
+  if (focusAfter) el.querySelector<HTMLElement>(`.item:not(.ghost)[data-id="${CSS.escape(focusAfter)}"]`)?.focus();
   focusAfter = undefined;
 
   // Column filters redraw only their own list, so typing keeps focus. The jump box draws its list.
@@ -163,21 +240,25 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
     }, 100);
   };
   el.onclick = e => {
-    const strip = (e.target as Element).closest<HTMLElement>('.col.collapsed');
-    if (strip) { navigate(browseHref(strip.dataset.selected || undefined)); return; }
-    const b = (e.target as Element).closest<HTMLElement>('[data-filter-toggle], [data-go]');
+    const spine = (e.target as Element).closest<HTMLElement>('.col.spine');
+    if (spine) { navigate(browseHref(spine.dataset.selected || undefined)); return; }
+    if ((e.target as Element).closest('[data-design]')) { d.design?.toggle(); return; }
+    const b = (e.target as Element).closest<HTMLElement>('[data-filter-toggle], [data-go], [data-set]');
     if (!b) return;
     if (b.dataset.filterToggle) {
       const box = b.closest('.col')!.querySelector<HTMLElement>('.col-filter')!;
       const input = box.querySelector('input')!;
       if (box.hidden) { box.hidden = false; input.focus(); }
       else { box.hidden = true; if (input.value) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); } }
-    } else if (b.dataset.go) navigate(browseHref(b.dataset.go));
+    } else if (b.dataset.set === 'order') d.setOrder(b.dataset.value as Dataset['order']);
+    else if (b.dataset.set === 'density') d.setDensity(b.dataset.value as Dataset['density']);
+    else if (b.dataset.go) navigate(browseHref(b.dataset.go));
   };
   jump.onblur = () => setTimeout(() => { jumpList_.hidden = true; }, 150);
   jump.onfocus = () => { jumpList_.hidden = !jumpList_.children.length; };
 
-  // Up and down move within a column; right opens the narrower concepts; left goes back.
+  // Up and down move within a column, Home and End to its ends, and typed letters to the next row
+  // whose label starts with them; right opens the narrower concepts; left goes back.
   // In the jump box, up and down walk its list and Enter opens the active match.
   el.onkeydown = e => {
     if (e.target === jump) {
@@ -199,15 +280,32 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       siblings[Math.max(0, Math.min(siblings.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      siblings[e.key === 'Home' ? 0 : siblings.length - 1]?.focus();
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      const first = t.nodes.get(id)!.kids[0];
+      const first = narrowerOf(t, id)[0];
       focusAfter = first ?? id;
       navigate(browseHref(id));
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      const parent = t.nodes.get(id)!.parent;
-      if (parent && parent !== t.root) { focusAfter = parent; navigate(browseHref(parent)); }
+      const parent = item.closest<HTMLElement>('.col')!.dataset.parent!;
+      if (parent !== t.root) { focusAfter = parent; navigate(href(parent)); }
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && /[\p{L}\p{N}]/u.test(e.key)) {
+      e.preventDefault();
+      const now = Date.now();
+      typed = (now - typedAt < TYPE_AHEAD_MS ? typed : '') + e.key.toLowerCase();
+      typedAt = now;
+      // One letter repeated walks the rows that start with it; a longer prefix finds the next match from here.
+      const same = typed.length > 1 && typed.split('').every(ch => ch === typed[0]);
+      const prefix = same ? typed[0] : typed;
+      const label = (a: Element) => (a.querySelector('.lbl')?.textContent ?? '').trim().toLowerCase();
+      const start = typed.length === 1 || same ? i + 1 : i;
+      for (let k = 0; k < siblings.length; k++) {
+        const s = siblings[(start + k) % siblings.length];
+        if (label(s).startsWith(prefix)) { s.focus(); break; }
+      }
     }
   };
 }

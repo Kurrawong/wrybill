@@ -1,5 +1,6 @@
 import { QUERIES, literal, loadScheme, namedNode, prefixesFor, quad, substitute, table, type Quad, type Row, type Runner } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
+import { storeRunner } from './store.ts';
 
 
 describe('substitute', () => {
@@ -40,6 +41,43 @@ describe('substitute', () => {
   });
 });
 
+describe('wrybill-scheme-collections', () => {
+  const ttl = `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix : <https://ex.org/> .
+:s a skos:ConceptScheme ; skos:hasTopConcept :c3 .
+:c1 skos:inScheme :s .
+:c2 skos:topConceptOf :s .
+:x skos:inScheme :other .
+:named a skos:Collection ; skos:inScheme :s .
+:untyped skos:inScheme :s .
+:byMember a skos:Collection ; skos:member :c1, :x .
+:byTop skos:member :c3 .
+:ordered a skos:OrderedCollection ; skos:memberList ( :x :c2 ) .
+:elsewhere a skos:Collection ; skos:member :x .
+`;
+
+  it('returns each collection that names the scheme or holds one of its concepts, with ordered member lists', async () => {
+    const runner = await storeRunner(ttl);
+    const rows = await runner.select('wrybill-scheme-collections', { tables: [table('scheme', ['https://ex.org/s'])] });
+    const list = rows.find(r => r.p!.value.endsWith('#memberList'))!.o!.value;
+    const named = rows.filter(r => r.s!.type === 'uri').map(r => `${r.s!.value} ${r.p!.value.replace(/.*[#/]/, '')} ${r.o!.value}`).sort();
+    expect(named).toEqual([
+      'https://ex.org/byMember member https://ex.org/c1',
+      'https://ex.org/byMember member https://ex.org/x',
+      'https://ex.org/byMember type http://www.w3.org/2004/02/skos/core#Collection',
+      'https://ex.org/byTop member https://ex.org/c3',
+      'https://ex.org/named inScheme https://ex.org/s',
+      'https://ex.org/named type http://www.w3.org/2004/02/skos/core#Collection',
+      `https://ex.org/ordered memberList ${list}`,
+      'https://ex.org/ordered type http://www.w3.org/2004/02/skos/core#OrderedCollection',
+    ]);
+    // The two cells of the ordered collection's member list.
+    const cells = rows.filter(r => r.s!.type === 'bnode');
+    expect(cells).toHaveLength(4);
+    expect(cells.filter(r => r.p!.value.endsWith('#first')).map(r => r.o!.value).sort()).toEqual(['https://ex.org/c2', 'https://ex.org/x']);
+  });
+});
+
 describe('loadScheme', () => {
   const S = 'https://ex.org/s';
   const concept = (i: number): Quad[] => [
@@ -57,6 +95,7 @@ describe('loadScheme', () => {
     const runner: Runner = {
       select: async (name, params) => {
         if (name === 'wrybill-scheme') return rows([quad(namedNode(S), namedNode('http://www.w3.org/2004/02/skos/core#prefLabel'), literal('S'))]);
+        if (name === 'wrybill-scheme-collections') return [];
         const limit = params!.limits![1], offset = params!.offsets![2];
         calls.push({ limit, offset });
         const ids = Array.from({ length: Math.max(0, Math.min(limit, 5 - offset)) }, (_, i) => offset + i);

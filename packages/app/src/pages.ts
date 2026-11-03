@@ -1,17 +1,21 @@
 import {
-  ConceptSearch, SparqlError, compact, exportView, loadResource, prefixesFor, pickLiterals, saveSqlibQuery, showValue, table, toTurtle, valuesOf,
-  wellKnownPrefixes, type Quad, type RdfTerm, type ShownValue, type Tree, type ViewResult, type Vocab,
+  ConceptSearch, MAPPING_PROPERTIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, exportView, loadResource, prefixesFor, pickLiterals,
+  saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan,
+  type Quad, type RdfTerm, type ShownValue, type SiblingOrder, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
-import { SQLIB, runnerFor, sourceInfo } from './runner.ts';
+import { SQLIB, kindOf, runnerFor, sourceInfo } from './runner.ts';
+import { closeResourceDesigner, openResourceDesigner, resourceDesignerOpen, retargetResourceDesigner, type ResourceDesignContext } from './resource-designer.ts';
 import '@wrybill/canvas';
 import {
-  html, renderInbound, renderListResults, renderResourcePage, resourceHref, resourceTop, type ListColumn, type ListRow, type ResourceSection,
+  html, renderInbound, renderListResults, renderResourcePage, resourceHref, resourceTop,
+  type ListColumn, type ListRow, type ListSort, type ResourceRow, type ResourceSection,
 } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
+import { listChoice } from './list-columns.ts';
 import { SKOS, noteUnlabelled, term, RDFS_RESOURCE } from './terms.ts';
 import { RADIUS, SPACE, TEXT } from '@wrybill/style';
 import { currentPalette } from './palette.ts';
-import { exportViews, importViews, loadViews, deleteView, saveView, type SavedView } from './views.ts';
+import { exportViews, importViews, kindOfView, loadViews, deleteView, saveView, type SavedView } from './views.ts';
 
 /** What the list and concept pages draw from: the scheme currently loaded in the app. */
 export interface Dataset {
@@ -20,6 +24,16 @@ export interface Dataset {
   view?: ViewResult;
   viewName?: string;
   lang: string;
+  /** How siblings are ordered, shared by Canvas, Browse and List, and the way to change it. */
+  order: SiblingOrder;
+  setOrder: (order: SiblingOrder) => void;
+  /** Browse row density, and the way to change it. */
+  density: 'compact' | 'comfortable';
+  setDensity: (density: 'compact' | 'comfortable') => void;
+  /** Changes the label language of what is loaded. */
+  setLang: (lang: string) => void;
+  /** For a SKOS scheme: whether the scheme designer is open, and the way to open or close it. */
+  design?: { open: boolean; toggle: () => void };
 }
 
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
@@ -40,27 +54,65 @@ const noData = (el: HTMLElement) => {
 
 // ---------- list ----------
 
-const listState = { q: '', sort: 'tree' as 'tree' | 'label' | 'notation', start: 0 };
+const listState = { q: '', sort: 'tree' as ListSort, start: 0 };
 const PAGE = 50;
 const searches = new WeakMap<Tree, ConceptSearch>();
 
+/**
+ * The List columns (see `listChoice`) with their headers and values. A parent property's values
+ * are the member's parents in the tree, as concept chips, the one it is drawn under first.
+ */
 function listColumns(d: Dataset): { columns: ListColumn[]; cell: (id: string) => ShownValue[][] } {
-  const props = d.view ? d.view.card : [SKOS + 'definition'];
-  const columns: ListColumn[] = [
-    { key: 'broader', label: term(SKOS + 'broader') },
-    ...props.map(p => ({ key: p, label: key(d.vocab, p), title: p })),
-  ];
+  const choice = listChoice(d.tree, d.view);
+  const columns: ListColumn[] = choice.map(({ property: p, part }) => ({
+    key: p, label: term(p, d.vocab.prefixes), title: p,
+    ...(part === 'notation' ? { sort: 'notation' as const, mono: true } : {}),
+  }));
   const cell = (id: string): ShownValue[][] => {
-    const n = d.tree.nodes.get(id)!;
-    const broader = n.concept!.broader.filter(b => d.tree.nodes.has(b)).sort((a, b) => (a === n.parent ? -1 : b === n.parent ? 1 : 0));
-    return [broader.map(b => showValue({ termType: 'NamedNode', value: b } as RdfTerm, d.vocab)), ...props.map(p => shown(d, id, p))];
+    const c = d.tree.nodes.get(id)!.concept;
+    if (!c) return choice.map(() => []);
+    return choice.map(({ property: p, part }) => {
+      if (part !== 'parent') return shown(d, id, p);
+      const parent = conceptParent(d.tree, id);
+      // With several parent properties, each column holds its own.
+      const values = d.view && d.view.roles.parent.length > 1 ? new Set(valuesOf(d.vocab, id, p).map(t => t.value)) : undefined;
+      return c.broader.filter(b => d.tree.nodes.has(b) && (!values || values.has(b)))
+        .sort((a, b) => (a === parent ? -1 : b === parent ? 1 : 0))
+        .map(b => showValue({ termType: 'NamedNode', value: b } as RdfTerm, d.vocab));
+    });
   };
   return { columns, cell };
 }
 
+/** What the members of the open item are, for headings: concepts, a class's instances, or an ontology's terms. */
+export function memberNames(d: Dataset): { eyebrow: string; one: string; many: string } {
+  if (d.vocab.style === 'owl') return { eyebrow: 'Terms', one: 'term', many: 'terms' };
+  if (d.vocab.instancesOf) return { eyebrow: d.tree.nodes.get(d.tree.root)!.label, one: 'instance', many: 'instances' };
+  return { eyebrow: 'Concepts', one: 'concept', many: 'concepts' };
+}
+
+/** The list's state in the URL, so a page can be shared and comes back on reload. */
+function writeListUrl() {
+  const url = new URL(location.href);
+  const set = (k: string, v: string) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k));
+  set('q', listState.q.trim());
+  set('sort', listState.sort === 'tree' ? '' : listState.sort);
+  set('page', listState.start ? String(listState.start / PAGE + 1) : '');
+  history.replaceState(null, '', url);
+}
+
+function readListUrl() {
+  const params = new URLSearchParams(location.search);
+  listState.q = params.get('q') ?? '';
+  const sort = params.get('sort');
+  listState.sort = sort === 'label' || sort === 'notation' ? sort : 'tree';
+  listState.start = Math.max(0, (Number(params.get('page')) || 1) - 1) * PAGE;
+}
+
 function renderList(el: HTMLElement, d: Dataset) {
   const results = el.querySelector<HTMLElement>('#list-results')!;
-  let ids = d.tree.order.filter(id => id !== d.tree.root);
+  // Tree order already follows `d.order`, so hierarchy order is the tree's own.
+  let ids = conceptsOf(d.tree);
   if (listState.q.trim()) {
     let s = searches.get(d.tree);
     if (!s) searches.set(d.tree, (s = new ConceptSearch(d.tree)));
@@ -68,42 +120,58 @@ function renderList(el: HTMLElement, d: Dataset) {
     ids = ids.filter(id => hits.has(id));
   }
   const node = (id: string) => d.tree.nodes.get(id)!;
-  if (listState.sort === 'label') ids = [...ids].sort((a, b) => collator.compare(node(a).label, node(b).label));
-  if (listState.sort === 'notation') ids = [...ids].sort((a, b) => collator.compare(node(a).concept?.notation ?? '￿', node(b).concept?.notation ?? '￿') || collator.compare(node(a).label, node(b).label));
-  if (listState.start >= ids.length) listState.start = Math.max(0, ids.length - PAGE - ((ids.length - PAGE) % PAGE));
+  const notation = (id: string) => node(id).concept?.notation;
   const { columns, cell } = listColumns(d);
+  const notationColumn = columns.some(c => c.sort === 'notation');
+  if (listState.sort === 'notation' && !notationColumn) listState.sort = 'tree';
+  if (listState.sort === 'label') ids = [...ids].sort((a, b) => collator.compare(node(a).label, node(b).label));
+  if (listState.sort === 'notation') ids = [...ids].sort((a, b) => collator.compare(notation(a) ?? '\uffff', notation(b) ?? '\uffff') || collator.compare(node(a).label, node(b).label));
+  if (listState.start >= ids.length) listState.start = Math.max(0, ids.length - PAGE - ((ids.length - PAGE) % PAGE));
+  const names = memberNames(d);
   const rows: ListRow[] = ids.slice(listState.start, listState.start + PAGE).map(id => {
     const n = node(id);
-    return { id, label: n.label, unlabelled: n.unlabelled, sub: n.sub, cells: cell(id), missing: n.missing ?? [] };
+    // The notation is the card's second line; a notation column shows it already.
+    return { id, label: n.label, unlabelled: n.unlabelled, sub: notationColumn && notation(id) ? '' : n.sub, cells: cell(id), missing: n.missing ?? [] };
   });
-  results.innerHTML = String(renderListResults({ columns, rows, total: ids.length, start: listState.start, showMissing: !!d.view?.required.length }));
+  results.innerHTML = String(renderListResults({
+    columns, rows, total: ids.length, start: listState.start, showMissing: !!d.view?.required.length, sort: listState.sort, noun: names,
+  }));
+  writeListUrl();
 }
 
 export function showList(el: HTMLElement, d: Dataset | undefined) {
   if (!d) return noData(el);
+  readListUrl();
   const root = d.tree.nodes.get(d.tree.root)!;
+  const names = memberNames(d);
+  const count = conceptsOf(d.tree).length;
   el.innerHTML = String(html`
     <div class="doc">
       <header class="doc-head">
-        <div class="eyebrow">Concepts</div>
+        <div class="eyebrow">${names.eyebrow}</div>
         <h1 class="${root.unlabelled ? 'iri' : ''}">${root.label}</h1>
-        <div class="meta">${d.tree.order.length - 1} concepts${d.viewName ? ` · ${d.viewName}` : ''}</div>
+        <div class="meta">${count} ${count === 1 ? names.one : names.many}${d.viewName ? ` · ${d.viewName}` : ''}</div>
       </header>
       <div class="list-tools">
-        <input type="search" id="list-q" placeholder="Filter" aria-label="Filter concepts" autocomplete="off" value="${listState.q}">
-        <select id="list-sort" aria-label="Order">
-          <option value="tree"${listState.sort === 'tree' && html` selected`}>Hierarchy order</option>
-          <option value="label"${listState.sort === 'label' && html` selected`}>Label</option>
-          <option value="notation"${listState.sort === 'notation' && html` selected`}>Notation</option>
-        </select>
+        <input type="search" id="list-q" placeholder="Filter" aria-label="${`Filter ${names.many}`}" autocomplete="off" value="${listState.q}">
+        ${d.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${d.design.open}" title="Design what this page fetches and shows"><svg class="i sm" aria-hidden="true"><use href="#i-design"/></svg> Design</button>`}
       </div>
       <div id="list-results"></div>
     </div>`);
   const q = el.querySelector<HTMLInputElement>('#list-q')!;
+  el.querySelector('[data-design]')?.addEventListener('click', () => d.design?.toggle());
   let t = 0;
   q.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(() => { listState.q = q.value; listState.start = 0; renderList(el, d); }, 120); });
-  el.querySelector<HTMLSelectElement>('#list-sort')!.addEventListener('change', e => { listState.sort = (e.target as HTMLSelectElement).value as typeof listState.sort; listState.start = 0; renderList(el, d); });
   el.querySelector('#list-results')!.addEventListener('click', e => {
+    const sort = (e.target as Element).closest<HTMLButtonElement>('[data-sort]');
+    if (sort) {
+      // The active header, pressed again, returns to hierarchy order.
+      const key = sort.dataset.sort as ListSort;
+      listState.sort = listState.sort === key ? 'tree' : key;
+      listState.start = 0;
+      renderList(el, d);
+      return;
+    }
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-page]');
     if (!b || b.disabled) return;
     listState.start = Math.max(0, listState.start + Number(b.dataset.page) * PAGE);
@@ -115,8 +183,11 @@ export function showList(el: HTMLElement, d: Dataset | undefined) {
 
 // ---------- resource ----------
 
-const LABEL_PROPS = new Set(['prefLabel', 'altLabel', 'hiddenLabel'].map(k => SKOS + k).concat([
+const LABEL_PROPS = new Set(['prefLabel', 'altLabel'].map(k => SKOS + k).concat([
   'http://www.w3.org/2000/01/rdf-schema#label', 'http://purl.org/dc/terms/title', 'https://schema.org/name']));
+/** Matched by search, never shown: not in Labels, not in Properties. */
+const HIDDEN_LABEL = SKOS + 'hiddenLabel';
+const ALT_LABEL = SKOS + 'altLabel';
 const RELATION_PROPS = ['broader', 'narrower', 'related'].map(k => SKOS + k);
 const DEFINITION_PROPS = [SKOS + 'definition', 'http://purl.org/dc/terms/description', 'https://schema.org/description'];
 
@@ -127,6 +198,12 @@ export interface ResourceSource {
   name?: string;
   /** The page the resource was opened from. */
   back?: { href: string; label: string };
+  /** The resource design in use for the source and the way to change it. Without it the page reads with the named queries and has no Design button. */
+  design?: {
+    active(): { id: string; query: string } | undefined;
+    /** A saved design's id, 'unsaved' with its text, or '' for the default. */
+    use(id: string, query?: string): void;
+  };
 }
 
 /** Inbound references per page; a resource can have very many. One more is asked for, to know whether there are more. */
@@ -141,25 +218,51 @@ async function referrersPage(endpoint: string, iri: string, offset: number): Pro
   return { referrers: all.slice(0, INBOUND_PAGE), more: rows.length > INBOUND_PAGE };
 }
 
-const described = new Map<string, Promise<{ quads: Quad[]; referrers: Referrer[]; more: boolean }>>();
+type Described = { quads: Quad[]; referrers: Referrer[]; more: boolean; inbound: boolean };
+const described = new Map<string, Promise<Described>>();
+/** Reads kept; a designer trying settings makes a new one per change. */
+const DESCRIBED_MAX = 64;
 
-/** The default view of a resource: its triples and the blank nodes under it, plus what refers to it, cached for the session. */
-function describe(endpoint: string, iri: string) {
-  const key = `${endpoint} ${iri}`;
+/** Runs a designed resource query, or one saved and edited elsewhere, as DESCRIBE or SELECT as its text says. */
+async function designedRead(endpoint: string, iri: string, query: string): Promise<Described> {
+  const runner = runnerFor(endpoint);
+  const arg = { tables: [table('resource', [iri])] };
+  const plan = resourceRunPlan(query);
+  const [quads, page] = await Promise.all([
+    plan.describe ? runner.constructText(query, arg).then(qs => [...qs]) : runner.selectText(query, arg).then(rows => quadsFromRows(rows)),
+    plan.inbound ? referrersPage(endpoint, iri, 0) : { referrers: [], more: false },
+  ]);
+  return { quads, ...page, inbound: plan.inbound };
+}
+
+/**
+ * A resource as the design in use reads it: its triples and the blank nodes under it, plus what
+ * refers to it, cached for the session. Without a query, the named queries.
+ */
+function describe(endpoint: string, iri: string, query?: string) {
+  const key = `${endpoint} ${iri} ${query ?? ''}`;
   let p = described.get(key);
   if (!p) {
-    p = Promise.all([loadResource(runnerFor(endpoint), iri), referrersPage(endpoint, iri, 0)])
-      .then(([quads, page]) => ({ quads, ...page }));
+    p = query ? designedRead(endpoint, iri, query)
+      : Promise.all([loadResource(runnerFor(endpoint), iri), referrersPage(endpoint, iri, 0)]).then(([quads, page]) => ({ quads, ...page, inbound: true }));
     p.catch(() => described.delete(key));
     described.set(key, p);
+    if (described.size > DESCRIBED_MAX) described.delete(described.keys().next().value!);
   }
   return p;
 }
 
+/** The resource's own properties as the default query reads them, in the order the source returns them. */
+const defaultPredicates = (endpoint: string, iri: string) =>
+  describe(endpoint, iri).then(r => [...new Set(r.quads.filter(q => q.subject.value === iri).map(q => q.predicate.value))]);
+
 let resourceTicket = 0;
 
-/** One resource: what the source says about it, grouped, with labels from the label cache. */
-export async function showResource(el: HTMLElement, d: Dataset | undefined, iri: string, src: ResourceSource) {
+/**
+ * One resource: what the source says about it, grouped, with labels from the label cache. `keep`
+ * leaves the page drawn while it reads again, as when a designer changes the query.
+ */
+export async function showResource(el: HTMLElement, d: Dataset | undefined, iri: string, src: ResourceSource, keep = false) {
   const my = ++resourceTicket;
   el.onsubmit = e => {
     const f = (e.target as Element).closest<HTMLFormElement>('[data-goto]');
@@ -169,19 +272,21 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
     if (next) el.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: resourceHref(next) } }));
   };
   if (!iri) {
+    closeResourceDesigner();
     el.innerHTML = String(html`<div class="doc">${resourceTop(src.back)}</div>`);
     el.querySelector<HTMLInputElement>('[data-goto] input')?.focus();
     return;
   }
-  if (!src.endpoint) return noData(el);
+  if (!src.endpoint) { closeResourceDesigner(); return noData(el); }
   const endpoint: string = src.endpoint;
-  el.innerHTML = String(html`<div class="doc"><p class="empty">Loading…</p></div>`);
+  if (!keep) el.innerHTML = String(html`<div class="doc"><p class="empty">Loading…</p></div>`);
 
   let quads: Quad[];
   let referrers: Referrer[];
   let more: boolean;
+  let withInbound: boolean;
   try {
-    ({ quads, referrers, more } = await describe(endpoint, iri));
+    ({ quads, referrers, more, inbound: withInbound } = await describe(endpoint, iri, src.design?.active()?.query));
   } catch (e) {
     if (my !== resourceTicket) return;
     el.innerHTML = String(html`<div class="doc"><p class="empty">${e instanceof SparqlError ? e.message : String(e)}</p></div>`);
@@ -219,19 +324,27 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
     };
     const named = (id: string) => show({ termType: 'NamedNode', value: id } as RdfTerm);
     const values = (p: string) => about.filter(q => q.predicate.value === p).map(q => show(q.object));
-    const props = [...new Set(about.map(q => q.predicate.value))];
-    const row = (p: string) => ({ key: keyOf(p), title: p, values: values(p) });
+    const props = [...new Set(about.map(q => q.predicate.value))].filter(p => p !== HIDDEN_LABEL);
+    const row = (p: string): ResourceRow => ({ key: keyOf(p), title: p, values: values(p) });
+    const altRow = (p: string): ResourceRow => ({ key: 'also called', title: p, values: values(p), chips: true });
+    // A mapping target as a chip with its scheme's prefix; the label when the loaded scheme knows it.
+    const mappingRow = (p: string): ResourceRow => {
+      const targets = about.filter(q => q.predicate.value === p).map(q => q.object);
+      return { key: keyOf(p), title: p, values: targets.map(t => show(t)), chips: true, tags: targets.map(t => t.termType === 'NamedNode' ? schemeTag(t.value, vocab.prefixes) : undefined) };
+    };
 
     const n = d?.tree.nodes.get(iri);
     const c = vocab.concepts.get(iri);
     const ownLabel = c && !c.unlabelled ? c.label : n && !n.unlabelled ? n.label : labels.get(iri);
     const path: ShownValue[] = [];
+    const alsoPaths: ShownValue[][] = [];
     if (n && d) {
       const root = d.tree.nodes.get(d.tree.root)!;
-      if (iri !== root.id) path.push({ kind: 'concept', id: root.id, text: root.label, unlabelled: root.unlabelled });
-      const ancestors: string[] = [];
-      for (let p = n.parent; p && p !== d.tree.root; p = d.tree.nodes.get(p)!.parent) ancestors.unshift(p);
-      path.push(...ancestors.map(named));
+      const pathOf = (ids: string[]) => ids.map(id => id === root.id ? { kind: 'concept' as const, id: root.id, text: root.label, unlabelled: root.unlabelled } : named(id));
+      if (iri !== root.id) path.push(...pathOf(ancestorsOf(d.tree, iri)));
+      // Every other broader concept in the tree gives a second path.
+      const parent = conceptParent(d.tree, iri);
+      for (const b of c?.broader ?? []) if (b !== parent && d.tree.nodes.has(b)) alsoPaths.push(pathOf([...ancestorsOf(d.tree, b), b]));
     }
     const definition = DEFINITION_PROPS.map(p => pickLiterals(about.filter(q => q.predicate.value === p).map(q => q.object), lang)[0]).find(Boolean);
     const types = about.filter(q => q.predicate.value === RDF_TYPE).map(q => named(q.object.value).text);
@@ -242,25 +355,44 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
     const inbound = referrers.map(r => inboundRow(r, named, keyOf));
 
     const sections: ResourceSection[] = [
-      { title: 'Labels', rows: props.filter(p => LABEL_PROPS.has(p)).map(row) },
+      { title: 'Labels', rows: props.filter(p => LABEL_PROPS.has(p)).map(p => (p === ALT_LABEL ? altRow(p) : row(p))) },
       { title: 'Relations', rows: RELATION_PROPS.filter(p => props.includes(p)).map(row) },
-      { title: 'Properties', rows: props.filter(p => !LABEL_PROPS.has(p) && !RELATION_PROPS.includes(p) && p !== RDF_TYPE && !DEFINITION_PROPS.includes(p)).sort((a, b) => keyOf(a).localeCompare(keyOf(b))).map(row) },
+      { title: 'Mappings', rows: MAPPING_PROPERTIES.filter(p => props.includes(p)).map(mappingRow) },
+      { title: 'Properties', rows: props.filter(p => !LABEL_PROPS.has(p) && !RELATION_PROPS.includes(p) && !MAPPING_PROPERTIES.includes(p) && p !== RDF_TYPE && !DEFINITION_PROPS.includes(p)).sort((a, b) => keyOf(a).localeCompare(keyOf(b))).map(row) },
     ];
     el.innerHTML = String(renderResourcePage({
       id: iri, label: ownLabel ?? iri, unlabelled: !ownLabel,
       eyebrow: types.length ? types.join(' · ') : term(RDFS_RESOURCE),
-      path, definition, missing: n?.missing ?? [], context: !!n,
+      path, alsoPaths, definition, missing: n?.missing ?? [], context: !!n,
       actions: d && iri === d.tree.root ? [{ href: '/list', label: 'List concepts' }] : [],
       sections, turtle: toTurtle(quads, vocab.prefixes),
       source: src.name ?? endpoint,
       back: src.back,
-      inbound,
+      inbound: withInbound ? inbound : undefined,
       inboundMore: more,
+      design: src.design && { open: resourceDesignerOpen() },
     }));
+
+    // The designer for the page's query, open beside it while the page redraws with each change.
+    const designCtx = (design: NonNullable<ResourceSource['design']>): ResourceDesignContext => ({
+      endpoint, iri, subject: ownLabel ?? iri, lang, prefixes: vocab.prefixes,
+      delay: kindOf(endpoint) === 'page' ? 150 : 700,
+      predicates: () => defaultPredicates(endpoint, iri),
+      active: () => design.active(),
+      use: (id, query) => design.use(id, query),
+      redraw: () => { if (el.isConnected) void showResource(el, d, iri, src, true); },
+      pressed: open => el.querySelector('[data-design]')?.setAttribute('aria-pressed', String(open)),
+    });
+    if (src.design && resourceDesignerOpen()) retargetResourceDesigner(designCtx(src.design));
 
     // Show more: the next page of inbound references, with their labels, appended in place.
     let offset = INBOUND_PAGE;
     el.onclick = async e => {
+      const t = (e.target as Element).closest<HTMLButtonElement>('[data-design]');
+      if (t && src.design) {
+        if (resourceDesignerOpen()) closeResourceDesigner(); else openResourceDesigner(designCtx(src.design));
+        return;
+      }
       const b = (e.target as Element).closest<HTMLButtonElement>('[data-more-inbound]');
       if (!b) return;
       b.disabled = true;
@@ -292,6 +424,13 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   }
 }
 
+/** The prefix of a mapping target's namespace, as its scheme's tag; its host when no prefix fits. */
+function schemeTag(iri: string, prefixes: Record<string, string>): string | undefined {
+  const curie = compact(iri, prefixes);
+  if (curie) return curie.slice(0, curie.indexOf(':'));
+  try { return new URL(iri).host; } catch { return undefined; }
+}
+
 /** A vocabulary holding only prefixes, for showing values when no scheme is loaded. */
 function emptyVocab(quads: Quad[]): Vocab {
   return { schemes: [], concepts: new Map(), prefixes: wellKnownPrefixes(), languages: [], quads };
@@ -305,6 +444,8 @@ export interface ViewsPageHooks {
   edit(v: SavedView): void;
   /** The scheme's label if the app knows it, for views saved without one. */
   schemeLabel(v: SavedView): string | undefined;
+  /** Puts a resource or search design in use for its source and opens its page. */
+  use(v: SavedView): void;
 }
 
 export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: string) {
@@ -323,21 +464,23 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
         ${message && html`<span class="b-msg" role="status">${message}</span>`}
       </div>
       ${views.length ? html`<table class="table">
-        <thead><tr><th>View</th><th>Scheme</th><th>Source</th><th>Saved</th><th></th></tr></thead>
-        <tbody>${views.map(v => html`<tr>
+        <thead><tr><th>View</th><th>Kind</th><th>Scheme</th><th>Source</th><th>Saved</th><th></th></tr></thead>
+        <tbody>${views.map(v => { const kind = kindOfView(v); return html`<tr>
           <td class="name">${v.name}<details class="v-query"><summary>Query</summary><pre>${v.query}</pre></details></td>
-          ${(() => { const label = v.schemeLabel ?? hooks.schemeLabel(v); return html`<td class="${label ? '' : 'iri'}" title="${v.scheme}">${label ?? v.scheme}</td>`; })()}
+          <td><span class="tag">${kind}</span></td>
+          ${kind !== 'scheme' ? html`<td class="muted">—</td>` : (() => { const label = v.schemeLabel ?? hooks.schemeLabel(v); return html`<td class="${label ? '' : 'iri'}" title="${v.scheme}">${label ?? v.scheme}</td>`; })()}
           ${(() => { const info = sourceInfo(v.endpoint); return html`<td class="via" title="${info.detail}"><span class="tag">${info.via}</span> ${info.name}</td>`; })()}
           <td class="num">${new Date(v.saved).toLocaleDateString()}</td>
           <td class="acts">
-            <button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
+            ${kind === 'scheme' ? html`<button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
             <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
             <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>
-            <button class="link" type="button" data-act="turtle" data-id="${v.id}" title="Download the triples this view selects, as Turtle">Turtle</button>
+            <button class="link" type="button" data-act="turtle" data-id="${v.id}" title="Download the triples this view selects, as Turtle">Turtle</button>`
+              : html`<button class="link" type="button" data-act="use" data-id="${v.id}" title="${kind === 'resource' ? 'Read resource pages with this design' : 'Search with this design'}">Use</button>`}
             ${SQLIB && html`<button class="link" type="button" data-act="sqlib" data-id="${v.id}" title="${v.sqlibQuery ? `Save a new version of ${v.sqlibQuery} in ${SQLIB.library}` : `Save as a query in ${SQLIB.library}`}">${v.sqlibQuery ? 'Update in sqlib' : 'Save to sqlib'}</button>`}
             <button class="link danger" type="button" data-act="delete" data-id="${v.id}">Delete</button>
           </td>
-        </tr>`)}</tbody>
+        </tr>`; })}</tbody>
       </table>` : html`<p class="empty">No saved views</p>`}
     </div>`);
   const input = el.querySelector<HTMLInputElement>('[data-import]')!;
@@ -357,6 +500,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
       case 'canvas': if (v) hooks.openCanvas(v); break;
       case 'list': if (v) hooks.openList(v); break;
       case 'edit': if (v) hooks.edit(v); break;
+      case 'use': if (v) hooks.use(v); break;
       case 'turtle': if (v) void downloadTurtle(el, v); break;
       case 'sqlib': if (v) void saveToSqlib(el, hooks, v); break;
       case 'delete': if (v) { deleteView(v.id); showViews(el, hooks, 'Deleted'); } break;
@@ -378,7 +522,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
 async function saveToSqlib(el: HTMLElement, hooks: ViewsPageHooks, v: SavedView) {
   if (!SQLIB) return;
   try {
-    const id = await saveSqlibQuery(v.query, { api: SQLIB.api, library: SQLIB.library, name: v.name, queryId: v.sqlibQuery, comment: `Saved from wrybill: ${v.scheme}` });
+    const id = await saveSqlibQuery(v.query, { api: SQLIB.api, library: SQLIB.library, name: v.name, queryId: v.sqlibQuery, comment: `Saved from wrybill: ${kindOfView(v) === 'scheme' ? v.scheme : `${kindOfView(v)} design`}` });
     saveView({ ...v, sqlibQuery: id });
     showViews(el, hooks, 'Saved to sqlib');
   } catch (e) {
@@ -468,12 +612,46 @@ export function showStyles(el: HTMLElement, sample: Tree) {
             <a class="chip" href="#" style="--branch: var(--wb-b0)"><span class="dot"></span>.chip</a>
             <a class="chip" href="#" style="--branch: var(--wb-b2)"><span class="dot"></span>Sedimentary rock</a>
             <a class="chip iri" href="#">.chip.iri https://example.org/x</a>
+            <span class="chip removable" style="--branch: var(--wb-b3)"><span class="facet">level</span>2<span class="x" aria-hidden="true">×</span></span>
+            <span class="chip deprecated" style="--branch: var(--wb-b1)"><span class="dot"></span>.chip.deprecated</span>
+          </div>
+          <div class="chips">
+            <span class="chip" style="--branch: var(--wb-b4)"><span class="dot"></span>class</span>
+            <span class="chip" style="--branch: var(--wb-b4)"><span class="dot k-property"></span>.k-property</span>
+            <span class="chip" style="--branch: var(--wb-b4)"><span class="dot k-datatype"></span>.k-datatype</span>
+            <span class="chip" style="--branch: var(--wb-b4)"><span class="dot k-individual"></span>.k-individual</span>
           </div>
           <div class="demo">
             <span class="pill">12</span><span class="pill accent">3</span><span class="pill warn">2 missing</span>
             <span class="pill branch" style="--branch: var(--wb-b1)">+4</span><span class="tag">@en</span><span class="tag">xsd:date</span>
           </div>
           <div><div class="eyebrow">.eyebrow</div><div class="meta">.meta · 77 concepts</div><p class="empty">.empty</p></div>
+          <div class="empty">.empty .actions<div class="actions"><button class="btn sm" type="button">Clear filter</button><button class="btn sm" type="button">Browse</button></div></div>
+        </section>
+        <section><div class="eyebrow">Rows, groups and overviews</div>
+          <div class="demo ghost-demo">
+            <span class="item" style="--branch: var(--wb-b2)"><span class="dot"></span>.item</span>
+            <span class="item ghost" style="--branch: var(--wb-b2)"><span class="dot"></span>.item.ghost</span>
+            <span class="chip lit" style="--branch: var(--wb-b5)"><span class="dot"></span>.lit</span>
+            <span class="chip dim" style="--branch: var(--wb-b5)"><span class="dot"></span>.dim</span>
+          </div>
+          <div class="group group-demo"><div class="label">.group · milk by source animal</div><div class="chips">
+            <span class="chip" style="--branch: var(--wb-b0)"><span class="dot"></span>Cow milk</span><span class="chip" style="--branch: var(--wb-b0)"><span class="dot"></span>Goat milk</span>
+          </div></div>
+          <div class="demo overview-demo">
+            <div class="spine"><span class="t">.spine · Volcanic rock</span><span class="pill">12</span></div>
+            <div class="minimap-demo"><div class="minimap"><svg viewBox="0 0 160 110" width="160" height="110" aria-hidden="true">
+              <rect class="mark" x="12" y="14" width="22" height="10" rx="1"></rect><rect class="mark" x="42" y="14" width="22" height="10" rx="1"></rect>
+              <rect class="mark" x="12" y="34" width="22" height="10" rx="1"></rect><rect class="mark" x="72" y="34" width="22" height="10" rx="1"></rect>
+              <rect class="mark" x="102" y="54" width="22" height="10" rx="1"></rect><rect class="mark" x="42" y="74" width="22" height="10" rx="1"></rect>
+              <rect class="frame" x="30" y="24" width="70" height="48"></rect></svg></div><code class="muted">.minimap</code></div>
+          </div>
+          <div class="suggest-demo"><ul class="suggest">
+            <li class="eyebrow">.suggest</li>
+            <li><a href="#" class="active" style="--branch: var(--wb-b2)"><span class="dot"></span><span class="lbl">Bas<b>alt</b></span><span class="path">Igneous rock › Volcanic rock</span></a></li>
+            <li><a href="#" style="--branch: var(--wb-b0)"><span class="dot"></span><span class="lbl">Obsidian</span><span class="also">also: basalt glass</span></a></li>
+          </ul></div>
+          <p class="prose serif">.prose · A rock formed by the cooling and solidification of magma or lava, classed by where it cooled and by the minerals it holds; a line of it is capped at sixty-five characters so the eye returns easily to the next.</p>
         </section>
         <section><div class="eyebrow">Card and table</div>
           <div class="card">.card</div>

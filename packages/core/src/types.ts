@@ -12,6 +12,20 @@ export interface Concept {
   notation?: string;
   definition?: string;
   altLabels: string[];
+  /** skos:hiddenLabel: matched by search, never shown. */
+  hiddenLabels?: string[];
+  /** The language tag of `label`, when it has one. */
+  lang?: string;
+  scopeNote?: string;
+  example?: string;
+  /** Mapping links to concepts in other schemes: skos:exactMatch, closeMatch, broadMatch, narrowMatch, relatedMatch. */
+  mappings?: Mapping[];
+  /** owl:deprecated true. */
+  deprecated?: boolean;
+  /** For an ontology term defined outside the ontology: the prefix of its namespace, or its host. */
+  external?: string;
+  /** The collections (skos:Collection) the concept is a member of. */
+  collections?: string[];
   broader: string[];
   narrower: string[];
   related: string[];
@@ -25,6 +39,27 @@ export interface Concept {
   group?: boolean;
 }
 
+/** One mapping link: the mapping property and the concept it points to, usually in another scheme. */
+export interface Mapping {
+  property: string;
+  target: string;
+}
+
+/**
+ * A skos:Collection or skos:OrderedCollection: an array of concepts with a node label, such as
+ * "milk by source animal". It is not a concept: it cannot be indexed with and has no scope note.
+ */
+export interface Collection {
+  iri: string;
+  label: string;
+  unlabelled?: boolean;
+  definition?: string;
+  /** Member concepts, in skos:memberList order for an ordered collection. */
+  members: string[];
+  ordered: boolean;
+  schemes: string[];
+}
+
 export interface Scheme {
   iri: string;
   /** The preferred label or title, or the full IRI when the source has none. */
@@ -36,6 +71,8 @@ export interface Scheme {
 
 export interface Vocab {
   schemes: Scheme[];
+  /** skos:Collection groups, drawn as arrays under the concept their members share. */
+  collections?: Collection[];
   concepts: Map<string, Concept>;
   prefixes: Record<string, string>;
   /** Language tags found on skos:prefLabel, sorted. */
@@ -48,6 +85,8 @@ export interface Vocab {
    * belong (see `buildVocab`). `buildTree` then draws every concept.
    */
   closure?: boolean;
+  /** For the instances of a class: the class IRI. Its members are counted as instances, not concepts. */
+  instancesOf?: string;
 }
 
 export interface TreeNode {
@@ -64,8 +103,15 @@ export interface TreeNode {
   branch: number;
   concept?: Concept;
   scheme?: Scheme;
-  /** Values of a view's card properties, shown after `sub` on the card. */
+  /**
+   * An array node: a collection whose members all sit under the same concept. Its kids are the
+   * members. It is drawn as a group frame, not a card, and is neither a concept nor selectable.
+   */
+  collection?: Collection;
+  /** The canvas byline: values of a view's canvas properties, shown after `sub` on the card. */
   note?: string;
+  /** The Browse byline: values of a view's Browse properties, shown under the row's label. */
+  byline?: string;
   /** Required properties (IRIs) this concept lacks, under the current view. */
   missing?: string[];
   /**
@@ -107,6 +153,8 @@ export interface CardRow {
  */
 export interface Tree {
   root: string;
+  /** How siblings were ordered (see `buildTree`). */
+  sorting: SiblingOrder;
   nodes: Map<string, TreeNode>;
   /** Depth-first order, parents before children. */
   order: string[];
@@ -116,7 +164,13 @@ export interface Tree {
 
 export type View = 'nested' | 'compact' | 'layered';
 
-export type Shape = 'card' | 'row' | 'box';
+/**
+ * How siblings are ordered. 'notation' orders by notation when every sibling has one, else by
+ * label; 'label' orders by label alone. Members of a skos:OrderedCollection keep its order under both.
+ */
+export type SiblingOrder = 'notation' | 'label';
+
+export type Shape = 'card' | 'row' | 'box' | 'group';
 
 export interface Box {
   x: number;

@@ -1,6 +1,7 @@
 import {
-  ConceptSearch, H, W, buildEdges, buildTree, defaultExpanded, edgePath, expandAll, expandToDepth, exprText, highlightRanges, joinExpr, layout, rep,
-  rowAnchorWidth, type Box, type CardRow, type Edge, type ExprPart, type Hit, type Layout, type Tree, type View,
+  ConceptSearch, H, W, buildEdges, buildTree, conceptParent, defaultExpanded, edgePath, expandAll, expandToDepth, exprText, highlightRanges,
+  isAncestor, joinExpr, layout, narrowerOf, rep, rowAnchorWidth, subtree,
+  type Box, type CardRow, type Edge, type ExprPart, type Hit, type Layout, type Tree, type View,
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
 import tokens from '@wrybill/style/tokens.css?inline';
@@ -11,6 +12,11 @@ type Anim = Omit<Box, 'shape'> & { o: number };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VIEWS: View[] = ['nested', 'compact', 'layered'];
+/** The minimap shows once this many cards are visible. */
+const MINIMAP_AT = 150;
+/** Top concepts beyond which a card names its branch, since the eight branch colours cycle. */
+const BRANCH_COLOURS = 8;
+const FOCUS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/></svg>';
 const TEMPLATE = `
 <div class="stage" part="stage">
   <div class="world">
@@ -24,6 +30,7 @@ const TEMPLATE = `
   <span><svg><path class="e-poly" d="M0,4H26"/></svg><b>2nd broader</b></span>
   <span><svg><path class="e-rel" d="M1,4H26"/></svg><b>related</b></span>
 </div>
+<svg class="minimap" aria-hidden="true" hidden><path class="mark outline"/><path class="mark"/><rect class="frame"/></svg>
 <div class="zoom">
   <button class="zout" aria-label="Zoom out" title="Zoom out">−</button>
   <output class="zlvl">100%</output>
@@ -32,6 +39,24 @@ const TEMPLATE = `
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The first sentence of a definition, for a tooltip: up to the first full stop, at most 160 characters. */
+export function firstSentence(text: string | undefined): string {
+  if (!text) return '';
+  const t = text.trim();
+  const i = t.search(/[.!?](\s|$)/);
+  const s = i >= 0 ? t.slice(0, i + 1) : t;
+  return s.length > 160 ? s.slice(0, 159).trimEnd() + '…' : s;
+}
+
+/** The dot's shape for an ontology term: a class stays square; a property, datatype and individual differ. */
+function kindClass(kind: string | undefined): string {
+  if (!kind) return '';
+  if (kind.endsWith('ObjectProperty') || kind.endsWith('AnnotationProperty')) return ' k-property';
+  if (kind.endsWith('DatatypeProperty')) return ' k-datatype';
+  if (kind.endsWith('NamedIndividual')) return ' k-individual';
+  return '';
+}
 
 /** A part of a card row: a named term can be clicked to go to it; a keyword is set apart. */
 const rowPart = (p: ExprPart) =>
@@ -62,8 +87,13 @@ const canvasMeasure: Measure = (text, size, weight, mono) => {
  * Set `tree` (from `buildTree`) or the `src` attribute (a Turtle URL). Attributes: `view`
  * (nested | compact | layered), `related` (boolean), `filter` (a search query), `theme`
  * (light | dark; follows the OS when absent).
- * Fires `select` with `detail.id` when a concept is selected by the user, and `filter` with
- * `detail.query` and `detail.count` when the filter's matches change.
+ * Fires `select` with `detail.id` when a concept is selected by the user, `filter` with
+ * `detail.query` and `detail.count` when the filter's matches change, `focus` with `detail.id`
+ * (null when leaving) when the focus changes, and `expand` with `detail.ids` when the reader
+ * opens or closes cards.
+ *
+ * Focus (`focusOn`) draws one concept's subtree as the whole canvas. Hovering or selecting a
+ * card lights its broader, narrower and related cards and fades the rest.
  *
  * Filtering does not move anything. Matching concepts are highlighted, their ancestors stay
  * as they are, and everything else fades. A collapsed concept with matches inside it shows
@@ -79,8 +109,16 @@ export class WrybillCanvas extends HTMLElement {
   #under: SVGSVGElement;
   #over: SVGSVGElement;
   #zlvl: HTMLOutputElement;
+  #minimap: SVGSVGElement;
+  #mmFill: SVGPathElement;
+  #mmOutline: SVGPathElement;
+  #mmFrame: SVGRectElement;
 
+  /** The whole tree, as set by the host. */
+  #full?: Tree;
+  /** The tree drawn: the whole tree, or the subtree in focus. */
   #tree?: Tree;
+  #focused: string | null = null;
   #view: View = 'nested';
   #related = false;
   #expanded = new Set<string>();
@@ -121,10 +159,15 @@ export class WrybillCanvas extends HTMLElement {
     this.#under = q('.under');
     this.#over = q('.over');
     this.#zlvl = q('.zlvl');
+    this.#minimap = q('.minimap');
+    this.#mmFill = q('.minimap .mark:not(.outline)');
+    this.#mmOutline = q('.minimap .outline');
+    this.#mmFrame = q('.minimap .frame');
     q<HTMLButtonElement>('.zin').onclick = () => this.#zoomCenter(1.25);
     q<HTMLButtonElement>('.zout').onclick = () => this.#zoomCenter(.8);
     this.#bindPointer();
     this.#bindNodes();
+    this.#bindMinimap();
     new ResizeObserver(() => this.#onResize()).observe(this.#stage);
     document.fonts?.addEventListener('loadingdone', () => { this.#labelWidths.clear(); this.#renderEdges(); });
   }
@@ -144,21 +187,29 @@ export class WrybillCanvas extends HTMLElement {
 
   // ---------- public API ----------
 
-  get tree() { return this.#tree; }
+  /** The whole tree, whether or not a subtree is in focus. */
+  get tree() { return this.#full; }
   set tree(t: Tree | undefined) {
-    cancelAnimationFrame(this.#raf);
-    this.#tree = t;
-    this.#expanded = t ? defaultExpanded(t) : new Set();
-    this.#selected = t ? t.root : null;
-    this.#hover = null;
-    this.#cur.clear();
-    this.#layout = undefined;
-    this.#edges = [];
-    this.#search = undefined;
-    this.#labelWidths.clear();
-    this.#buildNodes();
-    this.#computeHits();
-    this.#relayout(true);
+    this.#full = t;
+    this.#focused = null;
+    this.#show(t, t ? t.root : null);
+  }
+
+  /** The concept whose subtree fills the canvas, or null when the whole tree is drawn. */
+  get focused() { return this.#focused; }
+
+  /**
+   * Draws the subtree below `id` as the whole canvas, or the whole tree for null. The subtree
+   * opens fully when it has 250 concepts or fewer, else at its first level. Fires `focus`.
+   */
+  focusOn(id: string | null) {
+    const full = this.#full;
+    if (!full) return;
+    const target = id && id !== full.root && full.nodes.has(id) && !full.nodes.get(id)!.collection ? id : null;
+    if (target === this.#focused) return;
+    this.#focused = target;
+    this.#show(target ? subtree(full, target) : full, target ?? full.root);
+    this.dispatchEvent(new CustomEvent('focus', { detail: { id: target }, bubbles: true, composed: true }));
   }
 
   get view() { return this.#view; }
@@ -176,6 +227,29 @@ export class WrybillCanvas extends HTMLElement {
 
   get selected() { return this.#selected; }
 
+  /** The ids of the open cards. Setting it replaces the set and fits the view. */
+  get expanded(): string[] { return [...this.#expanded]; }
+  set expanded(ids: string[]) {
+    const t = this.#tree;
+    if (!t) return;
+    this.#expanded = new Set([t.root, ...ids.filter(id => t.nodes.has(id))]);
+    this.#relayout(true);
+  }
+
+  /** The deepest level below the root that is open throughout (0 when only the root shows). */
+  get expandedDepth(): number {
+    const t = this.#tree;
+    if (!t) return 0;
+    const d0 = t.nodes.get(t.root)!.depth;
+    const max = Math.max(0, ...t.order.map(id => t.nodes.get(id)!.depth - d0));
+    let depth = 0;
+    for (let d = 1; d <= max; d++) {
+      const need = [...expandToDepth(t, d)].filter(id => !t.nodes.get(id)!.collection);
+      if (need.every(id => this.#expanded.has(id))) depth = d; else break;
+    }
+    return depth;
+  }
+
   /** Names for the three kinds of line in the legend: tree edges, second parents and related links. */
   set legend(names: [string, string, string]) {
     this.#shadow.querySelectorAll('.legend b').forEach((b, i) => { b.textContent = names[i]; });
@@ -186,13 +260,17 @@ export class WrybillCanvas extends HTMLElement {
     this.#selected = id;
     this.#els.forEach((el, k) => el.classList.toggle('sel', k === id));
     this.#renderEdges();
+    this.#applyLit();
   }
 
-  /** Expands the ancestors of `id`, selects it and scrolls it into view. Does not fire `select`. */
+  /** Expands the ancestors of `id`, selects it and scrolls it into view. Leaves focus if `id` is outside it. Does not fire `select`. */
   async reveal(id: string) {
-    if (!this.#tree?.nodes.has(id)) return;
-    for (let p = this.#tree.nodes.get(id)!.parent; p; p = this.#tree.nodes.get(p)!.parent) this.#expanded.add(p);
+    this.#unfocusFor(id);
+    const t = this.#tree;
+    if (!t?.nodes.has(id)) return;
+    for (let p = t.nodes.get(id)!.parent; p; p = t.nodes.get(p)!.parent) this.#expanded.add(p);
     this.select(id);
+    this.#fireExpand();
     await this.#relayout(false);
     this.#centerOn(id);
   }
@@ -202,37 +280,44 @@ export class WrybillCanvas extends HTMLElement {
    * narrower concepts if it has any. Selects it and fits the view. Does not fire `select`.
    */
   async showPosition(id: string) {
+    this.#unfocusFor(id);
     const t = this.#tree;
     if (!t?.nodes.has(id)) return;
     this.#expanded = new Set([t.root]);
     for (let p = t.nodes.get(id)!.parent; p; p = t.nodes.get(p)!.parent) this.#expanded.add(p);
     if (t.nodes.get(id)!.kids.length) this.#expanded.add(id);
     this.select(id);
+    this.#fireExpand();
     await this.#relayout(true);
   }
 
   expandAll() {
     if (!this.#tree) return;
     this.#expanded = expandAll(this.#tree);
+    this.#fireExpand();
     this.#relayout(true);
   }
 
   collapseAll() {
     if (!this.#tree) return;
     this.#expanded = new Set([this.#tree.root]);
+    this.#fireExpand();
     this.#relayout(true);
   }
 
-  /** Expands the scheme down to `depth` levels (top concepts are depth 1) and fits the view. */
+  /** Expands the tree down to `depth` levels below the root (top concepts are depth 1) and fits the view. */
   expandToDepth(depth: number) {
     if (!this.#tree) return;
     this.#expanded = new Set([this.#tree.root, ...expandToDepth(this.#tree, depth)]);
+    this.#fireExpand();
     this.#relayout(true);
   }
 
   toggle(id: string) {
-    if (!this.#tree?.nodes.get(id)?.kids.length) return;
+    const n = this.#tree?.nodes.get(id);
+    if (!n?.kids.length || n.collection) return;
     if (this.#expanded.has(id)) this.#expanded.delete(id); else this.#expanded.add(id);
+    this.#fireExpand();
     this.#relayout(false);
   }
 
@@ -266,6 +351,7 @@ export class WrybillCanvas extends HTMLElement {
     this.#expanded = new Set([t.root]);
     for (const id of this.#hits.keys())
       for (let p = t.nodes.get(id)!.parent; p; p = t.nodes.get(p)!.parent) this.#expanded.add(p);
+    this.#fireExpand();
     this.#relayout(true);
   }
 
@@ -288,32 +374,83 @@ export class WrybillCanvas extends HTMLElement {
 
   // ---------- DOM ----------
 
+  /** Draws `t` from scratch with `selected` selected. */
+  #show(t: Tree | undefined, selected: string | null) {
+    cancelAnimationFrame(this.#raf);
+    this.#tree = t;
+    this.#expanded = t ? defaultExpanded(t) : new Set();
+    this.#selected = selected;
+    this.#hover = null;
+    this.#cur.clear();
+    this.#layout = undefined;
+    this.#edges = [];
+    this.#search = undefined;
+    this.#labelWidths.clear();
+    this.#buildNodes();
+    this.#computeHits();
+    this.#relayout(true);
+  }
+
+  /** Leaves focus when `id` is in the whole tree but not in the subtree drawn. */
+  #unfocusFor(id: string) {
+    if (this.#focused && !this.#tree?.nodes.has(id) && this.#full?.nodes.has(id)) this.focusOn(null);
+  }
+
+  #fireExpand() {
+    this.dispatchEvent(new CustomEvent('expand', { detail: { ids: [...this.#expanded] }, bubbles: true, composed: true }));
+  }
+
   #buildNodes() {
     this.#nodes.replaceChildren();
     this.#under.replaceChildren();
     this.#over.replaceChildren();
     this.#els.clear();
     this.#paths.clear();
-    const t = this.#tree;
-    if (!t) return;
+    const t = this.#tree, full = this.#full;
+    if (!t || !full) return;
+    const d0 = t.nodes.get(t.root)!.depth;
+    // With more top concepts than branch colours, a card below the top level names its branch.
+    const manyTops = !this.#focused && full.nodes.get(full.root)!.kids.length > BRANCH_COLOURS;
+    const branchLabel = (id: string): string | undefined => {
+      if (!manyTops) return undefined;
+      let top = id, p = conceptParent(full, id);
+      while (p && p !== full.root) { top = p; p = conceptParent(full, p); }
+      return p && top !== id ? full.nodes.get(top)!.label : undefined;
+    };
     const frag = document.createDocumentFragment();
     for (const id of t.order) {
-      const n = t.nodes.get(id)!;
+      const n = t.nodes.get(id)!, c = n.concept;
+      const isRoot = id === t.root, depth = n.depth - d0, array = !!n.collection;
       const el = document.createElement('div');
-      el.className = 'node' + (id === t.root ? ' root' : '') + (n.depth === 1 ? ' top' : '') + (n.unlabelled ? ' nolabel' : '');
+      el.className = 'node' + (isRoot ? ' root' : '') + (depth === 1 ? ' top' : '') + (n.unlabelled ? ' nolabel' : '')
+        + (array ? ' array' : '') + (c?.deprecated ? ' deprecated' : '');
       el.dataset.id = id;
       el.tabIndex = -1;
-      el.setAttribute('role', 'treeitem');
+      el.setAttribute('role', array ? 'group' : 'treeitem');
       el.setAttribute('aria-label', n.label);
-      el.style.setProperty('--branch', n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % 8})`);
-      el.style.setProperty('--tint', `${Math.min(4 + n.depth * 3, 16)}%`);
-      el.innerHTML =
-        `<div class="card" title="${esc(n.label)}"><span class="dot"></span>` +
-        `<div class="txt"><div class="lbl">${esc(n.label)}</div><div class="sub">${esc([n.sub, n.note].filter(Boolean).join(' · '))}</div></div>` +
-        (n.missing?.length ? `<span class="warn" title="Missing: ${esc(n.missing.join(', '))}">${n.missing.length}</span>` : '') +
-        '<span class="hits" hidden></span>' +
-        (n.kids.length ? `<button class="kids" tabindex="-1"><span class="plus">+${n.kids.length}</span><span class="minus" aria-hidden="true">−</span></button>` : '') +
-        '</div>' + (n.rows?.length ? rowsHtml(n.rows) : '');
+      el.style.setProperty('--branch', n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % BRANCH_COLOURS})`);
+      el.style.setProperty('--tint', `${Math.min(4 + depth * 3, 16)}%`);
+      if (array) {
+        el.innerHTML = `<div class="card" title="${esc(n.label)}"><div class="txt"><div class="ln"><div class="lbl">${esc(n.label)}</div></div></div></div>`;
+      } else {
+        const branch = branchLabel(id);
+        if (branch) el.dataset.branchLabel = branch;
+        const sub = [branch, n.sub, n.note].filter(Boolean).join(' · ');
+        const def = firstSentence(c?.definition);
+        const primary = conceptParent(full, id);
+        const others = c ? c.broader.filter(b => b !== primary && full.nodes.has(b)) : [];
+        const after =
+          (c?.external ? `<span class="ext" title="Defined in ${esc(c.external)}">${esc(c.external)}</span>` : '') +
+          (others.length ? `<span class="pill" title="Also under: ${esc(others.map(b => full.nodes.get(b)!.label).join(', '))}">+${others.length} broader</span>` : '');
+        el.innerHTML =
+          `<div class="card" title="${esc(n.label + (def ? `\n${def}` : ''))}"><span class="dot${kindClass(c?.kind)}"></span>` +
+          `<div class="txt"><div class="ln"><div class="lbl">${esc(n.label)}</div>${after}${n.note ? `<span class="rnote">${esc(n.note)}</span>` : ''}</div><div class="sub">${esc(sub)}</div></div>` +
+          (n.missing?.length ? `<span class="warn" title="Missing: ${esc(n.missing.join(', '))}">${n.missing.length}</span>` : '') +
+          '<span class="hits" hidden></span>' +
+          (n.kids.length ? `<button class="kids" tabindex="-1"><span class="plus">+${n.kids.length}</span><span class="minus" aria-hidden="true">−</span></button>` : '') +
+          (n.kids.length && !isRoot ? `<button class="focus" tabindex="-1" title="Focus on this concept" aria-label="Focus on this concept">${FOCUS_ICON}</button>` : '') +
+          '</div>' + (n.rows?.length ? rowsHtml(n.rows) : '');
+      }
       frag.appendChild(el);
       this.#els.set(id, el);
     }
@@ -327,10 +464,23 @@ export class WrybillCanvas extends HTMLElement {
       const el = nodeOf(e);
       if (!el || this.#dragged) return;
       const id = el.dataset.id!;
-      const go = (e.target as Element).closest<HTMLElement>('[data-go]')?.dataset.go;
-      if ((e.target as Element).closest('.kids')) this.toggle(id);
+      const target = e.target as Element;
+      const go = target.closest<HTMLElement>('[data-go]')?.dataset.go;
+      if (target.closest('.kids')) this.toggle(id);
+      else if (target.closest('.focus')) this.focusOn(id);
       else if (go) void this.#go(go);
+      else if (this.#tree?.nodes.get(id)?.collection) {
+        // An array is not selectable: a click on its frame falls through to the concept holding it.
+        const p = conceptParent(this.#tree, id);
+        if (p) this.#userSelect(p);
+      }
       else this.#userSelect(id);
+    });
+    this.#nodes.addEventListener('dblclick', e => {
+      const el = nodeOf(e);
+      if (!el || (e.target as Element).closest('.kids, .focus, [data-go]')) return;
+      const id = el.dataset.id!, n = this.#tree?.nodes.get(id);
+      if (n && n.kids.length && !n.collection && id !== this.#tree!.root) { e.preventDefault(); this.focusOn(id); }
     });
     this.#nodes.addEventListener('keydown', e => {
       const el = nodeOf(e);
@@ -338,11 +488,21 @@ export class WrybillCanvas extends HTMLElement {
       if (e.key === 'Enter') { e.preventDefault(); this.#userSelect(el.dataset.id!); }
       if (e.key === ' ') { e.preventDefault(); this.toggle(el.dataset.id!); }
     });
-    this.#nodes.addEventListener('pointerover', e => {
-      const id = nodeOf(e)?.dataset.id ?? null;
-      if (id !== this.#hover) { this.#hover = id; this.#renderEdges(); }
+    this.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.#focused) { e.preventDefault(); this.focusOn(null); }
     });
-    this.#nodes.addEventListener('pointerleave', () => { this.#hover = null; this.#renderEdges(); });
+    this.#nodes.addEventListener('pointerover', e => {
+      const id = this.#focusable(nodeOf(e)?.dataset.id ?? null);
+      if (id !== this.#hover) { this.#hover = id; this.#renderEdges(); this.#applyLit(); }
+    });
+    this.#nodes.addEventListener('pointerleave', () => { this.#hover = null; this.#renderEdges(); this.#applyLit(); });
+  }
+
+  /** `id` when it can be the centre of a neighbour highlight: a concept, not the root or an array. */
+  #focusable(id: string | null): string | null {
+    const t = this.#tree;
+    if (!t || !id || id === t.root) return null;
+    return t.nodes.get(id)?.collection ? null : id;
   }
 
   #labelWidth(id: string): number {
@@ -360,7 +520,7 @@ export class WrybillCanvas extends HTMLElement {
    * such as a property, is only announced with `select`, for the host to show.
    */
   async #go(id: string) {
-    if (this.#tree?.nodes.has(id)) await this.reveal(id);
+    if (this.#full?.nodes.has(id)) await this.reveal(id);
     this.dispatchEvent(new CustomEvent('select', { detail: { id }, bubbles: true, composed: true }));
   }
 
@@ -373,7 +533,7 @@ export class WrybillCanvas extends HTMLElement {
 
   async #relayout(fit: boolean) {
     const t = this.#tree;
-    if (!t) { this.#layout = undefined; this.#edges = []; return; }
+    if (!t) { this.#layout = undefined; this.#edges = []; this.#drawMinimap(); return; }
     const my = ++this.#ticket;
     const r = this.#stage.getBoundingClientRect();
     const aspect = r.width && r.height ? r.width / r.height : 1.6;
@@ -413,11 +573,13 @@ export class WrybillCanvas extends HTMLElement {
       const hit = this.#hits?.get(id);
       el.classList.toggle('hit', !!hit);
       el.classList.toggle('dim', active && !this.#keep.has(id));
-      const badge = el.querySelector<HTMLElement>('.hits')!;
-      const n = hidden.get(id) ?? 0;
-      badge.hidden = !n;
-      badge.textContent = String(n);
-      badge.title = `${n} matching concept${n === 1 ? '' : 's'} inside`;
+      const badge = el.querySelector<HTMLElement>('.hits');
+      if (badge) {
+        const n = hidden.get(id) ?? 0;
+        badge.hidden = !n;
+        badge.textContent = String(n);
+        badge.title = `${n} matching concept${n === 1 ? '' : 's'} inside`;
+      }
       const lbl = el.querySelector<HTMLElement>('.lbl')!;
       const label = t.nodes.get(id)!.label;
       const ranges = hit ? highlightRanges(label, hit.labelTerms) : [];
@@ -430,6 +592,46 @@ export class WrybillCanvas extends HTMLElement {
       }
     }
     this.#renderEdges();
+    this.#applyLit();
+  }
+
+  // ---------- neighbour highlight ----------
+
+  /** The concepts linked to `id` in the tree drawn: its broader (through arrays), narrower, second broader and related concepts. */
+  #neighbours(id: string): Set<string> {
+    const t = this.#tree!, out = new Set<string>();
+    const p = conceptParent(t, id);
+    if (p && p !== t.root) out.add(p);
+    for (const k of narrowerOf(t, id)) out.add(k);
+    for (const [b, n] of t.poly) { if (b === id) out.add(n); else if (n === id) out.add(b); }
+    for (const [a, b] of t.related) { if (a === id) out.add(b); else if (b === id) out.add(a); }
+    return out;
+  }
+
+  /**
+   * Lights the card in focus (hovered, else selected) and its neighbours; every other card fades,
+   * except the containers holding a lit card in the nested view. A collapsed neighbour lights the
+   * card standing for it.
+   */
+  #applyLit() {
+    const t = this.#tree, l = this.#layout;
+    if (!t || !l) return;
+    const focus = this.#hover ?? this.#focusable(this.#selected);
+    const lit = new Set<string>();
+    if (focus) {
+      lit.add(focus);
+      for (const id of this.#neighbours(focus)) {
+        const r = rep(t, l.visible, id);
+        if (r !== focus && !isAncestor(t, r, focus)) lit.add(r);
+      }
+    }
+    const keep = new Set<string>();
+    if (focus && l.view === 'nested')
+      for (const id of lit) for (let p = t.nodes.get(id)!.parent; p; p = t.nodes.get(p)!.parent) keep.add(p);
+    for (const [id, el] of this.#els) {
+      el.classList.toggle('lit', lit.has(id));
+      el.classList.toggle('far', !!focus && !lit.has(id) && !keep.has(id));
+    }
   }
 
   #animate() {
@@ -438,6 +640,7 @@ export class WrybillCanvas extends HTMLElement {
     const from = new Map<string, Anim>(), to = new Map<string, Anim>();
     for (const id of t.order) {
       const el = this.#els.get(id)!;
+      const n = t.nodes.get(id)!, array = !!n.collection;
       const shown = l.visible.has(id);
       const box = l.boxes.get(shown ? id : rep(t, l.visible, id))!;
       const target: Anim = shown
@@ -446,30 +649,32 @@ export class WrybillCanvas extends HTMLElement {
       let start = this.#cur.get(id);
       if (!start) start = { ...target };
       else if (start.o < .05 && shown) {
-        const p = this.#cur.get(t.nodes.get(id)!.parent!) ?? target;
+        const p = this.#cur.get(n.parent!) ?? target;
         start = { x: p.x, y: p.y, w: W, h: Math.min(target.h, H), o: 0 };
       }
       from.set(id, start);
       to.set(id, target);
       el.classList.toggle('ghost', !shown);
       el.style.visibility = '';
-      el.tabIndex = shown ? 0 : -1;
-      el.classList.toggle('box', shown && l.boxes.get(id)!.shape === 'box');
-      el.classList.toggle('row', shown && l.boxes.get(id)!.shape === 'row');
+      el.tabIndex = shown && !array ? 0 : -1;
+      const shape = shown ? l.boxes.get(id)!.shape : undefined;
+      el.classList.toggle('box', shape === 'box');
+      el.classList.toggle('row', shape === 'row');
+      el.classList.toggle('group', shape === 'group');
       // Card rows are laid out by the nested view only; the other views draw every card one row high.
-      el.classList.toggle('carded', shown && l.view === 'nested' && t.nodes.get(id)!.rows !== undefined);
-      const open = this.#expanded.has(id), kids = t.nodes.get(id)!.kids.length;
+      el.classList.toggle('carded', shown && l.view === 'nested' && n.rows !== undefined);
+      const open = this.#expanded.has(id) || array, kids = n.kids.length;
       el.classList.toggle('open', open);
       // A collapsed card with narrower concepts is drawn as a stack; rows and containers are not.
-      el.classList.toggle('stacked', shown && !open && kids > 0 && l.boxes.get(id)!.shape === 'card');
-      if (kids) {
+      el.classList.toggle('stacked', shown && !open && kids > 0 && shape === 'card');
+      if (kids && !array) {
         el.setAttribute('aria-expanded', String(open));
         const b = el.querySelector<HTMLElement>('.kids')!;
         b.title = open ? 'Hide narrower concepts' : `Show ${kids} narrower concept${kids === 1 ? '' : 's'}`;
         b.setAttribute('aria-label', b.title);
       }
     }
-    const D = reduceMotion() ? 0 : 340, t0 = performance.now();
+    const D = reduceMotion() ? 0 : 200, t0 = performance.now();
     const step = (now: number) => {
       const p = D ? Math.min(1, (now - t0) / D) : 1, k = 1 - Math.pow(1 - p, 3);
       for (const id of t.order) {
@@ -484,7 +689,10 @@ export class WrybillCanvas extends HTMLElement {
       }
       this.#renderEdges();
       if (p < 1) this.#raf = requestAnimationFrame(step);
-      else for (const id of t.order) if (!l.visible.has(id)) this.#els.get(id)!.style.visibility = 'hidden';
+      else {
+        for (const id of t.order) if (!l.visible.has(id)) this.#els.get(id)!.style.visibility = 'hidden';
+        this.#drawMinimap();
+      }
     };
     // Paint the first frame now, so positions are set even where animation frames are paused (hidden tabs).
     step(t0);
@@ -493,7 +701,7 @@ export class WrybillCanvas extends HTMLElement {
   #renderEdges() {
     const l = this.#layout;
     if (!l) return;
-    const focus = this.#hover ?? (this.#selected !== this.#tree?.root ? this.#selected : null);
+    const focus = this.#hover ?? this.#focusable(this.#selected);
     const hot = (e: Edge) => !!focus && (e.src.includes(focus) || e.a === focus || e.b === focus);
     // While filtering, tree edges on a path to a match stay; links stay when one end matches.
     const hits = this.#hits, keep = this.#keep;
@@ -528,6 +736,61 @@ export class WrybillCanvas extends HTMLElement {
     for (const [k, p] of this.#paths) if (!used.has(k)) { p.remove(); this.#paths.delete(k); }
   }
 
+  // ---------- minimap ----------
+
+  /** Draws the visible cards as marks once there are more than `MINIMAP_AT`; containers as outlines. */
+  #drawMinimap() {
+    const l = this.#layout, mm = this.#minimap;
+    if (!l || l.visible.size <= MINIMAP_AT) { mm.toggleAttribute('hidden', true); return; }
+    mm.toggleAttribute('hidden', false);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, fill = '', outline = '';
+    for (const id of l.visible) {
+      const b = l.boxes.get(id)!;
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h);
+      const d = `M${b.x},${b.y}h${b.w}v${b.h}h${-b.w}z`;
+      if (b.shape === 'box' || b.shape === 'group') outline += d; else fill += d;
+    }
+    const m = 8;
+    mm.setAttribute('viewBox', `${x0 - m} ${y0 - m} ${x1 - x0 + 2 * m} ${y1 - y0 + 2 * m}`);
+    this.#mmFill.setAttribute('d', fill);
+    this.#mmOutline.setAttribute('d', outline);
+    this.#drawFrame();
+  }
+
+  /** The window's rectangle on the minimap, in world coordinates. */
+  #drawFrame() {
+    if (this.#minimap.hasAttribute('hidden')) return;
+    const { w, h } = this.#lastSize, { x, y, k } = this.#vt;
+    this.#mmFrame.setAttribute('x', String(-x / k));
+    this.#mmFrame.setAttribute('y', String(-y / k));
+    this.#mmFrame.setAttribute('width', String(w / k));
+    this.#mmFrame.setAttribute('height', String(h / k));
+  }
+
+  #bindMinimap() {
+    const mm = this.#minimap;
+    let down = false;
+    const panTo = (e: PointerEvent) => {
+      const ctm = mm.getScreenCTM();
+      if (!ctm) return;
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+      const r = this.#stage.getBoundingClientRect(), k = this.#vt.k;
+      this.#vt = { k, x: r.width / 2 - pt.x * k, y: r.height / 2 - pt.y * k };
+      this.#applyView(false);
+    };
+    mm.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      down = true;
+      mm.setPointerCapture(e.pointerId);
+      panTo(e);
+    });
+    mm.addEventListener('pointermove', e => { if (down) panTo(e); });
+    const end = () => { down = false; };
+    mm.addEventListener('pointerup', end);
+    mm.addEventListener('pointercancel', end);
+  }
+
   // ---------- viewport ----------
 
   #applyView(ease: boolean) {
@@ -544,6 +807,7 @@ export class WrybillCanvas extends HTMLElement {
     this.#stage.style.backgroundSize = `${20 * k}px ${20 * k}px`;
     this.#stage.style.backgroundPosition = `${x}px ${y}px`;
     this.#zlvl.value = `${Math.round(k * 100)}%`;
+    this.#drawFrame();
   }
 
   #fit() {
@@ -591,7 +855,7 @@ export class WrybillCanvas extends HTMLElement {
     if (this.#pendingFit || first) { this.#relayout(true); return; }
     clearTimeout(this.#resizeTimer);
     // The nested view packs to the viewport's shape, so it is redone after a resize settles.
-    this.#resizeTimer = window.setTimeout(() => { if (this.#view === 'nested') this.#relayout(true); }, 200);
+    this.#resizeTimer = window.setTimeout(() => { if (this.#view === 'nested') this.#relayout(true); else this.#drawFrame(); }, 200);
   }
 
   #bindPointer() {

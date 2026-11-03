@@ -1,4 +1,4 @@
-import { EntrySearch, highlightRanges, ontologyDoc, type Hit } from '@wrybill/core';
+import { EntrySearch, highlightRanges, jsonldFor, ontologyDoc, turtleFor, type Hit } from '@wrybill/core';
 import { html, renderOntologyDoc } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { term } from './terms.ts';
@@ -9,6 +9,15 @@ export function anchor(iri: string): string {
   for (let i = 0; i < iri.length; i++) h = Math.imul(h ^ iri.charCodeAt(i), 0x01000193);
   return `t-${(h >>> 0).toString(36)}`;
 }
+
+function download(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const fileStem = (label: string) => label.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'term';
 
 /** Filter settings, kept while moving between pages. The query is also kept in the URL. */
 const filter = { definitions: false, fields: false };
@@ -64,7 +73,7 @@ export function showOntology(el: HTMLElement, d: Dataset | undefined) {
         <label class="tog" title="Also search the terms each entry names: superclasses, properties, ranges"><input type="checkbox" id="odoc-fields"${filter.fields && html` checked`}> Fields</label>
       </div>
     </div>`;
-  el.innerHTML = String(html`<div class="doc wide">${renderOntologyDoc(doc, { anchor, typeLabel: term, tocHead })}</div>`);
+  el.innerHTML = String(html`<div class="doc wide">${renderOntologyDoc(doc, { anchor, typeLabel: term, tocHead, exports: true })}</div>`);
 
   const $ = <T extends Element>(s: string) => el.querySelector<T>(s)!;
   const input = $<HTMLInputElement>('#odoc-q'), count = $<HTMLOutputElement>('#odoc-count');
@@ -139,6 +148,16 @@ export function showOntology(el: HTMLElement, d: Dataset | undefined) {
   // Fragment links scroll within the page; a real fragment navigation would re-run the router.
   // A link to an entry the filter hides clears the filter first.
   el.onclick = e => {
+    // An entry's export menu: that term's triples, as Turtle or expanded JSON-LD.
+    const x = (e.target as Element).closest<HTMLButtonElement>('[data-export]');
+    if (x) {
+      const iri = x.dataset.iri!, entry = x.closest<HTMLElement>('.entry');
+      const stem = fileStem(entry?.querySelector('h3')?.textContent ?? '');
+      if (x.dataset.export === 'jsonld') download(new Blob([jsonldFor(d!.vocab, iri) + '\n'], { type: 'application/ld+json' }), `${stem}.jsonld`);
+      else download(new Blob([turtleFor(d!.vocab, iri) + '\n'], { type: 'text/turtle' }), `${stem}.ttl`);
+      x.closest<HTMLDetailsElement>('details')?.removeAttribute('open');
+      return;
+    }
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

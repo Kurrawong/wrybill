@@ -1,0 +1,58 @@
+PREFIX dy: <https://example.org/def/dairy/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+# Guide terms (node labels) as in the Art and Architecture Thesaurus: the narrower concepts of
+# Milk are grouped into arrays by the characteristic that divides them. "milk by source animal"
+# is a skos:Collection; "milk by fat content" is a skos:OrderedCollection, richest first. The
+# arrays are not concepts. Butter is in no array. Cream has a hidden label (a misspelling) and
+# a mapping to another scheme; Condensed milk is deprecated.
+
+<https://example.org/def/dairy>
+    a skos:ConceptScheme ;
+    skos:prefLabel "Dairy products"@en ;
+    skos:definition "Foods made from the milk of mammals, grouped by product and by the characteristic that divides each product."@en ;
+    skos:hasTopConcept dy:milk, dy:cream, dy:butter, dy:cheese .
+
+dy:milk a skos:Concept ; skos:prefLabel "Milk"@en ; skos:topConceptOf <https://example.org/def/dairy> ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "The liquid secreted by the mammary glands of mammals, as a food."@en ;
+    skos:scopeNote "Use for milk as a product. For milk as a biological fluid, index under the animal."@en ;
+    skos:example "Cow milk; goat milk; whole milk."@en ;
+    skos:narrower dy:cow-milk, dy:goat-milk, dy:sheep-milk, dy:whole-milk, dy:semi-skimmed-milk, dy:skim-milk, dy:condensed-milk .
+
+dy:by-source a skos:Collection ; skos:prefLabel "milk by source animal"@en ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:member dy:cow-milk, dy:goat-milk, dy:sheep-milk .
+dy:by-fat a skos:OrderedCollection ; skos:prefLabel "milk by fat content"@en ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:memberList ( dy:whole-milk dy:semi-skimmed-milk dy:skim-milk ) .
+
+dy:cow-milk a skos:Concept ; skos:prefLabel "Cow milk"@en ; skos:altLabel "cows' milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk from domestic cattle."@en .
+dy:goat-milk a skos:Concept ; skos:prefLabel "Goat milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk from domestic goats."@en .
+dy:sheep-milk a skos:Concept ; skos:prefLabel "Sheep milk"@en ; skos:altLabel "ewes' milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk from domestic sheep."@en .
+dy:whole-milk a skos:Concept ; skos:prefLabel "Whole milk"@en ; skos:altLabel "full-cream milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk with its natural fat content, about 3.5 percent."@en .
+dy:semi-skimmed-milk a skos:Concept ; skos:prefLabel "Semi-skimmed milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk with part of its fat removed, about 1.5 to 2 percent."@en .
+dy:skim-milk a skos:Concept ; skos:prefLabel "Skim milk"@en ; skos:altLabel "skimmed milk"@en ; skos:hiddenLabel "skimed milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk with almost all of its fat removed."@en .
+dy:condensed-milk a skos:Concept ; skos:prefLabel "Condensed milk"@en ; skos:broader dy:milk ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Milk reduced by evaporation and sweetened."@en ; owl:deprecated true .
+
+dy:cream a skos:Concept ; skos:prefLabel "Cream"@en ; skos:hiddenLabel "creme"@en ; skos:topConceptOf <https://example.org/def/dairy> ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "The fat-rich part of milk that rises to the top."@en ;
+    skos:exactMatch <http://www.wikidata.org/entity/Q13228> ;
+    skos:related dy:butter .
+
+dy:butter a skos:Concept ; skos:prefLabel "Butter"@en ; skos:topConceptOf <https://example.org/def/dairy> ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "A solid made by churning cream."@en ;
+    skos:closeMatch <http://www.wikidata.org/entity/Q34172> .
+
+dy:cheese a skos:Concept ; skos:prefLabel "Cheese"@en ; skos:topConceptOf <https://example.org/def/dairy> ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "A solid food made from curdled milk."@en ;
+    skos:narrower dy:fresh-cheese, dy:ripened-cheese .
+dy:fresh-cheese a skos:Concept ; skos:prefLabel "Fresh cheese"@en ; skos:broader dy:cheese ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Cheese eaten soon after it is made, without ripening."@en .
+dy:ripened-cheese a skos:Concept ; skos:prefLabel "Ripened cheese"@en ; skos:broader dy:cheese ; skos:inScheme <https://example.org/def/dairy> ;
+    skos:definition "Cheese matured for weeks or longer."@en .

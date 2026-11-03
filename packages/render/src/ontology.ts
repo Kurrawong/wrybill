@@ -32,12 +32,23 @@ export interface EntryOptions {
   id: string;
   /** The kind shown above the label, such as "owl:Class". */
   eyebrow: string;
+  /** Whether to draw the export menu (Turtle, JSON-LD); an app handles its `data-export` buttons. */
+  exports?: boolean;
 }
+
+/** The export menu in an entry's header: each item carries the format and the app downloads the entry's triples. */
+const exportMenu = (iri: string) => html`<details class="menu entry-menu">
+  <summary class="btn ghost sm" title="Download this term's triples">Export</summary>
+  <div class="menu-pop right">
+    <button class="menu-row" type="button" data-export="turtle" data-iri="${iri}">Turtle</button>
+    <button class="menu-row" type="button" data-export="jsonld" data-iri="${iri}">JSON-LD</button>
+  </div>
+</details>`;
 
 export function renderEntry(entry: Entry, link: TermLink, opts: EntryOptions): SafeHtml {
   return html`
     <section class="entry" id="${opts.id}" data-iri="${entry.iri}">
-      <div class="eyebrow">${opts.eyebrow}</div>
+      <div class="entry-head"><div class="eyebrow">${opts.eyebrow}</div>${opts.exports && exportMenu(entry.iri)}</div>
       <h3 class="${entry.label.unlabelled ? 'iri' : ''}">${entry.label.text}</h3>
       <div class="iri-line"><a href="${url(entry.iri)}" target="_blank" rel="noopener">${entry.iri}</a></div>
       ${entry.definition && html`<p class="def">${entry.definition}</p>`}
@@ -54,6 +65,8 @@ export interface OntologyDocOptions {
   external?: TermLink;
   /** Markup at the top of the contents, such as a search box. */
   tocHead?: SafeHtml;
+  /** Whether each entry gets an export menu. */
+  exports?: boolean;
 }
 
 /**
@@ -84,7 +97,7 @@ export function renderOntologyDoc(doc: OntologyDoc, opts: OntologyDocOptions): S
         ${doc.sections.map(s => html`
           <section class="odoc-section" id="${opts.anchor(s.type)}" data-type="${s.type}">
             <h2>${s.title}</h2>
-            ${s.entries.map(e => renderEntry(e, link, { id: opts.anchor(e.iri), eyebrow: opts.typeLabel(e.type) }))}
+            ${s.entries.map(e => renderEntry(e, link, { id: opts.anchor(e.iri), eyebrow: opts.typeLabel(e.type), exports: opts.exports }))}
           </section>`)}
       </article>
     </div>`;

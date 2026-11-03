@@ -1,6 +1,8 @@
 import { SparqlError, table, type Binding, type Row } from '@wrybill/core';
 import { runnerFor, sourceInfo } from './runner.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
+import { labelsFor } from './labels.ts';
+import { attachSearchDesigner, designName, designTexts, searchDesignerOpen, toggleSearchDesigner, type SearchDesignHooks, type SearchDesignerEnv } from './search-designer.ts';
 
 /**
  * Backend search: the source does the matching, over every skos:Concept it holds, with the
@@ -8,6 +10,9 @@ import { html, resourceHref, type SafeHtml } from '@wrybill/render';
  * Matching is a case-insensitive substring of a prefLabel, altLabel, notation or rdfs:label;
  * the source ranks hits. The only facet is the scheme. The source is any of the app's: an
  * endpoint, a sqlib server, or Turtle in a store in the page (see runner.ts).
+ *
+ * With a search design in use (search-designer.ts), the design's generated texts run instead,
+ * with the same parameters, and the hits' labels come from the label cache.
  */
 
 const PAGE = 25;
@@ -19,6 +24,8 @@ export interface BackendSearchContext {
   sourceName?: string;
   lang: string;
   schemeLabel: (iri: string) => string | undefined;
+  /** The search design in use; absent where designs are not offered. */
+  design?: SearchDesignHooks;
 }
 
 const state = { scheme: undefined as string | undefined, start: 0 };
@@ -37,7 +44,18 @@ function marked(text: string, q: string): SafeHtml {
   return html`${text.slice(0, i)}<mark>${text.slice(i, i + q.length)}</mark>${text.slice(i + q.length)}`;
 }
 
-interface Hit { id: string; label?: string; matched?: string; schemes: string[] }
+interface Hit { id: string; label?: string; matched?: string; schemes: string[]; score?: number }
+
+/** Rows from a designed hits query: one per concept, with ?score and ?matched. Labels are added from the label cache. */
+function designHitsFrom(rows: Row[]): Hit[] {
+  // With no match, a grouped query can still answer one row without ?c.
+  return rows.filter(r => r.c?.type === 'uri').map(r => ({
+    id: r.c!.value,
+    matched: r.matched?.value,
+    schemes: r.scheme?.type === 'uri' ? [r.scheme.value] : [],
+    score: r.score ? Number(r.score.value) : undefined,
+  }));
+}
 
 /** Rows from 'wrybill-search' grouped into hits, in rank order. */
 function hitsFrom(rows: Row[], lang: string): Hit[] {
@@ -64,13 +82,26 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
   const tables = state.scheme ? [qArg, inArg] : [qArg];
   bar.innerHTML = String(html`<span class="meta">Searching…</span>`);
   const t0 = performance.now();
-  let rows: Row[], count: Row[], schemes: Row[];
+  const active = ctx.design?.active();
+  const texts = active && designTexts(active.query);
+  let rows: Row[], count: Row[] | undefined, schemes: Row[], hits: Hit[];
   try {
-    [rows, count, schemes] = await Promise.all([
-      runner.select('wrybill-search', { tables, limits: { 1: PAGE }, offsets: { 2: state.start } }, ctl.signal),
+    const page = { tables, limits: { 1: PAGE }, offsets: { 2: state.start } };
+    [rows, count, schemes] = await Promise.all(texts ? [
+      runner.selectText(texts.hits, page, ctl.signal),
+      texts.count ? runner.selectText(texts.count, { tables }, ctl.signal) : undefined,
+      texts.schemes ? runner.selectText(texts.schemes, { tables: [qArg] }, ctl.signal) : [],
+    ] : [
+      runner.select('wrybill-search', page, ctl.signal),
       runner.select('wrybill-search-count', { tables }, ctl.signal),
       runner.select('wrybill-search-schemes', { tables: [qArg] }, ctl.signal),
     ]);
+    if (texts) {
+      hits = designHitsFrom(rows);
+      const labels = await labelsFor(ctx.endpoint, hits.map(h => h.id), ctx.lang);
+      if (ctl.signal.aborted) return;
+      for (const h of hits) h.label = labels.get(h.id);
+    } else hits = hitsFrom(rows, ctx.lang);
   } catch (e) {
     if ((e as Error).name === 'AbortError') return;
     bar.innerHTML = '';
@@ -80,8 +111,8 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
   // The page may have changed while the queries ran.
   if (!el.querySelector('.backend')) return;
   const ms = performance.now() - t0;
-  const total = Number(count[0]?.n?.value ?? 0);
-  const hits = hitsFrom(rows, ctx.lang);
+  // A design whose query carries no settings has no count query: the hits on this page are all that is known.
+  const total = count ? Number(count[0]?.n?.value ?? 0) : state.start + hits.length;
   const schemeRows = schemes.filter(r => r.scheme?.type === 'uri')
     .map(r => ({ iri: r.scheme!.value, n: Number(r.n?.value ?? 0), label: ctx.schemeLabel(r.scheme!.value) ?? r.scheme!.value }))
     .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
@@ -94,15 +125,17 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
 
   bar.innerHTML = String(html`
     <span class="pill accent" title="Matched and ranked by the source's SPARQL queries">SPARQL</span>
+    ${active && html`<span class="tag" title="Search design in use">${designName(ctx.endpoint!, active.id)}</span>`}
     <span class="meta">${total} ${total === 1 ? 'hit' : 'hits'}</span>
     <span class="spacer"></span>
     <span class="meta">${`${(ms / 1000).toFixed(2)} s`}</span>`);
 
   results.innerHTML = String(html`
-    ${hits.length ? html`<ol class="hits" start="${state.start + 1}">${hits.map(h => {
+    ${hits.length ? html`<ol class="hits" start="${state.start + 1}">${hits.map((h, i) => {
       const shown = h.label ?? h.id;
       return html`<li class="hit">
         <div class="hit-head">
+          ${h.score !== undefined && html`<span class="hit-rank" title="${`Score ${h.score.toFixed(3)}`}">${state.start + i + 1}</span>`}
           <a class="${h.label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(h.id)}" data-nav>${marked(shown, q.trim())}</a>
         </div>
         ${h.matched && h.matched !== h.label && html`<div class="hit-path">${marked(h.matched, q.trim())}</div>`}
@@ -128,6 +161,8 @@ export function showBackendSearch(el: HTMLElement, ctx: BackendSearchContext, q:
           <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
           <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts in the source" value="${q}" autocomplete="off" spellcheck="false">
           ${(() => { const info = sourceInfo(ctx.endpoint, ctx.sourceName); return html`<span class="in" title="${info.detail}">${info.via} · ${info.name}</span>`; })()}
+          ${ctx.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${String(searchDesignerOpen())}" title="Design how the source matches and ranks">
+            <svg class="i" aria-hidden="true"><use href="#i-design"/></svg>Design</button>`}
         </div>
       </header>
       <div class="s-bar"></div>
@@ -151,7 +186,17 @@ export function showBackendSearch(el: HTMLElement, ctx: BackendSearchContext, q:
     state.start = 0;
     void draw(el, ctx, query);
   };
+  const designEnv = (): SearchDesignerEnv | undefined => ctx.design && {
+    source: ctx.endpoint!,
+    hooks: ctx.design,
+    // A changed design ranks differently, so the search starts again from its first page.
+    rerun: () => { if (el.querySelector('.backend')) { state.start = 0; void draw(el, ctx, query); } },
+    pressed: open => el.querySelector('[data-design]')?.setAttribute('aria-pressed', String(open)),
+  };
+  const env = designEnv();
+  if (env) attachSearchDesigner(env);
   el.onclick = e => {
+    if ((e.target as Element).closest('[data-design]')) { if (env) toggleSearchDesigner(env); return; }
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-page], [data-clear]');
     if (!b || b.disabled) return;
     if ('clear' in b.dataset) { state.scheme = undefined; state.start = 0; }

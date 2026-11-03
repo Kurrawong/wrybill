@@ -24,23 +24,38 @@ button { font: inherit; color: inherit; }
    cross containers but pass behind cards. .nodes has no z-index, so its children stack with the svgs. */
 .under { z-index: 0; }
 .node { z-index: 3; }
-.node.box { z-index: 1; }
+.node.box, .node.group { z-index: 1; }
 .over { z-index: 2; }
 .nodes { position: absolute; left: 0; top: 0; }
 
 .node { position: absolute; left: 0; top: 0; border-radius: var(--wb-radius-lg); border: 1px solid transparent; outline: none; }
 .node.ghost { pointer-events: none; }
 .card {
-  height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 7px 0 11px;
+  position: relative; height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 7px 0 11px;
   background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md);
-  box-shadow: var(--wb-shadow); cursor: pointer;
+  box-shadow: var(--wb-shadow); cursor: pointer; user-select: none;
   transition: border-color var(--wb-dur-fast) var(--wb-ease), box-shadow var(--wb-dur-base) var(--wb-ease);
 }
 .node:hover > .card { border-color: color-mix(in srgb, var(--branch) 50%, var(--wb-border)); box-shadow: var(--wb-shadow-lg); }
 .node:focus-visible > .card { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--branch); }
+/* The dot's shape says what kind of term this is in an ontology: class square, property circle, datatype diamond, individual triangle. */
+.dot.k-property { border-radius: 50%; }
+.dot.k-datatype { border-radius: 0; transform: rotate(45deg) scale(.85); }
+.dot.k-individual { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .txt { flex: 1; min-width: 0; }
-.lbl { font-size: var(--wb-text-md); font-weight: var(--wb-weight-medium); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.lbl { min-width: 0; font-size: var(--wb-text-md); font-weight: var(--wb-weight-medium); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* After the label: the source prefix of an external term, and the count of further broader concepts. */
+.ext {
+  flex: none; padding: 0 4px; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-xs); background: var(--wb-canvas);
+  font: var(--wb-text-2xs) / 1.5 var(--wb-mono); color: var(--wb-muted);
+}
+.pill {
+  flex: none; display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: var(--wb-radius-pill);
+  background: var(--wb-canvas); color: var(--wb-muted); box-shadow: inset 0 0 0 1px var(--wb-border);
+  font: var(--wb-weight-bold) var(--wb-text-2xs) var(--wb-mono); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 .sub { font: var(--wb-weight-regular) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Expand control: "+N" in the branch colour while collapsed, a quiet "−" while expanded. */
 .kids {
@@ -61,9 +76,26 @@ button { font: inherit; color: inherit; }
 }
 .node.top > .card { border-color: color-mix(in srgb, var(--branch) 45%, var(--wb-border)); }
 .node.top .lbl { font-weight: var(--wb-weight-bold); }
+/* Focus: shown on hover, before the expand control. */
+.focus {
+  position: absolute; right: 44px; top: 50%; translate: 0 -50%; display: none; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-sm);
+  background: var(--wb-surface); color: var(--wb-muted); cursor: pointer;
+}
+.focus svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.node:hover > .card .focus, .focus:focus-visible { display: inline-flex; }
+.focus:hover { color: var(--wb-fg); border-color: var(--wb-edge); background: var(--wb-surface-hover); }
+.node.row .focus { right: 30px; width: 18px; height: 18px; }
+/* A deprecated term is struck through and muted, whatever else applies to it. */
+.node.deprecated .lbl { text-decoration: line-through; color: var(--wb-muted); font-weight: var(--wb-weight-regular); }
+.node.deprecated .dot { background: var(--wb-muted); }
+.node.deprecated > .card, .node.deprecated.top > .card { border-color: var(--wb-border); }
 .node.root > .card { background: var(--wb-fg); border-color: var(--wb-fg); color: var(--wb-surface); }
 .node.root .sub, .node.root.open .kids { color: color-mix(in srgb, var(--wb-surface) 70%, var(--wb-fg)); border-color: color-mix(in srgb, var(--wb-surface) 30%, var(--wb-fg)); }
 .node.root .dot { background: var(--wb-surface); border-radius: 50%; }
+/* Neighbour highlight: the card in focus and the cards linked to it are lit; the rest fade. */
+.node.lit > .card { outline: 2px solid color-mix(in srgb, var(--branch) 70%, var(--wb-fg)); outline-offset: 1px; }
+.node.far { filter: opacity(.4); }
 .node.sel > .card { outline: 2px solid var(--wb-accent); outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--wb-accent) 16%, transparent), var(--wb-shadow); }
 /* No label in the source: the label line shows the full IRI, set apart so it is not read as a label. */
 .node.nolabel .lbl {
@@ -75,7 +107,7 @@ button { font: inherit; color: inherit; }
 .node.nolabel.row .lbl { -webkit-line-clamp: 1; }
 
 /* Filter */
-.node { transition: filter var(--wb-dur-base) var(--wb-ease); }
+.node { transition: filter var(--wb-dur-fast) var(--wb-ease); }
 .node.dim { filter: opacity(.28); }
 .node.hit > .card { border-color: var(--wb-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--wb-accent) 22%, transparent); }
 .node.hit.box > .card, .node.hit.row > .card { background: color-mix(in srgb, var(--wb-accent) 12%, transparent); box-shadow: none; }
@@ -106,6 +138,9 @@ button { font: inherit; color: inherit; }
 .node.row > .card { height: 100%; gap: 7px; padding: 0 3px 0 8px; background: transparent; border-color: transparent; border-radius: var(--wb-radius-sm); box-shadow: none; }
 .node.row:hover > .card { background: color-mix(in srgb, var(--branch) 12%, transparent); border-color: transparent; }
 .node.row .sub { display: none; }
+/* A list row has no second line: the canvas byline follows the label and gives way to it. */
+.rnote { display: none; }
+.node.row .rnote { display: block; flex: 0 100 auto; min-width: 0; font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node.row .lbl { font-size: var(--wb-text-sm); font-weight: var(--wb-weight-regular); }
 .node.row .dot { width: 6px; height: 6px; }
 .node.row .kids { height: 18px; min-width: 18px; padding: 0 6px; font-size: var(--wb-text-2xs); }
@@ -140,8 +175,19 @@ button { font: inherit; color: inherit; }
   box-shadow: 3px 3px 0 -1px var(--wb-surface), 3px 3px 0 0 var(--wb-border),
               6px 6px 0 -1px var(--wb-surface), 6px 6px 0 0 var(--wb-border), var(--wb-shadow);
 }
+.node.carded.lit:not(.box) { outline: 2px solid color-mix(in srgb, var(--branch) 70%, var(--wb-fg)); outline-offset: 1px; }
+.node.carded.lit:not(.box) > .card { outline: none; }
 .node.carded.sel:not(.box) { outline: 2px solid var(--wb-accent); outline-offset: 1px; }
 .node.carded.sel:not(.box) > .card { outline: none; box-shadow: none; }
+
+/* An array of concepts under a node label (skos:Collection): a dashed frame in the nested view, a
+   dashed card elsewhere. Italic serif label, no dot, no notation, no expand control, not selectable.
+   The frame's label line is GH in @wrybill/core's layout/common.ts. */
+.node.array > .card { border-style: dashed; border-color: var(--wb-edge); box-shadow: none; cursor: default; }
+.node.array:hover > .card { border-color: var(--wb-edge); box-shadow: none; }
+.node.array .lbl { font: italic var(--wb-text-sm) var(--wb-serif); color: var(--wb-muted); }
+.node.group { border: 1px dashed var(--wb-edge); border-radius: var(--wb-radius-md); background: transparent; }
+.node.group > .card, .node.group:hover > .card { height: 30px; padding: 0 10px; background: transparent; border-color: transparent; }
 
 path { fill: none; }
 .e-tree { stroke: var(--wb-edge); stroke-width: 1.25; }
@@ -159,6 +205,16 @@ path { fill: none; }
 }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend svg { width: 26px; height: 8px; overflow: visible; }
+/* Overview of a large canvas: visible cards as marks, containers as outlines, the window as a frame. */
+.minimap {
+  position: absolute; left: 12px; bottom: 56px; width: 160px; height: 110px; overflow: hidden;
+  background: color-mix(in srgb, var(--wb-surface) 88%, transparent); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md);
+  box-shadow: var(--wb-shadow-lg); cursor: pointer; touch-action: none;
+}
+.minimap[hidden] { display: none; }
+.minimap .mark { fill: var(--wb-edge); fill-opacity: .55; }
+.minimap .outline { fill: none; stroke: var(--wb-edge); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.minimap .frame { fill: color-mix(in srgb, var(--wb-accent) 14%, transparent); stroke: var(--wb-accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 2px; background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); box-shadow: var(--wb-shadow-lg); }
 .zoom button {
   border: 0; border-radius: var(--wb-radius-md); background: transparent; color: var(--wb-muted);

@@ -1,4 +1,6 @@
 import { dedupe, namedNode, quad, termReader as bindingReader, type BlankNode, type Quad, type Row } from './term.ts';
+import { isPristine, readDesign, withDesign } from './design.ts';
+import { defaultPart, withParts, PARTS, type Part, type ReadRoles } from './roles.ts';
 
 /**
  * A view: which properties of a scheme's concepts to fetch and how to show them.
@@ -39,17 +41,69 @@ export type Role =
 
 const ROLES: Role[] = ['structure', 'label', 'hierarchy', 'link', 'card', 'details', 'search', 'ignore'];
 
+/**
+ * Where a shown property appears: the byline under a card's label on the canvas, the byline
+ * under a row in Browse, a column in List, a row in the details panel, or nowhere but the filter.
+ */
+export type Surface = 'canvas' | 'browse' | 'list' | 'details' | 'search';
+export const SURFACES: Surface[] = ['canvas', 'browse', 'list', 'details', 'search'];
+
 /** One field of a view: a property path of one or two steps, and how its values are used. */
 export interface Field {
   path: [string] | [string, string];
   role: Exclude<Role, 'ignore'>;
   /** Concepts without a value are marked, not hidden. */
   required?: boolean;
+  /**
+   * For a card, details or search field, the surfaces that show it. Absent in views saved before
+   * surfaces existed; `surfacesOf` gives their meaning then.
+   */
+  show?: Surface[];
+  /**
+   * The part the property plays when resources are read (see roles.ts): label, notation, parent
+   * and so on, or 'none'. Absent: the SKOS default for the property, if it has one.
+   */
+  as?: Part | 'none';
 }
+
+/** The part a field plays: its own, else what its role meant before parts existed, else the SKOS default. */
+export function partOf(f: Field): Part | undefined {
+  if (f.as) return f.as === 'none' ? undefined : f.as;
+  const p = f.path[0];
+  if (f.path.length > 1) return undefined;
+  if (f.role === 'label') return 'label';
+  if (f.role === 'hierarchy') return p === 'http://www.w3.org/2004/02/skos/core#narrower' ? 'child' : 'parent';
+  if (f.role === 'link') return 'link';
+  return defaultPart(p);
+}
+
+/** The role that fetches a field playing `part` and shown on `show`. */
+export function fieldRole(part: Part | undefined, show: Surface[]): Exclude<Role, 'ignore' | 'structure'> {
+  if (show.length) return roleFor(show);
+  if (part === 'label' || part === 'alt' || part === 'hidden') return 'label';
+  if (part === 'parent' || part === 'child') return 'hierarchy';
+  if (part === 'link') return 'link';
+  return 'search';
+}
+
+/** The surfaces a field appears on: its own list, else what its role meant before surfaces existed. */
+export function surfacesOf(f: Field): Surface[] {
+  if (f.show) return f.show;
+  return f.role === 'card' ? ['canvas', 'list'] : f.role === 'details' ? ['details'] : f.role === 'search' ? ['search'] : [];
+}
+
+/** The role that fetches a field shown on these surfaces. */
+export const roleFor = (show: Surface[]): 'card' | 'details' | 'search' =>
+  show.some(s => s === 'canvas' || s === 'browse' || s === 'list') ? 'card' : show.includes('details') ? 'details' : 'search';
 
 export interface ViewSettings {
   /** Fields in the order the query lists them. A property not listed is not fetched. */
   fields: Field[];
+  /**
+   * Which resources the view is about: the members of a concept scheme (parameter ?scheme), or
+   * the instances of a class (parameter ?class). A scheme when absent.
+   */
+  members?: 'scheme' | 'type';
 }
 
 export const STRUCTURE = [RDF + 'type', SKOS + 'inScheme', SKOS + 'topConceptOf'];
@@ -87,11 +141,19 @@ const samePath = (a: readonly string[], b: readonly string[]) => a.length === b.
  * The two depths bind different variables so `viewConstruct` can rebuild each triple.
  */
 export function buildViewQuery(view: ViewSettings): string {
+  return withDesign('scheme', view, viewQueryText(view));
+}
+
+/** Whether a view query is exactly what the designer writes for the settings it carries. */
+export const isPristineView = (query: string) => isPristine<ViewSettings>(query, 'scheme', buildViewQuery);
+
+function viewQueryText(view: ViewSettings): string {
   const fields: Field[] = [
     ...STRUCTURE.filter(p => !view.fields.some(f => samePath(f.path, [p]))).map(p => ({ path: [p], role: 'structure' }) as Field),
     ...view.fields,
   ];
   const cells = (f: Field) => `("${f.role}" ${f.required ? 'true' : 'false'} ${f.path.map(iri).join(' ')})`;
+  // A view of a class has no scheme to name; its members are typed, so rdf:type is all the structure it needs.
   const one = fields.filter(f => f.path.length === 1), two = fields.filter(f => f.path.length === 2);
   const branches = ['  {\n  }'];
   if (one.length) branches.push(`  {
@@ -110,7 +172,11 @@ export function buildViewQuery(view: ViewSettings): string {
   return `PREFIX skos: <${SKOS}>
 SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
   {
-    SELECT DISTINCT ?focus WHERE {
+${view.members === 'type' ? `    SELECT DISTINCT ?focus WHERE {
+      VALUES ?class { UNDEF }
+      ?focus a ?class .
+      FILTER(isIRI(?focus))
+    } ORDER BY ?focus LIMIT 0001 OFFSET 0002` : `    SELECT DISTINCT ?focus WHERE {
       VALUES ?scheme { UNDEF }
       {
         ?focus skos:inScheme|skos:topConceptOf ?scheme
@@ -120,7 +186,7 @@ SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
         ?scheme skos:hasTopConcept|^skos:topConceptOf ?top .
         ?focus (skos:broader|^skos:narrower)+ ?top .
       }
-    } ORDER BY ?focus LIMIT 0001 OFFSET 0002
+    } ORDER BY ?focus LIMIT 0001 OFFSET 0002`}
   }
 ${branches.join(' UNION\n')}
 }
@@ -162,6 +228,9 @@ const TERM = String.raw`(<[^>\s]*>|[\w-]*:[\w.-]*)`;
  * properties, which every view fetches, are left out.
  */
 export function readViewSettings(query: string): ViewSettings | undefined {
+  // The settings line the designer writes holds the surfaces, which the table cannot.
+  const designed = readDesign<ViewSettings>(query, 'scheme');
+  if (designed && Array.isArray(designed.fields)) return designed;
   const read = termReader(query);
   const fields: Field[] = [];
   let found = false;
@@ -183,12 +252,19 @@ export function readViewSettings(query: string): ViewSettings | undefined {
 /** What a view says about how to show its results. Lists hold property IRIs. */
 export interface ViewResult {
   label: string[];
+  /** The canvas byline. */
   card: string[];
+  /** The Browse byline. */
+  browse: string[];
+  /** List columns. */
+  list: string[];
   details: string[];
   search: string[];
   link: string[];
   /** First steps of the required fields. */
   required: string[];
+  /** Which properties give the label, notation, parent and the other parts, for reading the results. */
+  roles: ReadRoles;
   /** For each concept, the paths of the required fields it lacks. */
   missing: Map<string, string[][]>;
 }
@@ -199,8 +275,10 @@ export interface ViewResult {
  */
 export function viewResult(view: ViewSettings): ViewResult {
   const by = (role: Role) => [...new Set(view.fields.filter(f => f.role === role).map(f => f.path[0]))];
+  const on = (s: Surface) => [...new Set(view.fields.filter(f => surfacesOf(f).includes(s)).map(f => f.path[0]))];
   return {
-    label: by('label'), card: by('card'), details: by('details'), search: by('search'), link: by('link'),
+    roles: withParts(Object.fromEntries(PARTS.map(part => [part, view.fields.filter(f => f.path.length === 1 && partOf(f) === part).map(f => f.path[0])]))),
+    label: by('label'), card: on('canvas'), browse: on('browse'), list: on('list'), details: on('details'), search: on('search'), link: by('link'),
     required: [...new Set(view.fields.filter(f => f.required).map(f => f.path[0]))],
     missing: new Map(),
   };

@@ -1,14 +1,20 @@
 
+import type { DesignKind } from '@wrybill/core';
+
 /**
- * Saved views, kept in this browser's localStorage. A saved view is its query plus where it
- * applies; the query alone defines what is fetched and shown (see @wrybill/core view.ts).
+ * Saved designs, kept in this browser's localStorage: scheme views, resource queries and search
+ * designs. A saved design is its query plus where it applies; the query, with its settings line,
+ * defines what is fetched and shown (see @wrybill/core design.ts).
  */
 
 export interface SavedView {
   id: string;
   name: string;
+  /** What the design is for. Absent on views saved before resource and search designs existed: a scheme view. */
+  kind?: DesignKind;
   /** The key of the source the view reads (see runner.ts): an endpoint URL, `sqlib:`, or `page:` or `url:` for Turtle in the page. */
   endpoint: string;
+  /** The scheme a scheme view is for; '' for a resource or search design, which applies to the whole source. */
   scheme: string;
   /** The scheme's label when the view was saved, for listing views without contacting the endpoint. */
   schemeLabel?: string;
@@ -62,5 +68,11 @@ export function importViews(file: unknown): number {
   return ok.length;
 }
 
+export const kindOfView = (v: SavedView): DesignKind => v.kind ?? 'scheme';
+
 export const viewsFor = (endpoint: string, scheme: string) =>
-  loadViews().filter(v => v.endpoint === endpoint && v.scheme === scheme).sort((a, b) => a.name.localeCompare(b.name));
+  loadViews().filter(v => kindOfView(v) === 'scheme' && v.endpoint === endpoint && v.scheme === scheme).sort((a, b) => a.name.localeCompare(b.name));
+
+/** Saved resource or search designs for a source. */
+export const designsFor = (endpoint: string, kind: Exclude<DesignKind, 'scheme'>) =>
+  loadViews().filter(v => kindOfView(v) === kind && v.endpoint === endpoint).sort((a, b) => a.name.localeCompare(b.name));

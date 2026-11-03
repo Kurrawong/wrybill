@@ -40,6 +40,7 @@
     <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-design" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -103,9 +104,24 @@
         <span class="spacer"></span>
         <div class="btn-group" role="group" aria-label="Canvas">
           <button class="btn icon" id="fit" title="Fit to window" aria-label="Fit"><svg class="i"><use href="#i-fit"/></svg></button>
-          <button class="btn icon" id="expand" title="Expand all" aria-label="Expand all"><svg class="i"><use href="#i-expand"/></svg></button>
-          <button class="btn icon" id="collapse" title="Collapse all" aria-label="Collapse all"><svg class="i"><use href="#i-collapse"/></svg></button>
         </div>
+        <details class="menu" id="canvas-menu">
+          <summary class="btn" title="Order, open cards and a link to this canvas">Canvas <svg class="i sm"><use href="#i-chev"/></svg></summary>
+          <div class="menu-pop right">
+            <div class="menu-row"><span>Order</span>
+              <div class="seg" role="group" aria-label="Order" id="order-seg">
+                <button data-order="notation" title="Notation, then label">Notation</button>
+                <button data-order="label" title="Label alone">Label</button>
+              </div>
+            </div>
+            <div class="menu-sep"></div>
+            <button class="menu-row" id="expand" title="Open every card"><span>Expand all</span><svg class="i sm"><use href="#i-expand"/></svg></button>
+            <button class="menu-row" id="collapse" title="Close every card"><span>Collapse all</span><svg class="i sm"><use href="#i-collapse"/></svg></button>
+            <div class="menu-sep"></div>
+            <button class="menu-row" id="copy-link" title="A link to this layout, focus and open cards"><span>Copy link</span><svg class="i sm"><use href="#i-link"/></svg></button>
+          </div>
+        </details>
+        <button class="btn design-btn" id="design-btn" type="button" title="Design what this page fetches and shows" aria-pressed="false" hidden><svg class="i sm" aria-hidden="true"><use href="#i-design"/></svg> Design</button>
         <details class="menu export-menu" id="export-menu">
           <summary class="btn" title="Download the current layout"><svg class="i sm"><use href="#i-download"/></svg> Export <svg class="i sm"><use href="#i-chev"/></svg></summary>
           <div class="menu-pop right">
@@ -115,6 +131,7 @@
         </details>
         <button class="btn icon ghost" id="panel-btn" title="Show or hide the details panel" aria-label="Details panel" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
       </div>
+      <nav class="canvas-path" id="canvas-path" aria-label="Path" hidden></nav>
       <wrybill-canvas id="canvas"></wrybill-canvas>
     </section>
 
@@ -165,14 +182,12 @@
       <div class="schemes" id="items" role="listbox" aria-label="Contents"></div>
       <div class="row" id="view-row" hidden>
         <select id="view-sel" aria-label="View"></select>
-        <button class="btn" id="build">Build view…</button>
       </div>
       <div class="status" id="status" role="status"></div>
       <div class="opts">
         <label class="field" id="lang-field" hidden><span>Language</span><select id="lang"></select></label>
       </div>
   </div>
-  <main class="builder" id="builder" hidden></main>
   <main class="page" id="page" hidden></main>
   <script type="module" src="/src/main.ts"></script>
 </body>

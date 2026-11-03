@@ -49,6 +49,8 @@ describe('design tokens', () => {
           for (const bg of ['bg', 'canvas', 'surface', 'surfaceHover', 'accentSoft'] as const) { need('fg', bg, 4.5); need('muted', bg, 4.5); }
           need('accent', 'surface', 4.5); need('accent', 'bg', 4.5); need('onAccent', 'accent', 4.5);
           need('danger', 'surface', 4.5); need('warn', 'warnBg', 4.5); need('edge', 'surface', 3);
+          // Tree edges are drawn on the canvas ground, among the grid dots (WCAG 1.4.11).
+          need('edge', 'canvas', 3);
           expect(fails).toEqual([]);
         });
       }

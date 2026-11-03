@@ -1,34 +1,74 @@
-import { NO_DOMAIN, compact, ontologyEntry, ontologyOf, turtleFor, valuesOf, type Entry, type Tree, type ViewResult, type Vocab } from '@wrybill/core';
-import { renderEntryFields, url as safeUrl, type TermLink } from '@wrybill/render';
-import { OWL, SKOS, noteUnlabelled, term } from './terms.ts';
+import {
+  MAPPING_PROPERTIES, NO_DOMAIN, ancestorsOf, compact, conceptParent, conceptsOf, narrowerOf, ontologyEntry, ontologyOf, otherStatements, triplesAbout,
+  turtleFor, valuesOf, type Concept, type Entry, type Quad, type RdfTerm, type Tree, type ViewResult, type Vocab,
+} from '@wrybill/core';
+import { renderEntryFields, resourceHref, url as safeUrl, type TermLink } from '@wrybill/render';
+import { OWL, SKOS, members, noteUnlabelled, term } from './terms.ts';
 import { anchor } from './ontology.ts';
+import { searchHref } from './search.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 
 export interface PanelOptions {
   /** Which page the panel is on; it decides the actions offered under the name. */
   where?: 'canvas' | 'browse';
+  /** The language the labels are drawn in, for the language picker. The concept's own label language when absent. */
+  lang?: string;
+  /** Called when the language picker in the head changes. */
+  setLang?: (lang: string) => void;
 }
+
 
 const icon = (name: string) => `<svg class="i sm" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+const tag = (text: string, title = '') => `<span class="tag"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
+
+interface Head {
+  tree: Tree;
+  id: string;
+  eyebrow: string;
+  label: string;
+  unlabelled: boolean;
+  /** [href, icon, label] triples: the places the term can be opened. */
+  actions: [string, string, string][];
+  /** Tags after the name: language, deprecated, external. */
+  tags?: string[];
+  deprecated?: boolean;
+  /** Every broader path, the canonical one first; each is the ids from the scheme down to the parent. */
+  paths?: string[][];
+  /** The languages to offer in the picker, with the one drawn. */
+  languages?: { all: string[]; current?: string };
+  /** True for a concept with narrower concepts: a search box scoped to its branch. */
+  branch?: boolean;
+}
+
 /**
- * The panel's head: the path down to the term, its name with its branch colour, its IRI with a
- * copy button, and the places it can be opened. `actions` are [href, icon, label] triples.
+ * The panel's head: the path down to the term (one line per broader path), its name with its
+ * branch colour, its IRI with a copy button, and the places it can be opened.
  */
-function head(tree: Tree, id: string, eyebrow: string, label: string, unlabelled: boolean, actions: [string, string, string][]): string {
+function head(h: Head): string {
+  const { tree, id } = h;
   const n = tree.nodes.get(id);
-  const crumbs: string[] = [];
-  if (n && id !== tree.root) {
-    for (let p = n.parent; p; p = tree.nodes.get(p)!.parent) crumbs.unshift(p);
-  }
+  const paths = h.paths ?? (n && id !== tree.root ? [ancestorsOf(tree, id)] : []);
   const color = !n || n.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${n.branch % 8})`;
+  const crumbs = (path: string[], also: boolean) => `<div class="crumbs">` +
+    path.map(c => `<button class="crumb" data-go="${esc(c)}">${esc(tree.nodes.get(c)!.label)}</button>`).join('<span class="sep">›</span>') +
+    (also ? ` ${tag('also', 'Another broader concept')}` : '') + `</div>`;
+  const lang = h.languages && h.languages.all.length > 1
+    ? `<select class="lang" aria-label="Language">${h.languages.all.map(l => `<option value="${esc(l)}"${l === h.languages!.current ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`
+    : '';
+  const search = h.branch
+    ? `<form class="branch-search" role="search"><input type="search" name="q" placeholder="Search here" aria-label="Search here" autocomplete="off"></form>`
+    : '';
   return `<div class="panel-head" style="--branch:${color}">` +
-    (crumbs.length ? `<div class="crumbs">${crumbs.map(c => `<button class="crumb" data-go="${esc(c)}">${esc(tree.nodes.get(c)!.label)}</button>`).join('<span class="sep">›</span>')}</div>`
-      : `<div class="eyebrow">${esc(eyebrow)}</div>`) +
-    `<h2 class="${unlabelled ? 'iri' : ''}"><span class="dot"></span>${esc(label)}</h2>` +
+    (paths.length ? paths.map((p, i) => crumbs(p, i > 0)).join('') : `<div class="eyebrow">${esc(h.eyebrow)}</div>`) +
+    `<h2 class="${[h.unlabelled ? 'iri' : '', h.deprecated ? 'deprecated' : ''].filter(Boolean).join(' ')}"><span class="dot"></span><span class="name">${esc(h.label)}</span>${(h.tags ?? []).join('')}</h2>` +
     `<div class="iri"><span>${esc(id)}</span><button class="btn icon ghost sm" data-copy="${esc(id)}" title="Copy IRI" aria-label="Copy IRI">${icon('copy')}</button></div>` +
-    `<div class="panel-actions">${actions.map(([href, ic, text]) => `<a class="btn sm" href="${esc(href)}" data-nav>${icon(ic)} ${esc(text)}</a>`).join('')}</div>` +
+    `<div class="panel-actions">${h.actions.map(([href, ic, text]) => `<a class="btn sm" href="${esc(href)}" data-nav>${icon(ic)} ${esc(text)}</a>`).join('')}${lang}</div>` +
+    search +
     `</div>`;
 }
 
@@ -48,26 +88,89 @@ function nested(vocab: Vocab, node: string, seen = new Set<string>()): string {
   return `<div class="text">${pairs.join(' · ')}</div>`;
 }
 
+/** The tags after a name: the label's language when several are loaded, deprecated, and an external term's source. */
+function conceptTags(vocab: Vocab, c: Concept): string[] {
+  const out: string[] = [];
+  if (vocab.languages.length > 1 && c.lang) out.push(tag(c.lang, 'Language of the label'));
+  if (c.deprecated) out.push(tag('deprecated'));
+  if (c.external) out.push(tag(c.external, 'Defined outside this ontology'));
+  return out;
+}
+
+/** Wires the head's language picker and branch search after the markup is in place. */
+function wireHead(el: HTMLElement, id: string, opts: PanelOptions) {
+  el.querySelector<HTMLSelectElement>('.panel-head select.lang')?.addEventListener('change', e => opts.setLang?.((e.target as HTMLSelectElement).value));
+  el.querySelector<HTMLFormElement>('.branch-search')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const q = new FormData(e.target as HTMLFormElement).get('q')?.toString().trim() ?? '';
+    el.dispatchEvent(new CustomEvent('navigate', { bubbles: true, detail: { path: searchHref(q, id) } }));
+  });
+}
+
+/** Statements as "predicate: values" rows, for what an entry's fields or a record's fields do not show. */
+function statementRows(vocab: Vocab, tree: Tree, quads: Quad[], chips: (ids: string[]) => string): string {
+  const byPred = new Map<string, RdfTerm[]>();
+  for (const q of quads) byPred.set(q.predicate.value, [...(byPred.get(q.predicate.value) ?? []), q.object]);
+  let out = '';
+  for (const [p, terms] of byPred) {
+    const concepts = terms.filter(t => t.termType === 'NamedNode' && tree.nodes.has(t.value)).map(t => t.value);
+    const parts = terms.filter(t => !(t.termType === 'NamedNode' && tree.nodes.has(t.value))).map(t => t.termType === 'NamedNode'
+      ? `<a class="text" href="${esc(safeUrl(t.value))}" target="_blank" rel="noopener">${esc(compact(t.value, vocab.prefixes) ?? t.value)}</a>`
+      : t.termType === 'BlankNode' ? nested(vocab, t.value)
+      : `<div class="text">${esc(t.value)}${t.language ? ' ' + tag(t.language) : ''}</div>`);
+    out += `<dt title="${esc(p)}">${esc(compact(p, vocab.prefixes) ?? p)}</dt><dd>${concepts.length ? chips(concepts) : ''}${parts.join('')}</dd>`;
+  }
+  return out;
+}
+
+/** Predicates an ontology entry's fields draw from, beyond the fixed ones `otherStatements` leaves out. */
+const ENTRY_COVERED = new Set([
+  'equivalentClass', 'disjointWith', 'inverseOf', 'equivalentProperty', 'propertyDisjointWith', 'deprecated', 'versionInfo',
+].map(k => OWL + k).concat([RDFS + 'subPropertyOf', RDFS + 'isDefinedBy', SKOS + 'definition', 'http://purl.org/dc/terms/description']));
+
 /** An ontology term as a LODE-style entry. Terms it names go to their own entry, in the tree or not. */
 function renderEntryPanel(el: HTMLElement, vocab: Vocab, tree: Tree, entry: Entry, opts: PanelOptions) {
   const ttl = turtleFor(vocab, entry.iri);
   if (entry.label.unlabelled) noteUnlabelled(entry.iri, 'panel');
+  const c = vocab.concepts.get(entry.iri);
   const actions: [string, string, string][] = [
-    [`/resource?iri=${encodeURIComponent(entry.iri)}`, 'open', 'Page'],
+    [resourceHref(entry.iri), 'open', 'Page'],
     [`/ontology#${anchor(entry.iri)}`, 'doc', 'Document'],
   ];
   if (tree.nodes.has(entry.iri)) actions.push(opts.where === 'browse' ? [canvasHref(entry.iri), 'grid', 'Canvas'] : [browseHref(entry.iri), 'cols', 'Browse here']);
+  const other = otherStatements(vocab, entry.iri, ENTRY_COVERED);
+  const chips = (ids: string[]) => `<div class="chips">${ids.map(i => `<button class="chip" data-go="${esc(i)}" title="${esc(i)}">${esc(tree.nodes.get(i)!.label)}</button>`).join('')}</div>`;
   el.innerHTML =
-    head(tree, entry.iri, term(entry.type), entry.label.text, !!entry.label.unlabelled, actions) +
+    head({
+      tree, id: entry.iri, eyebrow: term(entry.type), label: entry.label.text, unlabelled: !!entry.label.unlabelled, actions,
+      tags: c ? conceptTags(vocab, c) : [], deprecated: c?.deprecated,
+      languages: { all: vocab.languages, current: opts.lang ?? c?.lang },
+    }) +
     `<div class="panel-body">` +
-    (entry.definition ? `<p class="def">${esc(entry.definition)}</p>` : '') +
+    (entry.definition ? `<p class="def prose">${esc(entry.definition)}</p>` : '') +
     String(renderEntryFields(entry, entryLink(vocab, tree))) +
+    (other.length ? `<details><summary>Statements · ${other.length}</summary><dl>${statementRows(vocab, tree, other, chips)}</dl></details>` : '') +
     (ttl ? `<details><summary>Turtle</summary><pre>${esc(ttl)}</pre></details>` : '') +
     `</div>`;
+  wireHead(el, entry.iri, opts);
 }
 
 const entryLink = (vocab: Vocab, tree: Tree): TermLink => iri =>
   tree.nodes.has(iri) || ontologyEntry(vocab, iri) ? { href: '#', go: iri } : undefined;
+
+/** The prefix of a mapping target's namespace, as its scheme's tag; its host when no prefix fits. */
+function schemeTag(iri: string, prefixes: Record<string, string>): string {
+  const curie = compact(iri, prefixes);
+  if (curie) return curie.slice(0, curie.indexOf(':'));
+  try { return new URL(iri).host; } catch { return ''; }
+}
+
+/** The properties a SKOS record shows in its own rows; everything else goes under "other properties". */
+const SHOWN = new Set([
+  ...['prefLabel', 'altLabel', 'hiddenLabel', 'notation', 'definition', 'scopeNote', 'example', 'broader', 'narrower', 'related',
+    'inScheme', 'topConceptOf', 'member', 'memberList'].map(k => SKOS + k),
+  ...MAPPING_PROPERTIES, RDF_TYPE, OWL + 'deprecated',
+]);
 
 export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?: ViewResult, opts: PanelOptions = {}) {
   if (vocab.style === 'owl') {
@@ -87,67 +190,123 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
   const chips = (ids: string[]) => `<div class="chips">${ids.map(i => {
     const m = tree.nodes.get(i)!;
     const color = m.branch < 0 ? 'var(--wb-fg)' : `var(--wb-b${m.branch % 8})`;
-    return `<button class="chip" data-go="${esc(i)}" style="--branch:${color}" title="${esc(i)}"><span class="dot"></span>${esc(m.label)}</button>`;
+    const dep = m.concept?.deprecated ? ' deprecated' : '';
+    return `<button class="chip${dep}" data-go="${esc(i)}" style="--branch:${color}" title="${esc(i)}"><span class="dot"></span>${esc(m.label)}</button>`;
   }).join('')}</div>`;
-  const row = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`;
+  const plainChips = (labels: string[]) => `<div class="chips">${labels.map(l => `<span class="chip">${esc(l)}</span>`).join('')}</div>`;
+  const row = (k: string, v: string, title = '') => `<dt${title ? ` title="${esc(title)}"` : ''}>${k}</dt><dd>${v}</dd>`;
   const skos = (k: string) => esc(term(SKOS + k));
+  const skosRow = (k: string, v: string) => row(skos(k), v, SKOS + k);
+  // A row for a part: named by the property a view gives the part to, else by the SKOS property.
+  const PART_SKOS = { notation: 'notation', definition: 'definition', alt: 'altLabel', parent: 'broader', child: 'narrower', link: 'related' } as const;
+  const partProperty = (part: keyof typeof PART_SKOS) => view?.roles[part][0] ?? SKOS + PART_SKOS[part];
+  const partRow = (part: keyof typeof PART_SKOS, v: string, title?: string) => {
+    const p = partProperty(part);
+    return row(esc(term(p, vocab.prefixes)), v, title ?? p);
+  };
+  const prose = (text: string) => `<div class="def prose">${esc(text)}</div>`;
+  const collectionChips = (ids: string[]) => plainChips(ids.map(i => vocab.collections?.find(c => c.iri === i)?.label ?? compact(i, vocab.prefixes) ?? i));
   // An ontology's parents and links come from several properties; the view's details rows name each one.
   const owl = vocab.style === 'owl';
 
   let dl = '';
   let def: string | undefined;
+  let paths: string[][] | undefined;
+  let tags: string[] = [];
+  let branch = false;
+  let lang: string | undefined;
   if (n.scheme) {
     def = n.scheme.definition;
-    const count = tree.order.filter(i => tree.nodes.get(i)!.concept && !tree.nodes.get(i)!.concept!.group).length;
+    const count = conceptsOf(tree).length;
     const classes = [...tree.nodes.values()].some(m => m.rows);
-    dl += row(owl ? (classes ? 'classes' : 'terms') : 'concepts', `<div class="num">${count}</div>`);
+    dl += row(owl ? (classes ? 'classes' : 'terms') : members(vocab), `<div class="num">${count}</div>`);
     dl += row('depth', `<div class="num">${Math.max(...tree.order.map(i => tree.nodes.get(i)!.depth))}</div>`);
-    if (!owl) dl += row(skos('hasTopConcept'), chips(n.kids));
+    if (!owl && !vocab.instancesOf) dl += skosRow('hasTopConcept', chips(n.kids));
+    const cols = (vocab.collections ?? []).filter(c => !c.schemes.length || c.schemes.includes(n.id));
+    if (cols.length) dl += row(esc(term(SKOS + 'Collection')), collectionChips(cols.map(c => c.iri)), SKOS + 'Collection');
+  } else if (n.collection) {
+    const col = n.collection;
+    if (col.definition) def = col.definition;
+    dl += row('members', `<div class="num">${col.members.length}</div>`);
+    dl += row('', chips(inTree(col.members)));
+    if (col.ordered) dl += row('order', `<div class="text">${esc(term(SKOS + 'OrderedCollection'))}</div>`);
   } else if (n.concept!.group) {
     dl += row('terms', `<div class="num">${n.kids.length}</div>`);
     dl += row('', chips(n.kids));
   } else {
     const c = n.concept!;
-    def = c.definition;
-    if (c.notation) dl += row(skos('notation'), `<div class="text">${esc(c.notation)}</div>`);
-    if (c.altLabels.length) dl += row(skos('altLabel'), `<div class="text">${c.altLabels.map(esc).join(', ')}</div>`);
-    if (!owl && inTree(c.broader).length) dl += row(skos('broader'), chips(inTree(c.broader)));
+    lang = opts.lang ?? c.lang;
+    tags = conceptTags(vocab, c);
+    const broader = inTree(c.broader);
+    const parent = conceptParent(tree, id);
+    if (!owl && broader.length > 1) {
+      paths = [ancestorsOf(tree, id), ...broader.filter(b => b !== parent).map(b => [...ancestorsOf(tree, b), b])];
+    }
+    const narrower = narrowerOf(tree, id);
+    branch = !owl && narrower.length > 0;
+    // The record in thesaurus order: notation, definition, notes, then the hierarchy, then mappings, scheme, collections.
+    if (c.notation) dl += partRow('notation', `<div class="text mono">${esc(c.notation)}</div>`);
+    if (c.definition) dl += partRow('definition', prose(c.definition));
+    if (c.scopeNote) dl += skosRow('scopeNote', prose(c.scopeNote));
+    if (c.example) dl += skosRow('example', prose(c.example));
+    if (c.altLabels.length) dl += partRow('alt', plainChips(c.altLabels), 'also called');
+    // A view that names only one direction of the hierarchy has no property to name the other row by.
+    const own = (part: 'parent' | 'child') => partProperty(part) !== SKOS + PART_SKOS[part];
+    const oneWay = own('parent') !== own('child');
+    if (!owl && broader.length) dl += oneWay && !own('parent') ? row('parents', chips(broader)) : partRow('parent', chips(broader));
+    if (narrower.length) dl += owl || (oneWay && !own('child')) ? row('children', chips(narrower)) : partRow('child', chips(narrower));
+    if (!owl && inTree(c.related).length) dl += partRow('link', chips(inTree(c.related)));
+    for (const p of MAPPING_PROPERTIES) {
+      const targets = (c.mappings ?? []).filter(m => m.property === p).map(m => m.target);
+      if (!targets.length) continue;
+      dl += row(esc(term(p)), `<div class="chips">${targets.map(t => {
+        const known = vocab.concepts.get(t);
+        const text = known ? known.label : compact(t, vocab.prefixes) ?? t;
+        const scheme = schemeTag(t, vocab.prefixes);
+        return `<a class="chip" href="${esc(resourceHref(t))}" data-nav title="${esc(t)}">${esc(text)}${scheme ? ' ' + tag(scheme) : ''}</a>`;
+      }).join('')}</div>`, p);
+    }
     // Only when the data declares it; a concept the tree places at the top may not be a declared top concept.
     const declared = valuesOf(vocab, c.iri, SKOS + 'topConceptOf').some(t => t.value === tree.root)
       || valuesOf(vocab, tree.root, SKOS + 'hasTopConcept').some(t => t.value === c.iri);
-    if (!owl && declared) dl += row(skos('topConceptOf'), chips([tree.root]));
-    if (inTree(c.narrower).length) dl += row(owl ? 'children' : skos('narrower'), chips(inTree(c.narrower)));
-    if (!owl && inTree(c.related).length) dl += row(skos('related'), chips(inTree(c.related)));
+    if (!owl && declared) dl += skosRow('topConceptOf', chips([tree.root]));
+    else if (!owl && c.schemes.length) {
+      const inTreeSchemes = c.schemes.filter(s => s === tree.root);
+      const others = c.schemes.filter(s => s !== tree.root).map(s => vocab.schemes.find(x => x.iri === s)?.label ?? compact(s, vocab.prefixes) ?? s);
+      dl += skosRow('inScheme', (inTreeSchemes.length ? chips(inTreeSchemes) : '') + (others.length ? plainChips(others) : ''));
+    }
+    if (c.collections?.length) dl += row(esc(term(SKOS + 'Collection')), collectionChips(c.collections), SKOS + 'Collection');
+    // Every other statement about the concept, in source order, including a view's details properties.
+    // The properties a view gives a part to have their own rows above, except the labels.
+    const parted = new Set(view ? (['alt', 'hidden', 'notation', 'definition', 'parent', 'child', 'link'] as const).flatMap(p => view.roles[p]) : []);
+    const other = triplesAbout(vocab, c.iri).filter(q => !SHOWN.has(q.predicate.value) && !parted.has(q.predicate.value));
+    dl += statementRows(vocab, tree, other, chips);
     if (view) {
-      // Properties the view shows in the panel, other than those already shown above.
-      const shown = new Set(['definition', 'notation', 'altLabel', 'broader', 'narrower', 'related'].map(k => SKOS + k));
-      for (const p of view.details) {
-        if (shown.has(p)) continue;
-        const terms = valuesOf(vocab, c.iri, p);
-        if (!terms.length) continue;
-        const concepts = terms.filter(t => t.termType === 'NamedNode' && tree.nodes.has(t.value)).map(t => t.value);
-        const others = terms.filter(t => !(t.termType === 'NamedNode' && tree.nodes.has(t.value)));
-        const parts = others.map(t => t.termType === 'NamedNode'
-          ? `<a class="text" href="${esc(safeUrl(t.value))}" target="_blank" rel="noopener">${esc(compact(t.value, vocab.prefixes) ?? t.value)}</a>`
-          : t.termType === 'BlankNode' ? nested(vocab, t.value)
-          : `<div class="text">${esc(t.value)}</div>`);
-        dl += row(esc(compact(p, vocab.prefixes) ?? p), (concepts.length ? chips(concepts) : '') + parts.join(''));
-      }
       const missing = view.missing.get(c.iri);
       if (missing?.length) dl += row('missing', `<div class="text warn">${missing.map(path => esc(path.map(p => compact(p, vocab.prefixes) ?? p).join('/'))).join(', ')}</div>`);
     }
   }
   if (n.unlabelled) noteUnlabelled(id, 'panel');
-  const ttl = turtleFor(vocab, id);
+  const ttl = n.collection ? turtleFor(vocab, n.collection.iri) : turtleFor(vocab, id);
   const actions: [string, string, string][] = n.scheme
     ? [['/list', 'open', 'List'], ['/search', 'search', 'Search']]
-    : [[`/resource?iri=${encodeURIComponent(id)}`, 'open', 'Page'], opts.where === 'browse' ? [canvasHref(id), 'grid', 'Canvas'] : [browseHref(id), 'cols', 'Browse here']];
-  const eyebrow = n.scheme ? term(owl ? OWL + 'Ontology' : SKOS + 'ConceptScheme') : n.concept!.group ? 'Group' : term(n.concept!.kind ?? SKOS + 'Concept');
+    : n.collection ? []
+    : [[resourceHref(id), 'open', 'Page'], opts.where === 'browse' ? [canvasHref(id), 'grid', 'Canvas'] : [browseHref(id), 'cols', 'Browse here']];
+  const eyebrow = n.scheme ? term(owl ? OWL + 'Ontology' : vocab.instancesOf ? 'http://www.w3.org/2000/01/rdf-schema#Class' : SKOS + 'ConceptScheme')
+    : n.collection ? term(SKOS + (n.collection.ordered ? 'OrderedCollection' : 'Collection'))
+    : n.concept!.group ? 'Group'
+    : vocab.instancesOf && !n.concept!.kind ? tree.nodes.get(tree.root)!.label
+    : term(n.concept!.kind ?? SKOS + 'Concept');
   el.innerHTML =
-    head(tree, id, eyebrow, n.label, !!n.unlabelled, actions) +
+    head({
+      tree, id, eyebrow, label: n.label, unlabelled: !!n.unlabelled, actions, tags, paths, branch,
+      deprecated: n.concept?.deprecated,
+      languages: n.concept && !n.concept.group ? { all: vocab.languages, current: lang } : undefined,
+    }) +
     `<div class="panel-body">` +
-    (def ? `<p class="def">${esc(def)}</p>` : '') +
+    (def ? `<p class="def prose">${esc(def)}</p>` : '') +
     `<dl>${dl}</dl>` +
     (ttl ? `<details><summary>${n.scheme ? 'Turtle' : `Turtle · ${ttl.split('\n').length} lines`}</summary><pre>${esc(ttl)}</pre></details>` : '') +
     `</div>`;
+  wireHead(el, id, opts);
 }

@@ -1,4 +1,4 @@
-import type { Tree, TreeNode } from '@wrybill/core';
+import { narrowerOf, type Tree, type TreeNode } from '@wrybill/core';
 
 export interface MarkdownOptions {
   /** Concepts at this depth or shallower start expanded. Top concepts are depth 1. Defaults to 1. */
@@ -34,7 +34,8 @@ export function renderMarkdown(tree: Tree, opts: MarkdownOptions = {}): string {
     related.set(b, [...(related.get(b) ?? []), a]);
   }
 
-  const label = (n: TreeNode, bold = false) => (bold ? `<b>${esc(n.label)}</b>` : esc(n.label));
+  // An array (a skos:Collection under a node label) is italic and always open: it is a grouping, not a concept.
+  const label = (n: TreeNode, bold = false) => n.collection ? `<i>${esc(n.label)}</i>` : bold ? `<b>${esc(n.label)}</b>` : esc(n.label);
   // The link sits on the identifier, not the label, so clicking a label in a <summary> toggles it.
   const sub = (n: TreeNode) => {
     if (!n.concept) return '';
@@ -59,7 +60,7 @@ export function renderMarkdown(tree: Tree, opts: MarkdownOptions = {}): string {
       lines.push(`${indent}<li>${label(n)}${sub(n)}${extras(n)}</li>`);
       return;
     }
-    lines.push(`${indent}<li><details${n.depth <= openDepth ? ' open' : ''}><summary>${label(n, true)}${sub(n)} · ${n.kids.length}${extras(n)}</summary>`);
+    lines.push(`${indent}<li><details${n.depth <= openDepth || n.collection ? ' open' : ''}><summary>${label(n, true)}${sub(n)} · ${narrowerOf(tree, id).length}${extras(n)}</summary>`);
     lines.push(`${indent}  <ul>`);
     n.kids.forEach(k => item(k, indent + '    '));
     lines.push(`${indent}  </ul>`);

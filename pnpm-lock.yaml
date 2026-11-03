@@ -12,6 +12,9 @@ importers:
 
   .:
     devDependencies:
+      '@playwright/test':
+        specifier: ^1.64.1
+        version: 1.64.1
       '@types/n3':
         specifier: ^1.26.4
         version: 1.26.4
@@ -116,6 +119,33 @@ importers:
         specifier: 0.5.11
         version: 0.5.11
 
+    dependencies:
+      '@rdf-label-cache/client':
+        specifier: ^0.1.1
+        version: 0.1.1
+      '@sparql-query-lib/runtime':
+        specifier: link:../../../sqlib/packages/runtime
+        version: link:../../../sqlib/packages/runtime
+      '@sparql-query-lib/runtime-oxigraph':
+        specifier: link:../../../sqlib/packages/runtime-oxigraph
+        version: link:../../../sqlib/packages/runtime-oxigraph
+      '@wrybill/core':
+        specifier: workspace:*
+        version: link:../core
+      '@wrybill/render':
+        specifier: workspace:*
+        version: link:../render
+      minisearch:
+        specifier: ^7.2.0
+        version: 7.2.0
+      oxigraph:
+        specifier: 0.5.11
+        version: 0.5.11
+    devDependencies:
+      n3:
+        specifier: ^2.13.9
+        version: 2.13.9
+
   packages/render:
     dependencies:
       '@wrybill/core':
@@ -174,6 +204,11 @@ packages:
 
   '@oxc-project/types@0.153.0':
     resolution: {integrity: sha512-jSNrRIyvPVLL5E1z/tS5zLAprosGz/FuI1PWwEOz59j3E4TTTzSpqKb/RDGqJhhW0QHYISGXxq582wGx6T11Tw==}
+
+  '@playwright/test@1.64.1':
+    resolution: {integrity: sha512-IaYGml/nSOiZWROfPtuIL7neuu9qDOZ3TNvNljUIrhDMxiGTgPjzj/g9p9RxpS2tSepPDRY+UwAaEeiKtUvIAg==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@rdf-label-cache/client@0.1.1':
     resolution: {integrity: sha512-+bUQ5b8ynquFPXhN4Hubb2oCxSRno20Q/JDlF/jJ3EZlGJ6LjbBsiRwII4J64ej+1CQKc9cFCAUEFld/ruesog==}
@@ -602,6 +637,16 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
+  playwright-core@1.64.1:
+    resolution: {integrity: sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.64.1:
+    resolution: {integrity: sha512-HCrVhHr5QQuwYoswEUGTb7gGp522yflbv/ST8nF4sFWGuLjQCt17Q/EubpGGSNKYn1tsTCPZxqHhHCfVURu7UA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postcss@8.5.29:
     resolution: {integrity: sha512-49cGhUbXj8Qenv0iTMxA1cFBzxXoctpC9Ujd77t1WcbJIr6nF/eI7g/8MgxrYldFRuAXvja7xQRwavoW7kgrxQ==}
     engines: {node: ^10 || ^12 || >=14}
@@ -817,6 +862,10 @@ snapshots:
   '@marijn/find-cluster-break@1.0.4': {}
 
   '@oxc-project/types@0.153.0': {}
+
+  '@playwright/test@1.64.1':
+    dependencies:
+      playwright: 1.64.1
 
   '@rdf-label-cache/client@0.1.1': {}
 
@@ -1077,6 +1126,12 @@ snapshots:
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
+
+  playwright-core@1.64.1: {}
+
+  playwright@1.64.1:
+    dependencies:
+      playwright-core: 1.64.1
 
   postcss@8.5.29:
     dependencies:

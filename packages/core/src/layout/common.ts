@@ -12,6 +12,8 @@ export const PAD = 10, NG = 10, LH = 26, LG = 2;
 export const LAYER = 44;
 /** Nested view, cards with rows: card width, row height, gap where the kind of row changes, padding below the last row. */
 export const WR = 248, RH = 20, RB = 6, RPAD = 8;
+/** Nested view: height of an array's node label line, above its member concepts. */
+export const GH = 30;
 
 /** Height of a card's rows, below its 50px header. */
 export function rowsHeight(rows: CardRow[] | undefined): number {
@@ -22,8 +24,9 @@ export function rowsHeight(rows: CardRow[] | undefined): number {
 
 export type Expanded = ReadonlySet<string>;
 
+/** An array node is never collapsed: its members show whenever it does. */
 export const visKids = (tree: Tree, expanded: Expanded, id: string): string[] =>
-  expanded.has(id) ? tree.nodes.get(id)!.kids : [];
+  expanded.has(id) || tree.nodes.get(id)!.collection ? tree.nodes.get(id)!.kids : [];
 
 export function visibleSet(tree: Tree, expanded: Expanded): Set<string> {
   const s = new Set<string>();
@@ -47,10 +50,22 @@ export function isAncestor(tree: Tree, a: string, b: string): boolean {
 export const expandAll = (tree: Tree): Set<string> =>
   new Set(tree.order.filter(id => tree.nodes.get(id)!.kids.length));
 
-/** Nodes with children down to `depth` (the scheme is depth 0). */
-export const expandToDepth = (tree: Tree, depth: number): Set<string> =>
-  new Set(tree.order.filter(id => { const n = tree.nodes.get(id)!; return n.kids.length && n.depth < depth; }));
+/**
+ * Nodes with children down to `depth` levels below the root (the root is depth 0, so in a focused
+ * subtree depth counts from the focused concept). An array node opens with its parent.
+ */
+export const expandToDepth = (tree: Tree, depth: number): Set<string> => {
+  const d0 = tree.nodes.get(tree.root)!.depth;
+  return new Set(tree.order.filter(id => { const n = tree.nodes.get(id)!; const d = n.depth - d0; return n.kids.length && (n.collection ? d <= depth : d < depth); }));
+};
 
-/** Expand everything for schemes of up to `limit` concepts; for larger ones, show top concepts and their children. */
+/**
+ * Expand everything for schemes of up to `limit` concepts. A larger scheme opens on its top
+ * concepts alone, each a stack with its count, readable at any size; the reader focuses on one
+ * to go further (see `subtree`).
+ */
 export const defaultExpanded = (tree: Tree, limit = 250): Set<string> =>
-  tree.order.length - 1 <= limit ? expandAll(tree) : expandToDepth(tree, 2);
+  tree.order.length - 1 <= limit ? expandAll(tree) : expandToDepth(tree, 1);
+
+/** The largest scheme that opens fully expanded. */
+export const EXPAND_LIMIT = 250;

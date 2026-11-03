@@ -1,0 +1,44 @@
+PREFIX go: <https://example.org/def/go-slice/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+# A strongly polyhierarchical scheme, shaped like a slice of the Gene Ontology: eight of its
+# eighteen concepts have two or three broader concepts. The top concept is declared.
+
+<https://example.org/def/go-slice> a skos:ConceptScheme ; skos:prefLabel "Biological process (slice)"@en ; skos:hasTopConcept go:biological-process .
+
+go:biological-process a skos:Concept ; skos:prefLabel "Biological process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:topConceptOf <https://example.org/def/go-slice> .
+go:cellular-process a skos:Concept ; skos:prefLabel "Cellular process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:biological-process .
+go:metabolic-process a skos:Concept ; skos:prefLabel "Metabolic process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:biological-process .
+go:response-to-stimulus a skos:Concept ; skos:prefLabel "Response to stimulus"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:biological-process .
+go:cellular-metabolic-process a skos:Concept ; skos:prefLabel "Cellular metabolic process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-process, go:metabolic-process .
+go:primary-metabolic-process a skos:Concept ; skos:prefLabel "Primary metabolic process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:metabolic-process .
+go:nitrogen-compound-metabolic-process a skos:Concept ; skos:prefLabel "Nitrogen compound metabolic process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:metabolic-process .
+go:cellular-response-to-stimulus a skos:Concept ; skos:prefLabel "Cellular response to stimulus"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-process, go:response-to-stimulus .
+go:protein-metabolic-process a skos:Concept ; skos:prefLabel "Protein metabolic process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:primary-metabolic-process, go:nitrogen-compound-metabolic-process .
+go:cellular-protein-metabolic-process a skos:Concept ; skos:prefLabel "Cellular protein metabolic process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-metabolic-process, go:protein-metabolic-process .
+go:protein-modification-process a skos:Concept ; skos:prefLabel "Protein modification process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:protein-metabolic-process .
+go:cellular-protein-modification-process a skos:Concept ; skos:prefLabel "Cellular protein modification process"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-protein-metabolic-process, go:protein-modification-process .
+go:phosphorylation a skos:Concept ; skos:prefLabel "Phosphorylation"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:primary-metabolic-process .
+go:protein-phosphorylation a skos:Concept ; skos:prefLabel "Protein phosphorylation"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-protein-modification-process, go:phosphorylation .
+go:signal-transduction a skos:Concept ; skos:prefLabel "Signal transduction"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-response-to-stimulus .
+go:response-to-stress a skos:Concept ; skos:prefLabel "Response to stress"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:response-to-stimulus .
+go:cellular-response-to-stress a skos:Concept ; skos:prefLabel "Cellular response to stress"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-response-to-stimulus, go:response-to-stress .
+go:dna-repair a skos:Concept ; skos:prefLabel "DNA repair"@en ; skos:inScheme <https://example.org/def/go-slice> ;
+    skos:broader go:cellular-response-to-stress, go:cellular-metabolic-process, go:nitrogen-compound-metabolic-process .

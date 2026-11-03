@@ -8,8 +8,18 @@ export interface Hit {
   score: number;
   /** Indexed words that matched in the label, lower case, for highlighting. */
   labelTerms: string[];
-  /** Every matched indexed word, with the fields it matched in ("label", "alt", "definition"). */
+  /** Every matched indexed word, with the fields it matched in ("label", "alt", "hidden", "definition"). */
   match: Record<string, string[]>;
+}
+
+/**
+ * The alternative labels of a concept that a hit's matched words fall in, for showing which
+ * label matched ("also: basalt glass"). Hidden labels are never returned.
+ */
+export function matchedAltLabels(hit: Hit, altLabels: readonly string[]): string[] {
+  const terms = Object.entries(hit.match).filter(([, f]) => f.includes('alt')).map(([t]) => t);
+  if (!terms.length) return [];
+  return altLabels.filter(a => highlightRanges(a, terms).length > 0);
 }
 
 export interface SearchOptions {
@@ -17,7 +27,7 @@ export interface SearchOptions {
   definitions?: boolean;
 }
 
-interface Doc { id: string; label: string; alt: string; definition: string }
+interface Doc { id: string; label: string; alt: string; hidden: string; definition: string }
 
 /**
  * Whether `query` selects `notation` as a code: the same code, or a code below it.
@@ -50,9 +60,9 @@ export class ConceptSearch {
     this.#tree = tree;
     for (const n of tree.nodes.values()) if (n.concept && n.sub && n.sub !== n.concept.notation) this.#bySub.set(n.sub, n);
     this.#index = new MiniSearch<Doc>({
-      fields: ['label', 'alt', 'definition'],
+      fields: ['label', 'alt', 'hidden', 'definition'],
       searchOptions: {
-        boost: { label: 3, alt: 2, definition: .5 },
+        boost: { label: 3, alt: 2, hidden: 2, definition: .5 },
         prefix: true,
         fuzzy: term => (term.length >= 5 ? 1 : false),
         combineWith: 'AND',
@@ -66,6 +76,7 @@ export class ConceptSearch {
         id,
         label: c.label,
         alt: [...c.altLabels, ...(c.searchText ?? [])].join(' '),
+        hidden: (c.hiddenLabels ?? []).join(' '),
         definition: c.definition ?? '',
       });
     }
@@ -85,7 +96,7 @@ export class ConceptSearch {
       });
       if (byNotation.length) return byNotation.map(id => ({ id, score: 100, labelTerms: [], match: {} }));
     }
-    const fields = opts.definitions ? undefined : ['label', 'alt'];
+    const fields = opts.definitions ? undefined : ['label', 'alt', 'hidden'];
     return this.#index.search(q, { fields }).map(r => ({
       id: String(r.id),
       score: r.score,

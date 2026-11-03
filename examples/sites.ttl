@@ -1,0 +1,22 @@
+PREFIX ex: <https://example.org/sites/>
+PREFIX schema: <https://schema.org/>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+
+# Instance data with no SKOS: field sites in regions, and the samples taken at them. Each site
+# names its region with schema:containedInPlace and has a code; each sample names its site.
+# Opened by class from the Open page, then read with a view that makes schema:name the label,
+# ex:code the notation and schema:containedInPlace the parent.
+
+ex:pilbara a schema:AdministrativeArea ; schema:name "Pilbara" ; ex:code "PIL" .
+ex:kimberley a schema:AdministrativeArea ; schema:name "Kimberley" ; ex:code "KIM" .
+ex:east-pilbara a schema:AdministrativeArea ; schema:name "East Pilbara" ; ex:code "PIL-E" ; schema:containedInPlace ex:pilbara .
+
+ex:site-1 a schema:Place, geo:Feature ; schema:name "Marble Bar" ; ex:code "PIL-E-01" ; schema:containedInPlace ex:east-pilbara ;
+  schema:description "A granite-greenstone terrane, sampled for chert." .
+ex:site-2 a schema:Place, geo:Feature ; schema:name "Nullagine" ; ex:code "PIL-E-02" ; schema:containedInPlace ex:east-pilbara .
+ex:site-3 a schema:Place, geo:Feature ; schema:name "Tom Price" ; ex:code "PIL-03" ; schema:containedInPlace ex:pilbara .
+ex:site-4 a schema:Place, geo:Feature ; schema:name "Halls Creek" ; ex:code "KIM-01" ; schema:containedInPlace ex:kimberley .
+
+ex:sample-1 a ex:Sample ; schema:name "MB-0001" ; ex:takenAt ex:site-1 ; ex:mass 1.2 .
+ex:sample-2 a ex:Sample ; schema:name "MB-0002" ; ex:takenAt ex:site-1 ; ex:mass 0.8 .
+ex:sample-3 a ex:Sample ; schema:name "NU-0001" ; ex:takenAt ex:site-2 ; ex:mass 2.4 .

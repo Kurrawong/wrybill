@@ -8,18 +8,27 @@ function iriText(iri: string, vocab: Vocab): string | undefined {
   return vocab.concepts.get(iri)?.label ?? compact(iri, vocab.prefixes);
 }
 
-/** Applies a view's results to a tree: card values, missing required properties, search text. */
+/**
+ * A byline: the values of `props` on a concept, in order. Literals in the label language (else
+ * all of them), IRIs as concept labels or prefixed names; at most three, then "+N".
+ */
+export function bylineOf(vocab: Vocab, iri: string, props: string[], lang: string): string | undefined {
+  const out: string[] = [];
+  for (const p of props) {
+    const terms = valuesOf(vocab, iri, p);
+    out.push(...pickLiterals(terms, lang));
+    for (const t of terms) if (t.termType === 'NamedNode') { const s = iriText(t.value, vocab); if (s) out.push(s); }
+  }
+  return out.length ? out.slice(0, 3).join(' · ') + (out.length > 3 ? ` +${out.length - 3}` : '') : undefined;
+}
+
+/** Applies a view's results to a tree: the canvas and Browse bylines, missing required properties, search text. */
 export function decorate(tree: Tree, vocab: Vocab, view: ViewResult, lang: string): void {
   for (const n of tree.nodes.values()) {
     const c = n.concept;
     if (!c) continue;
-    const card: string[] = [];
-    for (const p of view.card) {
-      const terms = valuesOf(vocab, c.iri, p);
-      card.push(...pickLiterals(terms, lang));
-      for (const t of terms) if (t.termType === 'NamedNode') { const s = iriText(t.value, vocab); if (s) card.push(s); }
-    }
-    n.note = card.length ? card.slice(0, 3).join(' · ') + (card.length > 3 ? ` +${card.length - 3}` : '') : undefined;
+    n.note = bylineOf(vocab, c.iri, view.card, lang);
+    n.byline = bylineOf(vocab, c.iri, view.browse, lang);
     const missing = view.missing.get(c.iri);
     n.missing = missing?.length ? missing.map(path => path.map(p => compact(p, vocab.prefixes) ?? p).join('/')) : undefined;
     const search = view.search.flatMap(p => pickLiterals(valuesOf(vocab, c.iri, p), lang));

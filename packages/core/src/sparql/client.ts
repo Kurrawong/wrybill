@@ -106,16 +106,38 @@ export async function listOntologies(runner: Runner, lang = 'en', signal?: Abort
     .map(({ n, ...s }) => ({ ...s, terms: n }));
 }
 
-/** What a source holds that wrybill can show: its concept schemes and its ontologies. */
+export interface ClassSummary {
+  iri: string;
+  /** Named instances. */
+  instances: number;
+}
+
+/** Classes with named instances, most instances first. Labels come from the label cache. */
+export async function listClasses(runner: Runner, signal?: AbortSignal): Promise<ClassSummary[]> {
+  return (await runner.select('wrybill-classes', {}, signal))
+    .filter(r => r.class?.type === 'uri')
+    .map(r => ({ iri: r.class!.value, instances: Number(r.instances?.value ?? 0) }))
+    .sort((a, b) => b.instances - a.instances || a.iri.localeCompare(b.iri));
+}
+
+/** What a source holds that wrybill can show: its concept schemes, its ontologies, and the classes of everything else. */
 export interface Contents {
   schemes: SchemeSummary[];
   ontologies: OntologySummary[];
+  classes: ClassSummary[];
 }
 
-/** Runs the discover queries, 'wrybill-schemes' and 'wrybill-ontologies'. */
+/**
+ * Runs the discover queries, 'wrybill-schemes', 'wrybill-ontologies' and 'wrybill-classes'.
+ * A source that cannot answer the class query, which counts every typed resource, still lists
+ * its schemes and ontologies.
+ */
 export async function discover(runner: Runner, lang = 'en', signal?: AbortSignal): Promise<Contents> {
-  const [schemes, ontologies] = await Promise.all([listSchemes(runner, lang, signal), listOntologies(runner, lang, signal)]);
-  return { schemes, ontologies };
+  const [schemes, ontologies, classes] = await Promise.all([
+    listSchemes(runner, lang, signal), listOntologies(runner, lang, signal),
+    listClasses(runner, signal).catch(e => { if ((e as Error).name === 'AbortError') throw e; return []; }),
+  ]);
+  return { schemes, ontologies, classes };
 }
 
 /**
@@ -155,11 +177,24 @@ async function pages(run: (limit: number, offset: number) => Promise<Row[]>, opt
   return into;
 }
 
-/** A scheme's triples and its concepts' triples, from 'wrybill-scheme' and 'wrybill-scheme-concepts', a page of concepts at a time. */
+/**
+ * A scheme's triples, its collections' triples and its concepts' triples, from 'wrybill-scheme',
+ * 'wrybill-scheme-collections' and 'wrybill-scheme-concepts', a page of concepts at a time. The
+ * collections are not focus nodes: `buildVocab` reads them from the quads by type.
+ */
 export async function loadScheme(runner: Runner, scheme: string, opts: LoadOptions = {}): Promise<Closure> {
   const arg = { tables: [table('scheme', [scheme])] };
-  const quads = await rowsToQuads(runner.select('wrybill-scheme', arg, opts.signal));
-  return pages((limit, offset) => runner.select('wrybill-scheme-concepts', { ...arg, limits: { 1: limit }, offsets: { 2: offset } }, opts.signal), opts, { quads, focus: [] });
+  const [own, collections] = await Promise.all([
+    rowsToQuads(runner.select('wrybill-scheme', arg, opts.signal)),
+    rowsToQuads(runner.select('wrybill-scheme-collections', arg, opts.signal)),
+  ]);
+  return pages((limit, offset) => runner.select('wrybill-scheme-concepts', { ...arg, limits: { 1: limit }, offsets: { 2: offset } }, opts.signal), opts, { quads: [...own, ...collections], focus: [] });
+}
+
+/** The instances of a class, from 'wrybill-class-members', a page at a time. */
+export function loadClass(runner: Runner, cls: string, opts: LoadOptions = {}): Promise<Closure> {
+  const arg = { tables: [table('class', [cls])] };
+  return pages((limit, offset) => runner.select('wrybill-class-members', { ...arg, limits: { 1: limit }, offsets: { 2: offset } }, opts.signal), opts, { quads: [], focus: [] });
 }
 
 /** The concepts in no scheme, from 'wrybill-unscheme-concepts', a page at a time. */
@@ -184,8 +219,26 @@ export function loadResource(runner: Runner, iri: string, signal?: AbortSignal):
 export async function loadView(runner: Runner, scheme: string, query: string, opts: LoadOptions = {}): Promise<Closure & { view: ViewResult }> {
   const settings = readViewSettings(query) ?? { fields: [] };
   const pageSize = opts.pageSize ?? 1000;
+  // A view of a class pages through its instances; it has no scheme triples or collections to read.
+  if (settings.members === 'type') {
+    const quads: Quad[] = [], focus: string[] = [];
+    const targ = { tables: [table('class', [scheme])] };
+    for (let offset = 0; ; offset += pageSize) {
+      const page = viewRowsToQuads(await runner.selectText(query, { ...targ, limits: { 1: pageSize }, offsets: { 2: offset } }, opts.signal));
+      append(quads, page.quads);
+      append(focus, page.focus);
+      opts.onProgress?.(focus.length);
+      if (page.focus.length < pageSize) break;
+    }
+    return { quads, focus, view: { ...viewResult(settings), missing: missingFields(settings, quads, focus) } };
+  }
   const arg = { tables: [table('scheme', [scheme])] };
-  const quads = await rowsToQuads(runner.select('wrybill-scheme', arg, opts.signal));
+  // The scheme's collections are read as with the plain closure, so arrays stay whatever the view fetches.
+  const [own, collections] = await Promise.all([
+    rowsToQuads(runner.select('wrybill-scheme', arg, opts.signal)),
+    rowsToQuads(runner.select('wrybill-scheme-collections', arg, opts.signal)),
+  ]);
+  const quads = [...own, ...collections];
   const focus: string[] = [];
   for (let offset = 0; ; offset += pageSize) {
     const rows = await runner.selectText(query, { ...arg, limits: { 1: pageSize }, offsets: { 2: offset } }, opts.signal);
@@ -222,12 +275,15 @@ export interface Profile {
   properties: PropertyProfile[];
 }
 
-/** Which properties a scheme's concepts use, over a sample of up to `sampleSize` concepts. */
-export async function profileScheme(runner: Runner, scheme: string, sampleSize = 1000, signal?: AbortSignal): Promise<Profile> {
-  const params = { tables: [table('scheme', [scheme])], limits: { 1: sampleSize } };
+/**
+ * Which properties a scheme's concepts use, over a sample of up to `sampleSize` concepts; or,
+ * with `members` 'type', which properties a class's instances use.
+ */
+export async function profileScheme(runner: Runner, scheme: string, sampleSize = 1000, signal?: AbortSignal, members: 'scheme' | 'type' = 'scheme'): Promise<Profile> {
+  const params = { tables: [table(members === 'type' ? 'class' : 'scheme', [scheme])], limits: { 1: sampleSize } };
   const [rows, size] = await Promise.all([
-    runner.select('wrybill-profile', params, signal),
-    runner.select('wrybill-sample-size', params, signal),
+    runner.select(members === 'type' ? 'wrybill-class-profile' : 'wrybill-profile', params, signal),
+    runner.select(members === 'type' ? 'wrybill-class-sample-size' : 'wrybill-sample-size', params, signal),
   ]);
   const properties = rows.filter(r => r.p?.type === 'uri').map(r => ({
     property: r.p!.value,

@@ -20,7 +20,7 @@ wrybill's look comes from one small package, `@wrybill/style`: design tokens, el
 | Motion | `--wb-dur-fast` (120ms), `--wb-dur-base` (200ms), `--wb-dur-slow` (380ms), `--wb-ease` |
 | Controls | `--wb-control-h` (30px), `--wb-control-h-sm` (26px) |
 
-`--wb-fg` and `--wb-muted` hold 4.5:1 on `bg`, `canvas`, `surface` and `accent-soft` in both themes; `--wb-edge` holds 3:1 on `surface`. Put `--wb-on-accent` on an accent fill, never the surface colour: the dark accent is light.
+`--wb-fg` and `--wb-muted` hold 4.5:1 on `bg`, `canvas`, `surface` and `accent-soft` in both themes; `--wb-edge` holds 3:1 on `surface` and on `canvas`, where tree edges are drawn (WCAG 1.4.11). Put `--wb-on-accent` on an accent fill, never the surface colour: the dark accent is light.
 
 Light values apply by default. Dark values apply when the operating system prefers dark, unless the page root has `data-theme="light"`; and always inside an element with `data-theme="dark"`, or on `<wrybill-canvas theme="dark">`. Any element can set `data-theme` to fix the theme of its subtree.
 
@@ -53,8 +53,18 @@ The CSS uses cascade layers, in the order `wb.tokens`, `wb.base`, `wb.primitives
 | `.tag` | A value type, language or datatype |
 | `.card`, `.card.flat` | A bordered surface |
 | `.table` | A data table with rounded corners and row hover |
-| `.eyebrow`, `.meta`, `.empty`, `.muted`, `.mono`, `.serif` | Small text roles |
+| `.eyebrow`, `.meta`, `.empty`, `.muted`, `.mono`, `.serif` | Small text roles. `.empty` takes an `.actions` row for the way out |
+| `.prose` | Text read at length: definitions and notes, capped at 65 characters a line |
 | `.field-stack` | A label above its control |
+| `.suggest`, `.suggest-dim` | An autocomplete list under a search box, and the page behind it |
+| `.chip.removable` | An applied filter: the facet, the value and a cross that removes it |
+| `.row.ghost`, `.item.ghost` | A concept listed under a broader concept that is not its canonical place |
+| `.spine` | A column folded to a narrow strip: its name read top to bottom and its count |
+| `.group` | A frame for an array of concepts under a node label: dashed, italic, no dot, not selectable |
+| `.minimap` | An overview of a large canvas with the window as a rectangle |
+| `.lit`, `.dim` | Neighbour highlight: the card in focus and the ones linked to it, and everything else at 40% |
+
+Dot shapes say what kind of term a chip or row names in an ontology, so colour is never the only cue: a class is a square, an object property (`.dot.k-property`) a circle, a datatype property (`.dot.k-datatype`) a diamond and an individual (`.dot.k-individual`) a triangle. `.deprecated` strikes a label through.
 
 ## States
 
@@ -71,6 +81,10 @@ wrybill-canvas {
 }
 ```
 
+## Principles
+
+[principles.md](principles.md) lists the ten principles the surfaces are tested against: one structure with several views, finding in the tree and understanding on the canvas, readable or hidden, scent on every row, search and browse as one flow, the widest scope by default, no dead ends, two levels of disclosure, meaning never on colour alone, and the keyboard as a first-class path.
+
 ## Words
 
 | Term | Means |
@@ -79,6 +93,8 @@ wrybill-canvas {
 | layout | Nested, compact or layered |
 | view | A saved view: one query choosing which properties to fetch and how to show them |
 | map | A spatial, geographic display only |
+| array | A collection of concepts drawn under a node label, such as "milk by source animal". Not a concept |
+| focus | The canvas showing one concept's subtree as the whole drawing |
 
 ## Interface copy
 

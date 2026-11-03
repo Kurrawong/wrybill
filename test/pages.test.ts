@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parseTurtle } from '@wrybill/core/n3';
-import { buildTree, showValue, triplesReferring, valuesOf, type ShownValue } from '@wrybill/core';
+import { buildTree, jsonldFor, showValue, toJsonLd, triplesReferring, valuesOf, type ShownValue } from '@wrybill/core';
 import { renderListResults, renderResourcePage, renderValue, resourceHref } from '@wrybill/render';
 import { DataFactory } from 'n3';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +19,28 @@ describe('values', () => {
   it('finds values and what refers to a concept', () => {
     expect(valuesOf(vocab, `${RT}tuff`, 'http://www.w3.org/2004/02/skos/core#broader').map(t => t.value).sort()).toEqual([`${RT}clastic`, `${RT}pyroclastic`]);
     expect(triplesReferring(vocab, `${RT}marble`).some(q => q.subject.value === `${RT}limestone`)).toBe(true);
+  });
+});
+
+describe('json-ld', () => {
+  it('writes a term as expanded JSON-LD: one node per subject, rdf:type under @type, literals with their tags', () => {
+    const nodes = JSON.parse(jsonldFor(vocab, `${RT}granite`)) as Record<string, unknown>[];
+    expect(nodes).toHaveLength(1);
+    const [g] = nodes;
+    expect(g['@id']).toBe(`${RT}granite`);
+    expect(g['@type']).toEqual(['http://www.w3.org/2004/02/skos/core#Concept']);
+    expect(g['http://www.w3.org/2004/02/skos/core#prefLabel']).toContainEqual({ '@value': 'Granite', '@language': 'en' });
+    expect(g['http://www.w3.org/2004/02/skos/core#broader']).toContainEqual({ '@id': `${RT}plutonic` });
+  });
+
+  it('names blank nodes _:bN and types plain literals only when they are not strings', () => {
+    const out = toJsonLd([
+      { subject: namedNode('urn:a'), predicate: namedNode('urn:p'), object: { termType: 'BlankNode', value: 'x1' } },
+      { subject: { termType: 'BlankNode', value: 'x1' }, predicate: namedNode('urn:n'), object: literal('3', namedNode('http://www.w3.org/2001/XMLSchema#integer')) },
+      { subject: { termType: 'BlankNode', value: 'x1' }, predicate: namedNode('urn:s'), object: literal('plain') },
+    ]);
+    expect(out[0]['urn:p']).toEqual([{ '@id': '_:b0' }]);
+    expect(out[1]).toEqual({ '@id': '_:b0', 'urn:n': [{ '@value': '3', '@type': 'http://www.w3.org/2001/XMLSchema#integer' }], 'urn:s': [{ '@value': 'plain' }] });
   });
 });
 
@@ -53,6 +75,19 @@ describe('page rendering', () => {
     expect(out).toMatch(/data-page="-1" disabled/);
     expect(out).not.toMatch(/data-page="1" disabled/);
     expect(out).toContain(`href="${resourceHref(ids[0])}"`);
+  });
+
+  it('sorts by a column header that sorts, and names rows by their noun', () => {
+    const out = String(renderListResults({
+      columns: [{ key: 'urn:code', label: 'code', sort: 'notation', mono: true }],
+      rows: [{ id: 'urn:x', label: 'X', unlabelled: false, sub: '', cells: [[{ kind: 'literal', text: 'A1' }]], missing: [] }],
+      total: 1, start: 0, showMissing: false, sort: 'notation', noun: { one: 'instance', many: 'instances' },
+    }));
+    expect(out).toMatch(/<th aria-sort="none"><button[^>]*data-sort="label"[^>]*>Instance</);
+    expect(out).toMatch(/<th aria-sort="ascending"><button[^>]*data-sort="notation"[^>]*>code</);
+    expect(out).toMatch(/<td class="mono">.*A1/s);
+    const empty = String(renderListResults({ columns: [], rows: [], total: 0, start: 0, showMissing: false, noun: { one: 'instance', many: 'instances' } }));
+    expect(empty).toContain('No instances');
   });
 
   it('renders a resource page with its sections and a slot for the canvas', () => {

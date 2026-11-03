@@ -1,5 +1,5 @@
 import type { Box, Tree } from '../types.ts';
-import { H, LG, LH, NG, PAD, W, WR, rowsHeight, visKids, type Expanded } from './common.ts';
+import { GH, H, LG, LH, NG, PAD, W, WR, rowsHeight, visKids, type Expanded } from './common.ts';
 
 interface Item { w: number; h: number; k?: string; cells?: { k: string; dx: number; dy: number }[]; fixed?: boolean }
 interface Placed extends Item { dx: number; dy: number }
@@ -44,7 +44,8 @@ function skyline(items: Item[], maxW: number): Packing {
 /**
  * Tries 31 widths and two orders (as given, and tallest first) and keeps the packing with the
  * smallest area, penalised by how far its width:height ratio is from `aspect`. The given order
- * (alphabetical) is kept unless tallest-first packs at least 12% tighter.
+ * (the siblings' order) is kept unless tallest-first packs at least 25% tighter, so opening or
+ * closing one card seldom reorders its siblings.
  */
 function pack(items: Item[], aspect: number): Packing {
   if (items.length === 1) return { out: [{ ...items[0], dx: 0, dy: 0 }], w: items[0].w, h: items[0].h };
@@ -55,7 +56,7 @@ function pack(items: Item[], aspect: number): Packing {
     for (let s = 0; s <= 30; s++) {
       const r = skyline(ord, lo + (hi - lo) * s / 30);
       const a = r.w / r.h, pen = Math.max(a / aspect, aspect / a);
-      const score = r.w * r.h * Math.pow(pen, .6) * (sorted ? 1.12 : 1);
+      const score = r.w * r.h * Math.pow(pen, .6) * (sorted ? 1.25 : 1);
       if (!best || score < best.score) best = { ...r, score };
     }
   });
@@ -103,6 +104,8 @@ export interface NestedOptions {
  *
  * A node with `rows` (an ontology's class) is a card, never a list row: a leaf is packed as a card
  * as tall as its rows, and a container keeps its rows under its header, above its children.
+ *
+ * An array node is a group frame: a shorter label line, with its members packed inside it.
  */
 export function nestedLayout(tree: Tree, expanded: Expanded, opts: NestedOptions = {}) {
   const aspect = Math.max(.6, Math.min(3, opts.aspect ?? 1.6));
@@ -113,11 +116,14 @@ export function nestedLayout(tree: Tree, expanded: Expanded, opts: NestedOptions
   const rows = (id: string) => tree.nodes.get(id)!.rows;
   const carded = (id: string) => !!kids(id).length || rows(id) !== undefined;
   const width = (id: string) => (rows(id) !== undefined ? WR : W);
+  const group = (id: string) => !!tree.nodes.get(id)!.collection;
+  /** The header above a container's children: a card and its rows, or an array's label line. */
+  const head = (id: string) => (group(id) ? GH : H + rowsHeight(rows(id)));
 
   function measure(id: string) {
-    const ks = kids(id), rh = rowsHeight(rows(id));
+    const ks = kids(id);
     if (!ks.length) {
-      const s = id === tree.root || rows(id) ? { w: width(id), h: H + rh } : { w: W, h: LH };
+      const s = group(id) ? { w: W, h: GH } : id === tree.root || rows(id) ? { w: width(id), h: head(id) } : { w: W, h: LH };
       size.set(id, s);
       return s;
     }
@@ -127,16 +133,16 @@ export function nestedLayout(tree: Tree, expanded: Expanded, opts: NestedOptions
     const p = pack(items, id === tree.root ? aspect : 1.6);
     stretch(p.out, p.w, p.h);
     plan.set(id, p.out);
-    const s = { w: Math.max(width(id), p.w + 2 * PAD), h: H + rh + p.h + PAD };
+    const s = { w: Math.max(width(id), p.w + 2 * PAD), h: head(id) + p.h + PAD };
     size.set(id, s);
     return s;
   }
 
   function place(id: string, x: number, y: number, w?: number, h?: number) {
     const s = size.get(id)!;
-    const shape = kids(id).length ? 'box' : id === tree.root || rows(id) !== undefined ? 'card' : 'row';
+    const shape = group(id) ? 'group' : kids(id).length ? 'box' : id === tree.root || rows(id) !== undefined ? 'card' : 'row';
     boxes.set(id, { x, y, w: w ?? s.w, h: h ?? s.h, shape });
-    const top = y + H + rowsHeight(rows(id));
+    const top = y + head(id);
     for (const o of plan.get(id) ?? []) {
       const ox = x + PAD + o.dx, oy = top + o.dy;
       if (o.cells) o.cells.forEach(c => boxes.set(c.k, { x: ox + c.dx, y: oy + c.dy, w: W, h: LH, shape: 'row' }));

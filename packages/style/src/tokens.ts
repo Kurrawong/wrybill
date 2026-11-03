@@ -54,7 +54,7 @@ export const LIGHT: Colors = {
   muted: '#58626f',
   border: '#dde1e7',
   borderStrong: '#c4cbd4',
-  edge: '#8a95a3',
+  edge: '#7f8a98',
   accent: '#3347c9',
   accentHover: '#2737a8',
   accentSoft: '#e9ecfb',
@@ -220,7 +220,7 @@ export const PALETTES: Palette[] = [
     id: 'field', name: 'Field Guide', mood: 'Warm · characterful',
     description: "A naturalist’s notebook: sage ground, cream cards and a burnt-orange accent. Fraunces for names, Bricolage Grotesque for the interface, generous corners and soft warm shadows.",
     light: {
-      bg: '#e4e7da', canvas: '#eef0e6', grid: '#c9cebb', surface: '#fbf9f1', surfaceHover: '#f2f1e6', fg: '#22261b', muted: '#565c4a', border: '#dde0d0', borderStrong: '#c3c8b2', edge: '#8a907b',
+      bg: '#e4e7da', canvas: '#eef0e6', grid: '#c9cebb', surface: '#fbf9f1', surfaceHover: '#f2f1e6', fg: '#22261b', muted: '#565c4a', border: '#dde0d0', borderStrong: '#c3c8b2', edge: '#7e846f',
       accent: '#b23c17', accentHover: '#962f10', accentSoft: '#f8e2d6', onAccent: '#ffffff', danger: '#a8261c', dangerBg: '#f7e1dd', warn: '#7a4c00', warnBg: '#f5e6c4',
       branches: ['#7d4e9e', '#2f6f8f', '#8a7a12', '#2f7a4a', '#a33b5f', '#5a6e2a', '#8c5a2b', '#4b5a8c'],
     },
@@ -308,7 +308,7 @@ export const PALETTES: Palette[] = [
     id: 'tropical', name: 'Tropical', mood: 'Lush · botanical',
     description: "A glasshouse: pale leaf ground, deep jungle-green ink, an emerald accent and fruit-coloured branches. Instrument Serif names, DM Sans, rounded leafy corners and soft green shade.",
     light: {
-      bg: '#e7efe3', canvas: '#f1f6ed', grid: '#c7d6c2', surface: '#fcfdf9', surfaceHover: '#f0f5ec', fg: '#0f2a1d', muted: '#45604f', border: '#d5e2d0', borderStrong: '#b6cbb1', edge: '#7a9883',
+      bg: '#e7efe3', canvas: '#f1f6ed', grid: '#c7d6c2', surface: '#fcfdf9', surfaceHover: '#f0f5ec', fg: '#0f2a1d', muted: '#45604f', border: '#d5e2d0', borderStrong: '#b6cbb1', edge: '#6f8c78',
       accent: '#0a7a55', accentHover: '#076143', accentSoft: '#dcf1e6', onAccent: '#ffffff', danger: '#b4232f', dangerBg: '#fbe5e5', warn: '#7a4800', warnBg: '#fbe9c0',
       branches: ['#e0522f', '#7b3fa0', '#b98100', '#0f86a0', '#d6336c', '#4f8a10', '#a0522d', '#3d5ab8'],
     },

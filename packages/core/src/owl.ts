@@ -1,5 +1,6 @@
 import type { Quad } from './term.ts';
-import { index, iris, pick } from './rdf.ts';
+import { compact, isDeprecated, mappingsOf } from './parse.ts';
+import { index, iris, pick, pickAll, pickLiteral } from './rdf.ts';
 import type { Concept, Scheme, Vocab } from './types.ts';
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
@@ -61,16 +62,37 @@ export function buildOntology(quads: Quad[], prefixes: Record<string, string>, l
       kinds.set(q.subject.value, OWL + 'NamedIndividual');
   for (const o of ontologies) kinds.delete(o);
 
+  // A term is external when its IRI is outside every ontology's namespace, or rdfs:isDefinedBy names something else.
+  const namespaces = ontologies.flatMap(o => (/[/#]$/.test(o) ? [o] : [o + '/', o + '#']));
+  const external = (iri: string): string | undefined => {
+    const defined = iris(get(iri, RDFS + 'isDefinedBy'));
+    const inside = namespaces.some(ns => iri.startsWith(ns)) || defined.some(d => ontologies.includes(d));
+    if (inside || !ontologies.length) return undefined;
+    const short = compact(iri, prefixes);
+    if (short) return short.slice(0, short.indexOf(':'));
+    try { return new URL(iri).host; } catch { return '?'; }
+  };
+
   const concepts = new Map<string, Concept>();
   for (const [iri, kind] of kinds) {
-    const label = first(iri, LABELS);
+    const lit = LABELS.reduce<ReturnType<typeof pickLiteral>>((v, p) => v ?? pickLiteral(get(iri, p), lang), undefined);
+    const hidden = pickAll(get(iri, SKOS + 'hiddenLabel'), lang);
+    const mappings = mappingsOf(get, iri);
+    const ext = external(iri);
     concepts.set(iri, {
       iri, kind,
-      label: label ?? iri,
-      unlabelled: label === undefined,
+      label: lit?.value ?? iri,
+      unlabelled: lit === undefined,
+      ...(lit?.language ? { lang: lit.language } : {}),
       notation: pick(get(iri, SKOS + 'notation'), lang),
       definition: first(iri, DEFINITIONS),
-      altLabels: [...new Set((get(iri, SKOS + 'altLabel') ?? []).filter(t => t.termType === 'Literal' && (!(t as any).language || (t as any).language.split('-')[0] === lang)).map(t => t.value))].sort(),
+      scopeNote: pick(get(iri, SKOS + 'scopeNote'), lang),
+      example: pick(get(iri, SKOS + 'example'), lang),
+      altLabels: pickAll(get(iri, SKOS + 'altLabel'), lang),
+      ...(hidden.length ? { hiddenLabels: hidden } : {}),
+      ...(mappings.length ? { mappings } : {}),
+      ...(isDeprecated(get(iri, OWL + 'deprecated')) ? { deprecated: true } : {}),
+      ...(ext ? { external: ext } : {}),
       broader: [], narrower: [], related: [], schemes: [],
     });
   }

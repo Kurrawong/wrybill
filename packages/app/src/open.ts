@@ -1,6 +1,6 @@
-import { buildClassTree, buildTree, sameItem, type Item, type Tree } from '@wrybill/core';
+import { buildClassTree, buildTree, prefixesOf, sameItem, vocabOf, type Item, type Tree } from '@wrybill/core';
 import { html, type SafeHtml } from '@wrybill/render';
-import { EXAMPLES } from './examples.ts';
+import { ENDPOINTS, EXAMPLES, VOCAB_URLS, type Remote } from './examples.ts';
 import { forgetRecent, loadRecent, whenText, type Recent } from './recent.ts';
 
 /**
@@ -20,17 +20,32 @@ export interface OpenItem {
   unlabelled: boolean;
   /** "Scheme · 49 concepts" */
   note: string;
+  /** The heading it is listed under: "Schemes", "Ontologies", "Classes". */
+  group?: string;
 }
 
 export interface Detected {
-  /** How the open item is read: a SKOS vocabulary, or an ontology. */
-  style: 'skos' | 'owl';
+  /** How the open item is read: a SKOS vocabulary, an ontology, or the instances of a class. */
+  style: 'skos' | 'owl' | 'data';
   label: string;
-  /** "1 concept scheme · 49 concepts · depth 4 · en" */
+  /** "49 concepts · depth 4" */
   note: string;
   /** "212 triples · Direct · api.idnau.org" */
   extra: string;
+  /** Concepts (or terms) drawn, for the Browse offer on a large scheme. */
+  concepts: number;
+  /** Label languages found, each shown as a tag. */
+  languages: string[];
+  /** Concepts with more than one broader concept. */
+  poly: number;
+  /** skos:Collection groups. */
+  collections: number;
+  /** Whether any concept has a notation. */
+  notation: boolean;
 }
+
+/** A scheme with more concepts than this is offered in Browse first. */
+export const LARGE_SCHEME = 250;
 
 export interface OpenHooks {
   detected(): Detected | undefined;
@@ -65,21 +80,47 @@ export interface OpenHooks {
   buildView(): void;
   /** Go to the canvas with what is loaded. */
   go(): void;
+  /** Go to Browse with what is loaded, offered for a large scheme. */
+  goBrowse(): void;
 }
 
 const page = { source: undefined as Source | undefined, draft: '' };
 
-/** The bundled example that is an ontology; the others are SKOS. */
+/** The bundled example that is an ontology, and the one that is instance data; the others are SKOS. */
 const isOntology = (id: string) => id === 'boreholes';
+const isData = (id: string) => id === 'sites';
+const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+
+/** What was found, as tags under the name: languages, polyhierarchy, collections, notation. */
+function facts(d: Detected): SafeHtml {
+  const tags: SafeHtml[] = d.languages.map(l => html`<span class="tag" title="Label language">${l}</span>`);
+  if (d.poly) tags.push(html`<span class="tag" title="Concepts with more than one broader concept">${d.poly} with 2+ broader</span>`);
+  if (d.collections) tags.push(html`<span class="tag" title="skos:Collection">${d.collections} collection${d.collections === 1 ? '' : 's'}</span>`);
+  if (d.notation) tags.push(html`<span class="tag" title="skos:notation">notation</span>`);
+  return tags.length ? html`<div class="detect-tags">${tags}</div>` : html``;
+}
 
 /**
  * The examples' trees, for their thumbnails: an ontology as its class tree, as the canvas first
- * shows it. The n3 parser they need loads with the first Open screen.
+ * shows it; instance data as the instances of its largest class, with the number of classes.
+ * The n3 parser they need loads with the first Open screen.
  */
 const trees = new Map<string, Tree>();
+const classCounts = new Map<string, number>();
 let parsing: Promise<void> | undefined;
-const parseExamples = () => (parsing ??= import('@wrybill/core/n3').then(({ parseTurtle }) => {
+const parseExamples = () => (parsing ??= import('@wrybill/core/n3').then(({ parseQuads, parseTurtle }) => {
   for (const e of EXAMPLES) {
+    if (isData(e.id)) {
+      const quads = parseQuads(e.text);
+      const typed = new Map<string, string[]>();
+      for (const q of quads) if (q.predicate.value === RDF_TYPE && q.subject.termType === 'NamedNode') typed.set(q.object.value, [...(typed.get(q.object.value) ?? []), q.subject.value]);
+      const [iri, focus] = [...typed].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))[0] ?? [];
+      classCounts.set(e.id, typed.size);
+      if (!iri) continue;
+      const loaded = { item: { kind: 'class' as const, iri }, quads, focus };
+      trees.set(e.id, buildTree(vocabOf(loaded, { ...prefixesOf(loaded), ...quads.prefixes }, 'en'), iri));
+      continue;
+    }
     const owl = isOntology(e.id);
     const vocab = parseTurtle(e.text, { style: owl ? 'owl' : 'skos' });
     trees.set(e.id, owl ? buildClassTree(vocab) : buildTree(vocab));
@@ -96,6 +137,10 @@ const SOURCES: { id: Source; icon: string; label: string; sub: string }[] = [
   { id: 'sqlib', icon: 'db', label: 'sqlib server', sub: 'stored queries' },
 ];
 
+/** One chip per remote vocabulary; the URL is in the tooltip. */
+const tryChips = (list: Remote[], kind: 'url' | 'endpoint') => html`<div class="try"><span class="meta">Try</span>${list.map((r, i) => html`
+  <button class="chip" type="button" title="${r.url}" ${kind === 'url' ? html`data-try-url="${r.url}"` : html`data-try-endpoint="${r.url}"`}><span class="dot" style="${`background: var(--wb-b${i % 8})`}"></span>${r.label}</button>`)}</div>`;
+
 function pane(h: OpenHooks): SafeHtml {
   const st = h.status();
   const status = html`<span class="${st.error ? 'status error' : 'status'}" data-open-status role="status">${st.text}</span>`;
@@ -105,11 +150,11 @@ function pane(h: OpenHooks): SafeHtml {
       <div class="foot"><span class="meta">Read in the browser. Nothing is uploaded.</span>${status}</div>`;
     case 'url': return html`
       <form class="row" data-url-form><input type="url" name="url" placeholder="https://raw.githubusercontent.com/…/vocab.ttl" aria-label="Turtle file URL" value="${h.url()}" required><button class="btn primary" type="submit">Load</button></form>
-      <div class="suggest"><span class="meta">Try</span><button class="chip" type="button" data-try-url="https://raw.githubusercontent.com/OSTrails/FAIR_testing_resource_vocabulary/refs/heads/main/release/1.3.0/ontology.ttl"><span class="dot" style="background: var(--wb-b4)"></span>FAIR testing resource vocabulary</button></div>
+      ${tryChips(VOCAB_URLS, 'url')}
       <div class="foot"><span class="meta">A github.com file page works too; it is read as its raw file.</span>${status}</div>`;
     case 'endpoint': return html`
       <form class="row" data-endpoint-form><input type="url" name="endpoint" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint" value="${h.endpoint()}" required><button class="btn primary" type="submit">Connect</button></form>
-      <div class="suggest"><span class="meta">Try</span><button class="chip" type="button" data-try-endpoint="https://api.idnau.org//sparql"><span class="dot" style="background: var(--wb-b3)"></span>Indigenous Data Network</button><span class="meta">The endpoint must allow requests from this page (CORS).</span></div>
+      ${tryChips(ENDPOINTS, 'endpoint')}
       <div class="foot">${status}</div>`;
     case 'sqlib': return html`
       <div class="row"><output class="sqlib-name" title="${h.sqlib?.detail ?? ''}">${h.sqlib?.name ?? ''}</output><button class="btn primary" type="button" data-sqlib>Connect</button></div>
@@ -127,14 +172,16 @@ function detected(h: OpenHooks, items: OpenItem[]): SafeHtml {
   return html`<div class="card detect-card" id="detected">
     <div class="detect-head">
       <span class="eyebrow">Detected</span>
-      <div class="found"><span class="pill accent">${d.style === 'owl' ? 'OWL' : 'SKOS'}</span><b>${d.label}</b><span class="meta">${d.note}</span></div>
+      <div class="found"><span class="pill accent">${d.style === 'owl' ? 'OWL' : d.style === 'data' ? 'RDF' : 'SKOS'}</span><b>${d.label}</b><span class="meta">${d.note}</span></div>
+      ${facts(d)}
       <span class="meta">${d.extra}</span>
     </div>
     ${items.length > 1 && html`<div class="profiles" role="radiogroup" aria-label="Contents">${items.map((o, i) => html`
+      ${o.group && o.group !== items[i - 1]?.group && new Set(items.map(x => x.group)).size > 1 && html`<div class="eyebrow profiles-group">${o.group}</div>`}
       <label class="profile" title="${o.item.iri}"><input type="radio" name="item" value="${String(i)}" ${sameItem(o.item, current) && html`checked`}><span><b class="${o.unlabelled ? 'iri' : ''}">${o.label}</b><small>${o.note}</small></span></label>`)}
     </div>`}
     ${options(h)}
-    <div class="detect-foot"><span class="spacer"></span><button class="btn primary" type="button" data-go>Open</button></div>
+    <div class="detect-foot"><span class="spacer"></span>${d.concepts > LARGE_SCHEME && html`<button class="btn" type="button" data-browse title="Large scheme: columns, one level at a time">Open in Browse</button>`}<button class="btn primary" type="button" data-go>Open</button></div>
   </div>`;
 }
 
@@ -144,7 +191,7 @@ function options(h: OpenHooks): SafeHtml {
   const sel = (opt: string, label: string, value: string, items: { value: string; label: string }[]) => html`<label class="field"><span>${label}</span><select data-opt="${opt}" aria-label="${label}">${items.map(i => html`<option value="${i.value}" ${i.value === value && html`selected`}>${i.label}</option>`)}</select></label>`;
   const parts: SafeHtml[] = [];
   if (langs.length > 1) parts.push(sel('lang', 'Language', h.lang(), langs.map(l => ({ value: l, label: l }))));
-  if (views.length) parts.push(html`${sel('view', 'View', h.view(), views.map(v => ({ value: v.id, label: v.label })))}<button class="btn" type="button" data-build title="Choose properties and how to show them">Build view…</button>`);
+  if (views.length) parts.push(html`${sel('view', 'View', h.view(), views.map(v => ({ value: v.id, label: v.label })))}<button class="btn" type="button" data-build title="Design what Canvas, Browse and List fetch and show">Design view…</button>`);
   if (!parts.length) return html``;
   return html`<div class="detect-opts">${parts}</div>`;
 }
@@ -155,9 +202,13 @@ function examples(): SafeHtml {
     <div class="examples">${EXAMPLES.map(e => {
       const t = trees.get(e.id);
       const owl = isOntology(e.id);
+      const classes = classCounts.get(e.id);
+      const meta = isData(e.id)
+        ? `Data${classes !== undefined ? ` · ${classes} ${classes === 1 ? 'class' : 'classes'}` : ''}`
+        : `${owl ? 'Ontology' : 'SKOS'}${t ? ` · ${t.order.length - 1} ${owl ? 'classes' : 'concepts'} · depth ${Math.max(...t.order.map(i => t.nodes.get(i)!.depth))}` : ''}`;
       return html`<button class="card ex" type="button" data-example="${e.id}">
         <div class="thumb" data-thumb="${e.id}"></div>
-        <div class="ex-body"><b>${t ? t.nodes.get(t.root)!.label : e.label}</b><span class="meta">${owl ? 'Ontology' : 'SKOS'}${t && ` · ${t.order.length - 1} ${owl ? 'classes' : 'concepts'} · depth ${Math.max(...t.order.map(i => t.nodes.get(i)!.depth))}`}</span></div>
+        <div class="ex-body"><b>${t && !isData(e.id) ? t.nodes.get(t.root)!.label : e.label}</b><span class="meta">${meta}</span></div>
       </button>`;
     })}</div>
   </section>`;
@@ -220,9 +271,10 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
 
   const recents = loadRecent();
   el.onclick = e => {
-    const t = (e.target as Element).closest<HTMLElement>('[data-source], [data-read], [data-go], [data-example], [data-recent], [data-forget], [data-try-url], [data-try-endpoint], [data-sqlib], [data-build]');
+    const t = (e.target as Element).closest<HTMLElement>('[data-source], [data-read], [data-go], [data-browse], [data-example], [data-recent], [data-forget], [data-try-url], [data-try-endpoint], [data-sqlib], [data-build]');
     if (!t) return;
     if ('build' in t.dataset) { h.buildView(); return; }
+    if ('browse' in t.dataset) { h.goBrowse(); return; }
     if (t.dataset.source) { page.source = t.dataset.source as Source; showOpen(el, h, page.source); el.querySelector<HTMLElement>('.pane textarea, .pane input')?.focus(); }
     else if ('read' in t.dataset) { if (page.draft.trim()) h.openText(page.draft); }
     else if ('go' in t.dataset) h.go();

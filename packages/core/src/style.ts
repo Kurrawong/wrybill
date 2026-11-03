@@ -1,3 +1,4 @@
+import { SKOS_ROLES } from './roles.ts';
 import type { ViewResult } from './view.ts';
 
 /**
@@ -16,6 +17,9 @@ const DCT = 'http://purl.org/dc/terms/';
 export const ONTOLOGY_VIEW: ViewResult = {
   label: [RDFS + 'label', SKOS + 'prefLabel'],
   card: [RDFS + 'domain', RDFS + 'range'],
+  browse: [],
+  roles: SKOS_ROLES,
+  list: [RDFS + 'domain', RDFS + 'range'],
   details: [
     RDF + 'type', RDFS + 'subClassOf', RDFS + 'subPropertyOf', RDFS + 'domain', RDFS + 'range',
     OWL + 'inverseOf', OWL + 'equivalentClass', OWL + 'equivalentProperty', OWL + 'disjointWith',

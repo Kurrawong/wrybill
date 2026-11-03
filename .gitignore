@@ -5,3 +5,7 @@ dist/
 !docs/**/*.svg
 .claude/
 .stack/
+dist-static/
+Claude outputs/
+test/usability/results/
+test-results/

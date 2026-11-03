@@ -1,4 +1,4 @@
-import { compact, wellKnownPrefixes } from '@wrybill/core';
+import { compact, wellKnownPrefixes, type Vocab } from '@wrybill/core';
 import { labelsFor } from './labels.ts';
 
 /**
@@ -12,7 +12,8 @@ export const OWL = 'http://www.w3.org/2002/07/owl#';
 export const RDFS_RESOURCE = 'http://www.w3.org/2000/01/rdf-schema#Resource';
 
 export const TERMS = [
-  ...['Concept', 'ConceptScheme', 'broader', 'narrower', 'related', 'notation', 'altLabel', 'definition', 'hasTopConcept', 'topConceptOf'].map(k => SKOS + k),
+  ...['Concept', 'ConceptScheme', 'Collection', 'OrderedCollection', 'broader', 'narrower', 'related', 'notation', 'altLabel', 'definition', 'scopeNote', 'example',
+    'hasTopConcept', 'topConceptOf', 'inScheme', 'exactMatch', 'closeMatch', 'broadMatch', 'narrowMatch', 'relatedMatch'].map(k => SKOS + k),
   ...['Ontology', 'Class', 'ObjectProperty', 'DatatypeProperty', 'AnnotationProperty', 'NamedIndividual'].map(k => OWL + k),
   'http://www.w3.org/2000/01/rdf-schema#Class', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property',
   RDFS_RESOURCE,
@@ -20,18 +21,26 @@ export const TERMS = [
 
 const labels = new Map<string, string>();
 let loaded = '';
+/** The IRIs asked for under the current endpoint and language. */
+let asked = new Set<string>();
 
 /** Where each IRI shown without a label was shown. */
 const unlabelled = new Map<string, Set<string>>();
 
-/** Loads labels for TERMS, once per endpoint and language. Resolves true when labels were added. */
-export async function loadTerms(endpoint: string | undefined, lang: string): Promise<boolean> {
+/**
+ * Loads labels for TERMS and for `extra` IRIs, such as the properties a view assigns parts to,
+ * once each per endpoint and language. Resolves true when labels were added.
+ */
+export async function loadTerms(endpoint: string | undefined, lang: string, extra: string[] = []): Promise<boolean> {
   const id = `${endpoint ?? ''}\n${lang}`;
-  if (id === loaded) return false;
-  loaded = id;
-  labels.clear();
-  for (const [iri, label] of await labelsFor(endpoint, TERMS, lang)) labels.set(iri, label);
-  return labels.size > 0;
+  if (id !== loaded) { loaded = id; labels.clear(); asked = new Set(); }
+  const want = [...new Set([...TERMS, ...extra])].filter(i => !asked.has(i));
+  if (!want.length) return false;
+  for (const i of want) asked.add(i);
+  const found = await labelsFor(endpoint, want, lang);
+  if (id !== loaded) return false;
+  for (const [iri, label] of found) labels.set(iri, label);
+  return found.size > 0;
 }
 
 /** Records an IRI shown without a label, and where. */
@@ -41,13 +50,17 @@ export function noteUnlabelled(iri: string, where: string) {
   if (!w.has(where)) { w.add(where); document.dispatchEvent(new CustomEvent('unlabelled')); }
 }
 
-/** The label of a vocabulary term, else its prefixed name. */
-export function term(iri: string): string {
+/** The label of a vocabulary term, else its prefixed name (with `prefixes` too, when given), else its IRI. */
+export function term(iri: string, prefixes?: Record<string, string>): string {
   const label = labels.get(iri);
   if (label) return label;
   if (loaded) noteUnlabelled(iri, 'interface');
-  return compact(iri, wellKnownPrefixes()) ?? iri;
+  return compact(iri, { ...wellKnownPrefixes(), ...prefixes }) ?? iri;
 }
+
+/** What the members of what is open are called: instances, for a class; else concepts. */
+export const members = (vocab: Vocab | undefined, n = 2): string =>
+  vocab?.instancesOf ? (n === 1 ? 'instance' : 'instances') : (n === 1 ? 'concept' : 'concepts');
 
 export const unlabelledCount = () => unlabelled.size;
 

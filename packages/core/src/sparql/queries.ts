@@ -66,6 +66,46 @@ SELECT ?s ?p ?o WHERE {
 }`,
 
   /**
+   * Every triple about the collections (skos:Collection, skos:OrderedCollection) of one scheme,
+   * as ?s ?p ?o rows, with the triples of each ordered collection's member list. A collection
+   * belongs when it names the scheme with skos:inScheme or has a member that names the scheme
+   * or is one of its top concepts. The response is not paged: a scheme has few collections,
+   * though one collection can have tens of thousands of members (NVS P01 has about 50,000).
+   * The subquery reduces the collections to one row each before their triples are fetched.
+   * Without it, a collection's triples are repeated once for each of its members in the scheme
+   * before DISTINCT removes the copies, which on NVS ran past the endpoint's time limit.
+   * Each branch starts from the bound ?scheme so that a store that evaluates patterns in the
+   * order written does not walk every collection's members.
+   * Parameter: ?scheme.
+   */
+  'wrybill-scheme-collections': `${PREFIXES}
+SELECT DISTINCT ?s ?p ?o WHERE {
+  {
+    SELECT DISTINCT ?coll WHERE {
+      VALUES ?scheme { UNDEF }
+      {
+        ?coll skos:inScheme ?scheme .
+        ?coll a ?kind .
+        VALUES ?kind { skos:Collection skos:OrderedCollection }
+      } UNION {
+        ?m skos:inScheme|skos:topConceptOf|^skos:hasTopConcept ?scheme .
+        ?coll skos:member ?m .
+      } UNION {
+        ?m skos:inScheme|skos:topConceptOf|^skos:hasTopConcept ?scheme .
+        ?coll skos:memberList/rdf:rest*/rdf:first ?m .
+      }
+    }
+  }
+  {
+    ?coll ?p ?o .
+    BIND(?coll AS ?s)
+  } UNION {
+    ?coll skos:memberList/rdf:rest* ?s .
+    ?s ?p ?o .
+  }
+}`,
+
+  /**
    * One page of the concepts that belong to no scheme, with all triples about each, as ?s ?p ?o
    * rows. A resource is a concept when it is typed skos:Concept or is the subject of
    * skos:broader, skos:narrower or skos:related; it belongs to no scheme when it names none
@@ -84,6 +124,67 @@ SELECT ?s ?p ?o WHERE {
     } ORDER BY ?s LIMIT 0001 OFFSET 0002
   }
   ?s ?p ?o .
+}`,
+
+  /**
+   * Every class with named instances, with how many: what a source holds besides schemes and
+   * ontologies. Classes that describe vocabularies themselves (concept schemes, collections,
+   * ontologies, OWL and RDFS classes and properties) are left out; their instances are opened
+   * as schemes and ontologies. No labels: the label cache gives those.
+   */
+  'wrybill-classes': `${PREFIXES}
+SELECT ?class (COUNT(DISTINCT ?s) AS ?instances) WHERE {
+  ?s a ?class .
+  FILTER(isIRI(?s) && isIRI(?class))
+  FILTER(?class NOT IN (skos:ConceptScheme, skos:Collection, skos:OrderedCollection, owl:Ontology, owl:Class, rdfs:Class,
+    owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty, rdf:Property, owl:NamedIndividual, owl:Restriction))
+} GROUP BY ?class`,
+
+  /**
+   * One page of the instances of a class, with all triples about each, as ?s ?p ?o rows.
+   * Instances are ordered by IRI so pages do not overlap.
+   * Parameters: ?class; LIMIT 0001 (page size); OFFSET 0002 (page start).
+   */
+  'wrybill-class-members': `${PREFIXES}
+SELECT ?s ?p ?o WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      VALUES ?class { UNDEF }
+      ?s a ?class .
+      FILTER(isIRI(?s))
+    } ORDER BY ?s LIMIT 0001 OFFSET 0002
+  }
+  ?s ?p ?o .
+}`,
+
+  /**
+   * For a sample of a class's instances, each property used: how many instances have it, how
+   * many values there are, and their kinds, as 'wrybill-profile' does for a scheme.
+   * Parameters: ?class; LIMIT 0001 (sample size).
+   */
+  'wrybill-class-profile': `${PREFIXES}
+SELECT ?p (COUNT(DISTINCT ?c) AS ?concepts) (COUNT(*) AS ?values) (GROUP_CONCAT(DISTINCT ?kind; separator=" ") AS ?kinds) WHERE {
+  {
+    SELECT DISTINCT ?c WHERE {
+      VALUES ?class { UNDEF }
+      ?c a ?class .
+      FILTER(isIRI(?c))
+    } ORDER BY ?c LIMIT 0001
+  }
+  ?c ?p ?o .
+  BIND(IF(isIRI(?o), "IRI", IF(isBlank(?o), "blank", IF(LANG(?o) != "", CONCAT("@", LANG(?o)), STR(DATATYPE(?o))))) AS ?kind)
+} GROUP BY ?p`,
+
+  /** How many instances the class profile sampled, up to the sample size. Parameters: ?class; LIMIT 0001. */
+  'wrybill-class-sample-size': `${PREFIXES}
+SELECT (COUNT(?c) AS ?n) WHERE {
+  {
+    SELECT DISTINCT ?c WHERE {
+      VALUES ?class { UNDEF }
+      ?c a ?class .
+      FILTER(isIRI(?c))
+    } ORDER BY ?c LIMIT 0001
+  }
 }`,
 
   /**

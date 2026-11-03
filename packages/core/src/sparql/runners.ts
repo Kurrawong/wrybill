@@ -34,13 +34,33 @@ export function toWire(params: Parameters = {}): { arguments: WireArgumentSet[];
 
 const RDF_ACCEPT = 'text/turtle, application/n-triples;q=0.9';
 
-/** Errors from the runtime, an endpoint or a sqlib server, as the SparqlError pages report. Aborts pass through. */
-function asSparqlError(e: unknown, where: string): never {
+/**
+ * A request that fails without an HTTP status after this many milliseconds is reported as a
+ * timeout. A CORS refusal or an unreachable host fails within a few seconds; an endpoint that
+ * stops a long query drops the connection or cuts off a response it has started.
+ */
+const TIMED_OUT_MS = 20_000;
+
+/** The message for a request that failed without an HTTP status, from how long it ran. */
+function unreachable(where: string, started?: number): string {
+  const ms = started === undefined ? 0 : performance.now() - started;
+  return ms >= TIMED_OUT_MS
+    ? `${where} gave no complete answer after ${Math.round(ms / 1000)} s. The query probably ran past the endpoint's time limit.`
+    : `Could not reach ${where}. Check the URL, and that it allows requests from this page (CORS).`;
+}
+
+/**
+ * Errors from the runtime, an endpoint or a sqlib server, as the SparqlError pages report.
+ * Aborts pass through. `started` is the `performance.now()` at which the request was sent.
+ */
+function asSparqlError(e: unknown, where: string, started?: number): never {
   const err = e as Error & { status?: number; body?: string; cause?: unknown };
   if (err?.name === 'AbortError' || e instanceof SparqlError) throw e;
-  if (err?.cause && err.cause !== e) return asSparqlError(err.cause, where);
+  if (err?.cause && err.cause !== e) return asSparqlError(err.cause, where, started);
   // Network failures and CORS refusals look the same from a browser: fetch throws a TypeError.
-  if (e instanceof TypeError) throw new SparqlError(`Could not reach ${where}. Check the URL, and that it allows requests from this page (CORS).`);
+  if (e instanceof TypeError) throw new SparqlError(unreachable(where, started));
+  // A response cut off part way through cannot be parsed.
+  if (e instanceof SyntaxError && started !== undefined && performance.now() - started >= TIMED_OUT_MS) throw new SparqlError(unreachable(where, started));
   if (typeof err?.status === 'number') {
     const body = (err.body ?? '').slice(0, 300).trim();
     throw new SparqlError(`${where} answered ${err.status}${body ? `: ${body}` : ''}`, err.status);
@@ -96,31 +116,35 @@ export class RuntimeRunner implements Runner {
   }
 
   async select(name: string, params?: Parameters, signal?: AbortSignal): Promise<Row[]> {
+    const started = performance.now();
     try {
       return (await this.#lib.query(name).select({ ...toWire(params), signal })).results.bindings as Row[];
-    } catch (e) { return asSparqlError(e, this.target); }
+    } catch (e) { return asSparqlError(e, this.target, started); }
   }
 
   async construct(name: string, params?: Parameters, signal?: AbortSignal): Promise<ParsedQuads> {
     let rdf;
+    const started = performance.now();
     try {
       rdf = await this.#lib.query(name).construct({ ...toWire(params), signal });
-    } catch (e) { return asSparqlError(e, this.target); }
+    } catch (e) { return asSparqlError(e, this.target, started); }
     return parseRdf(rdf.data, rdf.contentType, this.target);
   }
 
   async selectText(query: string, params?: Parameters, signal?: AbortSignal): Promise<Row[]> {
+    const started = performance.now();
     try {
       const res = await this.#ex.execute({ queryText: substitute(query, params), queryType: 'SELECT', signal }) as SparqlSelectResults;
       return res.results.bindings as Row[];
-    } catch (e) { return asSparqlError(e, this.target); }
+    } catch (e) { return asSparqlError(e, this.target, started); }
   }
 
   async constructText(query: string, params?: Parameters, signal?: AbortSignal): Promise<ParsedQuads> {
     let rdf: RdfPayload;
+    const started = performance.now();
     try {
       rdf = await this.#ex.execute({ queryText: substitute(query, params), queryType: 'CONSTRUCT', signal }) as RdfPayload;
-    } catch (e) { return asSparqlError(e, this.target); }
+    } catch (e) { return asSparqlError(e, this.target, started); }
     return parseRdf(rdf.data, rdf.contentType, this.target);
   }
 }
@@ -164,6 +188,7 @@ export class SqlibRunner implements Runner {
 
   async #post(path: string, body: object, accept: string, signal?: AbortSignal): Promise<Response> {
     let res: Response;
+    const started = performance.now();
     try {
       res = await (this.#o.fetch ?? fetch)(`${this.#o.api}${path}`, {
         method: 'POST',
@@ -173,7 +198,7 @@ export class SqlibRunner implements Runner {
       });
     } catch (e) {
       if ((e as Error).name === 'AbortError') throw e;
-      throw new SparqlError(`Could not reach ${this.#o.api}. Check the URL, and that it allows requests from this page (CORS).`);
+      throw new SparqlError(unreachable(this.#o.api, started));
     }
     if (!res.ok) {
       const text = (await res.text()).slice(0, 300).trim();

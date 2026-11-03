@@ -1,0 +1,43 @@
+PREFIX fd: <https://example.org/def/fields/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+# Twelve top concepts, more than the eight branch colours, each with a notation and two narrower concepts.
+
+<https://example.org/def/fields> a skos:ConceptScheme ; skos:prefLabel "Fields of study"@en .
+
+fd:agriculture a skos:Concept ; skos:prefLabel "Agriculture"@en ; skos:notation "01" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:agriculture-1 a skos:Concept ; skos:prefLabel "History of agriculture"@en ; skos:notation "01.1" ; skos:broader fd:agriculture ; skos:inScheme <https://example.org/def/fields> .
+fd:agriculture-2 a skos:Concept ; skos:prefLabel "Agriculture education"@en ; skos:notation "01.2" ; skos:broader fd:agriculture ; skos:inScheme <https://example.org/def/fields> .
+fd:biology a skos:Concept ; skos:prefLabel "Biology"@en ; skos:notation "02" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:biology-1 a skos:Concept ; skos:prefLabel "History of biology"@en ; skos:notation "02.1" ; skos:broader fd:biology ; skos:inScheme <https://example.org/def/fields> .
+fd:biology-2 a skos:Concept ; skos:prefLabel "Biology education"@en ; skos:notation "02.2" ; skos:broader fd:biology ; skos:inScheme <https://example.org/def/fields> .
+fd:chemistry a skos:Concept ; skos:prefLabel "Chemistry"@en ; skos:notation "03" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:chemistry-1 a skos:Concept ; skos:prefLabel "History of chemistry"@en ; skos:notation "03.1" ; skos:broader fd:chemistry ; skos:inScheme <https://example.org/def/fields> .
+fd:chemistry-2 a skos:Concept ; skos:prefLabel "Chemistry education"@en ; skos:notation "03.2" ; skos:broader fd:chemistry ; skos:inScheme <https://example.org/def/fields> .
+fd:economics a skos:Concept ; skos:prefLabel "Economics"@en ; skos:notation "04" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:economics-1 a skos:Concept ; skos:prefLabel "History of economics"@en ; skos:notation "04.1" ; skos:broader fd:economics ; skos:inScheme <https://example.org/def/fields> .
+fd:economics-2 a skos:Concept ; skos:prefLabel "Economics education"@en ; skos:notation "04.2" ; skos:broader fd:economics ; skos:inScheme <https://example.org/def/fields> .
+fd:education a skos:Concept ; skos:prefLabel "Education"@en ; skos:notation "05" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:education-1 a skos:Concept ; skos:prefLabel "History of education"@en ; skos:notation "05.1" ; skos:broader fd:education ; skos:inScheme <https://example.org/def/fields> .
+fd:education-2 a skos:Concept ; skos:prefLabel "Education education"@en ; skos:notation "05.2" ; skos:broader fd:education ; skos:inScheme <https://example.org/def/fields> .
+fd:engineering a skos:Concept ; skos:prefLabel "Engineering"@en ; skos:notation "06" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:engineering-1 a skos:Concept ; skos:prefLabel "History of engineering"@en ; skos:notation "06.1" ; skos:broader fd:engineering ; skos:inScheme <https://example.org/def/fields> .
+fd:engineering-2 a skos:Concept ; skos:prefLabel "Engineering education"@en ; skos:notation "06.2" ; skos:broader fd:engineering ; skos:inScheme <https://example.org/def/fields> .
+fd:geology a skos:Concept ; skos:prefLabel "Geology"@en ; skos:notation "07" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:geology-1 a skos:Concept ; skos:prefLabel "History of geology"@en ; skos:notation "07.1" ; skos:broader fd:geology ; skos:inScheme <https://example.org/def/fields> .
+fd:geology-2 a skos:Concept ; skos:prefLabel "Geology education"@en ; skos:notation "07.2" ; skos:broader fd:geology ; skos:inScheme <https://example.org/def/fields> .
+fd:history a skos:Concept ; skos:prefLabel "History"@en ; skos:notation "08" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:history-1 a skos:Concept ; skos:prefLabel "History of history"@en ; skos:notation "08.1" ; skos:broader fd:history ; skos:inScheme <https://example.org/def/fields> .
+fd:history-2 a skos:Concept ; skos:prefLabel "History education"@en ; skos:notation "08.2" ; skos:broader fd:history ; skos:inScheme <https://example.org/def/fields> .
+fd:law a skos:Concept ; skos:prefLabel "Law"@en ; skos:notation "09" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:law-1 a skos:Concept ; skos:prefLabel "History of law"@en ; skos:notation "09.1" ; skos:broader fd:law ; skos:inScheme <https://example.org/def/fields> .
+fd:law-2 a skos:Concept ; skos:prefLabel "Law education"@en ; skos:notation "09.2" ; skos:broader fd:law ; skos:inScheme <https://example.org/def/fields> .
+fd:mathematics a skos:Concept ; skos:prefLabel "Mathematics"@en ; skos:notation "10" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:mathematics-1 a skos:Concept ; skos:prefLabel "History of mathematics"@en ; skos:notation "10.1" ; skos:broader fd:mathematics ; skos:inScheme <https://example.org/def/fields> .
+fd:mathematics-2 a skos:Concept ; skos:prefLabel "Mathematics education"@en ; skos:notation "10.2" ; skos:broader fd:mathematics ; skos:inScheme <https://example.org/def/fields> .
+fd:medicine a skos:Concept ; skos:prefLabel "Medicine"@en ; skos:notation "11" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:medicine-1 a skos:Concept ; skos:prefLabel "History of medicine"@en ; skos:notation "11.1" ; skos:broader fd:medicine ; skos:inScheme <https://example.org/def/fields> .
+fd:medicine-2 a skos:Concept ; skos:prefLabel "Medicine education"@en ; skos:notation "11.2" ; skos:broader fd:medicine ; skos:inScheme <https://example.org/def/fields> .
+fd:physics a skos:Concept ; skos:prefLabel "Physics"@en ; skos:notation "12" ; skos:inScheme <https://example.org/def/fields> ; skos:topConceptOf <https://example.org/def/fields> .
+fd:physics-1 a skos:Concept ; skos:prefLabel "History of physics"@en ; skos:notation "12.1" ; skos:broader fd:physics ; skos:inScheme <https://example.org/def/fields> .
+fd:physics-2 a skos:Concept ; skos:prefLabel "Physics education"@en ; skos:notation "12.2" ; skos:broader fd:physics ; skos:inScheme <https://example.org/def/fields> .

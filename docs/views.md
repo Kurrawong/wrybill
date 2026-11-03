@@ -1,23 +1,46 @@
 # Views
 
-A view says which properties of a scheme's concepts to fetch and how to show them. The view builder (**Build view…** under the source's contents, for any source) creates one; a saved view is a single SELECT query. Its settings travel inside the query, so anything that can run SPARQL can run it unchanged. The same query in CONSTRUCT form returns the source triples the view selects, for RDF export.
+A view says which properties of a scheme's concepts to fetch and where to show them. It is made in the scheme view designer, and a saved view is a single SELECT query. Its settings travel inside the query, so anything that can run SPARQL can run it unchanged. The same query in CONSTRUCT form returns the source triples the view selects, for RDF export.
 
-## Building a view
+## The designer
 
-The builder profiles the scheme first: for up to 1,000 of its concepts, in IRI order, it counts how many concepts use each property, how many values there are, and their types (IRI, a language tag such as `@en`, or a datatype such as `xsd:date`). Each property then gets a role:
+**Design** in the toolbar of Canvas, Browse and List opens the designer for the open SKOS scheme, with any source; it is not offered for an ontology or for concepts in no scheme. **Design view…** on the Open page, **Edit** on the Views page and the old `/build` address open the canvas with the designer open. [packages/app/src/scheme-designer.ts](../packages/app/src/scheme-designer.ts) holds its controls, and [packages/app/src/designer.ts](../packages/app/src/designer.ts) the drawer and query pane it shares with the other designers.
 
-| Role | Effect |
+The designer has three parts:
+
+- A drawer at the right with the controls, the view in use, and a name and **Save**.
+- The page itself, which stays in view. Every change rewrites the view query and reloads the scheme with it as the unsaved view, 150 ms after the last change for Turtle in the page and 700 ms for an endpoint or sqlib server, on whichever of Canvas, Browse and List is open. The canvas keeps its focus, open cards and selection across the reload.
+- A pane along the bottom showing the generated SPARQL: the view query, and for reference the `wrybill-scheme` query that reads the scheme's own triples. The SPARQL is read only. The controls are the only way to change it, so the two cannot disagree. **Copy** copies a query with its settings line.
+
+The designer profiles the scheme when it opens: for up to 1,000 of its concepts, in IRI order, it counts how many concepts use each property. Each property is a row with a coverage bar, and a checkbox for each place it can be shown:
+
+| Column | Effect |
 | --- | --- |
-| Structure | Always fetched. `rdf:type`, `skos:inScheme` and `skos:topConceptOf`, which decide what a concept is and which scheme it belongs to. |
-| Label | Used as the label. Labels are taken in the order `skos:prefLabel`, `rdfs:label`, `schema:name`, `dcterms:title`. |
-| Hierarchy | `skos:broader` and `skos:narrower`, which place concepts under each other. |
-| Link | `skos:related`, drawn as a link between cards. |
-| Card | Shown on the card after the notation or prefixed name, up to three values. |
-| Details | Shown in the details panel. |
-| Search only | Searched by the filter, not shown. |
-| Ignore | Not fetched. |
+| Canvas | A byline under each card's label on the canvas: the property's values after the notation. In the nested layout a leaf is a one-line row, so the byline follows the label there. |
+| Browse | A byline under each row in Browse, in both densities. |
+| List | A column in List. |
+| Details | A row in the details panel. |
+| Search | Searched by the filter, not shown. |
+| Req. | Required: every concept should have it. A concept without it keeps its place and gets a badge with the number of required properties it lacks; the details panel names them. |
 
-**Required** marks a property every concept should have. A concept without it keeps its place in the canvas and gets a badge with the number of required properties it lacks; the details panel names them. The builder shows how many sampled concepts lack each required property.
+A byline shows up to three values, then "+N": literals in the label language, and IRIs as the label of a concept in the scheme or as a prefixed name. A property with nothing ticked is not fetched.
+
+Some properties have a fixed part in the drawing and get a list in place of the checkboxes:
+
+| Property | Choices |
+| --- | --- |
+| `skos:prefLabel` | Always the label. |
+| `rdfs:label`, `schema:name`, `dcterms:title` | Label, Details or Ignore. Labels are taken in the order `skos:prefLabel`, `rdfs:label`, `schema:name`, `dcterms:title`. |
+| `skos:broader`, `skos:narrower` | Hierarchy, which places concepts under each other, or Ignore. |
+| `skos:related` | Link, drawn as a link between cards, Details or Ignore. |
+
+`rdf:type`, `skos:inScheme` and `skos:topConceptOf` decide what a concept is and which scheme it belongs to. They are always fetched and are not listed.
+
+The designer starts from the view in use. With no view in use, it starts from the default: every property in the details panel, `skos:definition` also as a List column, and `skos:altLabel` and `skos:hiddenLabel` searched. **Save** stores the design under its name and puts it in use; saving under the name of the view it started from replaces that view. The list at the top of the drawer switches the view in use, and **Delete** removes the one chosen.
+
+### Edited outside wrybill
+
+A view query starts with a settings line, `# wrybill-design: {...}`, that holds the settings it was written from (see [architecture.md](architecture.md)). The designer opens a view only when its query is pristine: exactly what the designer writes for those settings. Views saved by the earlier view builder, which wrote the same query without the settings line, also open. A query changed by hand, in a sqlib library for example, still runs. When it is the view in use, the designer shows the tag "edited outside wrybill" and starts from the default. Saving then stores a new view, so the edited one is never overwritten.
 
 ## The query
 
@@ -52,11 +75,12 @@ SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
 - `?focus` is the entity a row is about. The inner subquery chooses the focus nodes and pages them, so the page size counts concepts, not rows.
 - Rows are in long format, one per value. A one-step field binds `?p1 ?v1`. A two-step field reaches through an intermediate node, `?n1`, such as a blank node holding an address, and binds `?p1 ?n1 ?p2 ?v2`. Rows that share `?focus` and `?n1` belong to the same intermediate node, so two addresses on one concept keep their own street and locality.
 - The empty first branch gives every focus node one row with no field, so a concept with no values for any field is still listed and can be marked as missing them.
-- The `VALUES (?role ?required ?p1 …)` blocks are the field table, which holds the view's settings. sqlib substitutes only a `VALUES` clause whose only row is all `UNDEF`, so the table is data to it and the query runs unchanged there. The builder reads the table back to open a view for editing; it accepts full IRIs or prefixed names declared in the query, so the rest of the query can be edited by hand. The structure properties are always in the table.
+- The `VALUES (?role ?required ?p1 …)` blocks are the field table. sqlib substitutes only a `VALUES` clause whose only row is all `UNDEF`, so the table is data to it and the query runs unchanged there. The property IRIs in it are chosen in the designer and written into the text; `?scheme` and the page are the only values supplied at run time. The structure properties are always in the table.
+- The settings line holds what the table cannot: the surfaces each property is shown on. A field shown on the canvas, in Browse or in List has the role `card`; one shown only in the details panel, `details`; one only searched or only required, `search`. `readViewSettings` reads the settings line, and falls back to the table for a query without one, accepting full IRIs or prefixed names declared in the query.
 - Missing required fields are found in the browser: a focus node lacks a field when no row has its path.
 - Blank node labels in a SELECT result are only stable within one response. The app prefixes them per page so two pages cannot share a node; a blank node cannot be fetched again by a later query.
 
-The app turns the rows into triples and builds the canvas from those. The builder profiles and lists one-step properties only; it keeps the two-step fields a saved query already has, but cannot add them. A two-step field is shown through its first property: the details panel shows the property and value pairs under the intermediate node, and the Turtle snippet includes them.
+The app turns the rows into triples and builds the canvas from those. The designer profiles and lists one-step properties only; it keeps the two-step fields a saved query already has, but cannot add them. A two-step field is shown through its first property: the details panel shows the property and value pairs under the intermediate node, and the Turtle snippet includes them.
 
 ### RDF export
 
