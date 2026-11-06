@@ -28,5 +28,6 @@ export const ONTOLOGY_VIEW: ViewResult = {
   search: [RDFS + 'comment', SKOS + 'altLabel', SKOS + 'definition', DCT + 'description'],
   link: [RDFS + 'domain', RDFS + 'range', OWL + 'inverseOf', OWL + 'equivalentClass', OWL + 'equivalentProperty'],
   required: [],
+  names: {},
   missing: new Map(),
 };

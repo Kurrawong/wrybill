@@ -1,6 +1,6 @@
 import '@wrybill/canvas';
 import {
-  ALL_CONCEPTS, ONTOLOGY_VIEW, PARTS, ParseError, SparqlError, UNSCHEMED, ancestorsOf, buildClassTree, buildTree, compact, conceptsOf, discover, firstItem, holds, loadItem, prefixesOf,
+  ALL_CONCEPTS, ONTOLOGY_VIEW, PARTS, ParseError, SparqlError, UNSCHEMED, ancestorsOf, buildClassTree, buildTree, compact, conceptsOf, discover, firstItem, holds, isPathKey, loadItem, prefixesOf,
   readViewSettings, sameItem, vocabOf, wellKnownPrefixes,
   type Contents, type Item, type Loaded, type SiblingOrder, type Tree, type View, type ViewResult, type Vocab,
 } from '@wrybill/core';
@@ -12,20 +12,21 @@ import { decorate } from './decorate.ts';
 import { showBrowse } from './browse.ts';
 import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
 import { showOntology } from './ontology.ts';
+import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
 import { closeResourceDesigner } from './resource-designer.ts';
 import { EXAMPLES } from './examples.ts';
 import { openStatus, showOpen, sourceFor, type OpenHooks, type OpenItem } from './open.ts';
 import { noteRecent, type Recent } from './recent.ts';
-import { designsFor, viewsFor, type SavedView } from './views.ts';
+import { designsFor, loadViews, viewsFor, type SavedView } from './views.ts';
 import '@wrybill/style/tokens.css';
 import '@wrybill/style/base.css';
 import '@wrybill/style/primitives.css';
 import './app.css';
 import { currentColors, effectiveTheme } from './palette.ts';
 import { renderPanel, type PanelOptions } from './panel.ts';
-import { loadTerms, members, unlabelledCount, unlabelledReport } from './terms.ts';
+import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelsFor } from './labels.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -188,7 +189,7 @@ interface Shown extends Loaded { key: string; ms: number; viewName?: string }
 /** What each source holds, and what was last loaded from it, kept so switching tabs does not query again. */
 const contentsBy = new Map<string, Contents>();
 const loadedBy = new Map<string, Shown>();
-const forget = (key: string) => { contentsBy.delete(key); loadedBy.delete(key); };
+const forget = (key: string) => { contentsBy.delete(key); loadedBy.delete(key); forgetModel(key); };
 
 let currentView: ViewResult | undefined;
 /** True while a source is being read, so pages can say so instead of "No scheme loaded". */
@@ -240,10 +241,11 @@ function show(make: (lang: string) => Vocab, rootIri: string | undefined, note: 
   canvas.legend = classes ? ['subclass', '2nd superclass', 'object property'] : owl ? ['child', '2nd parent', 'link'] : ['narrower', '2nd broader', 'related'];
   relatedLabel.title = classes ? 'Show every object property between classes' : owl ? 'Show every domain, range and equivalence link' : 'Show all skos:related links';
   currentView = view;
+  if (view) nameFields(view.names);
   if (view) decorate(tree, vocab, view, state.lang);
   canvas.tree = tree;
   // The properties a view gives parts to name the details panel's rows and List's columns.
-  const named = view && !owl ? [...PARTS.flatMap(p => view.roles[p]), ...view.list] : [];
+  const named = view && !owl ? [...PARTS.flatMap(p => view.roles[p]), ...view.list].filter(p => !isPathKey(p)) : [];
   void loadTerms(sourceKey() || undefined, state.lang, named).then(changed => {
     if (!changed || !vocab || !tree) return;
     renderPanel(panel, vocab, tree, tree.root, currentView, panelOpts());
@@ -319,9 +321,11 @@ async function connect() {
   }
   if (ctl !== inflight) return;
   contentsBy.set(key, contents);
+  forgetModel(key);
+  drawModelNav();
   void labelClasses(key, contents);
   renderItems();
-  if (page === 'views' || page === 'open') renderPage();
+  if (page === 'views' || page === 'open' || page === 'model') renderPage();
   const want = state.open[key];
   void openItem(want && holds(contents, want) ? want : firstItem(contents), performance.now() - t0);
 }
@@ -662,6 +666,12 @@ function writeCanvasUrl() {
   if (location.pathname + location.search !== href) history.replaceState(null, '', href);
 }
 
+/** The Model link shows when the source has an ontology or typed resources to draw. */
+function drawModelNav() {
+  const c = contentsBy.get(sourceKey());
+  $('nav-model').hidden = !c || (!c.ontologies.length && !c.classes.length);
+}
+
 const treeSeg = $('owl-tree'), treeButtons = [...treeSeg.querySelectorAll<HTMLButtonElement>('button')];
 const relatedLabel = relatedBox.closest('label')!;
 function showTreeChoice(owl: boolean) {
@@ -922,6 +932,7 @@ function openDesign() {
       if (page === 'list') renderPage();
     },
     closed: drawDesignButtons,
+    focusSample: () => [...(vocab?.concepts.values() ?? [])].filter(c => !c.group).slice(0, 1000).map(c => ({ iri: c.iri, label: c.label })),
   });
   drawDesignButtons();
 }
@@ -945,8 +956,8 @@ function keepCanvas() {
 // ---------- routing ----------
 
 const appEl = document.querySelector<HTMLElement>('.app')!, pageEl = $('page');
-type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'search' | 'resource' | 'views' | 'styles';
-const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'search', 'resource', 'views', 'styles'];
+type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'views' | 'styles';
+const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'views', 'styles'];
 let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
@@ -999,6 +1010,7 @@ function renderPage() {
   if (page === 'open') showOpen(pageEl, openHooks, sourceFor(state.mode, state.via));
   else if (page === 'list') showList(pageEl, d);
   else if (page === 'ontology') showOntology(pageEl, d);
+  else if (page === 'model' && key) showModel(pageEl, modelHooks(key));
   else if (page === 'browse') showBrowse(pageEl, d, params.get('at'), path => navigate(path));
   else if (page === 'search') {
     const scope = scopeParam();
@@ -1033,6 +1045,24 @@ function renderPage() {
     // The sample is read with the n3 parser, which loads for this page only.
     void import('@wrybill/core/n3').then(({ parseTurtle }) => { if (page === 'styles') showStyles(pageEl, buildTree(parseTurtle(EXAMPLES[0].text))); });
   }
+}
+
+/** What the Model page needs from the app: the source, its contents, and ways to open what it shows. */
+function modelHooks(key: string): ModelHooks {
+  return {
+    source: key, runner: runnerFor(key), lang: state.lang,
+    contents: () => contentsBy.get(key),
+    openOntology: () => (state.open[key]?.kind === 'ontology' ? state.open[key].iri : undefined),
+    classLabel: iri => classLabelsBy.get(key)?.get(iri),
+    prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...declaredFor(key) }),
+    open(item, path) {
+      if (item.kind === 'ontology' && path === '/') state.owlTree = 'classes';
+      void openItem(item);
+      navigate(path);
+    },
+    views: () => loadViews().filter(v => v.endpoint === key && (v.kind ?? 'scheme') === 'scheme'),
+    openView: v => { useView(v); navigate('/list'); },
+  };
 }
 
 /** Switches to the source a saved view belongs to, with the view's scheme open in it. */
@@ -1095,7 +1125,7 @@ function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   // /build was the full-page view builder; its links now open the canvas with the scheme designer.
   if (path === '/build') { wantDesign = true; navigate('/', true); return; }
-  page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;
@@ -1126,6 +1156,7 @@ function route() {
     else a.removeAttribute('aria-current');
   });
   renderContext();
+  drawModelNav();
   if (page !== 'canvas' && page !== 'browse' && page !== 'list') closeSchemeDesigner();
   if (page !== 'resource') closeResourceDesigner();
   if (page !== 'canvas') { renderPage(); window.scrollTo(0, 0); }

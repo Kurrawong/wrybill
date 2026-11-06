@@ -175,6 +175,26 @@ SELECT ?p (COUNT(DISTINCT ?c) AS ?concepts) (COUNT(*) AS ?values) (GROUP_CONCAT(
   BIND(IF(isIRI(?o), "IRI", IF(isBlank(?o), "blank", IF(LANG(?o) != "", CONCAT("@", LANG(?o)), STR(DATATYPE(?o))))) AS ?kind)
 } GROUP BY ?p`,
 
+  /**
+   * For a sample of a class's instances, each property whose values are typed nodes, with each
+   * type and how many instances link to a node of it; for SKOS concepts, one scheme they are in.
+   * The model view draws these as links. Parameters: ?class; LIMIT 0001 (sample size).
+   */
+  'wrybill-class-links': `${PREFIXES}
+SELECT ?p ?type (COUNT(DISTINCT ?c) AS ?n) (SAMPLE(?in) AS ?scheme) WHERE {
+  {
+    SELECT DISTINCT ?c WHERE {
+      VALUES ?class { UNDEF }
+      ?c a ?class .
+      FILTER(isIRI(?c))
+    } ORDER BY ?c LIMIT 0001
+  }
+  ?c ?p ?o .
+  FILTER(!isLiteral(?o) && ?p != rdf:type)
+  ?o a ?type .
+  OPTIONAL { ?o skos:inScheme ?in }
+} GROUP BY ?p ?type`,
+
   /** How many instances the class profile sampled, up to the sample size. Parameters: ?class; LIMIT 0001. */
   'wrybill-class-sample-size': `${PREFIXES}
 SELECT (COUNT(?c) AS ?n) WHERE {

@@ -38,6 +38,27 @@ Some properties have a fixed part in the drawing and get a list in place of the 
 
 The designer starts from the view in use. With no view in use, it starts from the default: every property in the details panel, `skos:definition` also as a List column, and `skos:altLabel` and `skos:hiddenLabel` searched. **Save** stores the design under its name and puts it in use; saving under the name of the view it started from replaces that view. The list at the top of the drawer switches the view in use, and **Delete** removes the one chosen.
 
+### Focus nodes
+
+The top of the drawer chooses the focus nodes, the resources the view is about. **Members** (for a class, **Instances**) is the scheme's concepts or the class's instances, as before. **SPARQL pattern** takes a SPARQL group graph pattern that binds `?focus`, such as `?focus a/rdfs:subClassOf* ?class .` for the instances of a class and its subclasses. The pattern can use the view's parameter, `?scheme` or `?class`, so the view still belongs to the item it was made for. It goes into the subquery that pages the focus nodes, in place of the membership pattern. Prefixed names it uses are declared at the top of the query. A pattern that does not name `?focus`, whose braces do not balance, or that holds an update keyword is refused with the reason, and the page keeps its last good query.
+
+### Path fields
+
+Under the properties, **Paths** lists the view's path fields. A path field reaches its values through other nodes: `^bh:alongBorehole/bh:lithology/skos:prefLabel` goes from a borehole back along the intervals that name it, then to each interval's rock type, then to its label. Each field has a name, which is its column heading and its row in the details panel, the same Canvas, Browse, List, Details, Search and Req. choices as a property, and a part.
+
+**+ Add path** opens the path builder for a new field; **Edit path** opens it for an existing one:
+
+- Each step is a property, with **⇄** to follow it backwards (inverse, `^`) and a choice of once, 1 or more (`+`), 0 or more (`*`) or optional (`?`). Removing a step removes the steps after it too.
+- **First step** and **Next step** list the properties the nodes reached so far have, from a sample of up to 50 focus nodes, most common first. Properties that point at those nodes are offered as inverse steps. A property can also be typed as an IRI or a prefixed name.
+- The trace shows, for one focus node chosen from those shown, what each step reaches: up to four values, and how many more.
+- The bar beside the name shows how many of the sampled focus nodes the path reaches anything from.
+
+These queries run on samples so that a repeated step stays cheap on a large endpoint ([architecture.md](architecture.md#queries-that-are-not-in-the-library)).
+
+### The query pane
+
+Pointing at a control lights the lines of the query it writes: a property row lights its row in the field table, a path field its whole branch, and the focus section the subquery that chooses the focus nodes. The lit lines scroll into view.
+
 ### Edited outside wrybill
 
 A view query starts with a settings line, `# wrybill-design: {...}`, that holds the settings it was written from (see [architecture.md](architecture.md)). The designer opens a view only when its query is pristine: exactly what the designer writes for those settings. Views saved by the earlier view builder, which wrote the same query without the settings line, also open. A query changed by hand, in a sqlib library for example, still runs. When it is the view in use, the designer shows the tag "edited outside wrybill" and starts from the default. Saving then stores a new view, so the edited one is never overwritten.
@@ -80,7 +101,24 @@ SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
 - Missing required fields are found in the browser: a focus node lacks a field when no row has its path.
 - Blank node labels in a SELECT result are only stable within one response. The app prefixes them per page so two pages cannot share a node; a blank node cannot be fetched again by a later query.
 
-The app turns the rows into triples and builds the canvas from those. The designer profiles and lists one-step properties only; it keeps the two-step fields a saved query already has, but cannot add them. A two-step field is shown through its first property: the details panel shows the property and value pairs under the intermediate node, and the Turtle snippet includes them.
+The app turns the rows into triples and builds the canvas from those. The designer profiles and lists one-step properties; it keeps the two-step fields a saved query already has, but cannot add them. Longer paths are path fields. A two-step field is shown through its first property: the details panel shows the property and value pairs under the intermediate node, and the Turtle snippet includes them.
+
+### Paths in the query
+
+SPARQL cannot bind a property path to a variable, so a path field is not a row of the field table. Each one is a branch of its own, with the path written into the text:
+
+```sparql
+  } UNION {
+    VALUES (?role ?required ?p1) {
+      ("card" false <urn:wrybill:path:1ht9rlp23on>)
+    }
+    ?focus ^<https://example.org/boreholes/alongBorehole>/<https://example.org/boreholes/lithology>/<http://www.w3.org/2004/02/skos/core#prefLabel> ?v1 .
+  }
+```
+
+`?p1` is bound to the field's key, an IRI under `urn:wrybill:path:` made from a 52-bit hash of the path's text (`pathKey` in view.ts), and `?v1` to each value the path reaches. The rest of wrybill therefore reads a path field as one property: its values are the key's values, a byline or column shows them, and a required path field marks a focus node it reaches nothing from. The key's name comes from the settings line, so the field is shown under its name. A path hides the nodes between its steps; a field that must keep values grouped under an intermediate node, such as the street and locality of one address, is still a two-step field.
+
+A view with path fields or a focus pattern is written with settings version 2 (`"v":2` in the settings line). Views without them are still written as version 1, so their text does not change, and both versions open in the designer.
 
 ### RDF export
 
@@ -94,7 +132,7 @@ CONSTRUCT {
 } WHERE {
 ```
 
-and keeps the rest of the query. The two depths bind different variables, and a template triple is produced only when all its variables are bound, so each row gives back exactly the source triples it came from. A blank node keeps one label throughout one response, so the structure under it holds together.
+and keeps the rest of the query. The two depths bind different variables, and a template triple is produced only when all its variables are bound, so each row gives back exactly the source triples it came from. A path field's rows give one triple from the focus node to each value, with the field's key as its predicate: the path's result, not the triples along it. A blank node keeps one label throughout one response, so the structure under it holds together.
 
 **Turtle** on the Views page gets the same triples without a CONSTRUCT, so the browser needs no RDF parser: it runs the SELECT a page at a time, turns the rows into triples as the canvas does, and writes them as Turtle, each triple once.
 

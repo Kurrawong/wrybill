@@ -19,12 +19,12 @@ export function renderValue(v: ShownValue): SafeHtml {
       // Another resource: its own page here, which describes it from the endpoint.
       return html`<a class="${v.labelled ? 'res' : 'res iri'}" href="${resourceHref(v.iri)}" data-nav title="${v.iri}">${v.text}</a>`;
     case 'literal':
-      return html`<span class="lit">${v.text}</span>${v.lang && html`<span class="tag">@${v.lang}</span>`}${v.datatype && html`<span class="tag">${v.datatype}</span>`}`;
+      return html`<span class="lv">${v.text}</span>${v.lang && html`<span class="tag">@${v.lang}</span>`}${v.datatype && html`<span class="tag">${v.datatype}</span>`}`;
     default:
       // A blank node shows its own properties in place, when the page has them.
       return v.rows?.length
         ? html`<dl class="nested">${v.rows.map(r => html`<dt title="${r.title ?? ''}">${r.key}</dt><dd>${values(r.values)}</dd>`)}</dl>`
-        : html`<span class="lit muted">${v.text}</span>`;
+        : html`<span class="lv muted">${v.text}</span>`;
   }
 }
 

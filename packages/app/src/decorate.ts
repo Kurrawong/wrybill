@@ -1,4 +1,5 @@
 import { compact, pickLiterals, valuesOf, type Tree, type ViewResult, type Vocab } from '@wrybill/core';
+import { fieldName } from './terms.ts';
 
 /**
  * How an IRI value reads on a card: the label of a concept in the vocabulary, else a prefixed
@@ -30,7 +31,7 @@ export function decorate(tree: Tree, vocab: Vocab, view: ViewResult, lang: strin
     n.note = bylineOf(vocab, c.iri, view.card, lang);
     n.byline = bylineOf(vocab, c.iri, view.browse, lang);
     const missing = view.missing.get(c.iri);
-    n.missing = missing?.length ? missing.map(path => path.map(p => compact(p, vocab.prefixes) ?? p).join('/')) : undefined;
+    n.missing = missing?.length ? missing.map(path => path.map(p => fieldName(p) ?? compact(p, vocab.prefixes) ?? p).join('/')) : undefined;
     const search = view.search.flatMap(p => pickLiterals(valuesOf(vocab, c.iri, p), lang));
     c.searchText = search.length ? search : undefined;
   }

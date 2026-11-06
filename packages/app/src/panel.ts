@@ -3,7 +3,7 @@ import {
   turtleFor, valuesOf, type Concept, type Entry, type Quad, type RdfTerm, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import { renderEntryFields, resourceHref, url as safeUrl, type TermLink } from '@wrybill/render';
-import { OWL, SKOS, members, noteUnlabelled, term } from './terms.ts';
+import { OWL, SKOS, fieldName, members, noteUnlabelled, term } from './terms.ts';
 import { anchor } from './ontology.ts';
 import { searchHref } from './search.ts';
 
@@ -118,7 +118,7 @@ function statementRows(vocab: Vocab, tree: Tree, quads: Quad[], chips: (ids: str
       ? `<a class="text" href="${esc(safeUrl(t.value))}" target="_blank" rel="noopener">${esc(compact(t.value, vocab.prefixes) ?? t.value)}</a>`
       : t.termType === 'BlankNode' ? nested(vocab, t.value)
       : `<div class="text">${esc(t.value)}${t.language ? ' ' + tag(t.language) : ''}</div>`);
-    out += `<dt title="${esc(p)}">${esc(compact(p, vocab.prefixes) ?? p)}</dt><dd>${concepts.length ? chips(concepts) : ''}${parts.join('')}</dd>`;
+    out += `<dt title="${esc(p)}">${esc(fieldName(p) ?? compact(p, vocab.prefixes) ?? p)}</dt><dd>${concepts.length ? chips(concepts) : ''}${parts.join('')}</dd>`;
   }
   return out;
 }
@@ -283,7 +283,7 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
     dl += statementRows(vocab, tree, other, chips);
     if (view) {
       const missing = view.missing.get(c.iri);
-      if (missing?.length) dl += row('missing', `<div class="text warn">${missing.map(path => esc(path.map(p => compact(p, vocab.prefixes) ?? p).join('/'))).join(', ')}</div>`);
+      if (missing?.length) dl += row('missing', `<div class="text warn">${missing.map(path => esc(path.map(p => fieldName(p) ?? compact(p, vocab.prefixes) ?? p).join('/'))).join(', ')}</div>`);
     }
   }
   if (n.unlabelled) noteUnlabelled(id, 'panel');

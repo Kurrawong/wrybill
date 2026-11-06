@@ -56,11 +56,12 @@ Closure queries against a store run as one query, with a page size of 1,000,000 
 
 ### Queries that are not in the library
 
-Three kinds of query have text that cannot be registered in advance:
+Four kinds of query have text that cannot be registered in advance:
 
 - A saved view, which the scheme view designer writes and the user keeps.
 - The two Lucene queries whose text holds property paths read from an index's SHACL configuration, `boundsQuery` and `suggestQuery` in [packages/core/src/facet/form.ts](../packages/core/src/facet/form.ts).
 - A term-list query the user writes in the Jena-Lucene search.
+- The path builder's queries in the view designer, whose text holds the path being built: the next steps, the trace and the coverage (`suggestSteps`, `tracePath` and `pathCoverage` in [packages/core/src/sparql/paths.ts](../packages/core/src/sparql/paths.ts)). The focus nodes they sample are a parameter, `VALUES ?focus { UNDEF }`.
 
 These run as text. With a sqlib server they go to its `POST /sparql` with their arguments. With the client runtime, `substitute` in [params.ts](../packages/core/src/sparql/params.ts) applies the arguments, which is the only use that module has left. A view becomes a library query when the user saves it to the sqlib library with **Save to sqlib** on the Views page, which appears when a sqlib server is configured. The view records the stored query's id, and saving again adds a version to the same query.
 

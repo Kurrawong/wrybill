@@ -50,8 +50,21 @@ export function noteUnlabelled(iri: string, where: string) {
   if (!w.has(where)) { w.add(where); document.dispatchEvent(new CustomEvent('unlabelled')); }
 }
 
+/** The names of the path fields of the views shown, by key (see `pathKey` in core's view.ts). */
+const fieldNames = new Map<string, string>();
+
+/** Records the names of a view's path fields, so a path field is shown under its name. */
+export function nameFields(names: Record<string, string>) {
+  for (const [k, v] of Object.entries(names)) fieldNames.set(k, v);
+}
+
+/** A path field's name, for an IRI that is a path field's key. */
+export const fieldName = (iri: string): string | undefined => fieldNames.get(iri);
+
 /** The label of a vocabulary term, else its prefixed name (with `prefixes` too, when given), else its IRI. */
 export function term(iri: string, prefixes?: Record<string, string>): string {
+  const named = fieldNames.get(iri);
+  if (named) return named;
   const label = labels.get(iri);
   if (label) return label;
   if (loaded) noteUnlabelled(iri, 'interface');

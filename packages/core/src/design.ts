@@ -17,9 +17,12 @@ export type DesignKind = 'scheme' | 'resource' | 'search';
 
 const MARK = '# wrybill-design: ';
 
-/** The text with its settings as the first line. */
-export function withDesign(kind: DesignKind, settings: unknown, text: string): string {
-  return `${MARK}${JSON.stringify({ kind, v: 1, settings })}\n${text}`;
+/**
+ * The text with its settings as the first line. `v` is the settings version: 1 unless the
+ * settings use something an earlier wrybill cannot read (a view's paths and focus pattern are 2).
+ */
+export function withDesign(kind: DesignKind, settings: unknown, text: string, v: 1 | 2 = 1): string {
+  return `${MARK}${JSON.stringify({ kind, v, settings })}\n${text}`;
 }
 
 /** The settings a designed query carries, or undefined when it carries none or they cannot be read. */
@@ -28,7 +31,7 @@ export function readDesign<T>(query: string, kind: DesignKind): T | undefined {
   if (!line.startsWith(MARK)) return undefined;
   try {
     const d = JSON.parse(line.slice(MARK.length)) as { kind?: string; v?: number; settings?: T };
-    return d.kind === kind && d.v === 1 ? d.settings : undefined;
+    return d.kind === kind && (d.v === 1 || d.v === 2) ? d.settings : undefined;
   } catch { return undefined; }
 }
 
