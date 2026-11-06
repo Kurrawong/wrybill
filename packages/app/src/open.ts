@@ -87,7 +87,7 @@ export interface OpenHooks {
 const page = { source: undefined as Source | undefined, draft: '' };
 
 /** The bundled example that is an ontology, and the one that is instance data; the others are SKOS. */
-const isOntology = (id: string) => id === 'boreholes';
+const isOntology = (id: string) => id === 'boreholes' || id === 'boreholes-data';
 const isData = (id: string) => id === 'sites';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 
@@ -208,7 +208,7 @@ function examples(): SafeHtml {
         : `${owl ? 'Ontology' : 'SKOS'}${t ? ` · ${t.order.length - 1} ${owl ? 'classes' : 'concepts'} · depth ${Math.max(...t.order.map(i => t.nodes.get(i)!.depth))}` : ''}`;
       return html`<button class="card ex" type="button" data-example="${e.id}">
         <div class="thumb" data-thumb="${e.id}"></div>
-        <div class="ex-body"><b>${t && !isData(e.id) ? t.nodes.get(t.root)!.label : e.label}</b><span class="meta">${meta}</span></div>
+        <div class="ex-body"><b>${t && !isData(e.id) && e.id !== 'boreholes-data' ? t.nodes.get(t.root)!.label : e.label}</b><span class="meta">${meta}</span></div>
       </button>`;
     })}</div>
   </section>`;

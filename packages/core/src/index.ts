@@ -21,6 +21,8 @@ export * from './sparql/bundle.ts';
 export * from './sparql/runners.ts';
 export * from './sparql/store.ts';
 export * from './sparql/items.ts';
+export * from './sparql/paths.ts';
+export * from './model.ts';
 export {
   blankNode, dedupe, literal, namedNode, quad, quadKey, quadsFromRows, termReader,
   type BlankNode, type Literal, type NamedNode, type Quad,

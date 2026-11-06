@@ -1,6 +1,7 @@
 import landCover from '../../../examples/land-cover.ttl?raw';
 import rockTypes from '../../../examples/rock-types.ttl?raw';
 import boreholes from '../../../examples/boreholes.ttl?raw';
+import boreholesData from '../../../examples/boreholes-data.ttl?raw';
 import dairy from '../../../examples/dairy.ttl?raw';
 import sites from '../../../examples/sites.ttl?raw';
 
@@ -14,6 +15,8 @@ export const EXAMPLES: Example[] = [
   { id: 'rock-types', label: 'Rock types', text: rockTypes },
   { id: 'land-cover', label: 'Land cover (en, fr)', text: landCover },
   { id: 'boreholes', label: 'Boreholes (ontology)', text: boreholes },
+  // The ontology and data for it in one document, for the model view's Both and for path fields.
+  { id: 'boreholes-data', label: 'Boreholes with data', text: `${boreholes}\n${boreholesData}` },
   { id: 'dairy', label: 'Dairy products (guide terms)', text: dairy },
   { id: 'sites', label: 'Field sites (data)', text: sites },
 ];

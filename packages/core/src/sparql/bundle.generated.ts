@@ -432,6 +432,65 @@ export const BUNDLE: ExportBundle = {
       ],
       "textHash": "sha256-27040167023e87f1e4882606cc93cc5bf6b3f3b1c555e85d77dc4a5fd4e27ccf"
     },
+    "wrybill-class-links": {
+      "template": {
+        "text": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX schema: <https://schema.org/>\n\nSELECT ?p ?type (COUNT(DISTINCT ?c) AS ?n) (SAMPLE(?in) AS ?scheme) WHERE {\n  {\n    SELECT DISTINCT ?c WHERE {\n      VALUES ?class { UNDEF }\n      ?c a ?class .\n      FILTER(isIRI(?c))\n    } ORDER BY ?c LIMIT 0001\n  }\n  ?c ?p ?o .\n  FILTER(!isLiteral(?o) && ?p != rdf:type)\n  ?o a ?type .\n  OPTIONAL { ?o skos:inScheme ?in }\n} GROUP BY ?p ?type",
+        "slots": [
+          {
+            "start": 407,
+            "end": 430,
+            "vars": [
+              "class"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "skos",
+            "http://www.w3.org/2004/02/skos/core#"
+          ],
+          [
+            "rdf",
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          ],
+          [
+            "rdfs",
+            "http://www.w3.org/2000/01/rdf-schema#"
+          ],
+          [
+            "owl",
+            "http://www.w3.org/2002/07/owl#"
+          ],
+          [
+            "dcterms",
+            "http://purl.org/dc/terms/"
+          ],
+          [
+            "schema",
+            "https://schema.org/"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 493,
+          "end": 503
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ]
+      ],
+      "textHash": "sha256-80009149a4868990670dc8e1e6a661dd31430ace341710781891a40cf3c6a3da"
+    },
     "wrybill-class-sample-size": {
       "template": {
         "text": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX schema: <https://schema.org/>\n\nSELECT (COUNT(?c) AS ?n) WHERE {\n  {\n    SELECT DISTINCT ?c WHERE {\n      VALUES ?class { UNDEF }\n      ?c a ?class .\n      FILTER(isIRI(?c))\n    } ORDER BY ?c LIMIT 0001\n  }\n}",

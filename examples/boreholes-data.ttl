@@ -1,0 +1,56 @@
+PREFIX bh: <https://example.org/boreholes/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX rt: <https://example.org/def/rock-types/>
+
+# Made-up instance data for the Boreholes ontology: sites, boreholes, the intervals logged along
+# them and the rock types logged in each interval. The app joins it to boreholes.ttl as the
+# "Boreholes with data" example, so the model view can compare the ontology with the data, and
+# the view designer can build paths such as ^bh:alongBorehole/bh:lithology/skos:prefLabel.
+# bh:collarElevation is used here but not declared; bh:fieldNote and bh:hasSample are declared
+# and never used; Water bore and Monitoring bore have no instances.
+
+# ---------- a few rock types, as a small concept scheme ----------
+
+rt: a skos:ConceptScheme ; skos:prefLabel "Rock types (excerpt)"@en .
+rt:granite a skos:Concept ; skos:inScheme rt: ; skos:prefLabel "Granite"@en .
+rt:basalt a skos:Concept ; skos:inScheme rt: ; skos:prefLabel "Basalt"@en .
+rt:shale a skos:Concept ; skos:inScheme rt: ; skos:prefLabel "Shale"@en .
+rt:sandstone a skos:Concept ; skos:inScheme rt: ; skos:prefLabel "Sandstone"@en .
+rt:ignimbrite a skos:Concept ; skos:inScheme rt: ; skos:prefLabel "Ignimbrite"@en .
+
+# ---------- sites and agents ----------
+
+bh:site-marble-bar a bh:Site ; bh:name "Marble Bar" .
+bh:site-nullagine a bh:Site ; bh:name "Nullagine" .
+bh:site-tom-price a bh:Site ; bh:name "Tom Price" .
+
+bh:pilbara-drilling a bh:Organisation ; bh:name "Pilbara Drilling" .
+bh:jo-smith a bh:Person ; bh:name "Jo Smith" .
+
+# ---------- boreholes ----------
+
+bh:BH-014 a bh:CoredBorehole ; bh:name "BH-014" ; bh:atSite bh:site-marble-bar ; bh:method bh:diamond ;
+  bh:drilledBy bh:pilbara-drilling ; bh:totalDepth 120.0 ; bh:collarElevation 312.5 .
+bh:BH-015 a bh:Borehole ; bh:name "BH-015" ; bh:atSite bh:site-marble-bar ; bh:method bh:rotary ;
+  bh:drilledBy bh:pilbara-drilling ; bh:totalDepth 86.0 .
+bh:BH-016 a bh:CoredBorehole ; bh:name "BH-016" ; bh:atSite bh:site-nullagine ; bh:method bh:diamond ;
+  bh:drilledBy bh:jo-smith ; bh:totalDepth 210.0 ; bh:collarElevation 288.0 .
+bh:BH-017 a bh:Borehole ; bh:name "BH-017" ; bh:atSite bh:site-tom-price ; bh:method bh:auger ; bh:totalDepth 18.0 .
+
+# ---------- intervals ----------
+
+bh:BH-014-1 a bh:LithologyInterval ; bh:alongBorehole bh:BH-014 ; bh:depthFrom 0.0 ; bh:depthTo 12.0 ; bh:lithology rt:granite .
+bh:BH-014-2 a bh:LithologyInterval ; bh:alongBorehole bh:BH-014 ; bh:depthFrom 12.0 ; bh:depthTo 40.0 ; bh:lithology rt:basalt .
+bh:BH-014-3 a bh:LithologyInterval ; bh:alongBorehole bh:BH-014 ; bh:depthFrom 40.0 ; bh:depthTo 120.0 ; bh:lithology rt:granite .
+bh:BH-015-1 a bh:LithologyInterval ; bh:alongBorehole bh:BH-015 ; bh:depthFrom 0.0 ; bh:depthTo 30.0 ; bh:lithology rt:shale .
+bh:BH-015-2 a bh:LithologyInterval ; bh:alongBorehole bh:BH-015 ; bh:depthFrom 30.0 ; bh:depthTo 86.0 ; bh:lithology rt:sandstone .
+bh:BH-016-1 a bh:LithologyInterval ; bh:alongBorehole bh:BH-016 ; bh:depthFrom 0.0 ; bh:depthTo 64.0 ; bh:lithology rt:basalt .
+bh:BH-016-2 a bh:LithologyInterval ; bh:alongBorehole bh:BH-016 ; bh:depthFrom 64.0 ; bh:depthTo 150.0 ; bh:lithology rt:ignimbrite .
+bh:BH-016-3 a bh:LithologyInterval ; bh:alongBorehole bh:BH-016 ; bh:depthFrom 150.0 ; bh:depthTo 210.0 ; bh:lithology rt:granite .
+bh:BH-016-s a bh:ScreenInterval ; bh:alongBorehole bh:BH-016 ; bh:depthFrom 180.0 ; bh:depthTo 200.0 .
+
+# ---------- samples ----------
+
+bh:S-0001 a bh:CoreSample ; bh:name "S-0001" ; bh:takenFrom bh:BH-014-2 ; bh:collectedOn "2026-03-02"^^xsd:date .
+bh:S-0002 a bh:CoreSample ; bh:name "S-0002" ; bh:takenFrom bh:BH-016-3 ; bh:collectedOn "2026-03-09"^^xsd:date .

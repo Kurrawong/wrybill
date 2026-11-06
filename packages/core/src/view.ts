@@ -48,9 +48,32 @@ const ROLES: Role[] = ['structure', 'label', 'hierarchy', 'link', 'card', 'detai
 export type Surface = 'canvas' | 'browse' | 'list' | 'details' | 'search';
 export const SURFACES: Surface[] = ['canvas', 'browse', 'list', 'details', 'search'];
 
-/** One field of a view: a property path of one or two steps, and how its values are used. */
+/**
+ * One step of a property path: a property, read forwards or, when `inverse`, from object to
+ * subject, taken once, one or more times (`+`), zero or more times (`*`) or optionally (`?`).
+ */
+export interface PathStep {
+  p: string;
+  inverse?: boolean;
+  mod?: '+' | '*' | '?';
+}
+
+/**
+ * One field of a view: a property path of one or two steps, and how its values are used.
+ *
+ * A path field has `steps`: a SPARQL property path of any length, with inverse, repeated and
+ * optional steps. SPARQL cannot bind a path to a variable, so a path field is written into the
+ * query as its own UNION branch. Its rows bind `?p1` to the field's key (`pathKey`), an IRI that
+ * stands for the path, and `?v1` to each value the path reaches, so the rest of wrybill reads a
+ * path field as one property.
+ */
 export interface Field {
+  /** The property, or the two properties of a two-step field, or for a path field its key. */
   path: [string] | [string, string];
+  /** For a path field, its steps. */
+  steps?: PathStep[];
+  /** For a path field, the name shown for it, such as a column heading. */
+  name?: string;
   role: Exclude<Role, 'ignore'>;
   /** Concepts without a value are marked, not hidden. */
   required?: boolean;
@@ -104,6 +127,66 @@ export interface ViewSettings {
    * the instances of a class (parameter ?class). A scheme when absent.
    */
   members?: 'scheme' | 'type';
+  /**
+   * A SPARQL group graph pattern that binds ?focus, used in place of the scheme's members or the
+   * class's instances. It can use the view's parameter, ?scheme or ?class.
+   */
+  focus?: string;
+  /** Prefixes the focus pattern uses, declared at the top of the query. */
+  prefixes?: Record<string, string>;
+}
+
+/** The prefix of a path field's key. */
+export const PATH_KEY = WB + 'path:';
+
+/** A path in SPARQL syntax, each property as `<iri>`, or as `short(iri)` when given. */
+export function pathText(steps: readonly PathStep[], short?: (iri: string) => string): string {
+  if (!steps.length) throw new Error('A path needs at least one step');
+  return steps.map(s => `${s.inverse ? '^' : ''}${short ? short(s.p) : iri(s.p)}${s.mod ?? ''}`).join('/');
+}
+
+/**
+ * The IRI that stands for a path in a view's rows: one per distinct path, from a 52-bit hash of
+ * the path's text, so the key stays short in the query.
+ */
+export function pathKey(steps: readonly PathStep[]): string {
+  const text = pathText(steps);
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5bd1e995) ^ (b >>> 15);
+  }
+  return PATH_KEY + ((a >>> 0).toString(36) + ((b >>> 0) & 0xfffff).toString(36)).padStart(10, '0');
+}
+
+export const isPathKey = (p: string) => p.startsWith(PATH_KEY);
+
+/** A path field: its key, steps and name, and how it is shown. */
+export function pathField(steps: PathStep[], name: string, show: Surface[], opts: { required?: boolean; as?: Part | 'none' } = {}): Field {
+  const part = opts.as && opts.as !== 'none' ? opts.as : undefined;
+  return {
+    path: [pathKey(steps)], steps: steps.map(s => ({ ...s })), name, role: fieldRole(part, show), show,
+    ...(opts.required ? { required: true } : {}), ...(opts.as ? { as: opts.as } : {}),
+  };
+}
+
+/**
+ * Whether a focus pattern can go into the query: it names ?focus and its braces balance, so it
+ * cannot close the subquery it sits in. Returns the reason when it cannot.
+ */
+export function focusProblem(pattern: string): string | undefined {
+  if (!/\?focus\b/.test(pattern)) return 'The pattern must bind ?focus';
+  // Braces inside strings and IRIs do not count.
+  const bare = pattern.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|<[^>\s]*>|#[^\n]*/g, '');
+  let depth = 0;
+  for (const c of bare) {
+    if (c === '{') depth++;
+    else if (c === '}' && --depth < 0) return 'Unbalanced braces';
+  }
+  if (depth) return 'Unbalanced braces';
+  if (/(?<![:\w?$])(INSERT|DELETE|LOAD|CLEAR|DROP|CREATE|WITH|USING)(?![:\w])/i.test(bare)) return 'Only a graph pattern is allowed';
+  return undefined;
 }
 
 export const STRUCTURE = [RDF + 'type', SKOS + 'inScheme', SKOS + 'topConceptOf'];
@@ -141,7 +224,9 @@ const samePath = (a: readonly string[], b: readonly string[]) => a.length === b.
  * The two depths bind different variables so `viewConstruct` can rebuild each triple.
  */
 export function buildViewQuery(view: ViewSettings): string {
-  return withDesign('scheme', view, viewQueryText(view));
+  // Settings that use paths or a focus pattern are version 2; a view without them is written as before.
+  const v2 = view.focus !== undefined || view.fields.some(f => f.steps);
+  return withDesign('scheme', view, viewQueryText(view), v2 ? 2 : 1);
 }
 
 /** Whether a view query is exactly what the designer writes for the settings it carries. */
@@ -154,7 +239,8 @@ function viewQueryText(view: ViewSettings): string {
   ];
   const cells = (f: Field) => `("${f.role}" ${f.required ? 'true' : 'false'} ${f.path.map(iri).join(' ')})`;
   // A view of a class has no scheme to name; its members are typed, so rdf:type is all the structure it needs.
-  const one = fields.filter(f => f.path.length === 1), two = fields.filter(f => f.path.length === 2);
+  const one = fields.filter(f => f.path.length === 1 && !f.steps), two = fields.filter(f => f.path.length === 2);
+  const paths = fields.filter(f => f.steps);
   const branches = ['  {\n  }'];
   if (one.length) branches.push(`  {
     VALUES (?role ?required ?p1) {
@@ -169,10 +255,31 @@ function viewQueryText(view: ViewSettings): string {
     ?focus ?p1 ?n1 .
     ?n1 ?p2 ?v2 .
   }`);
+  // A path cannot be a variable, so each path field is a branch of its own.
+  for (const f of paths) {
+    if (f.path[0] !== pathKey(f.steps!)) throw new Error(`Path field key does not match its steps: ${f.name ?? f.path[0]}`);
+    branches.push(`  {
+    VALUES (?role ?required ?p1) {
+      ${cells(f)}
+    }
+    ?focus ${pathText(f.steps!)} ?v1 .
+  }`);
+  }
+  const param = view.members === 'type' ? 'class' : 'scheme';
+  if (view.focus !== undefined) {
+    const problem = focusProblem(view.focus);
+    if (problem) throw new Error(`Focus pattern: ${problem}`);
+  }
+  const focus = view.focus !== undefined ? `    SELECT DISTINCT ?focus WHERE {
+      VALUES ?${param} { UNDEF }
+      ${view.focus.trim().split('\n').join('\n      ')}
+      FILTER(isIRI(?focus))
+    } ORDER BY ?focus LIMIT 0001 OFFSET 0002` : undefined;
+  const declared = Object.entries(view.prefixes ?? {}).filter(([k]) => k !== 'skos' && /^[\w-]*$/.test(k)).map(([k, ns]) => `PREFIX ${k}: ${iri(ns)}\n`).join('');
   return `PREFIX skos: <${SKOS}>
-SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
+${declared}SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
   {
-${view.members === 'type' ? `    SELECT DISTINCT ?focus WHERE {
+${focus ?? (view.members === 'type' ? `    SELECT DISTINCT ?focus WHERE {
       VALUES ?class { UNDEF }
       ?focus a ?class .
       FILTER(isIRI(?focus))
@@ -186,7 +293,7 @@ ${view.members === 'type' ? `    SELECT DISTINCT ?focus WHERE {
         ?scheme skos:hasTopConcept|^skos:topConceptOf ?top .
         ?focus (skos:broader|^skos:narrower)+ ?top .
       }
-    } ORDER BY ?focus LIMIT 0001 OFFSET 0002`}
+    } ORDER BY ?focus LIMIT 0001 OFFSET 0002`)}
   }
 ${branches.join(' UNION\n')}
 }
@@ -267,6 +374,8 @@ export interface ViewResult {
   roles: ReadRoles;
   /** For each concept, the paths of the required fields it lacks. */
   missing: Map<string, string[][]>;
+  /** The names of the view's path fields, by key: a path field is shown under its name. */
+  names: Record<string, string>;
 }
 
 /**
@@ -281,6 +390,7 @@ export function viewResult(view: ViewSettings): ViewResult {
     label: by('label'), card: on('canvas'), browse: on('browse'), list: on('list'), details: on('details'), search: on('search'), link: by('link'),
     required: [...new Set(view.fields.filter(f => f.required).map(f => f.path[0]))],
     missing: new Map(),
+    names: Object.fromEntries(view.fields.filter(f => f.steps && f.name).map(f => [f.path[0], f.name!])),
   };
 }
 
