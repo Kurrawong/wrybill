@@ -12,6 +12,8 @@ export interface DimensionValue {
   href?: string;
   /** Position when the dimension is listed; values without one sort by label. */
   order?: number;
+  /** A CSS colour for this value wherever it is drawn as a series or a column; otherwise one by position. */
+  colour?: string;
 }
 
 export interface Dimension {

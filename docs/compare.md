@@ -8,7 +8,7 @@ A `Comparison` (`packages/compare/src/model.ts`) has the parts of an RDF Data Cu
 
 | Field | Holds |
 | --- | --- |
-| `dimensions` | Each a `key`, a `label` and its `values` (`value`, `label`, optional `href` and `order`) |
+| `dimensions` | Each a `key`, a `label` and its `values` (`value`, `label`, optional `href`, `order` and `colour`) |
 | `measures` | Each a `key`, a `label`, an optional `unit`, `digits`, and `better` (`lower` or `higher`) when one direction is better |
 | `observations` | Each `at` (dimension key to value), `values` (measure key to number, or `null` for a failure) and an optional `href` |
 
@@ -24,11 +24,11 @@ All views return lit-html templates and use the classes in `packages/compare/com
 
 | Function | Draws |
 | --- | --- |
-| `matrix(c, { rows, cols, measure, statistic, where?, cellHref?, cellNote?, extra? })` | A table of one dimension against another, one statistic per cell. When the measure has `better`, the best cell in each row is marked and the others show their ratio to it. `matrixData` returns the same numbers without HTML |
+| `matrix(c, { rows, cols, measure, statistic, where?, cellHref?, cellNote?, extra? })` | A table of one dimension against another, one statistic per cell. When the measure has `better`, the best cell in each row is marked and the others show their ratio to it; `heat` tints cells by that ratio. `matrixData` returns the same numbers without HTML |
 | `distribution(c, { group, series?, measure, where?, log? })` | A box and dot plot per group, coloured by series |
 | `bars(c, { group, series, measure, statistic, where?, log? })` | Horizontal bars per group and series |
 | `sideBySide(columns, { renderText? })` | Text blocks in columns, such as the queries each system needs for the same task. `renderText` draws an item's text, for example as a read-only code editor; without it the text is a plain `pre` block |
 | `filters(c, keys, state, onChange)` | One select per dimension; `readState` and `writeState` keep the state in URL parameters |
 
-Series colours come from the `--wb-b0` to `--wb-b7` tokens through `seriesColour(i)`.
+A dimension value's `colour` is used wherever it is drawn as a series or a column; values without one take the `--wb-b0` to `--wb-b7` tokens by position (`seriesColour(i)`).
 

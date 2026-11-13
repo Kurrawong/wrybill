@@ -10,6 +10,8 @@
 .wb-cmp-matrix thead th { font-weight: var(--wb-weight-heading); border-bottom: 1px solid var(--wb-border-strong); }
 .wb-cmp-matrix td a { color: inherit; }
 .wb-cmp-best { background: var(--wb-accent-soft); font-weight: var(--wb-weight-bold); }
+.wb-cmp-matrix thead .wb-cmp-swatch { margin-right: var(--wb-space-1-5); vertical-align: 1px; }
+.wb-cmp-matrix tbody tr:hover th, .wb-cmp-matrix tbody tr:hover td { box-shadow: inset 0 -1px 0 var(--wb-border-strong); }
 .wb-cmp-unit, .wb-cmp-ratio, .wb-cmp-count { color: var(--wb-muted); font-size: var(--wb-text-xs); font-weight: var(--wb-weight-regular); }
 .wb-cmp-ratio { display: block; }
 

@@ -11,6 +11,11 @@ const link = (v: DimensionValue | undefined, fallback: string): TemplateResult =
 /** The colour token for the i-th series, cycling through wrybill's categorical palette. */
 export const seriesColour = (i: number): string => `var(--wb-b${i % 8})`;
 
+/** A value's own colour, or the palette colour for its position. */
+const colourOf = (v: DimensionValue, i: number): string => v.colour ?? seriesColour(i);
+
+const swatch = (colour: string): TemplateResult => html`<span class="wb-cmp-swatch" style=${`background:${colour}`}></span>`;
+
 export interface MatrixOptions {
   rows: string;
   cols: string;
@@ -24,6 +29,8 @@ export interface MatrixOptions {
   cellNote?: (row: string, col: string) => TemplateResult | typeof nothing;
   /** More columns after the compared ones, one cell per row. */
   extra?: { label: string; title?: string; cell: (row: string) => TemplateResult | string }[];
+  /** Tint each cell by how far it is from the best in its row, on a log scale up to `heat` times worse. */
+  heat?: number;
 }
 
 export interface MatrixCell {
@@ -67,13 +74,18 @@ export function matrixData(c: Comparison, o: Pick<MatrixOptions, 'rows' | 'cols'
 export function matrix(c: Comparison, o: MatrixOptions): TemplateResult {
   const cols = ordered(dimension(c, o.cols));
   const m = measure(c, o.measure);
+  const tint = (ratio: number | undefined) => {
+    if (!o.heat || ratio === undefined) return '';
+    const t = Math.min(1, Math.log(ratio) / Math.log(o.heat));
+    return `background: color-mix(in srgb, var(--wb-warn) ${Math.round(t * 28)}%, transparent)`;
+  };
   return html`<table class="wb-cmp-matrix">
-    <thead><tr><th scope="col"></th>${cols.map(col => html`<th scope="col">${link(col, col.value)}</th>`)}
+    <thead><tr><th scope="col"></th>${cols.map((col, i) => html`<th scope="col">${col.colour ? swatch(colourOf(col, i)) : nothing}${link(col, col.value)}</th>`)}
       ${(o.extra ?? []).map(e => html`<th scope="col" title=${e.title ?? nothing}>${e.label}</th>`)}</tr></thead>
     <tbody>${matrixData(c, o).map(({ row, cells }) => html`<tr><th scope="row">${link(row, row.value)}</th>${cells.map(cell => {
       const href = o.cellHref?.(row.value, cell.col.value);
       const number = html`${formatNumber(cell.value, m.digits)}${cell.value !== undefined && m.unit ? html`<span class="wb-cmp-unit"> ${m.unit}</span>` : nothing}`;
-      return html`<td class=${cell.best ? 'wb-cmp-best' : ''}>
+      return html`<td class=${cell.best ? 'wb-cmp-best' : ''} style=${cell.best ? '' : tint(cell.ratio)}>
         ${href ? html`<a href=${href}>${number}</a>` : number}
         ${cell.ratio !== undefined ? html`<span class="wb-cmp-ratio" title="Relative to the best in this row">×${formatNumber(cell.ratio, cell.ratio < 10 ? 1 : 0)}</span>` : nothing}
         ${o.cellNote ? o.cellNote(row.value, cell.col.value) : nothing}</td>`;
@@ -124,7 +136,7 @@ export function distribution(c: Comparison, o: DistributionOptions): TemplateRes
       const cy = y + rowH / 2;
       y += rowH;
       const [mn, q1, med, q3, mx] = fiveNumbers(r.values)!;
-      const colour = seriesColour(r.si);
+      const colour = o.series ? colourOf(r.s as DimensionValue, r.si) : (r.g.colour ?? seriesColour(0));
       return svg`<g><title>${r.g.label}${r.s.label ? ` · ${r.s.label}` : ''}: median ${formatNumber(med, m.digits)}${m.unit ? ` ${m.unit}` : ''}, n=${r.values.length}</title>
         <line x1=${scale(mn)} x2=${scale(mx)} y1=${cy} y2=${cy} stroke=${colour} stroke-width="1" />
         <rect x=${scale(q1)} y=${cy - 5} width=${Math.max(1, scale(q3) - scale(q1))} height="10" fill=${colour} fill-opacity="0.25" stroke=${colour} />
@@ -183,7 +195,7 @@ export function bars(c: Comparison, o: BarsOptions): TemplateResult {
       y += barH + 2;
       if (x === undefined) return nothing;
       return svg`<g><title>${g.label} · ${s.label}: ${formatNumber(x, m.digits)}${m.unit ? ` ${m.unit}` : ''}</title>
-        <rect x=${left} y=${yy} width=${Math.max(1, scale(x))} height=${barH} fill=${seriesColour(si)} />
+        <rect x=${left} y=${yy} width=${Math.max(1, scale(x))} height=${barH} rx="2" fill=${colourOf(s, si)} />
         <text x=${left + scale(x) + 4} y=${yy + barH - 2} class="wb-cmp-axis">${formatNumber(x, m.digits)}</text></g>`;
     });
     y += gap;
@@ -197,8 +209,7 @@ export function bars(c: Comparison, o: BarsOptions): TemplateResult {
 }
 
 const legend = (series: DimensionValue[]): TemplateResult =>
-  html`<ul class="wb-cmp-legend">${series.map((s, i) =>
-    html`<li><span class="wb-cmp-swatch" style=${`background:${seriesColour(i)}`}></span>${link(s, s.value)}</li>`)}</ul>`;
+  html`<ul class="wb-cmp-legend">${series.map((s, i) => html`<li>${swatch(colourOf(s, i))}${link(s, s.value)}</li>`)}</ul>`;
 
 export interface TextItem {
   title: string;
