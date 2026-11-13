@@ -21,6 +21,9 @@ importers:
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.4
+      '@wrybill/compare':
+        specifier: workspace:*
+        version: link:packages/compare
       '@wrybill/core':
         specifier: workspace:*
         version: link:packages/core
@@ -97,6 +100,15 @@ importers:
       '@wrybill/render':
         specifier: workspace:*
         version: link:../render
+
+  packages/compare:
+    dependencies:
+      '@wrybill/style':
+        specifier: workspace:*
+        version: link:../style
+      lit-html:
+        specifier: ^3.3.3
+        version: 3.3.3
 
   packages/core:
     dependencies:

@@ -1,0 +1,34 @@
+/* Comparison views. Colours and spacing come from @wrybill/style tokens. */
+
+.wb-cmp-matrix { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
+.wb-cmp-matrix th, .wb-cmp-matrix td {
+  padding: var(--wb-space-1-5) var(--wb-space-2-5);
+  border-bottom: 1px solid var(--wb-border);
+  text-align: right; vertical-align: top;
+}
+.wb-cmp-matrix th[scope="row"], .wb-cmp-matrix thead th:first-child { text-align: left; font-weight: var(--wb-weight-medium); }
+.wb-cmp-matrix thead th { font-weight: var(--wb-weight-heading); border-bottom: 1px solid var(--wb-border-strong); }
+.wb-cmp-matrix td a { color: inherit; }
+.wb-cmp-best { background: var(--wb-accent-soft); font-weight: var(--wb-weight-bold); }
+.wb-cmp-unit, .wb-cmp-ratio, .wb-cmp-count { color: var(--wb-muted); font-size: var(--wb-text-xs); font-weight: var(--wb-weight-regular); }
+.wb-cmp-ratio { display: block; }
+
+.wb-cmp-chart { margin: 0; }
+.wb-cmp-chart svg { width: 100%; max-width: 720px; height: auto; display: block; }
+.wb-cmp-chart figcaption { color: var(--wb-muted); font-size: var(--wb-text-xs); }
+.wb-cmp-axis { fill: var(--wb-fg); font-size: 11px; font-family: var(--wb-sans); }
+.wb-cmp-grid { stroke: var(--wb-grid, var(--wb-border)); stroke-width: 1; }
+.wb-cmp-legend { display: flex; flex-wrap: wrap; gap: var(--wb-space-3); list-style: none; padding: 0; margin: var(--wb-space-1) 0; font-size: var(--wb-text-sm); }
+.wb-cmp-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--wb-space-1); }
+.wb-cmp-empty { color: var(--wb-muted); }
+
+.wb-cmp-columns { display: grid; grid-template-columns: repeat(var(--wb-cmp-cols, 3), minmax(0, 1fr)); gap: var(--wb-space-4); }
+.wb-cmp-columns h3 { margin: 0 0 var(--wb-space-2); font-size: var(--wb-text-md); }
+.wb-cmp-columns details { margin-bottom: var(--wb-space-2); }
+.wb-cmp-columns summary { font-family: var(--wb-mono); font-size: var(--wb-text-sm); cursor: pointer; }
+.wb-cmp-columns pre { overflow-x: auto; font-size: var(--wb-text-xs); background: var(--wb-surface); padding: var(--wb-space-2); border-radius: var(--wb-radius-sm); }
+@media (max-width: 760px) { .wb-cmp-columns { grid-template-columns: 1fr; } }
+
+.wb-cmp-filters { display: flex; flex-wrap: wrap; gap: var(--wb-space-3); align-items: end; }
+.wb-cmp-filters label { display: flex; flex-direction: column; gap: var(--wb-space-0-5); font-size: var(--wb-text-xs); color: var(--wb-muted); }
+.wb-cmp-filters select { height: var(--wb-control-h-sm); }

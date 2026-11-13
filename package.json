@@ -27,7 +27,8 @@
     "oxigraph": "^0.5.11",
     "typescript": "^7.0.2",
     "vite": "^8.3.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "@wrybill/compare": "workspace:*"
   },
   "packageManager": "pnpm@10.34.6"
 }

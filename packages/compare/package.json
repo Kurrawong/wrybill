@@ -1,0 +1,18 @@
+{
+  "name": "@wrybill/compare",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Views for comparing observations across dimensions: a comparison matrix, distributions, bars and side-by-side text. No data access.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./compare.css": "./compare.css"
+  },
+  "dependencies": {
+    "@wrybill/style": "workspace:*",
+    "lit-html": "^3.3.3"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}
