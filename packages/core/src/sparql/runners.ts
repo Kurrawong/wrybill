@@ -147,6 +147,14 @@ export class RuntimeRunner implements Runner {
     } catch (e) { return asSparqlError(e, this.target, started); }
     return parseRdf(rdf.data, rdf.contentType, this.target);
   }
+
+  async updateText(query: string, params?: Parameters, signal?: AbortSignal): Promise<void> {
+    if (!this.#ex.update) throw new SparqlError(`${this.target} takes no updates`);
+    const started = performance.now();
+    try {
+      await this.#ex.update({ updateText: substitute(query, params), signal });
+    } catch (e) { return asSparqlError(e, this.target, started); }
+  }
 }
 
 export interface SqlibOptions {
@@ -231,6 +239,11 @@ export class SqlibRunner implements Runner {
   async constructText(query: string, params?: Parameters, signal?: AbortSignal): Promise<ParsedQuads> {
     const res = await this.#post('/sparql', { query, ...toWire(params) }, RDF_ACCEPT, signal);
     return parseRdf(await res.text(), res.headers.get('content-type') ?? '', this.#o.api);
+  }
+
+  /** Runs update text through `POST /sparql`, which takes updates by POST; sqlib fills `?authUser` from the sign-in. */
+  async updateText(query: string, params?: Parameters, signal?: AbortSignal): Promise<void> {
+    await this.#post('/sparql', { query, ...toWire(params) }, 'application/json', signal);
   }
 }
 

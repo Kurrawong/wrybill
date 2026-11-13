@@ -103,6 +103,7 @@ describe('loadScheme', () => {
       },
       selectText: async () => [],
       constructText: async () => [],
+      updateText: async () => {},
       construct: async () => [],
     };
     const progress: number[] = [];

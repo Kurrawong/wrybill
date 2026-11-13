@@ -23,6 +23,15 @@ import { RuntimeRunner } from './runners.ts';
  */
 export const STORE_PAGE_SIZE = 1_000_000;
 
+/**
+ * The named graph that holds what updates write to the default graph. Queries read the union of
+ * the named graphs as their default graph, and the real default graph is not part of that union,
+ * so triples left there would be invisible to every query. `storeSource` moves this graph into the
+ * default graph for the length of each update and back afterwards, so an update reads and writes
+ * the default graph as it would on an endpoint.
+ */
+export const EDITS_GRAPH = 'urn:wrybill:edits';
+
 export interface StoreDocument {
   content: string;
   /** Media type; Turtle when absent. */
@@ -85,6 +94,13 @@ export async function storeSource(name: string, documents: StoreDocument[], bund
   const union: OxigraphStore = {
     query: (query, options) => store.query(query, { ...options, use_default_graph_as_union: true }) as ReturnType<OxigraphStore['query']>,
     load: (input, options) => store.load(input, options),
+    update: (text, options) => {
+      const edits = `<${EDITS_GRAPH}>`;
+      store.update(`INSERT { ?s ?p ?o } WHERE { GRAPH ${edits} { ?s ?p ?o } } ; DROP SILENT GRAPH ${edits}`);
+      try { store.update(text, options); } finally {
+        store.update(`INSERT { GRAPH ${edits} { ?s ?p ?o } } WHERE { ?s ?p ?o } ; DROP SILENT DEFAULT`);
+      }
+    },
     get size() { return store.size; },
   };
   const executor = await oxigraphExecutor({ store: union });

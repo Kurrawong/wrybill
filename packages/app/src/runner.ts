@@ -36,6 +36,7 @@ class Deferred implements Runner {
   async construct(...a: Parameters<Runner['construct']>) { return (await this.#r()).construct(...a); }
   async selectText(...a: Parameters<Runner['selectText']>) { return (await this.#r()).selectText(...a); }
   async constructText(...a: Parameters<Runner['constructText']>) { return (await this.#r()).constructText(...a); }
+  async updateText(...a: Parameters<Runner['updateText']>) { return (await this.#r()).updateText(...a); }
 }
 
 let sqlib: Promise<SqlibRunner> | undefined;

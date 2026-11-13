@@ -19,6 +19,11 @@ export interface Runner {
   selectText(query: string, params?: Parameters, signal?: AbortSignal): Promise<Row[]>;
   /** Runs CONSTRUCT text that is not one of the named queries. */
   constructText(query: string, params?: Parameters, signal?: AbortSignal): Promise<ParsedQuads>;
+  /**
+   * Runs SPARQL UPDATE text, such as a form's write query. Rejects with a SparqlError when the
+   * source takes no updates: an endpoint opened as Direct has no update URL.
+   */
+  updateText(query: string, params?: Parameters, signal?: AbortSignal): Promise<void>;
 }
 
 /**
