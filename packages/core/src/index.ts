@@ -18,6 +18,7 @@ export * from './designs/form.ts';
 export * from './sparql/params.ts';
 export * from './sparql/queries.ts';
 export * from './sparql/client.ts';
+export * from './sparql/tabular.ts';
 export * from './sparql/bundle.ts';
 export * from './sparql/runners.ts';
 export * from './sparql/store.ts';

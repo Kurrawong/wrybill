@@ -1,6 +1,7 @@
 import { fromBundle, httpExecutor, type ExportBundle, type Executor, type QueryLibrary, type RdfPayload, type SparqlSelectResults, type TermValue, type WireArgumentSet } from '@sparql-query-lib/runtime';
 import { SparqlError, parseRdf, type ParsedQuads, type Row, type Runner } from './client.ts';
 import { substitute, type Parameters, type Term } from './params.ts';
+import { parseTsvResults } from './tabular.ts';
 
 /**
  * The runners. Each implements `Runner`, so a page takes any of them:
@@ -166,6 +167,11 @@ export interface SqlibOptions {
   backendId?: string;
   headers?: Record<string, string>;
   fetch?: typeof globalThis.fetch;
+  /**
+   * How SELECT results travel: `tsv` (SPARQL TSV, a fraction of the size of SPARQL JSON and
+   * quicker to parse, read into the same rows) or `json`. Defaults to `json`.
+   */
+  selectFormat?: 'json' | 'tsv';
 }
 
 /** Runs named queries stored in a sqlib library, through a sqlib server's `POST /execute`. */
@@ -222,7 +228,10 @@ export class SqlibRunner implements Runner {
   }
 
   async select(name: string, params?: Parameters, signal?: AbortSignal): Promise<Row[]> {
-    const res = await this.#post('/execute', { targetId: this.#target(name), ...toWire(params) }, 'application/sparql-results+json', signal);
+    const tsv = this.#o.selectFormat === 'tsv';
+    const res = await this.#post('/execute', { targetId: this.#target(name), ...toWire(params) },
+      tsv ? 'text/tab-separated-values' : 'application/sparql-results+json', signal);
+    if (tsv) return parseTsvResults(await res.text());
     return ((await res.json()) as { results?: { bindings?: Row[] } }).results?.bindings ?? [];
   }
 

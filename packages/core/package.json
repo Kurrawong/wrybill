@@ -6,7 +6,8 @@
   "description": "Parsing, tree building, layouts, search and SPARQL access for wrybill. No DOM.",
   "exports": {
     ".": "./src/index.ts",
-    "./n3": "./src/n3.ts"
+    "./n3": "./src/n3.ts",
+    "./tabular": "./src/sparql/tabular.ts"
   },
   "dependencies": {
     "@sparql-query-lib/runtime": "^0.1.0",
