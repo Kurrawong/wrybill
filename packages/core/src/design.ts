@@ -13,7 +13,7 @@
  * is saved again.
  */
 
-export type DesignKind = 'scheme' | 'resource' | 'search';
+export type DesignKind = 'scheme' | 'resource' | 'search' | 'form';
 
 const MARK = '# wrybill-design: ';
 

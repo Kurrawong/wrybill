@@ -1119,6 +1119,168 @@ export const BUNDLE: ExportBundle = {
       ],
       "textHash": "sha256-097d949e7f5429bb9c7ba26e9b2fde3f246215e6d7bcd831ed49325869699134"
     },
+    "wrybill-form-class-options": {
+      "template": {
+        "text": "SELECT DISTINCT ?value WHERE {\n  VALUES ?class { UNDEF }\n  ?value a ?class .\n  FILTER(isIRI(?value))\n} LIMIT 0001",
+        "slots": [
+          {
+            "start": 33,
+            "end": 56,
+            "vars": [
+              "class"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 103,
+          "end": 113
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ]
+      ],
+      "textHash": "sha256-082fe335b6c697876e61a1b05c75fbd575e386939529953f99f3ccd29ca4ba35"
+    },
+    "wrybill-form-class-search": {
+      "template": {
+        "text": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX schema: <https://schema.org/>\n\nSELECT ?value (MIN(?r) AS ?rank) (SAMPLE(?m) AS ?match) WHERE {\n  VALUES ?class { UNDEF }\n  VALUES ?q { UNDEF }\n  ?value a ?class ; ?p ?m .\n  VALUES ?p { skos:prefLabel skos:altLabel skos:notation rdfs:label dcterms:title schema:name }\n  FILTER(isIRI(?value) && isLiteral(?m) && CONTAINS(LCASE(STR(?m)), LCASE(STR(?q))))\n  BIND(IF(STRSTARTS(LCASE(STR(?m)), LCASE(STR(?q))), 0, 1) AS ?r)\n} GROUP BY ?value ORDER BY ?rank LCASE(STR(?match)) LIMIT 0001",
+        "slots": [
+          {
+            "start": 356,
+            "end": 379,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 382,
+            "end": 401,
+            "vars": [
+              "q"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "skos",
+            "http://www.w3.org/2004/02/skos/core#"
+          ],
+          [
+            "rdf",
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          ],
+          [
+            "rdfs",
+            "http://www.w3.org/2000/01/rdf-schema#"
+          ],
+          [
+            "owl",
+            "http://www.w3.org/2002/07/owl#"
+          ],
+          [
+            "dcterms",
+            "http://purl.org/dc/terms/"
+          ],
+          [
+            "schema",
+            "https://schema.org/"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 729,
+          "end": 739
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "q"
+        ]
+      ],
+      "textHash": "sha256-07e3b8999da9aaa73155804606a496013ea7c3f44fd0c59e88b372301babf4de"
+    },
+    "wrybill-form-records": {
+      "template": {
+        "text": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX schema: <https://schema.org/>\n\nSELECT ?s (MAX(?m) AS ?modified) WHERE {\n  VALUES ?form { UNDEF }\n  { ?s dcterms:conformsTo ?form . OPTIONAL { ?s dcterms:modified ?m } }\n  UNION\n  { GRAPH ?g { ?s dcterms:conformsTo ?form . OPTIONAL { ?s dcterms:modified ?m } } }\n} GROUP BY ?s ORDER BY DESC(?modified) LIMIT 0001",
+        "slots": [
+          {
+            "start": 333,
+            "end": 355,
+            "vars": [
+              "form"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "skos",
+            "http://www.w3.org/2004/02/skos/core#"
+          ],
+          [
+            "rdf",
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          ],
+          [
+            "rdfs",
+            "http://www.w3.org/2000/01/rdf-schema#"
+          ],
+          [
+            "owl",
+            "http://www.w3.org/2002/07/owl#"
+          ],
+          [
+            "dcterms",
+            "http://purl.org/dc/terms/"
+          ],
+          [
+            "schema",
+            "https://schema.org/"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 560,
+          "end": 570
+        }
+      ],
+      "inferredInputs": [
+        [
+          "form"
+        ]
+      ],
+      "textHash": "sha256-6c7028214401c76638e6b0abcd10a71a209d5ad0c4efb0ccae52b83a593936b9"
+    },
     "wrybill-lucene-config": {
       "template": {
         "text": "PREFIX luc: <urn:jena:lucene:index#>\nCONSTRUCT { ?s ?p ?o } WHERE {\n  VALUES ?selector { UNDEF }\n  (?s ?p ?o) luc:config (?selector) .\n}",

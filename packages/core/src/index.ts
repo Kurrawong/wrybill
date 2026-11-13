@@ -14,6 +14,7 @@ export * from './roles.ts';
 export * from './design.ts';
 export * from './designs/resource.ts';
 export * from './designs/search.ts';
+export * from './designs/form.ts';
 export * from './sparql/params.ts';
 export * from './sparql/queries.ts';
 export * from './sparql/client.ts';

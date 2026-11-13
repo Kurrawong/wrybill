@@ -383,6 +383,36 @@ SELECT DISTINCT ?value WHERE {
   VALUES ?scheme { UNDEF }
   ?value skos:inScheme|skos:topConceptOf|^skos:hasTopConcept ?scheme .
 } LIMIT 0001`,
+  /** The instances of a class, for a form's options. Labels come from the label cache. Parameters: ?class; LIMIT 0001. */
+  'wrybill-form-class-options': `SELECT DISTINCT ?value WHERE {
+  VALUES ?class { UNDEF }
+  ?value a ?class .
+  FILTER(isIRI(?value))
+} LIMIT 0001`,
+  /**
+   * Instances of a class whose label or notation contains the text, for a form's options read as
+   * the person types. Those whose text starts with it come first. Parameters: ?class; ?q; LIMIT 0001.
+   */
+  'wrybill-form-class-search': `${PREFIXES}
+SELECT ?value (MIN(?r) AS ?rank) (SAMPLE(?m) AS ?match) WHERE {
+  VALUES ?class { UNDEF }
+  VALUES ?q { UNDEF }
+  ?value a ?class ; ?p ?m .
+  VALUES ?p { skos:prefLabel skos:altLabel skos:notation rdfs:label dcterms:title schema:name }
+  FILTER(isIRI(?value) && isLiteral(?m) && CONTAINS(LCASE(STR(?m)), LCASE(STR(?q))))
+  BIND(IF(STRSTARTS(LCASE(STR(?m)), LCASE(STR(?q))), 0, 1) AS ?r)
+} GROUP BY ?value ORDER BY ?rank LCASE(STR(?match)) LIMIT 0001`,
+  /**
+   * The records a form wrote, newest first, in the default graph or any named graph.
+   * Parameters: ?form, the form's IRI; LIMIT 0001.
+   */
+  'wrybill-form-records': `${PREFIXES}
+SELECT ?s (MAX(?m) AS ?modified) WHERE {
+  VALUES ?form { UNDEF }
+  { ?s dcterms:conformsTo ?form . OPTIONAL { ?s dcterms:modified ?m } }
+  UNION
+  { GRAPH ?g { ?s dcterms:conformsTo ?form . OPTIONAL { ?s dcterms:modified ?m } } }
+} GROUP BY ?s ORDER BY DESC(?modified) LIMIT 0001`,
 
   /**
    * The queries below run against a jena-facet (fuseki-lucene-shacl) Lucene index. Each value
