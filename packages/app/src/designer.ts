@@ -48,6 +48,8 @@ export interface DesignerSpec {
   setName(name: string): void;
   /** Uses a saved design, or '' for the default. */
   choose(id: string): void;
+  /** The name of the '' choice: "Default" when absent. */
+  defaultLabel?: string;
   /** Saves the design under its name. Returns a status word: "Saved", "Name required". */
   save(): string;
   remove(id: string): void;
@@ -75,7 +77,7 @@ const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * Highlighted query text, one block per line, with the lines `mark` names lit. The pane lays the
  * query out without changing its lines (see sparql-view.ts), so a line of the text is a line here.
  */
-function markedQuery(htmlText: string, mark: DesignMark | undefined): string {
+export function markedQuery(htmlText: string, mark: DesignMark | undefined): string {
   const lines = htmlText.split('\n');
   const lit = new Set<number>();
   if (mark?.needles.length) {
@@ -135,7 +137,7 @@ export function redrawDesigner() {
       </header>
       <div class="dz-saved">
         <select aria-label="Design in use" @change=${(e: Event) => { status = ''; s.choose((e.target as HTMLSelectElement).value); }}>
-          <option value="" ?selected=${!current}>Default</option>
+          <option value="" ?selected=${!current}>${s.defaultLabel ?? 'Default'}</option>
           ${current === 'unsaved' ? html`<option value="unsaved" selected>Unsaved</option>` : nothing}
           ${saved.map(d => html`<option value=${d.id} ?selected=${d.id === current}>${d.name}</option>`)}
         </select>

@@ -13,6 +13,7 @@ import { showBrowse } from './browse.ts';
 import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
 import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
+import { leaveForm, showForm } from './form.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
 import { closeResourceDesigner } from './resource-designer.ts';
@@ -956,8 +957,8 @@ function keepCanvas() {
 // ---------- routing ----------
 
 const appEl = document.querySelector<HTMLElement>('.app')!, pageEl = $('page');
-type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'views' | 'styles';
-const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'views', 'styles'];
+type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'form' | 'views' | 'styles';
+const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'form', 'views', 'styles'];
 let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
@@ -1040,6 +1041,13 @@ function renderPage() {
     endpoint: key, name: key ? sourceInfo(key, sourceName()).name : undefined, back: lastPage,
     design: { active: () => activeDesign('resource'), use: (id, query) => useDesign('resource', id, query) },
   });
+  else if (page === 'form' && key) showForm(pageEl, {
+    source: key, lang: state.lang,
+    classes: () => contentsBy.get(key)?.classes ?? [],
+    classLabel: iri => classLabelsBy.get(key)?.get(iri),
+    prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...declaredFor(key) }),
+    navigate: path => navigate(path),
+  }, params);
   else if (page === 'views') showViews(pageEl, viewHooks);
   else if (page === 'styles') {
     // The sample is read with the n3 parser, which loads for this page only.
@@ -1101,7 +1109,15 @@ const viewHooks = {
 
 /** Puts a saved resource or search design in use for its source, switching to that source, and opens its page. */
 function useSavedDesign(v: SavedView) {
+  switchTo(v);
+  if (v.kind === 'form') { navigate(`/form?id=${v.id}`); return; }
   const kind = v.kind === 'search' ? 'search' : 'resource';
+  useDesign(kind, v.id);
+  navigate(kind === 'resource' ? '/resource' : '/search?scope=sparql');
+}
+
+/** Switches to the source a saved design belongs to, when it is not the current one. */
+function switchTo(v: SavedView) {
   if (v.endpoint !== sourceKey()) {
     if (v.endpoint.startsWith('page:')) {
       const ex = EXAMPLES.find(e => `page:${e.id}` === v.endpoint);
@@ -1117,15 +1133,13 @@ function useSavedDesign(v: SavedView) {
     }
     useSource();
   }
-  useDesign(kind, v.id);
-  navigate(kind === 'resource' ? '/resource' : '/search?scope=sparql');
 }
 
 function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   // /build was the full-page view builder; its links now open the canvas with the scheme designer.
   if (path === '/build') { wantDesign = true; navigate('/', true); return; }
-  page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;
@@ -1159,6 +1173,7 @@ function route() {
   drawModelNav();
   if (page !== 'canvas' && page !== 'browse' && page !== 'list') closeSchemeDesigner();
   if (page !== 'resource') closeResourceDesigner();
+  if (page !== 'form') leaveForm();
   if (page !== 'canvas') { renderPage(); window.scrollTo(0, 0); }
   if (wantDesign && (page === 'canvas' || page === 'browse' || page === 'list')) openDesign();
 }

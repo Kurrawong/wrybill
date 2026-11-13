@@ -476,7 +476,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
             <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
             <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>
             <button class="link" type="button" data-act="turtle" data-id="${v.id}" title="Download the triples this view selects, as Turtle">Turtle</button>`
-              : html`<button class="link" type="button" data-act="use" data-id="${v.id}" title="${kind === 'resource' ? 'Read resource pages with this design' : 'Search with this design'}">Use</button>`}
+              : html`<button class="link" type="button" data-act="use" data-id="${v.id}" title="${kind === 'resource' ? 'Read resource pages with this design' : kind === 'form' ? 'Open the form' : 'Search with this design'}">${kind === 'form' ? 'Open' : 'Use'}</button>`}
             ${SQLIB && html`<button class="link" type="button" data-act="sqlib" data-id="${v.id}" title="${v.sqlibQuery ? `Save a new version of ${v.sqlibQuery} in ${SQLIB.library}` : `Save as a query in ${SQLIB.library}`}">${v.sqlibQuery ? 'Update in sqlib' : 'Save to sqlib'}</button>`}
             <button class="link danger" type="button" data-act="delete" data-id="${v.id}">Delete</button>
           </td>
