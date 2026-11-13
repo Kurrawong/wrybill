@@ -206,14 +206,23 @@ export interface TextItem {
   text: string;
 }
 
+export interface SideBySideOptions {
+  /**
+   * Draws one item's text, such as a code editor or highlighted markup. A DOM node may be
+   * returned; reuse the same node for the same text to keep its state across redraws.
+   * Without it the text is a plain `pre` block.
+   */
+  renderText?: (item: TextItem) => unknown;
+}
+
 /** Columns of text blocks side by side, such as the queries each system needs for the same task. */
-export function sideBySide(columns: { label: string; href?: string; items: TextItem[] }[]): TemplateResult {
+export function sideBySide(columns: { label: string; href?: string; items: TextItem[] }[], options: SideBySideOptions = {}): TemplateResult {
   return html`<div class="wb-cmp-columns" style=${`--wb-cmp-cols:${columns.length}`}>${columns.map(col => html`
     <section>
       <h3>${col.href ? html`<a href=${col.href}>${col.label}</a>` : col.label} <span class="wb-cmp-count">${col.items.length}</span></h3>
       ${col.items.map(item => html`<details open>
         <summary>${item.href ? html`<a href=${item.href}>${item.title}</a>` : item.title}</summary>
-        <pre><code>${item.text}</code></pre></details>`)}
+        ${options.renderText ? options.renderText(item) : html`<pre><code>${item.text}</code></pre>`}</details>`)}
     </section>`)}</div>`;
 }
 

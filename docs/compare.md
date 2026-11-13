@@ -27,7 +27,7 @@ All views return lit-html templates and use the classes in `packages/compare/com
 | `matrix(c, { rows, cols, measure, statistic, where?, cellHref?, cellNote?, extra? })` | A table of one dimension against another, one statistic per cell. When the measure has `better`, the best cell in each row is marked and the others show their ratio to it. `matrixData` returns the same numbers without HTML |
 | `distribution(c, { group, series?, measure, where?, log? })` | A box and dot plot per group, coloured by series |
 | `bars(c, { group, series, measure, statistic, where?, log? })` | Horizontal bars per group and series |
-| `sideBySide(columns)` | Text blocks in columns, such as the queries each system needs for the same task |
+| `sideBySide(columns, { renderText? })` | Text blocks in columns, such as the queries each system needs for the same task. `renderText` draws an item's text, for example as a read-only code editor; without it the text is a plain `pre` block |
 | `filters(c, keys, state, onChange)` | One select per dimension; `readState` and `writeState` keep the state in URL parameters |
 
 Series colours come from the `--wb-b0` to `--wb-b7` tokens through `seriesColour(i)`.
