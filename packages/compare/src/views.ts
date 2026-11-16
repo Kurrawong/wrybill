@@ -31,6 +31,8 @@ export interface MatrixOptions {
   extra?: { label: string; title?: string; cell: (row: string) => TemplateResult | string }[];
   /** Tint each cell by how far it is from the best in its row, on a log scale up to `heat` times worse. */
   heat?: number;
+  /** Show each cell's ratio to the best in its row (default true). */
+  ratio?: boolean;
 }
 
 export interface MatrixCell {
@@ -87,7 +89,7 @@ export function matrix(c: Comparison, o: MatrixOptions): TemplateResult {
       const number = html`${formatNumber(cell.value, m.digits)}${cell.value !== undefined && m.unit ? html`<span class="wb-cmp-unit"> ${m.unit}</span>` : nothing}`;
       return html`<td class=${cell.best ? 'wb-cmp-best' : ''} style=${cell.best ? '' : tint(cell.ratio)}>
         ${href ? html`<a href=${href}>${number}</a>` : number}
-        ${cell.ratio !== undefined ? html`<span class="wb-cmp-ratio" title="Relative to the best in this row">×${formatNumber(cell.ratio, cell.ratio < 10 ? 1 : 0)}</span>` : nothing}
+        ${cell.ratio !== undefined && o.ratio !== false ? html`<span class="wb-cmp-ratio" title="Relative to the best in this row">×${formatNumber(cell.ratio, cell.ratio < 10 ? 1 : 0)}</span>` : nothing}
         ${o.cellNote ? o.cellNote(row.value, cell.col.value) : nothing}</td>`;
     })}${(o.extra ?? []).map(e => html`<td class="wb-cmp-extra">${e.cell(row.value)}</td>`)}</tr>`)}</tbody></table>`;
 }
