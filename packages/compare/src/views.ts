@@ -81,7 +81,7 @@ export function matrix(c: Comparison, o: MatrixOptions): TemplateResult {
   };
   return html`<table class="wb-cmp-matrix">
     <thead><tr><th scope="col"></th>${cols.map((col, i) => html`<th scope="col">${col.colour ? swatch(colourOf(col, i)) : nothing}${link(col, col.value)}</th>`)}
-      ${(o.extra ?? []).map(e => html`<th scope="col" title=${e.title ?? nothing}>${e.label}</th>`)}</tr></thead>
+      ${(o.extra ?? []).map(e => html`<th scope="col" class="wb-cmp-extra" title=${e.title ?? nothing}>${e.label}</th>`)}</tr></thead>
     <tbody>${matrixData(c, o).map(({ row, cells }) => html`<tr><th scope="row">${link(row, row.value)}</th>${cells.map(cell => {
       const href = o.cellHref?.(row.value, cell.col.value);
       const number = html`${formatNumber(cell.value, m.digits)}${cell.value !== undefined && m.unit ? html`<span class="wb-cmp-unit"> ${m.unit}</span>` : nothing}`;
@@ -89,7 +89,7 @@ export function matrix(c: Comparison, o: MatrixOptions): TemplateResult {
         ${href ? html`<a href=${href}>${number}</a>` : number}
         ${cell.ratio !== undefined ? html`<span class="wb-cmp-ratio" title="Relative to the best in this row">×${formatNumber(cell.ratio, cell.ratio < 10 ? 1 : 0)}</span>` : nothing}
         ${o.cellNote ? o.cellNote(row.value, cell.col.value) : nothing}</td>`;
-    })}${(o.extra ?? []).map(e => html`<td>${e.cell(row.value)}</td>`)}</tr>`)}</tbody></table>`;
+    })}${(o.extra ?? []).map(e => html`<td class="wb-cmp-extra">${e.cell(row.value)}</td>`)}</tr>`)}</tbody></table>`;
 }
 
 export interface DistributionOptions {
@@ -187,19 +187,19 @@ export function bars(c: Comparison, o: BarsOptions): TemplateResult {
     ? (Math.log10(Math.max(x, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo) || 1) * (width - left - right)
     : (x / hi) * (width - left - right);
   let y = 4;
+  // A group takes one slot per series that has a value, so its label sits beside the bars drawn.
   const marks = groups.map(g => {
     const y0 = y;
-    const parts = series.map((s, si) => {
-      const x = v(g.value, s.value);
+    const own = series.map((s, si) => ({ s, si, x: v(g.value, s.value) })).filter((r): r is { s: DimensionValue; si: number; x: number } => r.x !== undefined);
+    const parts = own.map(({ s, si, x }) => {
       const yy = y;
       y += barH + 2;
-      if (x === undefined) return nothing;
       return svg`<g><title>${g.label} · ${s.label}: ${formatNumber(x, m.digits)}${m.unit ? ` ${m.unit}` : ''}</title>
         <rect x=${left} y=${yy} width=${Math.max(1, scale(x))} height=${barH} rx="2" fill=${colourOf(s, si)} />
-        <text x=${left + scale(x) + 4} y=${yy + barH - 2} class="wb-cmp-axis">${formatNumber(x, m.digits)}</text></g>`;
+        <text x=${left + scale(x) + 4} y=${yy + barH - 1} class="wb-cmp-axis wb-cmp-value">${formatNumber(x, m.digits)}</text></g>`;
     });
     y += gap;
-    return svg`<text x=${left - 8} y=${y0 + (series.length * (barH + 2)) / 2 + 3} text-anchor="end" class="wb-cmp-axis">${g.label}</text>${parts}`;
+    return svg`<text x=${left - 8} y=${y0 + (own.length * (barH + 2) - 2) / 2 + 4} text-anchor="end" class="wb-cmp-axis">${g.label}</text>${parts}`;
   });
   return html`<figure class="wb-cmp-chart">
     <svg viewBox="0 0 ${width} ${y}" role="img" aria-label=${`${m.label} by ${dimension(c, o.group).label}`}>${marks}</svg>
@@ -213,6 +213,8 @@ const legend = (series: DimensionValue[]): TemplateResult =>
 
 export interface TextItem {
   title: string;
+  /** Short facts about the item, shown after the title and outside its link. */
+  meta?: string;
   href?: string;
   text: string;
 }
@@ -232,7 +234,7 @@ export function sideBySide(columns: { label: string; href?: string; items: TextI
     <section>
       <h3>${col.href ? html`<a href=${col.href}>${col.label}</a>` : col.label} <span class="wb-cmp-count">${col.items.length}</span></h3>
       ${col.items.map(item => html`<details open>
-        <summary>${item.href ? html`<a href=${item.href}>${item.title}</a>` : item.title}</summary>
+        <summary>${item.href ? html`<a href=${item.href}>${item.title}</a>` : item.title}${item.meta ? html`<span class="wb-cmp-meta">${item.meta}</span>` : nothing}</summary>
         ${options.renderText ? options.renderText(item) : html`<pre><code>${item.text}</code></pre>`}</details>`)}
     </section>`)}</div>`;
 }

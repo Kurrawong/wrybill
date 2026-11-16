@@ -8,17 +8,25 @@
 }
 .wb-cmp-matrix th[scope="row"], .wb-cmp-matrix thead th:first-child { text-align: left; font-weight: var(--wb-weight-medium); }
 .wb-cmp-matrix thead th { font-weight: var(--wb-weight-heading); border-bottom: 1px solid var(--wb-border-strong); }
+.wb-cmp-matrix thead th { vertical-align: bottom; }
+.wb-cmp-matrix a { text-decoration: none; }
+.wb-cmp-matrix a:hover { text-decoration: underline; }
 .wb-cmp-matrix td a { color: inherit; }
+.wb-cmp-matrix tbody tr:last-child th, .wb-cmp-matrix tbody tr:last-child td { border-bottom: 0; }
+/* Columns after the compared ones hold text or marks, so they read from the left. */
+.wb-cmp-matrix .wb-cmp-extra { text-align: left; }
 .wb-cmp-best { background: var(--wb-accent-soft); font-weight: var(--wb-weight-bold); }
 .wb-cmp-matrix thead .wb-cmp-swatch { margin-right: var(--wb-space-1-5); vertical-align: 1px; }
 .wb-cmp-matrix tbody tr:hover th, .wb-cmp-matrix tbody tr:hover td { box-shadow: inset 0 -1px 0 var(--wb-border-strong); }
 .wb-cmp-unit, .wb-cmp-ratio, .wb-cmp-count { color: var(--wb-muted); font-size: var(--wb-text-xs); font-weight: var(--wb-weight-regular); }
 .wb-cmp-ratio { display: block; }
 
-.wb-cmp-chart { margin: 0; }
-.wb-cmp-chart svg { width: 100%; max-width: 720px; height: auto; display: block; }
-.wb-cmp-chart figcaption { color: var(--wb-muted); font-size: var(--wb-text-xs); }
+/* A chart keeps a width its 11px labels can be read at, and scrolls inside its figure on a narrow screen. */
+.wb-cmp-chart { margin: 0; overflow-x: auto; }
+.wb-cmp-chart svg { width: 100%; min-width: 600px; max-width: 720px; height: auto; display: block; }
+.wb-cmp-chart figcaption { color: var(--wb-muted); font-size: var(--wb-text-xs); margin-top: var(--wb-space-1); }
 .wb-cmp-axis { fill: var(--wb-fg); font-size: 11px; font-family: var(--wb-sans); }
+.wb-cmp-value { fill: var(--wb-muted); font-variant-numeric: tabular-nums; }
 .wb-cmp-grid { stroke: var(--wb-grid, var(--wb-border)); stroke-width: 1; }
 .wb-cmp-legend { display: flex; flex-wrap: wrap; gap: var(--wb-space-3); list-style: none; padding: 0; margin: var(--wb-space-1) 0; font-size: var(--wb-text-sm); }
 .wb-cmp-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--wb-space-1); }
@@ -26,8 +34,13 @@
 
 .wb-cmp-columns { display: grid; grid-template-columns: repeat(var(--wb-cmp-cols, 3), minmax(0, 1fr)); gap: var(--wb-space-4); }
 .wb-cmp-columns h3 { margin: 0 0 var(--wb-space-2); font-size: var(--wb-text-md); }
-.wb-cmp-columns details { margin-bottom: var(--wb-space-2); }
-.wb-cmp-columns summary { font-family: var(--wb-mono); font-size: var(--wb-text-sm); cursor: pointer; }
+.wb-cmp-columns details { margin-bottom: var(--wb-space-4); }
+.wb-cmp-columns details:last-child { margin-bottom: 0; }
+.wb-cmp-columns summary { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--wb-space-2); font-family: var(--wb-mono); font-size: var(--wb-text-sm); color: var(--wb-fg); cursor: pointer; }
+.wb-cmp-columns summary::before { align-self: center; }
+.wb-cmp-columns summary a { text-decoration: none; overflow-wrap: anywhere; }
+.wb-cmp-columns summary a:hover { text-decoration: underline; }
+.wb-cmp-meta { color: var(--wb-muted); font: var(--wb-weight-regular) var(--wb-text-xs) var(--wb-sans); }
 .wb-cmp-columns pre { overflow-x: auto; font-size: var(--wb-text-xs); background: var(--wb-surface); padding: var(--wb-space-2); border-radius: var(--wb-radius-sm); }
 @media (max-width: 760px) { .wb-cmp-columns { grid-template-columns: 1fr; } }
 
