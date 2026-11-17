@@ -145,7 +145,7 @@ export interface ResourceModel {
   source: string;
   /** The page the resource was opened from, linked above the title. */
   back?: { href: string; label: string };
-  /** The triples whose object is this resource, as subject and property, in the order to show them. */
+  /** The triples whose object is this resource, as subject and property, in the order to show them. Each is drawn with the resource's label as its third column. */
   inbound?: InboundRow[];
   /** Whether the source has more inbound references than `inbound` holds. */
   inboundMore?: boolean;
@@ -157,9 +157,9 @@ export interface InboundRow { subject: ShownValue; key: string; title?: string }
 
 /** The inbound references section, with a button to load more when there are more. */
 export function renderInbound(rows: InboundRow[], label: string, more: boolean): SafeHtml {
-  return html`<section data-inbound><h2 title="${`Subject and property of each triple whose object is ${label}`}">Inbound references</h2>
+  return html`<section data-inbound><h2 title="${`Each triple whose object is ${label}`}">Inbound references</h2>
     <div class="inbound-card">
-      <dl class="props inbound">${rows.map(r => html`<dt>${renderValue(r.subject)}</dt><dd title="${r.title ?? ''}">${r.key}</dd>`)}</dl>
+      <dl class="props inbound">${rows.map(r => html`<dt>${renderValue(r.subject)}</dt><dd title="${r.title ?? ''}">${r.key}</dd><dd class="self">${label}</dd>`)}</dl>
       ${more && html`<div class="more-row"><button class="btn ghost sm" type="button" data-more-inbound>Show more <span aria-hidden="true">▾</span></button></div>`}
     </div>
   </section>`;

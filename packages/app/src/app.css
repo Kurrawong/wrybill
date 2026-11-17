@@ -259,8 +259,8 @@
   .concept dl.nested dt { font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); padding-top: var(--wb-space-0-5); overflow-wrap: anywhere; }
   .concept dl.nested dd { margin: 0; min-width: 0; }
   .concept .vals:has(> dl.nested) { display: flex; flex-direction: column; align-items: stretch; gap: var(--wb-space-2); }
-  /* Inbound references put the subject first and the property after it, as in the triple. */
-  .concept dl.inbound { grid-template-columns: minmax(0, max-content) minmax(120px, 1fr); }
+  /* Inbound references read as triples: subject, property, then this resource as the object. */
+  .concept dl.inbound { grid-template-columns: minmax(0, max-content) minmax(0, max-content) minmax(80px, 1fr); }
   .concept dl.inbound dt { font: inherit; color: inherit; padding-top: 0; }
   /* The rows and Show more share one card, so the button reads as part of the list. */
   .concept .inbound-card { background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); padding: var(--wb-space-3) var(--wb-space-4); }
@@ -273,6 +273,7 @@
   }
   .concept .inbound-card .more-row .btn { color: var(--wb-muted); }
   .concept dl.inbound dd { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); padding-top: var(--wb-space-0-5); overflow-wrap: anywhere; }
+  .concept dl.inbound dd.self { font: inherit; padding-top: 0; }
   .ctx-canvas { height: 340px; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); overflow: hidden; }
   .ctx-canvas wrybill-canvas { height: 100%; }
 
