@@ -134,6 +134,8 @@ export class WrybillCanvas extends HTMLElement {
   #raf = 0;
   #ticket = 0;
   #pendingFit = false;
+  /** Whether the view has been fitted since the current tree's cards were built. */
+  #placed = false;
   #drag: { x: number; y: number; vx: number; vy: number; id: number; on: boolean } | null = null;
   #dragged = false;
   #lastSize = { w: 0, h: 0 };
@@ -386,6 +388,7 @@ export class WrybillCanvas extends HTMLElement {
     this.#edges = [];
     this.#search = undefined;
     this.#labelWidths.clear();
+    this.#placed = false;
     this.#buildNodes();
     this.#computeHits();
     this.#relayout(true);
@@ -823,7 +826,14 @@ export class WrybillCanvas extends HTMLElement {
     const m = 32;
     const k = Math.max(.15, Math.min(1.1, (r.width - 2 * m) / (x1 - x0), (r.height - 2 * m) / (y1 - y0)));
     this.#vt = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: Math.max(m, (r.height - (y1 - y0) * k) / 2) - y0 * k };
-    this.#applyView(true);
+    if (this.#placed) { this.#applyView(true); return; }
+    // New cards are placed at once: easing from the last tree's view would draw them at that
+    // view's scale first and then move them, on every load. Reading the computed transform makes
+    // the browser take this one as the start of any transition, as when the first resize
+    // observation fits again before the first paint.
+    this.#applyView(false);
+    void getComputedStyle(this.#world).transform;
+    this.#placed = true;
   }
 
   #centerOn(id: string) {

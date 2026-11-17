@@ -112,8 +112,10 @@
   .toolbar .sep { width: 1px; height: 20px; background: var(--wb-border); margin: 0 var(--wb-space-1); }
   .tog { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); font-size: var(--wb-text-sm); color: var(--wb-muted); cursor: pointer; white-space: nowrap; }
   /* The filter: one control holding the icon, the field, the count and the step buttons. */
+  /* A set width: sized by its input, the box changed width when the web fonts replaced the
+     fallback, which could rewrap the toolbar and move the canvas below it after the first fit. */
   .filterbox {
-    position: relative; display: inline-flex; align-items: center; gap: var(--wb-space-1); height: var(--wb-control-h); min-width: 200px;
+    position: relative; display: inline-flex; align-items: center; gap: var(--wb-space-1); height: var(--wb-control-h); width: 250px;
     padding: 0 var(--wb-space-1) 0 var(--wb-space-2-5); border: 1px solid var(--wb-border-strong); border-radius: var(--wb-radius-sm); background: var(--wb-surface);
   }
   .filterbox:focus-within { border-color: var(--wb-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-accent) 22%, transparent); }
