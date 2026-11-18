@@ -116,5 +116,6 @@ The repository is a pnpm workspace:
 | `packages/cli` | The command-line tool. |
 | `packages/app` | The web app. |
 
+Packages import each other's TypeScript source, so only the CLI and the app have a build step.
 
 [docs/architecture.md](docs/architecture.md) records the decisions on where data comes from and how queries run, and which parts of that design are built.
