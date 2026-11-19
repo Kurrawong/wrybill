@@ -1,5 +1,5 @@
 import {
-  IDX, SparqlError, callText, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
+  IDX, SparqlError, callText, migrateSchemeSources, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
   cardValuesQuery, childOptions, coverageQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
@@ -11,6 +11,7 @@ import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
 import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
+import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -213,8 +214,12 @@ function openIndex() {
   const stored = get(formKey());
   const shipped = stored ? undefined : shippedForm(page.endpoint, page.index);
   if (stored || shipped) { try { form = reconcileForm(formFromJsonLd(stored ? JSON.parse(stored) : shipped), ix); } catch { form = undefined; } }
+  // Lists that read concept schemes with SPARQL now read them from the reference index.
+  const migrated = form ? migrateSchemeSources(form, refIndex()) : undefined;
+  if (migrated) form = migrated.form;
   // The roles come from the endpoint's settings, not from the saved form.
   page.form = { ...(form ?? defaultForm(ix)), index: page.index, refIndex: page.reference };
+  if (stored && migrated?.moved.length) saveForm();
   page.lookups.clear();
   page.coverage = undefined;
   page.cardValues.clear();
@@ -1345,18 +1350,23 @@ async function loadBlockLabels(el: HTMLElement, ctx: LuceneContext) {
   if (alive(el)) void drawForm(el, ctx);
 }
 
-const SOURCE_NAMES: Record<ValueSource['kind'], string> = { distinct: 'Index values', schemes: 'Concept schemes', query: 'SPARQL query', ref: 'Reference index' };
+/** An IRI as a prefixed name where a known prefix covers it, for tooltips. */
+const compactIri = (iri: string) => { for (const [p, ns] of Object.entries(queryPrefixes())) if (iri.startsWith(ns)) return `${p}:${iri.slice(ns.length)}`; return `<${iri}>`; };
 const DISPLAY_NAMES = { bars: 'Bars', area: 'Area', steps: 'Steps', none: 'No histogram' } as const;
 const CONTROL_NAMES: Record<Control, string> = { text: 'Text', terms: 'List', range: 'Range', lookup: 'Lookup' };
 
 function sourceEditor(it: FormItem, i: number, f: IndexField): SafeHtml {
   const src = it.source;
-  const kinds = Object.keys(SOURCE_NAMES) as ValueSource['kind'][];
+  const menu = sourceMenu(src?.kind);
+  const chosen = menu.find(o => o.kind === src?.kind);
   return html`
-    <select data-key="${`src:${i}`}" data-src="${i}" aria-label="Values from">
-      ${!src && html`<option value="" selected>Values from…</option>`}
-      ${kinds.map(k => html`<option value="${k}"${src?.kind === k && html` selected`}${k === 'distinct' && !f.facetable && html` disabled`}>${SOURCE_NAMES[k]}</option>`)}
-    </select>
+    <div class="e-pick">
+      <select data-key="${`src:${i}`}" data-src="${i}" aria-label="Values from" title="${chosen?.title ?? ''}">
+        ${!src && html`<option value="" selected>Values from…</option>`}
+        ${menu.map(o => html`<option value="${o.kind}" title="${o.title}"${src?.kind === o.kind && html` selected`}${o.kind === 'distinct' && !f.facetable && html` disabled`}>${o.label}</option>`)}
+      </select>
+      ${chosen && html`<a class="e-help" href="${chosen.docs}" target="_blank" rel="noopener" title="${chosen.title}" aria-label="${`About ${chosen.label}`}">?</a>`}
+    </div>
     ${src?.kind === 'schemes' && html`<div class="e-list">${schemes.length ? schemes.map(s => html`<label class="facet-row"><input type="checkbox" data-scheme="${i}" value="${s.iri}"${src.schemes.includes(s.iri) && html` checked`}><span class="facet-label" title="${s.iri}">${s.label}</span><span class="facet-n">${s.concepts}</span></label>`) : html`<p class="meta">No schemes</p>`}</div>`}
     ${src?.kind === 'query' && html`<textarea class="e-query" data-key="${`q:${i}`}" data-query="${i}" rows="6" spellcheck="false" aria-label="SELECT ?value ?label" placeholder="SELECT ?value ?label WHERE { … }">${src.query}</textarea>`}
     ${src?.kind === 'ref' && refScope(i, src, true)}`;
@@ -1366,11 +1376,15 @@ function sourceEditor(it: FormItem, i: number, f: IndexField): SafeHtml {
 function refScope(i: number, src: Extract<ValueSource, { kind: 'ref' }>, typeahead: boolean): SafeHtml | '' {
   const ref = refIndex();
   if (!ref) return '';
+  const field = src.field ? fieldOf(src.field, ref) : undefined;
   return html`
-      <select data-key="${`rf:${i}`}" data-ref-field="${i}" aria-label="${`${ref.id} field`}" title="${`Field of ${ref.id}`}">
+      <div class="e-pick">
+      <select data-key="${`rf:${i}`}" data-ref-field="${i}" aria-label="${`${ref.id} field`}" title="${field ? refFieldTitle(ref.id, field, compactIri) : `Field of ${ref.id}`}">
         <option value=""${!src.field && html` selected`}>${typeahead ? 'Field…' : 'Any entity'}</option>
-        ${ref.fields.filter(x => x.type === 'KEYWORD').map(x => html`<option value="${x.iri}"${src.field === x.iri && html` selected`}>${x.name}</option>`)}
+        ${ref.fields.filter(x => x.type === 'KEYWORD').map(x => html`<option value="${x.iri}" title="${refFieldTitle(ref.id, x, compactIri)}"${src.field === x.iri && html` selected`}>${x.name}</option>`)}
       </select>
+      ${field && html`<a class="e-help" href="${REF_FIELD_DOCS}" target="_blank" rel="noopener" title="${refFieldTitle(ref.id, field, compactIri)}" aria-label="${`About ${field.name}`}">?</a>`}
+      </div>
       ${src.field && fieldOf(src.field, ref)?.facetable && html`<div class="e-list" data-ref-values="${i}">${refFieldValues(i, src)}</div>`}
       ${typeahead && html`<select data-key="${`rp:${i}`}" data-ref-prefix="${i}" aria-label="Typeahead field">
         <option value=""${!src.prefixField && html` selected`}>No typeahead</option>
