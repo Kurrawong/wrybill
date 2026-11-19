@@ -95,13 +95,13 @@ const typeLabel = (t: string) => TYPE_LABEL[t] ?? t;
 export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Promise<void> {
   const alive = () => el.isConnected && location.pathname.replace(/\/+$/, '').endsWith('/index-builder');
   if (!hooks.bundleUrl) {
-    el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index builder</h1></header><p class="empty">No index library</p></div>`);
+    el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index configuration</h1></header><p class="empty">No index library</p></div>`);
     return;
   }
-  el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index builder</h1></header><p class="empty">Loading…</p></div>`);
+  el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index configuration</h1></header><p class="empty">Loading…</p></div>`);
   let b: Builder;
   try { b = await getBuilder(hooks.bundleUrl); } catch (e) {
-    el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index builder</h1></header><p class="empty">${(e as Error).message}</p></div>`);
+    el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index configuration</h1></header><p class="empty">${(e as Error).message}</p></div>`);
     return;
   }
   if (!alive()) return;
@@ -199,7 +199,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const restore = keep();
     el.innerHTML = String(html`<div class="doc ib">
       <header class="doc-head ib-head">
-        <h1>Index builder</h1>
+        <h1>Index configuration</h1>
         <div class="seg" role="group" aria-label="View">
           <button type="button" data-view="classes" aria-pressed="${view === 'classes'}">Classes</button>
           <button type="button" data-view="fields" aria-pressed="${view === 'fields'}">Fields</button>
