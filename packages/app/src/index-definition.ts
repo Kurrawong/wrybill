@@ -18,6 +18,7 @@ export const DEFINITION_PREFIXES: Record<string, string> = {
   rdfs: 'http://www.w3.org/2000/01/rdf-schema#', xsd: 'http://www.w3.org/2001/XMLSchema#',
   owl: 'http://www.w3.org/2002/07/owl#', skos: 'http://www.w3.org/2004/02/skos/core#',
   dcterms: 'http://purl.org/dc/terms/', schema: 'https://schema.org/', prov: 'http://www.w3.org/ns/prov#',
+  fuseki: 'http://jena.apache.org/fuseki#', ja: 'http://jena.hpl.hp.com/2005/11/Assembler#', tdb2: 'http://jena.apache.org/2016/tdb#',
 };
 
 /** The field types, by the local name of their `idx:` class, with a label each. */
