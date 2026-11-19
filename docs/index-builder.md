@@ -6,10 +6,11 @@ The Index page (`/index-builder`) builds a SHACL-mode index definition for the K
 | --- | --- |
 | Profiling queries | [packages/core/src/sparql/queries.ts](../packages/core/src/sparql/queries.ts) |
 | Profiles and field suggestions | [packages/core/src/indexconfig/profile.ts](../packages/core/src/indexconfig/profile.ts) |
-| The definition store | [packages/core/src/indexconfig/definition-store.ts](../packages/core/src/indexconfig/definition-store.ts) |
+| The definition store | [packages/core/src/indexconfig/definition-store.ts](../packages/core/src/indexconfig/definition-store.ts), run in a Web Worker by [definition-worker.ts](../packages/core/src/indexconfig/definition-worker.ts) through [definition-client.ts](../packages/core/src/indexconfig/definition-client.ts) |
 | Import and export | [packages/core/src/indexconfig/roundtrip.ts](../packages/core/src/indexconfig/roundtrip.ts) |
 | Edits | [packages/app/src/index-builder-model.ts](../packages/app/src/index-builder-model.ts) |
 | The page | [packages/app/src/index-builder.ts](../packages/app/src/index-builder.ts) |
+| The field editor, shared with the index-config form | [packages/app/src/index-editors.ts](../packages/app/src/index-editors.ts) |
 | Tests | [test/index-builder.test.ts](../test/index-builder.test.ts) |
 
 ## Setting it up
@@ -52,7 +53,7 @@ A property with more values than resources is also multi-valued; without `idx:mu
 
 ## The definition store
 
-`DefinitionStore` holds the configuration in an Oxigraph store and runs the bundle with the runtime against it. The page calls these names:
+`DefinitionStore` holds the configuration in an Oxigraph store and runs the bundle with the runtime against it. In the page it runs in a Web Worker, so the store's updates and the check queries do not hold up the main thread; `DefinitionClient` forwards each call to it, and the page falls back to a store on the main thread where a worker cannot start. After each change the page reads the store once and draws every view from that snapshot, so switching views or expanding a card does not query the store. While a change runs the page shows Working… and takes no other edit. The page calls these names:
 
 | Action | Library call |
 | --- | --- |
@@ -61,7 +62,7 @@ A property with more values than resources is also multi-valued; without `idx:mu
 | Skip a class | `remove-shape` |
 | Bind a property or path | `put-field` for a new field, then `bind-field` |
 | Unbind | `unbind-field`, then `remove-field` when no shape uses the field |
-| Change a field | `put-field` with every property the field has, changed |
+| Change a field | **Edit** in the field view opens the field editor that the index-config form uses; **Save field** runs `put-field` with the flags that differ from the fork's defaults |
 | Checks | every query whose name starts `check-`, except `check-definition`, with no arguments |
 
 The runtime returns nothing from an update, so `update` compares the store before and after: an update the library refused leaves it unchanged, and the page shows "Not applied". After each change the store is saved in local storage as N-Triples (`wrybill.index-builder`), with the imported file's prefixes.

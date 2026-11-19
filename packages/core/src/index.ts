@@ -37,3 +37,4 @@ export * from './facet/state-url.ts';
 export * from './indexconfig/profile.ts';
 export * from './indexconfig/roundtrip.ts';
 export * from './indexconfig/definition-store.ts';
+export * from './indexconfig/definition-client.ts';

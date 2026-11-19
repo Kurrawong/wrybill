@@ -45,10 +45,29 @@ export interface Breach {
   detail: string;
 }
 
+/**
+ * What the index builder needs from a definition store. `DefinitionStore` implements it in the
+ * thread that creates it; `DefinitionClient` (definition-client.ts) implements it by messages to a
+ * `DefinitionStore` in a Web Worker, so that Oxigraph's queries and updates and the checks do not
+ * run on the page's main thread.
+ */
+export interface DefinitionApi {
+  /** The names of the check queries `check` runs. */
+  readonly checks: string[];
+  quads(): Promise<Quad[]>;
+  dump(): Promise<string>;
+  replace(quads: Quad[]): Promise<void>;
+  add(quads: Quad[]): Promise<void>;
+  update(name: string, a: Record<string, Arg>): Promise<boolean>;
+  select(name: string, a?: Record<string, Arg>): Promise<Row[]>;
+  addConstructed(name: string, a: Record<string, Arg>): Promise<void>;
+  check(): Promise<Breach[]>;
+}
+
 type Ox = Awaited<ReturnType<typeof loadOxigraph>>;
 type OxStore = InstanceType<Ox['Store']>;
 
-export class DefinitionStore {
+export class DefinitionStore implements DefinitionApi {
   readonly #ox: Ox;
   readonly #store: OxStore;
   readonly #lib: QueryLibrary;
@@ -73,7 +92,7 @@ export class DefinitionStore {
   get size(): number { return this.#store.size; }
 
   /** Every triple, as core terms. */
-  quads(): Quad[] {
+  async quads(): Promise<Quad[]> {
     const term = (t: { termType: string; value: string; language?: string; datatype?: { value: string } }): Term =>
       t.termType === 'NamedNode' ? namedNode(t.value) : t.termType === 'BlankNode' ? blankNode(t.value)
         : literal(t.value, t.language ? t.language : t.datatype ? namedNode(t.datatype.value) : undefined);
@@ -83,15 +102,17 @@ export class DefinitionStore {
   }
 
   /** The triples as N-Triples, to keep in local storage. */
-  dump(): string { return this.#store.dump({ format: 'application/n-triples', from_graph_name: this.#ox.defaultGraph() }); }
+  async dump(): Promise<string> { return this.#dump(); }
+
+  #dump(): string { return this.#store.dump({ format: 'application/n-triples', from_graph_name: this.#ox.defaultGraph() }); }
 
   /** Replaces every triple with these. */
-  replace(quads: Quad[]): void {
+  async replace(quads: Quad[]): Promise<void> {
     this.#store.update('CLEAR DEFAULT');
-    this.add(quads);
+    await this.add(quads);
   }
 
-  add(quads: Quad[]): void {
+  async add(quads: Quad[]): Promise<void> {
     if (quads.length) this.#store.load(toNTriples(quads), { format: 'application/n-triples' });
   }
 
@@ -100,9 +121,9 @@ export class DefinitionStore {
    * own checks refused its arguments, or it had nothing to do.
    */
   async update(name: string, a: Record<string, Arg>): Promise<boolean> {
-    const before = this.dump();
+    const before = this.#dump();
     await this.#lib.update(name).run(toWire(args(a)));
-    return this.dump() !== before;
+    return this.#dump() !== before;
   }
 
   async select(name: string, a: Record<string, Arg> = {}): Promise<Row[]> {

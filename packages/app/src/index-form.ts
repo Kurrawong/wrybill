@@ -3,6 +3,7 @@ import { toReadableTurtle } from '@wrybill/core';
 import type { ToolPage } from './deployment.ts';
 import type { Args, QueryDetail, RunResult, SqlibApi } from './sqlib-api.ts';
 import { downloadTurtle } from './tool-ui.ts';
+import { fieldEditor, readFieldEditor } from './index-editors.ts';
 import {
   DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, IDX, compactIri, expandIri, generatedDirectories, generatedIndexIri, pathText, readDefinition,
   type Field, type IndexDefinition,
@@ -96,24 +97,7 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
 
   const typeLabel = (t: string) => FIELD_TYPES.find(([k]) => k === t)?.[1] ?? t;
   // The library's example fills the first field only; after that a new field starts empty.
-  const fieldForm = (f?: Field, ex: Args = fieldsAll().length ? {} : exField) => html`
-    <form class="ix-form" data-form="field" novalidate>
-      <div class="ix-row">
-        <label class="ix-f"><span>Name</span><input name="fieldName" value="${f?.name ?? first(ex, 'fieldName')}" required autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span>Type</span><select name="fieldType">${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${(f?.type ?? (first(ex, 'fieldType').replace(IDX, '') || 'TextField')) === k && html` selected`}>${l}</option>`)}</select></label>
-      </div>
-      <div class="ix-flags">${FIELD_FLAGS.map(([k, l, dflt]) => {
-        const on = f ? f.flags[k] ?? dflt : (ex[k]?.[0] ? ex[k][0] === 'true' : dflt);
-        return html`<label class="ix-check" title="${`idx:${k}`}"><input type="checkbox" name="${k}"${on && html` checked`}> ${l}</label>`;
-      })}</div>
-      <details class="ix-more"><summary>More</summary>
-        <label class="ix-f"><span title="The field's IRI. Empty: field: and the name">IRI</span><input name="field" value="${f?.iri ?? ''}" placeholder="field:name" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="idx:analyzer">Analyzer</span><input name="analyzer" value="${f?.analyzer ? c(f.analyzer) : ''}" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer</span><input name="queryAnalyzer" value="${f?.queryAnalyzer ? c(f.queryAnalyzer) : ''}" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="idx:normalizer">Normalizer</span><input name="normalizer" value="${f?.normalizer ? c(f.normalizer) : ''}" autocomplete="off" spellcheck="false"></label>
-      </details>
-      <div class="ix-actions"><button class="btn" type="submit" title="${tip('putField')}">${f ? 'Save field' : 'Add field'}</button>${f && html`<button class="link" type="button" data-cancel-field>Cancel</button>`}<span class="ix-status" role="status"></span></div>
-    </form>`;
+  const fieldForm = (f?: Field, ex: Args = fieldsAll().length ? {} : exField) => fieldEditor(f, { example: ex, compact: c, tip: tip('putField') });
 
   const draw = () => {
     const fields = fieldsAll();
@@ -318,15 +302,14 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
       } else if (kind === 'target') {
         await after('shape', await run('addTargetClass', { shape: v('shape'), targetClass: expandIri(v('targetClass')) }), 'Class added');
       } else if (kind === 'field') {
-        const name = v('fieldName');
-        const iri = v('field') ? expandIri(v('field')) : `${FIELD_NS}${name}`;
-        const flags = Object.fromEntries(FIELD_FLAGS.map(([k]) => [k, on(k)]));
-        // A flag at the fork's default is left out, so the definition states only what differs.
-        const differing = Object.fromEntries(FIELD_FLAGS.filter(([k, , d]) => flags[k] !== d).map(([k]) => [k, flags[k]]));
+        const fe = readFieldEditor(form);
+        const name = fe.name;
+        const iri = fe.iri ?? `${FIELD_NS}${name}`;
+        const flags = fe.flags;
         const isNew = !fieldsAll().some(f => f.iri === iri);
         const r = await run('putField', {
-          field: iri, fieldName: name, fieldType: IDX + v('fieldType'), ...differing,
-          analyzer: v('analyzer') && expandIri(v('analyzer')), queryAnalyzer: v('queryAnalyzer') && expandIri(v('queryAnalyzer')), normalizer: v('normalizer') && expandIri(v('normalizer')),
+          field: iri, fieldName: name, fieldType: IDX + fe.type, ...fe.differing,
+          analyzer: fe.analyzer, queryAnalyzer: fe.queryAnalyzer, normalizer: fe.normalizer,
         });
         if (r.kind === 'update') unbound.set(iri, { iri, name, type: v('fieldType'), flags });
         await after('field', r, isNew ? 'Added' : 'Saved');

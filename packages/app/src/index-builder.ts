@@ -1,16 +1,17 @@
 import { html } from '@wrybill/render';
 import {
-  CONFIG_BASE, SKOLEM, fieldNameFor, notEditable, readProfile, suggestField,
-  type Breach, type ExportBundle, type FieldSuggestion, type NotEditable, type ValueProfile, type Row, type Runner,
+  CONFIG_BASE, DefinitionClient, SKOLEM, fieldNameFor, notEditable, readProfile, suggestField,
+  type Breach, type ExportBundle, type FieldSuggestion, type NotEditable, type Quad, type ValueProfile, type Row, type Runner,
 } from '@wrybill/core';
+import { fieldEditor, readFieldEditor } from './index-editors.ts';
 import { labelsFor } from './labels.ts';
 import {
   DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, compactIri, expandIri, generatedDirectories, indexSlug, pathText,
   type Field, type IndexDefinition, type Shape, type Step,
 } from './index-definition.ts';
 import {
-  bind, createIndex, definition, exportConfig, fieldIri, importConfig, indexClass, newBuilder, putField, skipClass, specFrom, unbind,
-  type Builder, type FieldSpec,
+  bind, createIndex, definitionOf, exportConfig, fieldIri, importConfig, indexClass, newBuilder, putField, skipClass, specFrom, unbind,
+  type Builder,
 } from './index-builder-model.ts';
 
 /**
@@ -20,7 +21,9 @@ import {
  * indexed each property can feed a field, with a field type suggested from the profile. The field
  * view lists the fields with the shapes and paths that feed them. The definition, with the Fuseki
  * configuration around it, is held in this browser and edited by the index-config library's
- * updates (index-builder-model.ts); docs/index-builder.md in jena-lucene-demo is the design.
+ * updates (index-builder-model.ts), run in a Web Worker so that the store's queries and the checks
+ * stay off the main thread. Each redraw reads one snapshot of the store, taken after each change.
+ * docs/index-builder.md in jena-lucene-demo is the design.
  */
 
 export interface BuilderHooks {
@@ -55,6 +58,13 @@ let newOpen = false;
 let status = '';
 /** A form whose typed values the next redraw drops, after it was submitted: `form|shape|`. */
 let dropForm: string | undefined;
+/** The store as last read, and what is drawn from it; replaced after each change. */
+interface Snapshot { quads: Quad[]; def?: IndexDefinition; extras: NotEditable[] }
+let snap: Snapshot = { quads: [], extras: [] };
+/** A change is running: the page shows Working… and takes no other edit until it ends. */
+let busy = false;
+/** The field whose editor is open in the field view. */
+let editing: string | undefined;
 
 function load(): { nt: string; prefixes: Record<string, string> } | undefined {
   try {
@@ -63,8 +73,32 @@ function load(): { nt: string; prefixes: Record<string, string> } | undefined {
   } catch { return undefined; }
 }
 
-function save(b: Builder) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nt: b.store.dump(), prefixes: b.prefixes })); } catch { /* storage full or blocked: the definition stays in this page */ }
+async function save(b: Builder) {
+  const nt = await b.store.dump();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nt, prefixes: b.prefixes })); } catch { /* storage full or blocked: the definition stays in this page */ }
+}
+
+async function refresh(b: Builder) {
+  const quads = await b.store.quads();
+  const def = definitionOf(quads);
+  snap = { quads, def, extras: def ? notEditable(quads) : [] };
+}
+
+/**
+ * The definition store in a Web Worker, where the browser has them; else in this thread. The
+ * worker's URL is written here, in the app, so that Vite bundles the worker module.
+ */
+async function makeBuilder(bundle: ExportBundle): Promise<Builder> {
+  const saved = load();
+  if (typeof Worker === 'undefined') return newBuilder(bundle, saved);
+  const worker = new Worker(new URL('../../core/src/indexconfig/definition-worker.ts', import.meta.url), { type: 'module' });
+  try {
+    return await newBuilder(bundle, saved, await DefinitionClient.create(worker, bundle, saved?.nt ?? ''));
+  } catch (e) {
+    worker.terminate();
+    console.warn(`Index builder: no worker (${(e as Error).message}); the store runs in the page`);
+    return newBuilder(bundle, saved);
+  }
 }
 
 async function getBuilder(url: string): Promise<Builder> {
@@ -73,7 +107,7 @@ async function getBuilder(url: string): Promise<Builder> {
     builder = fetch(url, { cache: 'no-cache' }).then(r => {
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return r.json() as Promise<ExportBundle>;
-    }).then(bundle => newBuilder(bundle, load()));
+    }).then(makeBuilder).then(async b => { await refresh(b); return b; });
     builder.catch(() => { builder = undefined; });
   }
   return builder;
@@ -110,7 +144,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   // An IRI relative to the configuration file, such as <#index>, is shown as the file writes it.
   const c = (iri: string) => (iri.startsWith(CONFIG_BASE) ? `<${iri.slice(CONFIG_BASE.length)}>` : iri.startsWith(SKOLEM) ? '[ ]' : compactIri(iri, prefixes()));
   /** The class of an analyzer node, such as text:EdgeNGramAnalyzer. */
-  const analyzerClass = (node: string) => b.store.quads().find(q => q.subject.value === node && q.predicate.value === RDF_TYPE)?.object.value;
+  const analyzerClass = (node: string) => snap.quads.find(q => q.subject.value === node && q.predicate.value === RDF_TYPE)?.object.value;
   const label = (iri: string) => labels.get(iri) ?? c(iri);
 
   // Classes, once per source.
@@ -153,19 +187,32 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     }, e => { profiles.set(k, { error: (e as Error).message }); draw(); });
   }
 
+  /** Runs one change: Working… while it runs, then a new snapshot, saved, drawn and checked. */
   async function act(f: () => Promise<unknown>) {
+    if (busy) return;
+    busy = true;
+    draw();
     try {
       await f();
       status = '';
     } catch (e) { status = (e as Error).message; }
-    save(b);
+    try { await refresh(b); await save(b); } catch (e) { status = (e as Error).message; }
     breaches = undefined;
+    busy = false;
     draw();
   }
 
+  let checking = false;
+  /** The check queries, run in the worker; the bar says Checking… until they answer. */
   async function check() {
-    if (breaches || !definition(b)) return;
-    breaches = await b.store.check().catch(e => [{ check: 'check', rule: 'error', focus: '', detail: (e as Error).message }]);
+    if (breaches || checking || !snap.def) return;
+    checking = true;
+    const quads = snap.quads;
+    const found = await b.store.check().catch(e => [{ check: 'check', rule: 'error', focus: '', detail: (e as Error).message }]);
+    checking = false;
+    // A change made while the checks ran is checked again.
+    if (snap.quads !== quads) { void check(); return; }
+    breaches = found;
     if (alive()) draw();
   }
 
@@ -193,11 +240,10 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   function draw() {
     if (!alive()) return;
-    const def = definition(b);
+    const { def, extras } = snap;
     const view = params().get('view') === 'fields' ? 'fields' : 'classes';
-    const extras = def ? notEditable(b.store.quads()) : [];
     const restore = keep();
-    el.innerHTML = String(html`<div class="doc ib">
+    el.innerHTML = String(html`<div class="doc ib${busy ? ' busy' : ''}" aria-busy="${busy}">
       <header class="doc-head ib-head">
         <h1>Index configuration</h1>
         <div class="seg" role="group" aria-label="View">
@@ -206,7 +252,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         </div>
       </header>
       ${bar(def)}
-      ${(!def || newOpen) && newForm(def)}
+      ${indexPanel(def)}
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
       ${view === 'fields' ? fieldView(def, extras) : classView(def, extras)}
     </div>`);
@@ -217,29 +263,44 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   function bar(def: IndexDefinition | undefined) {
     const n = breaches?.length;
     return html`<div class="ib-bar">
-      ${def && html`<span class="mono ib-index" title="${def.directory ? `text:directory ${def.directory}` : ''}">${c(def.iri)}</span>`}
-      ${def && (breaches === undefined
-        ? html`<span class="muted ib-checks">Checking…</span>`
+      ${busy ? html`<span class="muted ib-checks" role="status">Working…</span>`
+        : !def ? html`<span class="muted ib-checks"></span>`
+        : breaches === undefined ? html`<span class="muted ib-checks">Checking…</span>`
         : n === 0 ? html`<span class="ib-checks good" title="${`${b.store.checks.length} check queries`}">✓ Checks pass</span>`
-        : html`<button type="button" class="link ib-checks bad" data-problems aria-expanded="${showProblems}">${n} ${n === 1 ? 'problem' : 'problems'}</button>`)}
+        : html`<button type="button" class="link ib-checks bad" data-problems aria-expanded="${showProblems}">${n} ${n === 1 ? 'problem' : 'problems'}</button>`}
       <span class="ib-actions">
-        ${def && html`<button type="button" class="btn" data-download>Download config.ttl</button>`}
+        <button type="button" class="btn" data-download${!def && html` disabled`}>Download config.ttl</button>
         <label class="btn ib-upload">Upload<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
-        ${def && html`<button type="button" class="link" data-new>New</button>`}
       </span>
       <span class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></span>
     </div>
     ${showProblems && n ? html`<ul class="ib-problems">${breaches!.map(x => html`<li><span class="mono">${x.rule}</span> ${x.focus && html`<span class="muted mono">${c(x.focus)}</span>`} ${x.detail}</li>`)}</ul>` : ''}`;
   }
 
-  function newForm(def: IndexDefinition | undefined) {
+  /** The index: its settings once it exists, the form for a new one before that or after New. Both fill the same box, so the cards below do not move. */
+  function indexPanel(def: IndexDefinition | undefined) {
+    if (def && !newOpen) {
+      const one = (p: string) => snap.quads.find(q => q.predicate.value === p)?.object.value;
+      const tdb = one('http://jena.apache.org/2016/tdb#location');
+      const service = one('http://jena.apache.org/fuseki#name');
+      return html`<section class="ib-new ib-index-panel" aria-label="Index">
+        <dl class="ib-settings">
+          <div><dt>Name</dt><dd>${def.indexId ?? ''}</dd></div>
+          <div><dt>IRI</dt><dd class="mono">${c(def.iri)}</dd></div>
+          <div><dt title="text:directory">Lucene index</dt><dd class="mono">${def.directory === 'mem' ? 'In memory' : def.directory ?? ''}</dd></div>
+          <div><dt title="tdb2:location">TDB2</dt><dd class="mono">${tdb ?? 'In memory'}</dd></div>
+          <div><dt title="fuseki:name">Service</dt><dd class="mono">${service ? `/${service}` : ''}</dd></div>
+        </dl>
+        <div class="ix-actions"><button type="button" class="link" data-new>New index</button></div>
+      </section>`;
+    }
     return html`<form class="ib-new ix-form" data-form="new" novalidate>
       <div class="ix-row">
-        <label class="ix-f"><span title="text:indexId; the IRI is urn:index: and the name">Index name</span><input name="name" required autocomplete="off" spellcheck="false" placeholder="mining"></label>
+        <label class="ix-f"><span title="text:indexId; the IRI is urn:index: and the name">Name</span><input name="name" required autocomplete="off" spellcheck="false" placeholder="mining"></label>
       </div>
       <details class="ix-more"><summary>More</summary>
-        <label class="ix-f"><span title="text:directory. Empty: on disk under the name">Lucene directory</span><input class="mono" name="directory" placeholder="${generatedDirectories('name').lucene.replace('/name/', '/<name>/')}" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="tdb2:location. Empty: on disk under the name. mem: an in-memory dataset">TDB2 directory</span><input class="mono" name="tdb" placeholder="${generatedDirectories('name').tdb.replace('/name/', '/<name>/')}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="text:directory. Empty: on disk under the name. mem: in memory">Lucene index</span><input class="mono" name="directory" placeholder="${generatedDirectories('name').lucene.replace('/name/', '/<name>/')}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="tdb2:location. Empty: on disk under the name. mem: an in-memory dataset">TDB2</span><input class="mono" name="tdb" placeholder="${generatedDirectories('name').tdb.replace('/name/', '/<name>/')}" autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span title="fuseki:name. Empty: the name">Service</span><input class="mono" name="service" autocomplete="off" spellcheck="false"></label>
       </details>
       <div class="ix-actions"><button class="btn" type="submit">Create</button>${def && html`<button type="button" class="link" data-cancel-new>Cancel</button>`}</div>
@@ -377,32 +438,25 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!def) return '';
     if (!def.fields.length) return html`<p class="empty">No fields</p>`;
     const fedBy = (f: Field) => def.shapes.flatMap(s => s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o })));
-    return html`<ul class="ib-fields">${def.fields.map(f => { const locked = extras.some(x => x.owner === f.iri); return html`<li class="ib-field" data-field-iri="${f.iri}">
+    return html`<ul class="ib-fields">${def.fields.map(f => {
+      const locked = extras.some(x => x.owner === f.iri);
+      const flags = FIELD_FLAGS.filter(([k, , d]) => (f.flags[k] ?? d) !== d || (k === 'facetable' && f.flags[k]));
+      return html`<li class="ib-field" data-field-iri="${f.iri}">
       <div class="ib-fhead">
         <span class="ib-fname">${f.name}</span>
         <span class="mono muted" title="${f.iri}">${c(f.iri)}</span>
-        ${notEditableTag(f.iri, extras)}
-      </div>
-      <div class="ib-fedit">
-        <select data-ftype="${f.iri}" aria-label="${`Type of ${f.name}`}"${locked && html` disabled`}>${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${k === f.type && html` selected`}>${l}</option>`)}</select>
-        ${FIELD_FLAGS.filter(([k]) => ['facetable', 'sortable', 'multiValued', 'defaultSearch', 'stored'].includes(k)).map(([k, l, d]) => html`<label class="ix-check" title="${`idx:${k}`}"><input type="checkbox" aria-label="${`${l}: ${f.name}`}" data-fflag="${k}" data-fiel="${f.iri}"${(f.flags[k] ?? d) && html` checked`}${locked && html` disabled`}> ${l}</label>`)}
+        <span class="muted">${typeLabel(f.type)}</span>
+        ${flags.map(([k, l, d]) => html`<span class="tag" title="${`idx:${k}`}">${(f.flags[k] ?? d) ? l.toLowerCase() : `not ${l.toLowerCase()}`}</span>`)}
         ${f.analyzer && html`<span class="tag" title="idx:analyzer">${c(analyzerClass(f.analyzer) ?? f.analyzer)}</span>`}
+        ${notEditableTag(f.iri, extras)}
+        ${!locked && editing !== f.iri && html`<button type="button" class="link ib-edit" data-edit-field="${f.iri}">Edit</button>`}
       </div>
+      ${editing === f.iri && html`<div class="ib-feditor">${fieldEditor(f, { compact: c, analyzerClass })}</div>`}
       <ul class="ib-fed">${fedBy(f).map(({ s, o }) => html`<li>
         <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span class="mono">${pathText(o, c)}</span>
         <button type="button" class="link danger" data-unbind="${s.iri}" data-field="${f.iri}">Remove</button>
       </li>`)}</ul>
     </li>`; })}</ul>`;
-  }
-
-  /** A field spec for an existing field with one change, keeping everything else put-field would otherwise drop. */
-  function specOf(f: Field, change: Partial<FieldSpec>): FieldSpec {
-    return {
-      name: f.name, type: f.type, facetable: f.flags.facetable, sortable: f.flags.sortable, multiValued: f.flags.multiValued, stored: f.flags.stored,
-      defaultSearch: f.flags.defaultSearch, storeLiteralMetadata: f.flags.storeLiteralMetadata ?? (f.type === 'TemporalField' || undefined),
-      analyzer: f.analyzer ? analyzerClass(f.analyzer) : undefined,
-      ...change,
-    };
   }
 
   function stepsFrom(text: string): Step[] {
@@ -420,7 +474,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const btn = t.closest<HTMLElement>('button');
     if (!btn) return;
     const d = btn.dataset;
-    const def = definition(b);
+    const def = snap.def;
+    if (busy && !d.view && !d.toggle && !d.step && d.problems === undefined) return;
     if (d.view) { setParams(p => { if (d.view === 'fields') p.set('view', 'fields'); else p.delete('view'); }); draw(); }
     else if (d.toggle) {
       const iri = d.toggle;
@@ -437,14 +492,15 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const s = shapeFor(def, d.skip);
       if (s && (!s.occurrences.length || confirm(`Remove ${label(d.skip)} and its ${s.occurrences.length} ${s.occurrences.length === 1 ? 'binding' : 'bindings'}?`))) void act(() => skipClass(b, s.iri));
     } else if (d.unbind && d.field) void act(() => unbind(b, d.unbind!, d.field!));
-    else if (d.download !== undefined) {
-      const blob = new Blob([exportConfig(b)], { type: 'text/turtle' });
+    else if (d.download !== undefined) void exportConfig(b).then(text => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/turtle' }));
       a.download = 'config.ttl';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    } else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
+    });
+    else if (d.editField) { editing = d.editField; draw(); }
+    else if (d.cancelField !== undefined || btn.hasAttribute('data-cancel-field')) { editing = undefined; draw(); } else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
     else if (d.cancelNew !== undefined) { newOpen = false; draw(); }
   };
@@ -452,12 +508,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   el.onchange = e => {
     const t = e.target as HTMLInputElement | HTMLSelectElement;
     const d = t.dataset;
-    const def = definition(b);
+    const def = snap.def;
     if (d.fieldFor !== undefined) {
       const tsel = t.closest('.ib-pfield')?.querySelector<HTMLSelectElement>('select[data-type-for]');
       if (tsel) tsel.hidden = t.value !== '';
       return;
     }
+    if (busy || t.closest('form[data-form="field"]')) return;
     if (d.upload !== undefined && t instanceof HTMLInputElement && t.files?.[0]) {
       const file = t.files[0];
       if (def && !confirm('Replace the current index?')) return;
@@ -481,12 +538,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const type = tsel?.value ?? sug.type;
       const spec = type === sug.type ? specFrom(name, sug) : { name, type, multiValued: sug.multiValued, storeLiteralMetadata: type === 'TemporalField' || undefined };
       void act(() => (existing ? bind(b, shape.iri, path, existing) : bind(b, shape.iri, path, fieldIri(name), spec)));
-    } else if (d.ftype && def) {
-      const f = def.fields.find(x => x.iri === d.ftype);
-      if (f) void act(() => putField(b, f.iri, specOf(f, { type: t.value, storeLiteralMetadata: t.value === 'TemporalField' || f.flags.storeLiteralMetadata || undefined, ...(t.value === 'LatLonField' ? { facetable: undefined, sortable: undefined } : {}) })));
-    } else if (d.fflag && d.fiel && def) {
-      const f = def.fields.find(x => x.iri === d.fiel);
-      if (f) void act(() => putField(b, f.iri, specOf(f, { [d.fflag!]: (t as HTMLInputElement).checked })));
     }
   };
 
@@ -497,6 +548,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   el.onsubmit = e => {
     e.preventDefault();
+    if (busy) return;
     const form = e.target as HTMLFormElement;
     const fd = new FormData(form);
     const val = (k: string) => String(fd.get(k) ?? '').trim();
@@ -507,8 +559,20 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       newOpen = false;
       dropForm = 'new|';
       void act(() => createIndex(b, { name, directory: val('directory') || undefined, tdb: tdb === 'mem' ? '' : tdb || undefined, service: val('service') || undefined }));
+    } else if (form.dataset.form === 'field' && editing) {
+      const f = snap.def?.fields.find(x => x.iri === editing);
+      if (!f) return;
+      const fe = readFieldEditor(form, prefixes());
+      if (!fe.name) return;
+      editing = undefined;
+      void act(() => putField(b, f.iri, {
+        name: fe.name, type: fe.type, ...fe.differing,
+        // A temporal field needs literal metadata; the fork refuses one without it.
+        storeLiteralMetadata: fe.flags.storeLiteralMetadata || fe.type === 'TemporalField' || undefined,
+        analyzer: fe.analyzer, queryAnalyzer: fe.queryAnalyzer, normalizer: fe.normalizer,
+      }));
     } else if (form.dataset.form === 'path') {
-      const def = definition(b);
+      const def = snap.def;
       const path = stepsFrom(val('path'));
       const name = val('field');
       if (!def || !path.length || !name) return;
@@ -525,5 +589,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 /** For tests: forget the builder, the profiles and the labels. */
 export function resetIndexBuilder() {
   builder = undefined; builderUrl = undefined; classes = undefined; profiles.clear(); labels.clear(); breaches = undefined; status = ''; newOpen = false;
+  snap = { quads: [], extras: [] }; busy = false; editing = undefined;
 }
 

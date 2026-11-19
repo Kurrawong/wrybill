@@ -43,7 +43,7 @@ describe('index builder round trip', () => {
   it('imports the fork docs configuration and exports an isomorphic graph', async () => {
     const b = await newBuilder(bundle);
     await importConfig(b, forkConfig);
-    const out = exportConfig(b);
+    const out = await exportConfig(b);
     expect(out).toContain('@prefix : <#> .');
     expect(out).not.toContain(SKOLEM);
     expect(out).not.toContain(CONFIG_BASE);
@@ -72,7 +72,7 @@ describe('index builder round trip', () => {
   it('reads an imported definition with its blank shape and field named', async () => {
     const b = await newBuilder(bundle);
     await importConfig(b, forkConfig);
-    const d = definition(b)!;
+    const d = (await definition(b))!;
     expect(d.shapes.map(s => s.targetClasses[0])).toEqual([`${EX}Book`, `${EX}Borehole`, `${EX}Report`]);
     expect(d.fields.find(f => f.name === 'reportTitle')?.iri.startsWith(SKOLEM)).toBe(true);
   });
@@ -80,10 +80,10 @@ describe('index builder round trip', () => {
   it('keeps edits to an imported configuration through export, and the wrapper verbatim', async () => {
     const b = await newBuilder(bundle);
     await importConfig(b, forkConfig);
-    const d = definition(b)!;
+    const d = (await definition(b))!;
     const book = d.shapes[0].iri;
     await bind(b, book, [{ iri: `${EX}year`, inverse: false }], fieldIri('year'), { name: 'year', type: 'LongField', sortable: true });
-    const out = exportConfig(b);
+    const out = await exportConfig(b);
     expect(out).toContain('fuseki:name "books"');
     expect(out).toMatch(/idx:field field:year/);
     expect(await b.store.check()).toEqual([]);
@@ -102,14 +102,14 @@ describe('index builder edits', () => {
     await bind(b, site, [{ iri: `${EX}commodity`, inverse: false }], fieldIri('commodity'), { name: 'commodity', type: 'KeywordField', facetable: true });
     await bind(b, report, [{ iri: `${EX}site`, inverse: false }, { iri: `${EX}state`, inverse: false }], fieldIri('siteState'), { name: 'siteState', type: 'KeywordField', facetable: true });
     expect(await b.store.check()).toEqual([]);
-    const d = definition(b)!;
+    const d = (await definition(b))!;
     expect(d.shapes).toHaveLength(2);
     expect(d.fields.map(f => f.name)).toEqual(['commodity', 'label', 'siteState']);
-    const out = exportConfig(b);
+    const out = await exportConfig(b);
     expect(out).toContain('tdb2:location "/fuseki/run/databases/mining/tdb2"');
     expect(out).toContain('text:directory "/fuseki/run/databases/mining/lucene"');
     expect(out).toMatch(/sh:path \( <http:\/\/example\.org\/site> <http:\/\/example\.org\/state> \)/);
-    expect(isomorphic(parseQuads(out, CONFIG_BASE), b.store.quads())).toBe(true);
+    expect(isomorphic(parseQuads(out, CONFIG_BASE), await b.store.quads())).toBe(true);
   });
 
   it('unbinds, removes an unused field, and skips a class', async () => {
@@ -118,9 +118,9 @@ describe('index builder edits', () => {
     const site = await indexClass(b, index, `${EX}Site`);
     await bind(b, site, [{ iri: RDFS_LABEL, inverse: false }], fieldIri('label'), { name: 'label', type: 'TextField' });
     await unbind(b, site, fieldIri('label'));
-    expect(definition(b)!.fields).toEqual([]);
+    expect((await definition(b))!.fields).toEqual([]);
     await skipClass(b, site);
-    expect(definition(b)!.shapes).toEqual([]);
+    expect((await definition(b))!.shapes).toEqual([]);
   });
 
   it('reports a refused update', async () => {
@@ -134,9 +134,9 @@ describe('index builder edits', () => {
     const b = await newBuilder(bundle);
     const index = await createIndex(b, { name: 'Mining' });
     await indexClass(b, index, `${EX}Site`);
-    const again = await newBuilder(bundle, { nt: b.store.dump(), prefixes: b.prefixes });
-    expect(isomorphic(again.store.quads(), b.store.quads())).toBe(true);
-    expect(definition(again)!.shapes).toHaveLength(1);
+    const again = await newBuilder(bundle, { nt: await b.store.dump(), prefixes: b.prefixes });
+    expect(isomorphic(await again.store.quads(), await b.store.quads())).toBe(true);
+    expect((await definition(again))!.shapes).toHaveLength(1);
   });
 });
 
