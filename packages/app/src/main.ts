@@ -28,7 +28,9 @@ import './app.css';
 import { currentColors, effectiveTheme } from './palette.ts';
 import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
-import { labelsFor } from './labels.ts';
+import { labelsFor, setLabelCache } from './labels.ts';
+import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
+import { loadDeployment } from './deployment.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
@@ -663,7 +665,7 @@ function writeCanvasUrl() {
   const sel = canvas.selected;
   if (sel && sel !== tree.root && sel !== focused) p.set('at', sel);
   const q = p.toString();
-  const href = q ? `/?${q}` : '/';
+  const href = siteHref(q ? `/?${q}` : '/');
   if (location.pathname + location.search !== href) history.replaceState(null, '', href);
 }
 
@@ -1033,7 +1035,13 @@ function renderPage() {
       design: { active: () => activeDesign('search'), use: (id, query) => useDesign('search', id, query) },
     }, params.get('q') ?? '', q => {
       // The browser scope writes its own URL, with its sort and facets, before calling this.
-      if (scope !== 'browser') history.replaceState(null, '', href(scope, q));
+      // Other parameters stay, and the path keeps the base the app is served under.
+      if (scope !== 'browser') {
+        const u = new URL(location.href);
+        u.searchParams.set('scope', scope);
+        if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
+        history.replaceState(null, '', u);
+      }
       lastSearch = location.pathname + location.search;
     });
   }
@@ -1136,7 +1144,7 @@ function switchTo(v: SavedView) {
 }
 
 function route() {
-  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const path = currentPath().replace(/\/+$/, '') || '/';
   // /build was the full-page view builder; its links now open the canvas with the scheme designer.
   if (path === '/build') { wantDesign = true; navigate('/', true); return; }
   page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
@@ -1179,7 +1187,8 @@ function route() {
 }
 
 function navigate(path: string, replace = false) {
-  if (location.pathname + location.search !== path) history[replace ? 'replaceState' : 'pushState'](null, '', path);
+  const to = siteHref(path);
+  if (location.pathname + location.search !== to) history[replace ? 'replaceState' : 'pushState'](null, '', to);
   route();
 }
 
@@ -1193,7 +1202,7 @@ document.addEventListener('click', e => {
 document.addEventListener('navigate', e => navigate((e as CustomEvent<{ path: string }>).detail.path));
 
 addEventListener('popstate', route);
-addEventListener('palettechange', () => { if (location.pathname === '/styles') route(); });
+addEventListener('palettechange', () => { if (currentPath() === '/styles') route(); });
 
 // ---------- the Open screen ----------
 
@@ -1273,6 +1282,11 @@ const openHooks: OpenHooks = {
 
 // ---------- start ----------
 
+keepLinksUnderBase(document.body);
+// A deployment's wrybill.json gives a first visit its source and its first page.
+const shipped = await loadDeployment();
+if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
+if (firstVisit && shipped?.endpoint) Object.assign(state, { mode: 'sparql', via: 'direct', endpoint: shipped.endpoint });
 ttl.value = state.text;
 endpointInput.value = state.endpoint;
 urlInput.value = state.url;
@@ -1283,8 +1297,8 @@ setMode(state.mode);
 setVia(state.via);
 drawPanel();
 if (state.viewId === 'unsaved') state.viewId = undefined;
-// A first visit lands on the Open screen, with the first example already drawn behind it.
-if (firstVisit && (location.pathname.replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', '/open');
+// A first visit lands on the Open screen, with the first example already drawn behind it, or on the deployment's start page.
+if (firstVisit && (currentPath().replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', siteHref(shipped?.start ?? '/open'));
 useSource();
 route();
 

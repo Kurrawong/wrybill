@@ -10,6 +10,7 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
+import { shippedForm } from './deployment.ts';
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -24,7 +25,8 @@ import { labelsFor } from './labels.ts';
  * "default". A server without luc:config can be given its configuration file as Turtle instead.
  * The form starts from the instance index's fields (see defaultForm) and is edited in place: order, names, visibility, control,
  * and where each term list gets its values. Forms are kept per endpoint and index in
- * localStorage as JSON-LD (see formToJsonLd), and can be downloaded and opened as files.
+ * localStorage as JSON-LD (see formToJsonLd), and can be downloaded and opened as files. A form a
+ * deployment ships in wrybill.json (deployment.ts) is used until one is saved.
  *
  * Term counts are disjunctive: each list counts as if its own selection were cleared, so other
  * values in it stay selectable. Lists are ordered by count.
@@ -194,8 +196,10 @@ function openIndex() {
   const ix = currentIndex();
   if (!ix) return;
   let form: SearchForm | undefined;
+  // The visitor's saved form, else the one the deployment ships for this endpoint and index.
   const stored = get(formKey());
-  if (stored) { try { form = reconcileForm(formFromJsonLd(JSON.parse(stored)), ix); } catch { form = undefined; } }
+  const shipped = stored ? undefined : shippedForm(page.endpoint, page.index);
+  if (stored || shipped) { try { form = reconcileForm(formFromJsonLd(stored ? JSON.parse(stored) : shipped), ix); } catch { form = undefined; } }
   // The roles come from the endpoint's settings, not from the saved form.
   page.form = { ...(form ?? defaultForm(ix)), index: page.index, refIndex: page.reference };
   page.lookups.clear();
@@ -558,9 +562,11 @@ function estimatedCardHeight(): number {
 /**
  * The largest of SIZES whose cards fit between the top of the results and the bottom of the
  * window, leaving room for the pager. Cards are taken as `cardHeight` tall, or else as tall as
- * the drawn ones on average. The smallest size when none fits.
+ * the drawn ones on average. The smallest size when none fits. On a narrow window, 10.
  */
 function fitSize(el: HTMLElement, cardHeight?: number): number {
+  // A phone fits a card or two below the form's header; there, the page scrolls instead.
+  if (matchMedia('(max-width: 760px)').matches) return SIZES[1];
   const results = el.querySelector<HTMLElement>('.s-results');
   const drawn = [...el.querySelectorAll<HTMLElement>('.hits > .hit')];
   const h = cardHeight ?? (drawn.length ? drawn.reduce((a, x) => a + x.getBoundingClientRect().height, 0) / drawn.length : estimatedCardHeight());
@@ -702,6 +708,7 @@ function refitAfterLayout(el: HTMLElement, ctx: LuceneContext) {
 
 /** Puts the SPARQL drawers or pane in place for the chosen layout, or removes them. */
 function placeQuery(el: HTMLElement) {
+  el.querySelector('.lucene')?.classList.toggle('q-room', queryLayout() === 'sides');
   el.querySelector('.l-query')?.remove();
   if (queryLayout() !== 'off') el.querySelector('.s-body')?.insertAdjacentHTML('afterend', '<div class="l-query" aria-label="SPARQL"></div>');
   drawQuery(el);
@@ -925,14 +932,28 @@ const valueLabel = (v: Value) => v.label ?? valueLabels.get(v.value) ?? (v.kind 
 /** Redraws part of the page, keeping focus and caret in whichever input had them. */
 function keepFocus(el: HTMLElement, draw: () => void) {
   const a = document.activeElement as HTMLInputElement | null;
-  const key = a && el.contains(a) ? a.dataset.key : undefined;
-  const sel = key && 'selectionStart' in a! ? [a!.selectionStart, a!.selectionEnd] : undefined;
+  const target = a && a !== document.body && el.contains(a) ? focusSelector(a) : undefined;
+  const sel = target && 'selectionStart' in a! ? [a!.selectionStart, a!.selectionEnd] : undefined;
   draw();
-  if (!key) return;
-  const b = el.querySelector<HTMLInputElement>(`[data-key="${CSS.escape(key)}"]`);
-  if (!b) return;
+  if (!target) return;
+  const b = el.querySelector<HTMLInputElement>(target);
+  if (!b || b === document.activeElement) return;
   b.focus();
   if (sel && b.setSelectionRange && sel[0] !== null) try { b.setSelectionRange(sel[0], sel[1]); } catch { /* not a text input */ }
+}
+
+/**
+ * A selector that finds the same control after a redraw: by its data-key, else by its tag, its
+ * data attributes, and for a checkbox its value, which is how a term's checkbox or a parent's
+ * expand button is told from the others.
+ */
+function focusSelector(a: HTMLElement): string | undefined {
+  if (a.dataset.key) return `[data-key="${CSS.escape(a.dataset.key)}"]`;
+  const choice = a instanceof HTMLInputElement && (a.type === 'checkbox' || a.type === 'radio');
+  // data-goto changes with the page shown; the pager's buttons are found by data-pg instead.
+  const attrs = [...a.attributes].filter(x => (x.name.startsWith('data-') && x.name !== 'data-goto') || (x.name === 'value' && choice));
+  if (!attrs.some(x => x.name.startsWith('data-'))) return undefined;
+  return a.tagName.toLowerCase() + attrs.map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
 }
 
 function drawBar(el: HTMLElement) {
@@ -944,6 +965,7 @@ function drawBar(el: HTMLElement) {
     bar.innerHTML = String(html`
       <span class="pill accent" title="${`luc:query on ${page.index}`}">Lucene</span>
       <span class="${page.busy ? 'meta busy' : 'meta'}" aria-live="polite" aria-busy="${String(page.busy)}">${page.busy && !page.ms ? 'Searching…' : `${page.total} ${page.total === 1 ? 'hit' : 'hits'}`}</span>
+      <button class="btn s-filters" type="button" data-tray="open" aria-expanded="${String(trayOpen(el))}" aria-controls="l-facets">${page.editing ? 'Form' : 'Filters'}</button>
       <span class="spacer"></span>
       ${!page.busy && page.ms > 0 && html`<span class="meta">${`${(page.ms / 1000).toFixed(2)} s`}</span>`}
       ${sortable.length > 0 && html`<select aria-label="Sort by" data-key="sort" data-sort>
@@ -976,7 +998,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
   const card = page.form?.card;
   const fieldName = (iri: string) => { const f = fieldOf(iri); return f ? itemLabel({ field: iri, control: 'text' }, f) : shortIri(iri); };
   const top = Math.max(1e-9, ...[...by.values()].map(h => h.score));
-  results.innerHTML = String(html`
+  keepFocus(el, () => { results.innerHTML = String(html`
     ${page.editing && cardEditor()}
     ${by.size ? html`<ol class="hits" start="${page.start + 1}">${[...by].map(([id, h]) => {
       const label = valueLabels.get(id);
@@ -990,7 +1012,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
         ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].join(' · ')}</span>`}</span>`)}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
-    ${page.total > 0 && pager()}`);
+    ${page.total > 0 && pager()}`); });
   anchorPager(el);
 }
 
@@ -1000,10 +1022,10 @@ function pager(): SafeHtml {
   return html`<nav class="pager" aria-label="Pages">
     <span class="range">${`${page.start + 1}–${Math.min(page.start + page.size, page.total)} of ${page.total}`}</span>
     ${count > 1 && html`
-      <button class="btn sm" type="button" data-goto="${current - 1}"${current === 0 && html` disabled`}>Previous</button>
+      <button class="btn sm" type="button" data-goto="${current - 1}" data-pg="prev"${current === 0 && html` disabled`}>Previous</button>
       ${pageNumbers(current, count).map(p => (p === null ? html`<span class="gap" aria-hidden="true">…</span>`
-        : html`<button class="${p === current ? 'btn sm primary' : 'btn sm'}" type="button" data-goto="${p}"${p === current && html` aria-current="page"`}>${p + 1}</button>`))}
-      <button class="btn sm" type="button" data-goto="${current + 1}"${current === count - 1 && html` disabled`}>Next</button>`}
+        : html`<button class="${p === current ? 'btn sm primary' : 'btn sm'}" type="button" data-goto="${p}" data-pg="${p}"${p === current && html` aria-current="page"`}>${p + 1}</button>`))}
+      <button class="btn sm" type="button" data-goto="${current + 1}" data-pg="next"${current === count - 1 && html` disabled`}>Next</button>`}
     <select class="p-size" aria-label="Hits per page" title="Hits per page" data-key="size" data-size>
       <option value=""${page.chosenSize === undefined && html` selected`}>${`Fit (${page.size})`}</option>
       ${SIZES.map(n => html`<option value="${n}"${page.chosenSize === n && html` selected`}>${n}</option>`)}
@@ -1183,10 +1205,39 @@ function blockLabel(id: string): string {
   return (b.joinPredicate && valueLabels.get(b.joinPredicate)) || words(b.name);
 }
 
+// ---------- the form as a tray on narrow windows ----------
+
+/**
+ * Below 760px the form is a tray over the results, as on the browser scope's Search page,
+ * opened from the Filters button in the bar. Wider, the tray head and the button are hidden.
+ */
+const trayOpen = (el: HTMLElement) => !!el.querySelector('.lucene.tray-open');
+
+function trayHead(): SafeHtml {
+  return html`<div class="s-tray-head"><span class="meta">${`${page.total} ${page.total === 1 ? 'hit' : 'hits'}`}</span><button class="btn sm" type="button" data-tray="close">Done</button></div>`;
+}
+
+/** Closes the tray on Escape wherever the focus is, since redrawing the form can move it to the body. */
+let trayKeys: ((e: KeyboardEvent) => void) | undefined;
+
+function setTray(el: HTMLElement, open: boolean) {
+  const doc = el.querySelector<HTMLElement>('.lucene');
+  if (!doc || doc.classList.contains('tray-open') === open) return;
+  doc.classList.toggle('tray-open', open);
+  if (trayKeys) document.removeEventListener('keydown', trayKeys);
+  trayKeys = undefined;
+  if (open) {
+    trayKeys = e => { if (e.key === 'Escape' && !page.suggest) { e.preventDefault(); setTray(el, false); } };
+    document.addEventListener('keydown', trayKeys);
+  }
+  el.querySelector('[data-tray="open"]')?.setAttribute('aria-expanded', String(open));
+  el.querySelector<HTMLElement>(open ? '.s-facets [data-tray="close"]' : '[data-tray="open"]')?.focus();
+}
+
 async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   const aside = el.querySelector<HTMLElement>('.s-facets');
   if (!aside || !page.form) return;
-  if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(editor(ctx)); }); return; }
+  if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${editor(ctx)}`); }); return; }
   const items = page.form.items.map((it, n) => ({ it, n, f: fieldOf(it.field) })).filter(x => !x.it.hidden && x.f);
   // A nested block's shown fields form one group, where the first of them falls: their
   // clauses share one CQL subtree, so they must match on the same child record.
@@ -1211,7 +1262,7 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   if (!alive(el)) return;
   const filtering = page.typed.size || [...page.ticked.values(), ...page.pairs.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
   keepFocus(el, () => {
-    aside.innerHTML = String(html`${drawn}${filtering && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
+    aside.innerHTML = String(html`${trayHead()}${drawn}${filtering && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
   });
   drawSuggest(el);
 }
@@ -1371,7 +1422,7 @@ function editor(ctx: LuceneContext): SafeHtml {
 
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
   el.innerHTML = String(html`
-    <div class="doc wide search lucene">
+    <div class="${`doc wide search lucene${queryLayout() === 'sides' ? ' q-room' : ''}`}">
       <header class="doc-head">
         <div class="l-head">
           <span class="spacer"></span>
@@ -1391,7 +1442,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
       </header>
       <div class="s-bar"></div>
       <div class="s-body">
-        <aside class="s-facets" aria-label="Search form"></aside>
+        <aside class="s-facets" id="l-facets" aria-label="Search form"></aside>
         <section class="s-results"></section>
       </div>
       ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
@@ -1663,6 +1714,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b || b.disabled) return;
     const d = b.dataset;
+    if (d.tray) { setTray(el, d.tray === 'open'); return; }
     if (d.expand) {
       const set = page.expanded.get(d.expand) ?? new Set<string>();
       if (set.has(d.parent!)) set.delete(d.parent!); else set.add(d.parent!);
@@ -1692,6 +1744,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       page.editing = !page.editing;
+      // On a narrow window the editor is in the tray; open it with the editor, close it after.
+      if (matchMedia('(max-width: 760px)').matches) setTray(el, page.editing);
       b.setAttribute('aria-pressed', String(page.editing));
       b.className = page.editing ? 'btn primary' : 'btn';
       void drawForm(el, ctx);

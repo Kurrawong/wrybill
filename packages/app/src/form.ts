@@ -9,6 +9,7 @@ import { live } from 'lit-html/directives/live.js';
 import { unsafeHTML } from 'lit-html/directives/unsafe-html.js';
 import { closeDesigner, designStatus, designerOpen, markedQuery, openDesigner, redrawDesigner, type DesignMark, type DesignerSpec } from './designer.ts';
 import { labelsFor } from './labels.ts';
+import { siteHref } from './base.ts';
 import { kindOf, runnerFor } from './runner.ts';
 import { highlightQuery } from './sparql-view.ts';
 import { deleteView, loadViews, saveView, type SavedView } from './views.ts';
@@ -333,7 +334,7 @@ async function save() {
       s.record = args.record;
       fillFrom(rec);
       s.status = { text: fresh ? 'Created' : 'Saved', href: `/resource?iri=${encodeURIComponent(args.record)}` };
-      history.replaceState(null, '', `/form?id=${s.id}&record=${encodeURIComponent(args.record)}`);
+      history.replaceState(null, '', siteHref(`/form?id=${s.id}&record=${encodeURIComponent(args.record)}`));
       void loadRecords();
     }
   } catch (e) {
