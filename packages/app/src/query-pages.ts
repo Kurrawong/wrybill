@@ -54,7 +54,13 @@ export async function showQueryList(el: HTMLElement, api: SqlibApi, libraries: {
   }
 }
 
-export async function showQueryPage(el: HTMLElement, api: SqlibApi, slug: string, name: string, alive: () => boolean, onName?: (name: string) => void, label?: string) {
+/** A query's page in sqlib's web UI, which takes the query's IRI as the last path segment. */
+export const sqlibQueryHref = (ui: string, id: string) => `${ui.replace(/\/+$/, '')}/queries/${encodeURIComponent(id)}`;
+
+/** A description as paragraphs, split at blank lines. */
+export const paragraphs = (s: string | undefined) => (s ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+
+export async function showQueryPage(el: HTMLElement, api: SqlibApi, slug: string, name: string, alive: () => boolean, onName?: (name: string) => void, label?: string, sqlibUi?: string) {
   el.innerHTML = String(html`<div class="doc site-doc">${loading}</div>`);
   const [lib, q] = await Promise.all([api.library(slug).catch(() => undefined), api.query(slug, name)]);
   if (!alive()) return;
@@ -66,13 +72,13 @@ export async function showQueryPage(el: HTMLElement, api: SqlibApi, slug: string
   const args: Args = fromUrl ?? await api.exampleArgs(q);
   if (!alive()) return;
   const hasParams = Object.keys(params).length > 0;
-  el.innerHTML = String(html`<div class="doc site-doc qp" data-part="query-page">
+  el.innerHTML = String(html`<div class="doc site-doc wide qp" data-part="query-page">
     <header class="doc-head">
       <a class="eyebrow" href="${`${QUERIES_PATH}#${slug}`}" data-nav title="${lib.name}">${label ?? lib.name}</a>
       <h1>${queryTitle(q.name)}</h1>
-      <div class="meta">${`${slug} / ${q.name}`}</div>
-      ${q.description && html`<p class="prose qp-desc">${q.description}</p>`}
+      <div class="meta">${`${slug} / ${q.name}`}${sqlibUi && html` · <a href="${sqlibQueryHref(sqlibUi, q.id)}" title="${q.id}">View / run in sqlib</a>`}</div>
     </header>
+    ${q.description && html`<div class="prose qp-desc">${paragraphs(q.description).map(p => html`<p>${p}</p>`)}</div>`}
     <div class="qp-grid">
       <section class="qp-sparql" aria-labelledby="qp-sparql-h">
         <h2 id="qp-sparql-h" class="section-h">SPARQL</h2>
