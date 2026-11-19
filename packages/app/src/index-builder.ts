@@ -53,8 +53,6 @@ const FILTER_FROM = 8;
 interface ClassRow { iri: string; instances: number; example?: string }
 interface Profile { sampled: number; props: ValueProfile[] }
 
-/** A set of controlled terms in the reference index, keyed by its concept scheme. Which instance fields use it is worked out from the data. */
-export interface TermSet { scheme: string; terms?: number }
 
 /** A concept scheme in the source, with its label and how many concepts name it. */
 interface SourceScheme { iri: string; label: string; concepts: number }
@@ -72,7 +70,6 @@ let breaches: Breach[] | undefined;
 let showProblems = false;
 let newOpen = false;
 let status = '';
-let termSets: TermSet[] = [];
 let sourceSchemes: { source: string; rows?: SourceScheme[] } | undefined;
 const schemeUses = new Map<string, SchemeUse[] | 'loading'>();
 let showWarnings = false;
@@ -91,7 +88,7 @@ let prefixListener = false;
 /** The current page's redraw, for the registry's change event. */
 let redraw: (() => void) | undefined;
 
-interface Saved { nt: string; prefixes: Record<string, string>; termSets?: TermSet[] }
+interface Saved { nt: string; prefixes: Record<string, string> }
 
 function load(): Saved | undefined {
   try {
@@ -102,14 +99,12 @@ function load(): Saved | undefined {
 
 async function save(b: Builder) {
   const nt = await b.store.dump();
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nt, prefixes: b.prefixes, termSets } satisfies Saved)); } catch { /* storage full or blocked: the definition stays in this page */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nt, prefixes: b.prefixes } satisfies Saved)); } catch { /* storage full or blocked: the definition stays in this page */ }
 }
 
 async function refresh(b: Builder) {
   const quads = await b.store.quads();
   const { instance, reference } = indexesOf(quads);
-  // Term sets go with the reference index.
-  termSets = reference ? termSets.map(({ scheme, terms }) => ({ scheme, terms })) : [];
   snap = {
     quads, def: instance, ref: reference, extras: instance || reference ? notEditable(quads) : [],
     ttl: instance || reference ? configTurtle(quads, { ...DEFINITION_PREFIXES, ...registryPrefixes(), ...b.prefixes }) : '',
@@ -122,7 +117,6 @@ async function refresh(b: Builder) {
  */
 async function makeBuilder(bundle: ExportBundle): Promise<Builder> {
   const saved = load();
-  termSets = saved?.termSets ?? [];
   if (typeof Worker === 'undefined') return newBuilder(bundle, saved);
   const worker = new Worker(new URL('../../core/src/indexconfig/definition-worker.ts', import.meta.url), { type: 'module' });
   try {
@@ -245,8 +239,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     for (const [k, v] of found) labels.set(k, v);
     if (found.size && alive()) draw();
   }
-
-  void fetchLabels(termSets.map(x => x.scheme));
 
   const instances = (cls: string) => classes?.rows?.find(r => r.iri === cls)?.instances ?? 0;
 
@@ -436,7 +428,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       <span class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></span>
     </div>
     ${showWarnings && warnList.length ? html`<ul class="ib-problems ib-warnings">${warnList.map(w => html`<li><span class="ib-chip inst">${fieldOf(w.field)?.name ?? c(w.field)} · ${label(w.cls)}</span> ${link(w.scheme, label(w.scheme))} <span class="muted">${w.missing} ${w.missing === 1 ? 'term' : 'terms'} not in a reference index</span></li>`)}</ul>` : ''}
-    ${showProblems && n ? html`<ul class="ib-problems">${breaches!.map(x => html`<li><span class="mono">${x.rule}</span> ${x.focus && link(x.focus)} ${x.detail}</li>`)}</ul>` : ''}`;
+    ${showProblems && n ? html`<ul class="ib-problems">${breaches!.map(x => html`<li title="${`${x.rule}${x.focus ? ` · ${x.focus}` : ''}`}">${x.detail || x.rule}</li>`)}</ul>` : ''}`;
   }
 
   /** The instance index: its settings once it exists, the form for a new one before that or after New. Both fill the same box, so the panels below do not move. */
@@ -509,6 +501,14 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   }
 
   function card(r: ClassRow, def: IndexDefinition | undefined, expanded: boolean, extras: NotEditable[]) {
+    // A class the reference index's shapes target, such as skos:Concept, is indexed there.
+    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}">
+      <header class="ib-card-head"><span class="ib-expand" aria-hidden="true"></span>
+        <div class="ib-title"><span class="ib-label">${link(r.iri, label(r.iri))}</span></div>
+        <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
+        <span class="ib-chip ref">In the reference index</span>
+      </header>
+    </article>`;
     const shape = shapeFor(def, r.iri);
     if (expanded) profile(r.iri, '');
     const bound = shape?.occurrences.length ?? 0;
@@ -673,14 +673,16 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <button type="button" class="btn ib-start-btn" data-startref${!snap.def && html` disabled title="Create the index first"`}>Index ${schemes.length} ${schemes.length === 1 ? 'scheme' : 'schemes'} for lookup</button>
       </div>`;
     }
+    // The reference index indexes every instance of its target classes, so its term sets are the
+    // source's schemes, each with the instance fields whose values are in it: worked out from the
+    // data, not chosen, since a shape cannot be limited to some schemes.
     const uses = termFields();
     const usedBy = (scheme: string) => uses.filter(f => f.uses?.some(u => u.scheme === scheme && u.covered > 0));
-    return html`${termSets.length ? html`<div class="ib-cards">${termSets.map(t => html`<article class="ib-card ib-termset">
-        <header class="ib-card-head"><div class="ib-title"><span class="ib-label">${link(t.scheme, label(t.scheme))}</span></div>
-          <span class="ib-count" title="Terms">${(t.terms ?? schemes.find(s => s.iri === t.scheme)?.concepts)?.toLocaleString() ?? ''}</span>
-          <button type="button" class="link danger" data-unset="${t.scheme}">Remove</button></header>
-        ${usedBy(t.scheme).length > 0 && html`<div class="ib-meta"><span class="muted">Used by</span> ${usedBy(t.scheme).map(u => html`<span class="ib-chip inst" title="${u.field}">${fieldOf(u.field)?.name ?? c(u.field)} · ${label(u.cls)}</span>`)}</div>`}
-      </article>`)}</div>` : html`<p class="ib-none">No term sets</p>`}
+    return html`${schemes.length ? html`<div class="ib-cards">${schemes.map(s => html`<article class="ib-card ib-termset">
+        <header class="ib-card-head"><div class="ib-title"><span class="ib-label">${link(s.iri, s.label || label(s.iri))}</span></div>
+          <span class="ib-count" title="Terms">${s.concepts.toLocaleString()}</span></header>
+        ${usedBy(s.iri).length > 0 && html`<div class="ib-meta"><span class="muted">Used by</span> ${usedBy(s.iri).map(u => html`<span class="ib-chip inst" title="${u.field}">${fieldOf(u.field)?.name ?? c(u.field)} · ${label(u.cls)}</span>`)}</div>`}
+      </article>`)}</div>` : html`<p class="ib-none">No schemes</p>`}
       <ul class="ib-props ib-reffields">${ref.fields.map(f => html`<li class="ib-prop ib-path-row">
         <span>${ref.shapes.flatMap(s => s.occurrences.filter(o => o.field === f.iri)).map((o, i) => html`${i > 0 && ', '}${pathLinks(o)}`)}</span>
         ${fieldChip(undefined, f.iri)}</li>`)}</ul>`;
@@ -756,11 +758,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     await ensureReferenceIndex(b, termProps.map(r => r.p!.value).filter(p => TERM_LABELS.includes(p)));
   }
 
-  const addTermSets = (schemes: string[]) => {
-    for (const scheme of schemes) if (!termSets.some(x => x.scheme === scheme)) termSets.push({ scheme, terms: sourceSchemes?.rows?.find(s => s.iri === scheme)?.concepts });
-  };
-
-  /** Indexes the terms a field's values are: makes the reference index if there is none, and lists their schemes as term sets. */
+  /** Indexes the terms a field's values are: makes the reference index if there is none. */
   async function indexTerms(cls: string, key: string) {
     if (!hooks.runner) return;
     const prop = parsePath(key)[0].iri;
@@ -770,15 +768,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     });
     if (!rows.length) throw new Error('No schemes');
     await ensureReference();
-    addTermSets(rows.map(r => r.scheme!.value));
     void fetchLabels(rows.map(r => r.scheme!.value));
   }
 
-  /** Starts from the reference data: the reference index, with every scheme in the source as a term set. */
-  async function startReference() {
-    await ensureReference();
-    addTermSets((sourceSchemes?.rows ?? []).map(s => s.iri));
-  }
+  /** Starts from the reference data: the reference index, which covers every scheme's concepts. */
+  const startReference = () => ensureReference();
 
   el.onclick = e => {
     const t = e.target as HTMLElement;
@@ -809,7 +803,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       if (s && (!s.occurrences.length || confirm(`Remove ${label(d.skip)} and its ${s.occurrences.length} ${s.occurrences.length === 1 ? 'binding' : 'bindings'}?`))) void act(() => skipClass(b, s.iri));
     } else if (d.unbind && d.field) void act(() => unbind(b, d.unbind!, d.field!));
     else if (d.terms && d.cls) { const { terms, cls } = d; void act(() => indexTerms(cls, terms)); }
-    else if (d.unset) { const scheme = d.unset; void act(async () => { termSets = termSets.filter(x => x.scheme !== scheme); }); }
     else if (d.download !== undefined) download();
     else if (d.editField) { editing = d.editField; draw(); }
     else if (d.change) { editing = d.change; setParams(p => p.set('view', 'fields')); draw(); }
@@ -833,7 +826,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (d.upload !== undefined && t.files?.[0]) {
       const file = t.files[0];
       if ((def || snap.ref) && !confirm('Replace the current index?')) return;
-      void file.text().then(text => act(async () => { termSets = []; await importConfig(b, text); registerFrom(b.prefixes, file.name); }));
+      void file.text().then(text => act(async () => { await importConfig(b, text); registerFrom(b.prefixes, file.name); }));
     } else if (d.bind && def && d.cls) {
       const shape = shapeFor(def, d.cls);
       if (!shape) return;
@@ -918,5 +911,5 @@ function showRules() {
 /** For tests: forget the builder, the profiles and the labels. */
 export function resetIndexBuilder() {
   builder = undefined; builderUrl = undefined; classes = undefined; profiles.clear(); labels.clear(); breaches = undefined; status = ''; newOpen = false;
-  snap = { quads: [], extras: [], ttl: '' }; busy = false; editing = undefined; rowEditing = undefined; termSets = []; sourceSchemes = undefined; schemeUses.clear();
+  snap = { quads: [], extras: [], ttl: '' }; busy = false; editing = undefined; rowEditing = undefined; sourceSchemes = undefined; schemeUses.clear();
 }

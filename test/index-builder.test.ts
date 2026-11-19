@@ -229,3 +229,26 @@ ex:QLD rdfs:label "Queensland" . ex:SA rdfs:label "South Australia" .`;
     expect(next.map(r => [r.p?.value, r.subjects?.value])).toEqual([[RDFS_LABEL, '2']]);
   });
 });
+
+describe('term coverage', () => {
+  const data = `@prefix ex: <http://example.org/> . @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+ex:s1 a ex:Site ; ex:commodity ex:Copper, ex:Tin .
+ex:s2 a ex:Site ; ex:commodity ex:Copper .
+ex:Copper a skos:Concept ; skos:inScheme ex:commodities .
+ex:Tin skos:inScheme ex:commodities .`;
+
+  it('counts the terms a reference index covers by its target classes, and none without one', async () => {
+    const { storeSource } = await import('../packages/core/src/sparql/store.ts');
+    const { BUNDLE } = await import('../packages/core/src/sparql/bundle.generated.ts');
+    const { runner } = await storeSource('cov', [{ content: data, graph: 'urn:cov' }], BUNDLE);
+    const u = (v: string) => ({ type: 'uri' as const, value: v });
+    const run = (target: string) => runner.select('wrybill-profile-schemes', {
+      tables: [{ vars: ['class'], rows: [{ class: u(`${EX}Site`) }] }, { vars: ['property'], rows: [{ property: u(`${EX}commodity`) }] }, { vars: ['target'], rows: [{ target: u(target) }] }],
+      limits: { 1: 1000 },
+    });
+    const covered = await run('http://www.w3.org/2004/02/skos/core#Concept');
+    expect(covered.map(r => [r.scheme?.value, r.terms?.value, r.coveredTerms?.value])).toEqual([[`${EX}commodities`, '2', '1']]);
+    const none = await run('urn:wrybill:none');
+    expect(none.map(r => r.coveredTerms?.value)).toEqual(['0']);
+  });
+});
