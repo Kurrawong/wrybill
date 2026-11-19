@@ -1,0 +1,43 @@
+<urn:jena:lucene:field#authorName>
+  <urn:jena:lucene:index#multiValued> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> ;
+  <urn:jena:lucene:index#facetable> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> ;
+  <urn:jena:lucene:index#stored> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> ;
+  <urn:jena:lucene:index#fieldType> <urn:jena:lucene:index#KeywordField> ;
+  <urn:jena:lucene:index#fieldName> "authorName" .
+
+<urn:jena:lucene:field#title>
+  <urn:jena:lucene:index#defaultSearch> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> ;
+  <urn:jena:lucene:index#stored> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> ;
+  <urn:jena:lucene:index#fieldType> <urn:jena:lucene:index#TextField> ;
+  <urn:jena:lucene:index#fieldName> "title" .
+
+<urn:example:shape:Book>
+  <http://www.w3.org/ns/shacl#property> _:b351684f19843aff7e87ce62195665a0, _:dc3482c2417763aa30dfc71660ded2f4 ;
+  <http://www.w3.org/ns/shacl#targetClass> <http://example.org/Book> .
+
+_:b351684f19843aff7e87ce62195665a0
+  <http://www.w3.org/ns/shacl#path> _:b1f37221c4ff64f75622c3ab316e1985 ;
+  <urn:jena:lucene:index#field> <urn:jena:lucene:field#authorName> .
+
+_:dc3482c2417763aa30dfc71660ded2f4
+  <http://www.w3.org/ns/shacl#path> <http://www.w3.org/2000/01/rdf-schema#label> ;
+  <urn:jena:lucene:index#field> <urn:jena:lucene:field#title> .
+
+_:b1f37221c4ff64f75622c3ab316e1985
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c0be7e57e5eeec075ed44b508b73eab2 ;
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/author> .
+
+_:c0be7e57e5eeec075ed44b508b73eab2
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> ;
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/name> .
+
+<urn:example:index:books>
+  <http://jena.apache.org/text#shapes> _:da4af033de834c4e8513c3f584075ef8 ;
+  <http://jena.apache.org/text#storeValues> "true"^^<http://www.w3.org/2001/XMLSchema#boolean> ;
+  <http://jena.apache.org/text#indexId> "books" ;
+  <http://jena.apache.org/text#directory> "mem" ;
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://jena.apache.org/text#TextIndexShacl> .
+
+_:da4af033de834c4e8513c3f584075ef8
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> ;
+  <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <urn:example:shape:Book> .

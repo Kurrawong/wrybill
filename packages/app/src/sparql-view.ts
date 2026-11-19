@@ -108,7 +108,7 @@ function compactIris(q: string, prefixes: Record<string, string>): string {
  * A query laid out for reading. See the module comment for what changes. `prefixes` maps
  * prefix names to namespaces, for writing IRIs as prefixed names.
  */
-export function formatQuery(source: string, prefixes: Record<string, string> = {}): string {
+export function formatQuery(source: string, prefixes: Record<string, string> = {}, opts: { args?: boolean } = {}): string {
   const q = compactIris(source, prefixes);
   let out = '', cursor = 0;
   const replace = (from: number, to: number, text: (indent: string) => string) => {
@@ -121,7 +121,7 @@ export function formatQuery(source: string, prefixes: Record<string, string> = {
     enter: ref => {
       const n = ref.node;
       if (n.from < cursor) return false;
-      const args = propertyFunctionArgs(n);
+      const args = opts.args === false ? undefined : propertyFunctionArgs(n);
       if (args) {
         replace(n.from, n.to, base => {
           const inner = `${base}  `;
@@ -148,9 +148,13 @@ const classes = tagHighlighter([
   { tag: t.comment, class: 'sq-comment' },
 ]);
 
-/** A query laid out for reading and highlighted, for a <pre>. See formatQuery. With `layout: false`, the text as written, highlighted. */
-export function highlightQuery(q: string, prefixes: Record<string, string> = {}, opts: { layout?: boolean } = {}): SafeHtml {
-  const laid = opts.layout === false ? q : formatQuery(q, prefixes);
+/**
+ * A query laid out for reading and highlighted, for a <pre>. See formatQuery. With `layout: false`,
+ * the text as written; with `layout: 'strings'`, its IRIs as written but its property function
+ * arguments one per line and its long strings, such as JSON arguments, laid out.
+ */
+export function highlightQuery(q: string, prefixes: Record<string, string> = {}, opts: { layout?: boolean | 'strings' } = {}): SafeHtml {
+  const laid = opts.layout === false ? q : opts.layout === 'strings' ? formatQuery(q, {}) : formatQuery(q, prefixes);
   let out = '';
   highlightCode(laid, parse(laid), classes,
     (code, cls) => { out += cls ? `<span class="${cls}">${escapeHtml(code)}</span>` : escapeHtml(code); },

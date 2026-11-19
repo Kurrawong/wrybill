@@ -16,6 +16,7 @@
  *   or "" to ask the endpoint only.
  * - `nav`: the pages the top bar links to, by route (`canvas`, `browse`, `list`, `resource`,
  *   `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button). Absent: all.
+ *   With `site`, the app's pages the site keeps: any other goes to Home, and links to it are hidden.
  * - `lucene`: for that endpoint, the Jena-Lucene scope's index names, and the search form used
  *   until the visitor saves their own: a URL relative to the file, or the form itself, as the
  *   JSON-LD that the form editor's Download button writes. With `fixed: true` the Search page
@@ -28,7 +29,7 @@
  *   `nav` replaces the top bar's links. Each link has a `label` and an `href`; with `library`, it
  *   shows only when the sqlib server has that library. `pages` maps an app path to an HTML file,
  *   relative to the file, drawn as that page; `/` is the home page. `libraries` lists the sqlib
- *   libraries, by slug, that `/queries` lists and runs. `tools` adds a page for a library whose
+ *   libraries, by slug or as `{ slug, label }`, that `/queries` lists and runs. `tools` adds a page for a library whose
  *   tools edit something: its `path`, `title`, `library`, the tool forms in `groups`, the tool
  *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
  *   saved as `file`), and the parameter that names what is edited (`key`). An app path that is
@@ -52,6 +53,10 @@ export interface ToolPage {
   title: string;
   library: string;
   groups: ToolGroup[];
+  /** `text-index`: the index-definition form (index-form.ts) in place of a form per tool. */
+  form?: 'text-index';
+  /** For a form, the library's tool names where they differ from the form's own (index-form.ts). */
+  actions?: Record<string, string>;
   check?: string;
   export?: string;
   file?: string;
@@ -62,7 +67,8 @@ export interface Site {
   title: string;
   nav: SiteLink[];
   pages: Record<string, string>;
-  libraries: string[];
+  /** The sqlib libraries `/queries` lists, by slug, each with an optional short label. */
+  libraries: { slug: string; label?: string }[];
   tools: ToolPage[];
 }
 
@@ -187,24 +193,31 @@ function parseSite(v: unknown, fileUrl: string, problems: string[]): Site | unde
     }
   }
   if (s.libraries !== undefined) {
-    if (Array.isArray(s.libraries) && s.libraries.every(isText)) site.libraries = s.libraries as string[];
-    else problems.push('site.libraries is not a list of slugs');
+    const libs = Array.isArray(s.libraries) ? s.libraries.map(l => (isText(l) ? { slug: l } : l && typeof l === 'object' && isText((l as Record<string, unknown>).slug)
+      ? { slug: (l as Record<string, string>).slug, ...(isText((l as Record<string, unknown>).label) ? { label: (l as Record<string, string>).label } : {}) } : undefined)) : [];
+    if (Array.isArray(s.libraries) && libs.every(Boolean)) site.libraries = libs as Site['libraries'];
+    else problems.push('site.libraries is not a list of slugs, or of { slug, label }');
   }
   if (s.tools !== undefined) {
     if (!Array.isArray(s.tools)) problems.push('site.tools is not a list');
     else s.tools.forEach((t, i) => {
       const o = t as Record<string, unknown>;
       const groups = Array.isArray(o?.groups) ? o.groups as Record<string, unknown>[] : [];
-      if (!o || !isPath(o.path) || !isText(o.title) || !isText(o.library) || !groups.length
+      const form = o?.form === 'text-index' ? 'text-index' as const : undefined;
+      if (o?.form !== undefined && !form) { problems.push(`site.tools[${i}].form is not text-index`); return; }
+      if (!o || !isPath(o.path) || !isText(o.title) || !isText(o.library) || (!form && !groups.length)
         || !groups.every(g => g && isText(g.label) && Array.isArray(g.tools) && g.tools.every(isText))) {
-        problems.push(`site.tools[${i}] needs path, title, library and groups of tools`);
+        problems.push(`site.tools[${i}] needs path, title, library and groups of tools, or a form`);
         return;
       }
+      const actions = o.actions && typeof o.actions === 'object' && !Array.isArray(o.actions)
+        ? Object.fromEntries(Object.entries(o.actions as Record<string, unknown>).filter((e): e is [string, string] => isText(e[1]))) : undefined;
       const opt = (k: string) => (isText(o[k]) ? { [k]: o[k] as string } : {});
       site.tools.push({
         path: o.path, title: o.title, library: o.library,
         groups: groups.map(g => ({ label: g.label as string, tools: g.tools as string[] })),
         ...opt('check'), ...opt('export'), ...opt('file'), ...opt('key'),
+        ...(form ? { form } : {}), ...(actions ? { actions } : {}),
       });
     });
   }
@@ -221,7 +234,7 @@ export const PAGE_SIZES = [5, 10, 15, 20];
 export const shippedPageSize = (endpoint: string, d = current): number | undefined => (d?.endpoint === endpoint ? d.lucene?.pageSize : undefined);
 
 /** The routes `nav` may name. */
-export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'views', 'open'];
+export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'views', 'open', 'styles'];
 
 /** True when the deployment fixes the Jena-Lucene scope and indexes for this endpoint. */
 export const fixedLucene = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.fixed === true;

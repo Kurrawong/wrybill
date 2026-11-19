@@ -21,26 +21,32 @@ export function queryPath(path: string): { slug: string; name: string } | undefi
 
 export const queryHref = (slug: string, name: string) => `${QUERIES_PATH}/${encodeURIComponent(slug)}/${encodeURIComponent(name)}`;
 
+/** A short title from a query's name: `26-facet-flat` reads "Facet flat", `search-with-filter` "Search with filter". */
+export function queryTitle(name: string): string {
+  const words = name.replace(/^\d+[-_]/, '').replace(/[-_]+/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : name;
+}
+
 /** The first sentence of a description, for a list. */
 export const firstSentence = (s: string | undefined) => (s ?? '').split(/(?<=\.)\s/)[0];
 
 const loading = html`<p class="empty">Loading…</p>`;
 
-export async function showQueryList(el: HTMLElement, api: SqlibApi, slugs: string[], alive: () => boolean) {
+export async function showQueryList(el: HTMLElement, api: SqlibApi, libraries: { slug: string; label?: string }[], alive: () => boolean) {
   el.innerHTML = String(html`<div class="doc site-doc" data-part="query-list">
     <header class="doc-head"><h1>Example queries</h1></header>
     <div id="ql-body">${loading}</div>
   </div>`);
   const body = el.querySelector<HTMLElement>('#ql-body')!;
   try {
-    const libs = await Promise.all(slugs.map(async slug => ({ slug, lib: await api.library(slug), queries: await api.queries(slug) })));
+    const libs = await Promise.all(libraries.map(async ({ slug, label }) => ({ slug, label, lib: await api.library(slug), queries: await api.queries(slug) })));
     if (!alive()) return;
     const shown = libs.filter(l => l.lib);
-    body.innerHTML = String(shown.length ? html`${shown.map(({ slug, lib, queries }) => html`
+    body.innerHTML = String(shown.length ? html`${shown.map(({ slug, label, lib, queries }) => html`
       <section class="ql-lib" id="${slug}" aria-labelledby="${slug}-h">
-        <h2 id="${slug}-h" title="${lib!.description ?? ''}">${lib!.name}</h2>
+        <h2 id="${slug}-h" title="${[lib!.name, lib!.description].filter(Boolean).join(': ')}">${label ?? lib!.name}</h2>
         <table class="table ql-table">
-          <tbody>${queries.map(q => html`<tr><th scope="row"><a href="${queryHref(slug, q.name)}" data-nav class="mono">${q.name}</a></th><td>${firstSentence(q.description)}</td></tr>`)}</tbody>
+          <tbody>${queries.map(q => html`<tr><th scope="row"><a href="${queryHref(slug, q.name)}" data-nav>${queryTitle(q.name)}</a><span class="mono muted ql-slug">${q.name}</span></th><td>${firstSentence(q.description)}</td></tr>`)}</tbody>
         </table>
       </section>`)}` : html`<p class="empty">No query libraries</p>`);
   } catch (e) {
@@ -48,12 +54,12 @@ export async function showQueryList(el: HTMLElement, api: SqlibApi, slugs: strin
   }
 }
 
-export async function showQueryPage(el: HTMLElement, api: SqlibApi, slug: string, name: string, alive: () => boolean, onName?: (name: string) => void) {
+export async function showQueryPage(el: HTMLElement, api: SqlibApi, slug: string, name: string, alive: () => boolean, onName?: (name: string) => void, label?: string) {
   el.innerHTML = String(html`<div class="doc site-doc">${loading}</div>`);
   const [lib, q] = await Promise.all([api.library(slug).catch(() => undefined), api.query(slug, name)]);
   if (!alive()) return;
   if (!lib || !q) { showNotFound(el); return; }
-  onName?.(q.name);
+  onName?.(queryTitle(q.name));
   const params = q.tool?.params ?? {};
   const search = new URLSearchParams(location.search);
   const fromUrl = argsFromSearch(params, search);
@@ -62,14 +68,15 @@ export async function showQueryPage(el: HTMLElement, api: SqlibApi, slug: string
   const hasParams = Object.keys(params).length > 0;
   el.innerHTML = String(html`<div class="doc site-doc qp" data-part="query-page">
     <header class="doc-head">
-      <a class="eyebrow" href="${`${QUERIES_PATH}#${slug}`}" data-nav>${lib.name}</a>
-      <h1 class="mono">${q.name}</h1>
+      <a class="eyebrow" href="${`${QUERIES_PATH}#${slug}`}" data-nav title="${lib.name}">${label ?? lib.name}</a>
+      <h1>${queryTitle(q.name)}</h1>
+      <div class="meta">${`${slug} / ${q.name}`}</div>
       ${q.description && html`<p class="prose qp-desc">${q.description}</p>`}
     </header>
     <div class="qp-grid">
       <section class="qp-sparql" aria-labelledby="qp-sparql-h">
         <h2 id="qp-sparql-h" class="section-h">SPARQL</h2>
-        <pre class="sq tf-code">${highlightQuery(q.text, {}, { layout: false })}</pre>
+        <pre class="sq tf-code">${highlightQuery(q.text, {}, { layout: 'strings' })}</pre>
       </section>
       <section class="qp-params" aria-labelledby="qp-params-h">
         <h2 id="qp-params-h" class="section-h">Parameters</h2>

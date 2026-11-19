@@ -31,7 +31,7 @@ import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } fro
 import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
 import { canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
-import { drawSiteBar, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
+import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 import { DEV_PAGE, devData, devRouted, loadDev, showDevPage } from './dev.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -1186,6 +1186,8 @@ function route() {
   if (path === '/build') { wantDesign = true; navigate(canvasPath(), true); return; }
   const site = deployment()?.site;
   siteNow = site ? siteRoute(site, path) : path.startsWith('/dev/') ? { kind: 'dev' } : undefined;
+  // A site that names the app's pages it keeps sends the others to its home page.
+  if (site && !siteNow && !keepsAppPath(deployment()?.nav, path)) { navigate('/', true); return; }
   if (site) markSiteLink(site, path);
   page = siteNow ? 'site' : path === '/search/design' ? 'search' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
@@ -1338,7 +1340,7 @@ const openHooks: OpenHooks = {
 keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
-if (shipped?.site) drawSiteBar(shipped.site, shipped.sqlib);
+if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(shipped.nav); }
 // Dev mode: the server serves the requirements copy only when it runs in dev mode (dev.ts).
 await loadDev();
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
