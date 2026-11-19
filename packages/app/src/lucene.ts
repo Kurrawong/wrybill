@@ -10,7 +10,7 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
-import { fixedLucene, shippedForm } from './deployment.ts';
+import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -1550,8 +1550,10 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     showingConfig = false;
   }
   page.text = q;
-  const savedSize = Number(get(SIZE_KEY));
-  page.chosenSize = SIZES.includes(savedSize) ? savedSize : undefined;
+  // The visitor's choice, "fit" included, else the deployment's page size, else fit the window.
+  const saved = get(SIZE_KEY);
+  const savedSize = Number(saved);
+  page.chosenSize = SIZES.includes(savedSize) ? savedSize : saved === 'fit' ? undefined : shippedPageSize(endpoint);
   if (page.chosenSize) page.size = page.chosenSize;
   page.refit = true;
   schemes = ctx.schemes();
@@ -1676,7 +1678,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if ('order' in t.dataset) { page.order = t.value as 'asc' | 'desc'; changed(); }
     else if ('size' in t.dataset) {
       page.chosenSize = t.value ? Number(t.value) : undefined;
-      put(SIZE_KEY, t.value || null);
+      put(SIZE_KEY, t.value || 'fit');
       if (page.chosenSize) setSize(page.chosenSize); else page.refit = true;
       changed(false);
     }

@@ -20,7 +20,8 @@
  *   until the visitor saves their own: a URL relative to the file, or the form itself, as the
  *   JSON-LD that the form editor's Download button writes. With `fixed: true` the Search page
  *   is that scope on those indexes only: it offers no other scope and no way to change the
- *   indexes, and names saved in the browser are not used.
+ *   indexes, and names saved in the browser are not used. `pageSize` (5, 10, 15 or 20) is
+ *   the hits per page until the visitor chooses another size or Fit, which fits the window.
  *
  * Every setting is a default for a browser that has nothing of its own: index names or a form
  * the visitor saved for the endpoint win, and a returning visitor keeps their source.
@@ -31,7 +32,7 @@ export interface Deployment {
   start?: string;
   labelCache?: string;
   nav?: string[];
-  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean };
+  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number };
 }
 
 /** The file's name, beside index.html. */
@@ -103,6 +104,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     else {
       if (l.reference !== undefined && typeof l.reference !== 'string') problems.push('lucene.reference is not an index name');
       out.lucene = { instance: l.instance, ...(typeof l.reference === 'string' && l.reference ? { reference: l.reference } : {}) };
+      if (l.pageSize !== undefined) { if (PAGE_SIZES.includes(l.pageSize as number)) out.lucene.pageSize = l.pageSize as number; else problems.push(`lucene.pageSize is not one of ${PAGE_SIZES.join(', ')}`); }
       if (l.fixed !== undefined) { if (typeof l.fixed === 'boolean') out.lucene.fixed = l.fixed; else problems.push('lucene.fixed is not true or false'); }
       if (typeof l.form === 'string') out.lucene.form = url('lucene.form', l.form);
       else if (l.form && typeof l.form === 'object' && !Array.isArray(l.form)) out.lucene.form = l.form;
@@ -114,6 +116,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
   if (problems.length) throw new Error(problems.join('; '));
   return out;
 }
+
+/** The page sizes the Lucene page offers. */
+export const PAGE_SIZES = [5, 10, 15, 20];
+
+/** The deployment's hits per page for an endpoint's Lucene page, when it ships one. */
+export const shippedPageSize = (endpoint: string, d = current): number | undefined => (d?.endpoint === endpoint ? d.lucene?.pageSize : undefined);
 
 /** The routes `nav` may name. */
 export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'views', 'open'];
