@@ -37,8 +37,8 @@ importers:
         specifier: ^2.13.9
         version: 2.13.9
       oxigraph:
-        specifier: ^0.5.11
-        version: 0.5.11
+        specifier: ^0.5.13
+        version: 0.5.13
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -128,35 +128,8 @@ importers:
         specifier: ^2.13.9
         version: 2.13.9
       oxigraph:
-        specifier: 0.5.11
-        version: 0.5.11
-
-    dependencies:
-      '@rdf-label-cache/client':
-        specifier: ^0.1.1
-        version: 0.1.1
-      '@sparql-query-lib/runtime':
-        specifier: link:../../../sqlib/packages/runtime
-        version: link:../../../sqlib/packages/runtime
-      '@sparql-query-lib/runtime-oxigraph':
-        specifier: link:../../../sqlib/packages/runtime-oxigraph
-        version: link:../../../sqlib/packages/runtime-oxigraph
-      '@wrybill/core':
-        specifier: workspace:*
-        version: link:../core
-      '@wrybill/render':
-        specifier: workspace:*
-        version: link:../render
-      minisearch:
-        specifier: ^7.2.0
-        version: 7.2.0
-      oxigraph:
-        specifier: 0.5.11
-        version: 0.5.11
-    devDependencies:
-      n3:
-        specifier: ^2.13.9
-        version: 2.13.9
+        specifier: 0.5.13
+        version: 0.5.13
 
   packages/render:
     dependencies:
@@ -639,8 +612,8 @@ packages:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
 
-  oxigraph@0.5.11:
-    resolution: {integrity: sha512-zKdgmp1tsrutGzC1lCCywwZRPpLJKaJnKSDWoY2hIhMiwiCRRXNN1DU7WUyTInBvgPKT8Y5N+RgwTL8qKXpLng==}
+  oxigraph@0.5.13:
+    resolution: {integrity: sha512-nD9pc9lhwzVUeEIeEc3ds4MyYphOW8fXsOf8Zeu8uKcGNn5KNIVQBHPNNp0jHMNKFVvmZH8BKDGcjVLmTus9DA==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -1133,7 +1106,7 @@ snapshots:
 
   obug@2.2.1: {}
 
-  oxigraph@0.5.11: {}
+  oxigraph@0.5.13: {}
 
   picocolors@1.1.1: {}
 

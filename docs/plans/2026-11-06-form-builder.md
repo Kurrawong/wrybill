@@ -231,6 +231,7 @@ sqlib fills `?authUser` in a form's write query. On 2026-11-06 a write query gen
 
 ## Not planned
 
+- Fixed options read at build time and embedded in a static page. Dropped on 2026-11-06.
 - A SHACL shape as the form's definition, or a renderer for DASH or other SHACL form vocabularies. A form could export an `sh:NodeShape` with `sh:pattern`, `sh:in` and `sh:datatype` later, since every check above has a SHACL counterpart, but nothing reads it back.
 - Conditional fields, which show or hide on another field's value.
 - Groups more than one level deep.
