@@ -1888,6 +1888,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       const next = t.content.firstElementChild as HTMLButtonElement;
       b.className = next.className; b.title = next.title; b.textContent = next.textContent;
       b.setAttribute('aria-expanded', String(page.editing));
+      const tray = el.querySelector<HTMLButtonElement>('[data-tray="open"]');
+      if (tray) tray.textContent = page.editing ? 'Form' : 'Filters';
       void drawForm(el, ctx);
       drawResults(el, ctx);
       if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
