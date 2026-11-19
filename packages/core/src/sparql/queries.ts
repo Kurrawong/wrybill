@@ -460,6 +460,29 @@ ${HIT_PARAMS}
 }`,
 
   /**
+   * As wrybill-lucene-hits, paged by cursor: ?after is "*" to start, or a hit's ?cursor to
+   * continue after that hit, and ?offset then counts from there. Each hit binds its ?cursor.
+   * Needs a luc:query that takes an eighth argument.
+   */
+  'wrybill-lucene-hits-after': `${LUC}
+SELECT ?entity ?score ?totalHits ?rank ?cursor ?type WHERE {
+${HIT_PARAMS}
+  VALUES ?after { UNDEF }
+  (?hit ?entity ?score ?totalHits ?rank ?cursor) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset ?after) .
+  OPTIONAL { ?entity a ?type }
+}`,
+
+  /** wrybill-lucene-hits-matches, paged by cursor as wrybill-lucene-hits-after. */
+  'wrybill-lucene-hits-matches-after': `${LUC}
+SELECT ?entity ?score ?totalHits ?rank ?cursor ?type ?matchField ?matchValue WHERE {
+${HIT_PARAMS}
+  VALUES ?after { UNDEF }
+  (?hit ?entity ?score ?totalHits ?rank ?cursor) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset ?after) .
+  OPTIONAL { ?entity a ?type }
+  OPTIONAL { (?hit ?matchField ?matchValue ?snippet) luc:match () }
+}`,
+
+  /**
    * Value counts from luc:facet. A range request's rows bind ?low and ?high instead of ?value.
    * Parameters: ?index; ?fields and ?text, as for luc:query; ?facets, the facet requests as a
    * JSON list; ?filter, CQL2-JSON or ""; ?maxValues, 0 for every value.

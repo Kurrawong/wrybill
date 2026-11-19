@@ -319,20 +319,38 @@ export function cqlFilter(criteria: Criterion[]): string {
   return JSON.stringify(clauses.length === 1 ? clauses[0] : { op: 'and', args: clauses });
 }
 
-export interface HitsQuery { index: string; fields?: string; text: string; filter: string; sort?: { field: string; order: 'asc' | 'desc' }; limit: number; offset: number; matches?: boolean }
+export interface HitsQuery {
+  index: string; fields?: string; text: string; filter: string; sort?: { field: string; order: 'asc' | 'desc' }; limit: number; offset: number; matches?: boolean;
+  /** Cursor paging: "*" to start, or a hit's ?cursor to continue after it. Absent: offset paging. */
+  after?: string;
+}
 
 const sortSpec = (field: string, order: 'asc' | 'desc') => JSON.stringify({ field, order, missing: 'last' });
 
 /**
  * One page of hits from luc:query, with each entity's types. With `matches`, also ?matchField
- * and ?matchValue from luc:match (see wrybill-lucene-hits-matches).
+ * and ?matchValue from luc:match (see wrybill-lucene-hits-matches). With `after`, paged by
+ * cursor, and each hit also binds ?cursor (see wrybill-lucene-hits-after).
  */
 export function hitsQuery(q: HitsQuery): QueryCall {
   const sort = q.sort ? sortSpec(q.sort.field, q.sort.order) : '';
-  return {
-    name: q.matches ? 'wrybill-lucene-hits-matches' : 'wrybill-lucene-hits',
-    params: { tables: literals({ index: q.index, fields: q.fields ?? 'default', text: q.text, filter: q.filter, sort, limit: q.limit, offset: q.offset }) },
-  };
+  const name = q.matches ? 'wrybill-lucene-hits-matches' : 'wrybill-lucene-hits';
+  const values = { index: q.index, fields: q.fields ?? 'default', text: q.text, filter: q.filter, sort, limit: q.limit, offset: q.offset };
+  return q.after === undefined
+    ? { name, params: { tables: literals(values) } }
+    : { name: `${name}-after`, params: { tables: literals({ ...values, after: q.after }) } };
+}
+
+/**
+ * Where a cursor-paged search starts to show page `n` (from 0) of `size` hits, given the cursor
+ * of the last hit of each page already shown (`cursors`, by page). It continues after the
+ * nearest earlier page whose cursor is known, skipping the pages between with `offset`, and
+ * starts from "*" when none is known. The next page, the usual move, needs no offset at all.
+ */
+export function cursorPlan(cursors: ReadonlyMap<number, string>, n: number, size: number): { after: string; offset: number } {
+  let from = -1;
+  for (const m of cursors.keys()) if (m < n && m > from) from = m;
+  return from < 0 ? { after: '*', offset: n * size } : { after: cursors.get(from)!, offset: (n - from - 1) * size };
 }
 
 /**

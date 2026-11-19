@@ -111,11 +111,15 @@ The Jena-Lucene scope of the Search page runs these named queries against a jena
 | `wrybill-lucene-stats` | CONSTRUCT | `?selector` | Figures about one index's contents, from `luc:stats` |
 | `wrybill-lucene-hits` | SELECT | `?index`, `?fields`, `?text`, `?filter`, `?sort`, `?limit`, `?offset` | One page of hits, with each entity's types |
 | `wrybill-lucene-hits-matches` | SELECT | as `wrybill-lucene-hits` | The same, with the fields the query string matched, from `luc:match` |
+| `wrybill-lucene-hits-after` | SELECT | as `wrybill-lucene-hits`, and `?after` | One page of hits paged by cursor: `?after` is `"*"` to start, or a hit's `?cursor` to continue after it, and `?offset` counts from there |
+| `wrybill-lucene-hits-matches-after` | SELECT | as `wrybill-lucene-hits-after` | The same, with the fields the query string matched |
 | `wrybill-lucene-facets` | SELECT | `?index`, `?fields`, `?text`, `?facets`, `?filter`, `?maxValues` | Value and range counts, from `luc:facet` |
 | `wrybill-lucene-entities` | SELECT | `?index`, `?text`, `?filter`, `?limit` | Matching entities of an index, for term lists and lookups that read the reference index |
 | `wrybill-lucene-coverage` | SELECT | `?index`, `?sample` | How many of a sample of entities have a value for each predicate |
 | `wrybill-entity-values` | SELECT | `?entity`, `?p` | The values of some predicates for some entities, for result cards |
 | `wrybill-scheme-members` | SELECT | `?scheme`, `LIMIT 0001` | The concepts of some schemes, for term lists |
+
+The page pages its hits by cursor. Each page keeps the `?cursor` of its last hit, and the next page continues after it; a page further on continues after the nearest page whose cursor is known and skips the pages between with `?offset`. A changed search, filter, sort or page size starts again from `"*"`. When an endpoint refuses the eighth argument of `luc:query` and the same search by offset succeeds, the page pages that endpoint by offset with `wrybill-lucene-hits`.
 
 The hits and the facet counts are separate requests. `luc:facet` does not reuse the search `luc:query` ran, even in the same query, and most facet groups use a different filter from the hits.
 

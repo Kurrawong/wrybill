@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseQuads } from '@wrybill/core/n3';
 import {
-  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, cursorPlan, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
 } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
@@ -255,6 +255,8 @@ describe('Lucene queries', () => {
   const calls = {
     hits: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0 }),
     matches: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0, matches: true }),
+    after: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0, after: '*' }),
+    matchesAfter: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0, matches: true, after: 'AbC' }),
     facets: facetQuery('i', 'brolga', '', [F + 'year']),
     coverage: coverageQuery('i', 10),
     cards: cardValuesQuery(['https://example.org/a'], ['https://example.org/p']),
@@ -282,5 +284,37 @@ describe('Lucene queries', () => {
       expect('text' in c && c.text).not.toMatch(/brolga|"i"|"br"/);
     }
     expect(callText(bounds)).toContain('VALUES (?end ?sort) { ("min" "{\\"field\\":');
+  });
+});
+
+describe('cursor paging', () => {
+  it('uses the cursor-paged hits queries only when given a cursor', () => {
+    const plain = hitsQuery({ index: 'i', text: 't', filter: '', limit: 5, offset: 0 });
+    const first = hitsQuery({ index: 'i', text: 't', filter: '', limit: 5, offset: 0, after: '*' });
+    const next = hitsQuery({ index: 'i', text: 't', filter: '', limit: 5, offset: 10, matches: true, after: 'AbC' });
+    expect('name' in plain && plain.name).toBe('wrybill-lucene-hits');
+    expect('name' in first && first.name).toBe('wrybill-lucene-hits-after');
+    expect('name' in next && next.name).toBe('wrybill-lucene-hits-matches-after');
+    expect(callText(plain)).not.toContain('?after');
+    expect(callText(first)).toMatch(/VALUES \?after \{ "\*" \}/);
+    expect(callText(next)).toMatch(/VALUES \?after \{ "AbC" \}/);
+    expect(callText(next)).toContain('VALUES ?offset { "10"^^<http://www.w3.org/2001/XMLSchema#integer> }');
+    for (const name of ['wrybill-lucene-hits-after', 'wrybill-lucene-hits-matches-after'] as const)
+      expect(QUERIES[name]).toContain('(?hit ?entity ?score ?totalHits ?rank ?cursor) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset ?after)');
+  });
+
+  it('starts from "*" until a cursor is known', () => {
+    expect(cursorPlan(new Map(), 0, 10)).toEqual({ after: '*', offset: 0 });
+    expect(cursorPlan(new Map(), 3, 10)).toEqual({ after: '*', offset: 30 });
+  });
+
+  it('continues after the nearest earlier page, skipping the pages between', () => {
+    const cursors = new Map([[0, 'c0'], [1, 'c1'], [4, 'c4']]);
+    expect(cursorPlan(cursors, 2, 10)).toEqual({ after: 'c1', offset: 0 });
+    expect(cursorPlan(cursors, 4, 10)).toEqual({ after: 'c1', offset: 20 });
+    expect(cursorPlan(cursors, 5, 10)).toEqual({ after: 'c4', offset: 0 });
+    // Going back to an earlier page uses the cursors before it, never its own or later ones.
+    expect(cursorPlan(cursors, 1, 10)).toEqual({ after: 'c0', offset: 0 });
+    expect(cursorPlan(cursors, 0, 10)).toEqual({ after: '*', offset: 0 });
   });
 });
