@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseQuads } from '@wrybill/core/n3';
 import {
-  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, countedSideways, facetGroups, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
 } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
@@ -258,6 +258,7 @@ describe('Lucene queries', () => {
     after: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0, after: '*' }),
     matchesAfter: hitsQuery({ index: 'i', text: 'brolga', filter: '', limit: 5, offset: 0, matches: true, after: 'AbC' }),
     facets: facetQuery('i', 'brolga', '', [F + 'year']),
+    facetsMode: facetQuery('i', 'brolga', '', [F + 'year'], 0, 'default', 'sideways'),
     coverage: coverageQuery('i', 10),
     cards: cardValuesQuery(['https://example.org/a'], ['https://example.org/p']),
     ref: refValuesQuery('r', { kind: 'ref', field: F + 'scheme', values: ['s'] }, '', 10),
@@ -331,5 +332,59 @@ describe('luceneQueryTerms', () => {
     expect(luceneQueryTerms('*')).toEqual([]);
     expect(luceneQueryTerms('a ? *:*')).toEqual([]);
     expect(luceneQueryTerms('')).toEqual([]);
+  });
+});
+
+describe('facet groups', () => {
+  // A stand-in for the search's filter: the fields whose clauses it keeps.
+  const selected = ['type', 'status', 'year', 'state', 'block'];
+  const without = (skip?: string) => selected.filter(f => f !== skip).join('+');
+  const list = (field: string, sel: boolean, sideways = true, request: string | { field: string; ranges: number[] } = field) => ({ item: field, field, request, selected: sel, sideways });
+  const type = list('type', true), status = list('status', true), operator = list('operator', false);
+  const year = list('year', true, true, { field: 'year', ranges: [1980, 2000, 2020] });
+
+  it('counts flat and range lists in one call when the endpoint counts sideways', () => {
+    const groups = facetGroups([type, status, operator, year], without, true);
+    expect(groups).toEqual([{ filter: 'type+status+year+state+block', fields: ['type', 'status', 'operator', { field: 'year', ranges: [1980, 2000, 2020] }], items: ['type', 'status', 'operator', 'year'] }]);
+  });
+
+  it('gives a selected hierarchy or nested list a call of its own, without its own clauses', () => {
+    const state = list('state', true, false, 'state_commodity'), block = list('block', true, false), idle = list('commodity', false, false);
+    const groups = facetGroups([type, state, year, block, idle], without, true);
+    expect(groups.map(g => [g.filter, g.own ?? '', g.items])).toEqual([
+      ['type+status+year+state+block', '', ['type', 'year', 'commodity']],
+      ['type+status+year+block', 'state', ['state']],
+      ['type+status+year+state', 'block', ['block']],
+    ]);
+  });
+
+  it('gives every selected list a call of its own when the endpoint does not count sideways', () => {
+    const groups = facetGroups([type, status, operator, year], without, false);
+    expect(groups.map(g => [g.filter, g.own ?? ''])).toEqual([
+      ['status+year+state+block', 'type'],
+      ['type+year+state+block', 'status'],
+      ['type+status+year+state+block', ''],
+      ['type+status+state+block', 'year'],
+    ]);
+  });
+
+  it('asks luc:facet to count sideways only when told to', () => {
+    const plain = facetQuery('i', '', '', [F + 'year']), mode = facetQuery('i', '', '', [F + 'year'], 0, 'default', 'sideways');
+    expect('name' in plain && plain.name).toBe('wrybill-lucene-facets');
+    expect('name' in mode && mode.name).toBe('wrybill-lucene-facets-mode');
+    expect(callText(mode)).toMatch(/VALUES \?countMode \{ "sideways" \}/);
+    expect(QUERIES['wrybill-lucene-facets-mode']).toContain('luc:facet (?index ?fields ?text ?facets ?filter ?maxValues 0 ?countMode)');
+  });
+
+  it('knows which fields luc:facet counts sideways', () => {
+    const ix = {
+      iri: 'urn:i', id: 'i', targetClasses: [], nested: [],
+      fields: [{ iri: F + 'type' }, { iri: F + 'state' }, { iri: F + 'commodity' }, { iri: F + 'agent', nestedIn: 'urn:block' }],
+      hierarchies: [{ dimension: 'state_commodity', levels: [F + 'state', F + 'commodity'] }],
+    } as unknown as Parameters<typeof countedSideways>[0];
+    expect(countedSideways(ix, F + 'type')).toBe(true);
+    expect(countedSideways(ix, F + 'state')).toBe(false);
+    expect(countedSideways(ix, F + 'commodity')).toBe(false);
+    expect(countedSideways(ix, F + 'agent')).toBe(false);
   });
 });

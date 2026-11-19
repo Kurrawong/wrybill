@@ -392,8 +392,63 @@ export interface RangeRequest { field: string; ranges: (number | string | null)[
  * bind ?low and ?high instead of ?value. maxValues 0 returns every value. `spec` is the
  * search text's field spec, as for luc:query.
  */
-export function facetQuery(index: string, text: string, filter: string, fields: (string | RangeRequest)[], maxValues = 0, spec = 'default'): QueryCall {
-  return { name: 'wrybill-lucene-facets', params: { tables: literals({ index, fields: spec, text, facets: JSON.stringify(fields), filter, maxValues }) } };
+export function facetQuery(index: string, text: string, filter: string, fields: (string | RangeRequest)[], maxValues = 0, spec = 'default', countMode?: 'sideways' | 'drilldown'): QueryCall {
+  const values = { index, fields: spec, text, facets: JSON.stringify(fields), filter, maxValues };
+  return countMode
+    ? { name: 'wrybill-lucene-facets-mode', params: { tables: literals({ ...values, countMode }) } }
+    : { name: 'wrybill-lucene-facets', params: { tables: literals(values) } };
+}
+
+/**
+ * Whether jena-facet's luc:facet counts `field` sideways itself, leaving out the field's own
+ * clauses: true unless the field is a level of an idx:facetHierarchy or in an idx:nested scope,
+ * which it counts under the whole filter (see "Which fields are counted sideways" in its SPARQL
+ * API reference). The form's clauses on a list are `in`, and on a range `between`, `>=` or
+ * `<=`, which qualify.
+ */
+export function countedSideways(index: TextIndexConfig, field: string): boolean {
+  if (index.hierarchies.some(h => h.levels.includes(field))) return false;
+  return !index.fields.find(f => f.iri === field)?.nestedIn;
+}
+
+/** A term list or histogram of a search form, as a request for luc:facet. */
+export interface FacetList<T> {
+  item: T;
+  field: string;
+  request: string | RangeRequest;
+  /** The list has a selection of its own, which its counts leave out. */
+  selected: boolean;
+  /** luc:facet leaves out the field's own clauses itself (countedSideways). */
+  sideways: boolean;
+}
+
+/** One luc:facet call: the requests counted under `filter`, and the field counted without its own selection, if it is a query of its own. */
+export interface FacetGroup<T> { filter: string; fields: (string | RangeRequest)[]; items: T[]; own?: string }
+
+/**
+ * Groups facet lists into luc:facet calls, one per filter. `without(field)` is the search's
+ * filter without that field's clauses, and `without()` the whole filter.
+ *
+ * With `serverSideways`, the endpoint counts sideways (countMode "sideways"), so every list it
+ * counts sideways shares one call under the whole filter, and only a selected list it does not
+ * (a hierarchy level or nested field) is a call of its own, without its own clauses. Without
+ * it, every selected list is a call of its own.
+ */
+export function facetGroups<T>(lists: FacetList<T>[], without: (field?: string) => string, serverSideways: boolean): FacetGroup<T>[] {
+  const groups = new Map<string, { fields: (string | RangeRequest)[]; items: T[]; owns: Set<string | undefined> }>();
+  for (const l of lists) {
+    const own = l.selected && !(serverSideways && l.sideways);
+    const filter = own ? without(l.field) : without();
+    const g = groups.get(filter) ?? { fields: [], items: [], owns: new Set() };
+    g.fields.push(l.request);
+    if (!g.items.includes(l.item)) g.items.push(l.item);
+    g.owns.add(own ? l.field : undefined);
+    groups.set(filter, g);
+  }
+  return [...groups].map(([filter, g]) => {
+    const [own] = g.owns;
+    return { filter, fields: g.fields, items: g.items, ...(g.owns.size === 1 && own ? { own } : {}) };
+  });
 }
 
 /**

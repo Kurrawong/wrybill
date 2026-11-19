@@ -1,5 +1,5 @@
 import {
-  IDX, SparqlError, callText, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
+  IDX, SparqlError, callText, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
   cardValuesQuery, childOptions, coverageQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
@@ -29,7 +29,10 @@ import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
  * deployment ships in wrybill.json (deployment.ts) is used until one is saved.
  *
  * Term counts are disjunctive: each list counts as if its own selection were cleared, so other
- * values in it stay selectable. Lists are ordered by count.
+ * values in it stay selectable. Lists are ordered by count. luc:facet counts most lists that way
+ * itself (countMode "sideways"), so they share one call; a hierarchy level or nested field it
+ * counts under the whole filter has a call of its own, without its own clauses. An endpoint
+ * from before count modes gets a call per selected list.
  *
  * Result cards show the entity's label and types, the predicates chosen for the form's card,
  * and optionally which fields matched (luc:match). The card editor ranks predicates by how many
@@ -148,6 +151,8 @@ const page = {
   cursors: new Map<number, string>(),
   cursorKey: '',
   cursorPaging: true,
+  /** False once the endpoint has refused luc:facet's count mode; each selected list is then counted in a call of its own. */
+  serverSideways: true,
   /** Histogram counts per range field, one per bucket. */
   histo: new Map<string, number[]>(),
   /** What each lookup's text resolved to in the reference index, per field IRI. */
@@ -399,40 +404,31 @@ function criteria(skip?: string): Criterion[] {
 }
 
 /**
- * Facetable term lists and histograms, grouped by the filter their counts are computed under:
- * one luc:facet query per group. Lists without a selection of their own share the full filter.
- * A list with one is counted sideways, without its own clause, so its other values stay
- * selectable; luc:facet takes one filter, so each such list is a query of its own.
- * `own` is the field of a sideways group.
+ * The form's facetable term lists and histograms, grouped into luc:facet calls (see facetGroups
+ * in core). Where the endpoint counts sideways, the lists it counts sideways share one call
+ * under the whole search, and a selected hierarchy or nested list is a call of its own;
+ * otherwise every selected list is.
  */
-function facetGroups(): { filter: string; fields: (string | RangeRequest)[]; items: FormItem[]; own?: string }[] {
-  const shown = (page.form?.items ?? []).filter(it => !it.hidden && fieldOf(it.field)?.facetable);
-  const groups = new Map<string, { fields: (string | RangeRequest)[]; items: FormItem[]; owns: Set<string | undefined> }>();
-  const add = (it: FormItem, own: boolean, request: string | RangeRequest) => {
-    const filter = own ? cqlFilter(criteria(it.field)) : cqlFilter(criteria());
-    const g = groups.get(filter) ?? { fields: [], items: [], owns: new Set() };
-    g.fields.push(request);
-    if (!g.items.includes(it)) g.items.push(it);
-    g.owns.add(own ? it.field : undefined);
-    groups.set(filter, g);
-  };
-  for (const it of shown) {
+function formFacetGroups(serverSideways: boolean): FacetGroup<FormItem>[] {
+  const ix = currentIndex();
+  if (!ix) return [];
+  const lists: FacetList<FormItem>[] = [];
+  for (const it of (page.form?.items ?? []).filter(it => !it.hidden && fieldOf(it.field)?.facetable)) {
     const tree = treeOf(it);
-    if (tree) add(it, !!(page.ticked.get(it.field)?.size || page.pairs.get(it.field)?.size), tree.dimension);
-    else if (it.control === 'terms') add(it, !!page.ticked.get(it.field)?.size, it.field);
+    // A tree list counts its hierarchy's dimension, which luc:facet does not count sideways.
+    if (tree) lists.push({ item: it, field: it.field, request: tree.dimension, selected: !!(page.ticked.get(it.field)?.size || page.pairs.get(it.field)?.size), sideways: false });
+    else if (it.control === 'terms') lists.push({ item: it, field: it.field, request: it.field, selected: !!page.ticked.get(it.field)?.size, sideways: countedSideways(ix, it.field) });
     const b = it.control === 'range' ? page.bounds.get(it.field) : undefined;
-    if (b) { const r = page.ranges.get(it.field); add(it, !!(r?.from || r?.to), { field: it.field, ranges: b.edges }); }
+    if (b) { const r = page.ranges.get(it.field); lists.push({ item: it, field: it.field, request: { field: it.field, ranges: b.edges }, selected: !!(r?.from || r?.to), sideways: countedSideways(ix, it.field) }); }
   }
-  return [...groups].map(([filter, g]) => {
-    const [own] = g.owns;
-    return { filter, fields: g.fields, items: g.items, ...(g.owns.size === 1 && own ? { own } : {}) };
-  });
+  return facetGroups(lists, skip => cqlFilter(criteria(skip)), serverSideways);
 }
 
 /** What a facet group's query is shown as in the SPARQL panes, with a tooltip saying what it counts. */
-function facetLabel(g: ReturnType<typeof facetGroups>[number]): { label: string; title: string } {
+function facetLabel(g: FacetGroup<FormItem>, serverSideways: boolean): { label: string; title: string } {
   const names = g.items.map(it => itemLabel(it, fieldOf(it.field)));
   if (g.own) return { label: `Sideways within "${names[0]}"`, title: `Counts for ${names[0]} under the search without its own selection` };
+  if (serverSideways) return { label: `Facets: ${names.join(', ')}`, title: 'Counts under the whole search; luc:facet counts each selected list without its own selection' };
   return { label: `Shared: ${names.join(', ')}`, title: 'Counts under the whole search' };
 }
 
@@ -518,11 +514,28 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       return hitsQuery({ index: page.index, fields: spec, text: page.text, filter, sort, limit: page.size, offset: plan?.offset ?? page.start, after: plan?.after, matches: page.form!.card?.matches });
     };
     let hitsCall = hitsFor(page.cursorPaging);
-    // Separate requests: luc:facet never shares luc:query's search, and most groups differ in filter.
-    const groups = facetGroups();
-    const facetCalls = groups.map(g => facetQuery(page.index, page.text, g.filter, g.fields, 0, spec));
-    page.queries = [{ label: 'Hits', text: callText(hitsCall) }, ...facetCalls.map((c, i) => ({ ...facetLabel(groups[i]), text: callText(c) }))];
+    // Separate requests: luc:facet never shares luc:query's search. With sideways counting on the
+    // endpoint, one call counts every list it can; a hierarchy or nested list has its own.
+    const facetsFor = (server: boolean) => {
+      const groups = formFacetGroups(server);
+      const calls = groups.map(g => facetQuery(page.index, page.text, g.filter, g.fields, 0, spec, server ? 'sideways' : undefined));
+      return { calls, labels: calls.map((c, i) => ({ ...facetLabel(groups[i], server), text: callText(c) })) };
+    };
+    const facetSet = facetsFor(page.serverSideways);
+    page.queries = [{ label: 'Hits', text: callText(hitsCall) }, ...facetSet.labels];
     drawQuery(el);
+    // An endpoint whose luc:facet takes no count mode, from before sideways counting, refuses the
+    // calls: count each selected list in its own call, as the page did before. A search that
+    // fails both ways keeps the count mode.
+    const facetsRun = Promise.all(facetSet.calls.map(c => selectCall(r, c, ctl.signal))).catch(async (e: unknown) => {
+      if (!page.serverSideways || !(e instanceof SparqlError)) throw e;
+      const alone = facetsFor(false);
+      const rows = await Promise.all(alone.calls.map(c => selectCall(r, c, ctl.signal))).catch(() => { throw e; });
+      page.serverSideways = false;
+      page.queries = [page.queries[0], ...alone.labels];
+      drawQuery(el);
+      return rows;
+    });
     // An endpoint whose luc:query has no `after` refuses the cursor-paged query: page by offset.
     // A search that fails both ways, such as one with a query-syntax error, keeps cursor paging.
     const hitsRun = selectCall(r, hitsCall, ctl.signal).catch(async (e: unknown) => {
@@ -535,10 +548,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       drawQuery(el);
       return rows;
     });
-    const [hits, ...facets] = await Promise.all([
-      hitsRun,
-      ...facetCalls.map(c => selectCall(r, c, ctl.signal)),
-    ]);
+    const [hits, facets] = await Promise.all([hitsRun, facetsRun]);
     const last = hits.reduce<Row | undefined>((a, h) => (h.cursor && (!a || Number(h.rank?.value) > Number(a.rank?.value)) ? h : a), undefined);
     if (last?.cursor) page.cursors.set(pageNo, last.cursor.value);
     page.hits = hits;
@@ -1544,6 +1554,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     Object.assign(page, { endpoint, config: undefined, configError: '', index: '', reference: undefined, form: undefined, editing: false });
     page.stats.clear();
     page.cursorPaging = true;
+    page.serverSideways = true;
     values.clear();
     resolved.clear();
     refFacetCache.clear();

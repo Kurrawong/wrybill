@@ -114,6 +114,7 @@ The Jena-Lucene scope of the Search page runs these named queries against a jena
 | `wrybill-lucene-hits-after` | SELECT | as `wrybill-lucene-hits`, and `?after` | One page of hits paged by cursor: `?after` is `"*"` to start, or a hit's `?cursor` to continue after it, and `?offset` counts from there |
 | `wrybill-lucene-hits-matches-after` | SELECT | as `wrybill-lucene-hits-after` | The same, with the fields the query string matched |
 | `wrybill-lucene-facets` | SELECT | `?index`, `?fields`, `?text`, `?facets`, `?filter`, `?maxValues` | Value and range counts, from `luc:facet` |
+| `wrybill-lucene-facets-mode` | SELECT | as `wrybill-lucene-facets`, and `?countMode` | The same, with `luc:facet`'s count mode: `"sideways"` counts each field the filter selects on without its own selection, where the endpoint can |
 | `wrybill-lucene-entities` | SELECT | `?index`, `?text`, `?filter`, `?limit` | Matching entities of an index, for term lists and lookups that read the reference index |
 | `wrybill-lucene-coverage` | SELECT | `?index`, `?sample` | How many of a sample of entities have a value for each predicate |
 | `wrybill-entity-values` | SELECT | `?entity`, `?p` | The values of some predicates for some entities, for result cards |
@@ -121,7 +122,7 @@ The Jena-Lucene scope of the Search page runs these named queries against a jena
 
 The page pages its hits by cursor. Each page keeps the `?cursor` of its last hit, and the next page continues after it; a page further on continues after the nearest page whose cursor is known and skips the pages between with `?offset`. A changed search, filter, sort or page size starts again from `"*"`. When an endpoint refuses the eighth argument of `luc:query` and the same search by offset succeeds, the page pages that endpoint by offset with `wrybill-lucene-hits`.
 
-The hits and the facet counts are separate requests. `luc:facet` does not reuse the search `luc:query` ran, even in the same query, and most facet groups use a different filter from the hits.
+The hits and the facet counts are separate requests. `luc:facet` does not reuse the search `luc:query` ran, even in the same query. The facet counts are one `wrybill-lucene-facets-mode` call with `"sideways"` under the whole filter, plus one call for each selected list whose field the endpoint does not count sideways: a level of an `idx:facetHierarchy`, as a nested list uses, or a field in an `idx:nested` scope. That call leaves out the list's own clauses. An endpoint whose `luc:facet` refuses the count mode gets `wrybill-lucene-facets` calls instead, one for each selected list and one shared.
 
 Two queries depend on the index configuration and have no fixed text. The bounds of a histogram (`boundsQuery`) and the suggestions for a prefix field (`suggestQuery`) read a field's values through its property paths, which come from the index's SHACL shapes. SPARQL cannot take a property path as a parameter, so the paths are written into the text, and every other value is a parameter. The text is fixed for a given index configuration.
 
