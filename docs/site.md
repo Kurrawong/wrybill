@@ -87,6 +87,7 @@ The app's components carry `data-part` names, such as `query-page`, `tool-check`
 | `lucene.paging` | The pager |
 | `lucene.source.distinct`, `lucene.source.ref`, `lucene.source.query`, `lucene.source.schemes` | The **?** beside the designer's value source for a list, by kind. Without a URL here, the app's own link |
 | `lucene.refField` | The **?** beside the designer's reference-index field. Without a URL here, the app's own link |
+| `lucene.typeahead` | The **?** beside the designer's typeahead field for a lookup. Without a URL here, the app's own link |
 
 A key mapped to `""` has no link, the app's own included.
 

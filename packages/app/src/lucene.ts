@@ -11,7 +11,7 @@ import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
 import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
-import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
+import { REF_FIELD_DOCS, TYPEAHEAD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 import { currentPath, siteHref } from './base.ts';
 import { docLink, docUrl, type DocKey } from './docs-links.ts';
 
@@ -1395,10 +1395,21 @@ function refScope(i: number, src: Extract<ValueSource, { kind: 'ref' }>, typeahe
       ${field && docUrl('lucene.refField', REF_FIELD_DOCS) && html`<a class="e-help" href="${docUrl('lucene.refField', REF_FIELD_DOCS)}" target="_blank" rel="noopener" title="${refFieldTitle(ref.id, field, compactIri)}" aria-label="${`About ${field.name}`}">?</a>`}
       </div>
       ${src.field && fieldOf(src.field, ref)?.facetable && html`<div class="e-list" data-ref-values="${i}">${refFieldValues(i, src)}</div>`}
-      ${typeahead && html`<select data-key="${`rp:${i}`}" data-ref-prefix="${i}" aria-label="Typeahead field">
-        <option value=""${!src.prefixField && html` selected`}>No typeahead</option>
-        ${ref.fields.filter(x => x.prefix).map(x => html`<option value="${x.iri}"${src.prefixField === x.iri && html` selected`}>${x.name}</option>`)}
-      </select>`}`;
+      ${typeahead && typeaheadPick(i, src, ref)}`;
+}
+
+/** The field a lookup's typed text is matched against as a prefix, with its tooltip and docs link. */
+function typeaheadPick(i: number, src: Extract<ValueSource, { kind: 'ref' }>, ref: TextIndexConfig): SafeHtml {
+  const chosen = src.prefixField ? fieldOf(src.prefixField, ref) : undefined;
+  const title = (x: IndexField) => `${refFieldTitle(ref.id, x, compactIri)} · ${x.prefix === 'word' ? 'prefix of each word' : 'prefix of the whole value'}`;
+  const docs = docUrl('lucene.typeahead', TYPEAHEAD_DOCS);
+  return html`<div class="e-pick">
+      <select data-key="${`rp:${i}`}" data-ref-prefix="${i}" aria-label="Typeahead field" title="${chosen ? title(chosen) : 'Typed text matched as a prefix of an edge-n-gram field of the reference index'}">
+        <option value=""${!src.prefixField && html` selected`} title="The list shows every value, with no typing">No typeahead</option>
+        ${ref.fields.filter(x => x.prefix).map(x => html`<option value="${x.iri}" title="${title(x)}"${src.prefixField === x.iri && html` selected`}>${x.name}</option>`)}
+      </select>
+      ${docs && html`<a class="e-help" href="${docs}" target="_blank" rel="noopener" title="Edge-n-gram fields" aria-label="About typeahead fields">?</a>`}
+    </div>`;
 }
 
 /** Ticked values of a reference-index field, filled in after the facet query returns. */

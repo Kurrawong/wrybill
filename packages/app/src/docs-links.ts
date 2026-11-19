@@ -17,6 +17,7 @@ import { deployment } from './deployment.ts';
  * | `lucene.paging` | The pager |
  * | `lucene.source.distinct`, `lucene.source.ref`, `lucene.source.query`, `lucene.source.schemes` | The designer's value source for a list, by kind; without a URL here, the app's own (value-sources.ts) |
  * | `lucene.refField` | The designer's reference-index field; without a URL here, the app's own |
+ * | `lucene.typeahead` | The designer's typeahead field for a lookup; without a URL here, the app's own |
  *
  * A URL of "" leaves the control without a link.
  */
