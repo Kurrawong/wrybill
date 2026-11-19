@@ -1043,6 +1043,8 @@
   .ix-form { display: flex; flex-direction: column; gap: var(--wb-space-2); }
   .ix-row { display: flex; flex-wrap: wrap; gap: var(--wb-space-2) var(--wb-space-3); }
   .ix-f { display: flex; flex-direction: column; gap: var(--wb-space-1); flex: 1 1 200px; min-width: 0; font-size: var(--wb-text-xs); color: var(--wb-muted); }
+  /* In a column, a field is as tall as its content; the flex basis above is for rows. */
+  .ix-form > .ix-f, .ix-more > .ix-f { flex: none; }
   .ix-f input, .ix-f select { width: 100%; min-width: 0; font: var(--wb-text-sm) var(--wb-mono); color: var(--wb-fg); }
   .ix-check { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); font-size: var(--wb-text-sm); }
   .ix-flags { display: flex; flex-wrap: wrap; gap: var(--wb-space-1) var(--wb-space-4); }
