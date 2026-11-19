@@ -217,6 +217,8 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   const last = lists[lists.length - 1];
   if (last) cols.scrollLeft = Math.max(0, last.offsetLeft - 8);
   if (focusAfter) el.querySelector<HTMLElement>(`.item:not(.ghost)[data-id="${CSS.escape(focusAfter)}"]`)?.focus();
+  // A phone stacks the details under the list, so a tapped concept's details are brought into view.
+  else if (at && matchMedia('(max-width: 760px)').matches) cols.querySelector<HTMLElement>('.col.detail')?.scrollIntoView({ block: 'start' });
   focusAfter = undefined;
 
   // Column filters redraw only their own list, so typing keeps focus. The jump box draws its list.

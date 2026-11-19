@@ -434,8 +434,10 @@
   .cli code { padding: 2px 8px; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-xs); background: var(--wb-surface); overflow-wrap: anywhere; }
 
   /* Browse: columns that fill the width, details as the last column */
-  .browse { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .b-bar { display: flex; align-items: center; gap: var(--wb-space-3); padding: var(--wb-space-2) var(--wb-space-3); background: var(--wb-surface); border-bottom: 1px solid var(--wb-border); }
+  /* One column as wide as the window, so the hierarchy's columns fold to spines rather than
+     widening the page. */
+  .browse { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+  .b-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wb-space-2) var(--wb-space-3); padding: var(--wb-space-2) var(--wb-space-3); background: var(--wb-surface); border-bottom: 1px solid var(--wb-border); }
   .b-bar .crumbs { display: flex; align-items: center; gap: var(--wb-space-1-5); font-size: var(--wb-text-sm); min-width: 0; flex-wrap: wrap; }
   .b-bar .crumbs a { color: var(--wb-muted); text-decoration: none; }
   .b-bar .crumbs a:hover { color: var(--wb-fg); }
@@ -493,7 +495,7 @@
   .item[aria-selected="true"] .lbl { font-weight: var(--wb-weight-bold); }
   .col.faded .item:not([aria-selected="true"], :hover, :focus-visible) { opacity: .55; }
   .b-none { padding: var(--wb-space-2) var(--wb-space-3); color: var(--wb-muted); font-size: var(--wb-text-sm); }
-  .col.detail { flex: 1 0 var(--detail-w, 400px); max-width: 560px; border-right: 0; background: var(--wb-surface); }
+  .col.detail { flex: 1 1 var(--detail-w, 400px); min-width: 0; max-width: 560px; border-right: 0; background: var(--wb-surface); }
   .col.detail .panel { border-left: 0; flex: 1; min-height: 0; }
   .keys { display: flex; flex-wrap: wrap; gap: var(--wb-space-4); padding: var(--wb-space-1-5) var(--wb-space-3); background: var(--wb-surface); border-top: 1px solid var(--wb-border); font: var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); }
   .keys span { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); }
@@ -950,9 +952,13 @@
     .b-bar .crumbs a:not(.near), .b-bar .crumbs .sep:not(.near) { display: none; }
     .col-head .b-back { display: inline-flex; }
     .b-bar .jump { order: 3; flex: 1 0 100%; }
-    .cols { scroll-snap-type: x mandatory; }
-    .col, .col.spine { flex: 0 0 85vw; scroll-snap-align: start; cursor: default; background: var(--wb-bg); }
-    .col.detail { flex: 0 0 100vw; max-width: none; background: var(--wb-surface); }
+    /* A phone shows the deepest list, whose back button goes broader, with the details under it,
+       scrolling down rather than across. */
+    .cols { flex-direction: column; overflow-x: hidden; overflow-y: auto; }
+    .col, .col.spine { flex: none; border-right: 0; border-bottom: 1px solid var(--wb-border); cursor: default; background: var(--wb-bg); }
+    .col:not(.detail):not(:has(+ .col.detail)):not(:last-child) { display: none; }
+    .col .col-list { flex: none; overflow: visible; }
+    .col.detail { flex: none; max-width: none; background: var(--wb-surface); }
     .keys { display: none; }
     .s-body { grid-template-columns: minmax(0, 1fr); }
     .s-facets { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
