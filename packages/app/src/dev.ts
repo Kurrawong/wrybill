@@ -107,9 +107,11 @@ function startMarks() {
   const mark = () => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-part]')) {
       const slugs = slugsForPart(d, el.dataset.part!);
-      const own = (el.dataset.req ?? '').split(/\s+/).filter(Boolean);
+      // The element's own marks, as first seen, before any from its part, which can change.
+      el.dataset.reqOwn ??= el.dataset.req ?? '';
+      const own = el.dataset.reqOwn.split(/\s+/).filter(Boolean);
       const all = [...new Set([...own, ...slugs])];
-      if (all.length && all.join(' ') !== el.dataset.req) el.dataset.req = all.join(' ');
+      if (all.join(' ') !== (el.dataset.req ?? '')) { if (all.length) el.dataset.req = all.join(' '); else delete el.dataset.req; }
     }
   };
   let frame = 0;
