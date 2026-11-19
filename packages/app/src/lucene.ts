@@ -1,5 +1,5 @@
 import {
-  IDX, SparqlError, callText, cursorPlan, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
+  IDX, SparqlError, callText, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
   cardValuesQuery, childOptions, coverageQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
@@ -10,7 +10,7 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
-import { shippedForm } from './deployment.ts';
+import { fixedLucene, shippedForm } from './deployment.ts';
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -221,6 +221,18 @@ function openIndex() {
   page.order = 'asc';
   page.searchIn = '';
   values.clear();
+  // A reloaded or shared address brings its filters, order and page back.
+  const s = readSearchParams(new URLSearchParams(location.search), ix.fields, PAIR);
+  Object.assign(page, { ticked: s.ticked, pairs: s.pairs, ranges: s.ranges, typed: s.typed, sort: s.sort, order: s.order, searchIn: s.searchIn, start: s.page * page.size });
+}
+
+/** Writes the form's filters, order and page into the address, keeping its other parameters. */
+function writeUrl() {
+  const ix = currentIndex();
+  if (!ix || new URLSearchParams(location.search).get('scope') !== 'lucene') return;
+  const u = new URL(location.href);
+  writeSearchParams(u.searchParams, { ticked: page.ticked, pairs: page.pairs, ranges: page.ranges, typed: page.typed, sort: page.sort, order: page.order, searchIn: page.searchIn, page: Math.floor(page.start / page.size) }, ix.fields, PAIR);
+  if (u.href !== location.href) history.replaceState(null, '', u);
 }
 
 /** Uses a pasted server configuration file. Returns an error message, or "" when it was used. */
@@ -458,7 +470,7 @@ function searchSpec(): string {
  * dimension, drilled down with `=` on the parent, under the rest of the search without the
  * list's own selection.
  */
-async function loadChildCounts(signal?: AbortSignal) {
+async function loadChildCounts(lang: string, signal?: AbortSignal) {
   page.childCounts.clear();
   const jobs: Promise<void>[] = [];
   for (const it of page.form?.items ?? []) {
@@ -473,6 +485,9 @@ async function loadChildCounts(signal?: AbortSignal) {
     }
   }
   await Promise.all(jobs);
+  // The children are IRIs, labelled from the label cache as the term lists' values are.
+  const want = [...new Set([...page.childCounts.values()].flatMap(m => [...m.keys()]))].filter(c => /^https?:/.test(c) && !valueLabels.has(c));
+  if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, lang)) valueLabels.set(iri, l);
 }
 
 /** False once the page element shows another page. */
@@ -482,6 +497,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
   if (!page.form) return;
   inflight?.abort();
   const ctl = inflight = new AbortController();
+  writeUrl();
   page.busy = true;
   drawBar(el);
   const sort = page.sort ? { field: page.sort, order: page.order } : undefined;
@@ -546,7 +562,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       m.set(row.value.value, Number(row.count?.value ?? 0));
       page.counts.set(row.field.value, m);
     }
-    await loadChildCounts(ctl.signal);
+    await loadChildCounts(ctx.lang, ctl.signal);
     page.error = '';
   } catch (e) {
     if ((e as Error).name === 'AbortError') return;
@@ -1010,7 +1026,17 @@ function drawBar(el: HTMLElement) {
   });
 }
 
+/** `text` with the ranges where `terms` start a word in <mark>. */
+function marked(text: string, terms: string[]): SafeHtml {
+  const parts: (SafeHtml | string)[] = [];
+  let at = 0;
+  for (const [a, b] of highlightRanges(text, terms)) { parts.push(text.slice(at, a), html`<mark>${text.slice(a, b)}</mark>`); at = b; }
+  parts.push(text.slice(at));
+  return html`${parts}`;
+}
+
 function drawResults(el: HTMLElement, ctx: LuceneContext) {
+  const terms = luceneQueryTerms(page.text);
   const results = el.querySelector<HTMLElement>('.s-results');
   if (!results) return;
   if (page.error) { results.innerHTML = String(html`<p class="empty error">${page.error}</p>`); return; }
@@ -1035,12 +1061,12 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
       const label = valueLabels.get(id);
       return html`<li class="hit">
         <div class="hit-head">
-          <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav>${label ?? id}</a>
+          <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav>${terms.length ? marked(label ?? id, terms) : label ?? id}</a>
           ${!page.sort && html`<span class="score" title="${`Score ${h.score.toFixed(2)}`}"><i style="${`width:${Math.round((h.score / top) * 100)}%`}"></i></span>`}
         </div>
         ${h.types.size > 0 && html`<div class="hit-path">${[...h.types].map(t => valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')).join(' · ')}</div>`}
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
-        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].join(' · ')}</span>`}</span>`)}</div>`}
+        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
     ${page.total > 0 && pager()}`); });
@@ -1174,15 +1200,15 @@ async function termRows(it: FormItem, f: IndexField, lang: string): Promise<Safe
   return html`
     ${filterBox && html`<input type="search" class="t-filter" placeholder="Filter" aria-label="${`Filter ${itemLabel(it, f)}`}" data-key="${`lf:${f.iri}`}" data-list-filter="${f.iri}" value="${filter}" autocomplete="off">`}
     ${shown.map(v => {
-      const row = html`<label class="${counts && !v.n && !v.on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-tick="${f.iri}" value="${v.key}"${v.on && html` checked`}><span class="${valueLabel(v) === v.value && v.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${v.value}">${valueLabel(v)}</span>${counts && html`<span class="facet-n">${v.n ?? 0}</span>`}</label>`;
-      return tree ? treeNode(it, f, v.key, row) : row;
+      const row = html`<label class="${counts && !v.n && !v.on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-tick="${f.iri}" value="${v.key}" aria-label="${valueLabel(v)}"${v.on && html` checked`}><span class="${valueLabel(v) === v.value && v.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${v.value}">${valueLabel(v)}</span>${counts && html`<span class="facet-n">${v.n ?? 0}</span>`}</label>`;
+      return tree ? treeNode(it, f, v.key, valueLabel(v), row) : row;
     })}
     ${!shown.length && html`<p class="meta">None</p>`}
     ${!open && html`<button class="link" type="button" data-open="${f.iri}">${`Show all ${rows.length}`}</button>`}`;
 }
 
 /** A parent row of a nested list, with its expand button and, when expanded, its children. */
-function treeNode(it: FormItem, f: IndexField, parent: string, row: SafeHtml): SafeHtml {
+function treeNode(it: FormItem, f: IndexField, parent: string, parentLabel: string, row: SafeHtml): SafeHtml {
   const open = page.expanded.get(f.iri)?.has(parent) ?? false;
   const kids = page.childCounts.get(`${f.iri}${PAIR}${parent}`);
   const pairs = page.pairs.get(f.iri) ?? new Set<string>();
@@ -1193,11 +1219,12 @@ function treeNode(it: FormItem, f: IndexField, parent: string, row: SafeHtml): S
     : ticked.map(c => [c, undefined] as [string, number | undefined]);
   const childField = fieldOf(it.child!);
   return html`<div class="t-node">
-    <div class="t-parent"><button class="t-toggle" type="button" data-expand="${f.iri}" data-parent="${parent}" aria-expanded="${String(open)}" aria-label="${open ? 'Collapse' : 'Expand'}">${open ? '▾' : '▸'}</button>${row}</div>
+    <div class="t-parent"><button class="t-toggle" type="button" data-expand="${f.iri}" data-parent="${parent}" aria-expanded="${String(open)}" aria-label="${`${parentLabel}: ${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : 'more'}`}">${open ? '▾' : '▸'}</button>${row}</div>
     ${rows.length > 0 && html`<div class="t-kids" aria-label="${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : ''}">${rows.map(([c, n]) => {
       const key = `${parent}${PAIR}${c}`;
       const on = pairs.has(key);
-      return html`<label class="${n === 0 && !on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-pair="${f.iri}" value="${key}"${on && html` checked`}><span class="facet-label">${c}</span>${n !== undefined && html`<span class="facet-n">${n}</span>`}</label>`;
+      const cl = valueLabels.get(c) ?? (/^https?:/.test(c) ? shortIri(c) : c);
+      return html`<label class="${n === 0 && !on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-pair="${f.iri}" value="${key}" aria-label="${`${parentLabel}, ${cl}`}"${on && html` checked`}><span class="facet-label" title="${c}">${cl}</span>${n !== undefined && html`<span class="facet-n">${n}</span>`}</label>`;
     })}</div>`}
     ${open && !kids && html`<p class="meta t-kids">…</p>`}
   </div>`;
@@ -1452,16 +1479,17 @@ function editor(ctx: LuceneContext): SafeHtml {
 }
 
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
+  const fixed = fixedLucene(ctx.endpoint);
   el.innerHTML = String(html`
     <div class="${`doc wide search lucene${queryLayout() === 'sides' ? ' q-room' : ''}`}">
       <header class="doc-head">
         <div class="l-head">
           <span class="spacer"></span>
-          <span class="pill" title="Instance index">${page.index}</span>
+          ${!fixed && html`<span class="pill" title="Instance index">${page.index}</span>
           ${page.reference && html`<span class="pill" title="Reference index">${page.reference}</span>`}
           <select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
             ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
-          </select>
+          </select>`}
           <button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-pressed="${String(page.editing)}">Edit form</button>
           <button class="link" type="button" data-config>Indexes</button>
         </div>
@@ -1753,7 +1781,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       page.expanded.set(d.expand, set);
       void drawForm(el, ctx);
       // Children are counted only once their parent is open.
-      if (set.has(d.parent!)) void loadChildCounts().then(() => drawForm(el, ctx));
+      if (set.has(d.parent!)) void loadChildCounts(ctx.lang).then(() => drawForm(el, ctx));
     } else if (d.preset) {
       const since = new Date();
       since.setUTCFullYear(since.getUTCFullYear() - Number(d.years));

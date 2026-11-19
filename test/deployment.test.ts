@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appPath, baseOf, siteHref } from '../packages/app/src/base.ts';
-import { parseDeployment, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
+import { fixedLucene, parseDeployment, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
 
 /** Serving the app under a path, and the settings a deployment ships beside the build. */
 
@@ -62,6 +62,21 @@ describe('wrybill.json', () => {
     expect(parseDeployment({ labelCache: '' }, file)).toEqual({ labelCache: '' });
     expect(parseDeployment({ labelCache: 'https://labels.example.org/' }, file)).toEqual({ labelCache: 'https://labels.example.org/' });
     expect(() => parseDeployment({ labelCache: 3 }, file)).toThrow('labelCache is not a URL');
+  });
+
+  it('takes the pages the top bar links to', () => {
+    expect(parseDeployment({ nav: ['search', 'canvas'] }, file)).toEqual({ nav: ['search', 'canvas'] });
+    expect(() => parseDeployment({ nav: ['search', 'nowhere'] }, file)).toThrow('nav is not a list of');
+    expect(() => parseDeployment({ nav: 'search' }, file)).toThrow('nav is not a list of');
+  });
+
+  it('fixes the Jena-Lucene scope and indexes for its own endpoint only', () => {
+    const d = parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'instance', fixed: true } }, file);
+    expect(fixedLucene('http://localhost:8080/mining/query', d)).toBe(true);
+    expect(fixedLucene('https://other.example/sparql', d)).toBe(false);
+    expect(fixedLucene(undefined, d)).toBe(false);
+    expect(fixedLucene('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
+    expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', fixed: 'yes' } }, file)).toThrow('lucene.fixed is not true or false');
   });
 
   it('accepts an empty file', () => {

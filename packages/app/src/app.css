@@ -964,3 +964,6 @@
     .q-halves { grid-template-columns: minmax(0, 1fr); }
   }
 }
+
+/* Pages a deployment leaves out of the top bar (wrybill.json `nav`). */
+[data-nav-off] { display: none !important; }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseQuads } from '@wrybill/core/n3';
 import {
-  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, cursorPlan, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
 } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
@@ -316,5 +316,20 @@ describe('cursor paging', () => {
     // Going back to an earlier page uses the cursors before it, never its own or later ones.
     expect(cursorPlan(cursors, 1, 10)).toEqual({ after: 'c0', offset: 0 });
     expect(cursorPlan(cursors, 0, 10)).toEqual({ after: '*', offset: 0 });
+  });
+});
+
+describe('luceneQueryTerms', () => {
+  it('keeps the words of a query string, lower-cased, without its syntax', () => {
+    expect(luceneQueryTerms('Copper')).toEqual(['copper']);
+    expect(luceneQueryTerms('title:"gold mine" AND -coal')).toEqual(['gold', 'mine', 'coal']);
+    expect(luceneQueryTerms('(lead OR zinc)^2 cooper~1 gol*')).toEqual(['lead', 'zinc', 'cooper', 'gol']);
+    expect(luceneQueryTerms('year:[1990 TO 2000] +nickel')).toEqual(['1990', '2000', 'nickel']);
+  });
+
+  it('gives nothing for match-all, single letters or empty text', () => {
+    expect(luceneQueryTerms('*')).toEqual([]);
+    expect(luceneQueryTerms('a ? *:*')).toEqual([]);
+    expect(luceneQueryTerms('')).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@
  * visitor saves their own.
  */
 
-import { shippedRoles } from './deployment.ts';
+import { fixedLucene, shippedRoles } from './deployment.ts';
 
 /** Index ids (text:indexId). `reference` is the terminology index; absent when one index holds both. */
 export interface Roles { instance: string; reference?: string }
@@ -19,6 +19,7 @@ const key = (endpoint: string) => `wrybill:lucene-indexes:${endpoint}`;
 
 /** The index names saved for an endpoint, else those the deployment ships for it, if any. */
 export function rolesFor(endpoint: string): Roles | undefined {
+  if (fixedLucene(endpoint)) return shippedRoles(endpoint);
   try {
     const v = JSON.parse(localStorage.getItem(key(endpoint)) ?? 'null');
     // Stored before roles: a list of selectors, the first taken as the instance index.
