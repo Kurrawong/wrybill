@@ -1185,7 +1185,7 @@ function route() {
   // A site that names the app's pages it keeps sends the others to its home page.
   if (site && !siteNow && !keepsAppPath(deployment()?.nav, path)) { navigate('/', true); return; }
   if (site) markSiteLink(site, path);
-  page = siteNow ? 'site' : path === '/search/design' ? 'search' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  page = siteNow ? 'site' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appPath, baseOf, siteHref } from '../packages/app/src/base.ts';
-import { fixedLucene, parseDeployment, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
+import { fixedLucene, parseDeployment, shippedDesigner, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
 
 /** Serving the app under a path, and the settings a deployment ships beside the build. */
 
@@ -77,6 +77,14 @@ describe('wrybill.json', () => {
     expect(fixedLucene(undefined, d)).toBe(false);
     expect(fixedLucene('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
     expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', fixed: 'yes' } }, file)).toThrow('lucene.fixed is not true or false');
+  });
+
+  it('opens the search form designer for its own endpoint when told to', () => {
+    const d = parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'instance', designer: true } }, file);
+    expect(shippedDesigner('http://localhost:8080/mining/query', d)).toBe(true);
+    expect(shippedDesigner('https://other.example/sparql', d)).toBe(false);
+    expect(shippedDesigner('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
+    expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', designer: 'open' } }, file)).toThrow('lucene.designer is not true or false');
   });
 
   it('takes a page size for its own endpoint, one the page offers', () => {

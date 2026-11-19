@@ -14,7 +14,7 @@ import { appPath, currentPath, siteHref } from './base.ts';
  */
 
 /** The app's own page paths (main.ts), which the site leaves to the app. */
-const APP_PATHS = ['/open', '/browse', '/list', '/ontology', '/model', '/search', '/search/design', '/resource', '/form', '/views', '/styles', '/canvas'];
+const APP_PATHS = ['/open', '/browse', '/list', '/ontology', '/model', '/search', '/resource', '/form', '/views', '/styles', '/canvas'];
 
 export type SiteRoute =
   | { kind: 'page'; file: string }
@@ -38,7 +38,6 @@ export function siteRoute(site: Site, path: string): SiteRoute | undefined {
 /** The app's route name (deployment.ts `ROUTES`) for one of its own page paths, or undefined. */
 export function appRoute(path: string): string | undefined {
   const p = path.replace(/\/+$/, '') || '/';
-  if (p === '/search/design') return 'search';
   if (p === '/canvas') return 'canvas';
   return APP_PATHS.includes(p) ? p.slice(1) : undefined;
 }

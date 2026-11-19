@@ -79,9 +79,10 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `start` | The page a first visit opens instead of the Open page, as a path within the app. |
 | `labelCache` | The label cache asked for IRIs the source has no label for, instead of the default; `""` asks the source only. |
 | `lucene.instance`, `lucene.reference` | The Jena-Lucene scope's index names for that endpoint, until the visitor sets their own. |
-| `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form editor writes, as a URL relative to `wrybill.json` or written into the file. |
+| `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form's designer writes, as a URL relative to `wrybill.json` or written into the file. |
 | `lucene.pageSize` | The hits per page, 5, 10, 15 or 20, until the visitor chooses another size or **Fit**, which fits the window. |
 | `lucene.fixed` | `true` makes the Search page that scope on those indexes only: no Browser or SPARQL scope, and no controls that change the indexes. Names saved in the browser are not used. |
+| `lucene.designer` | `true` opens the Search page with the search form's designer shown. `design=0` or `design=1` in the address overrides it, and **Hide designer** / **Show designer** set it. |
 | `nav` | The pages the top bar links to, by route: `canvas`, `browse`, `list`, `resource`, `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button. The other pages stay reachable by address. |
 | `sqlib` | A sqlib server's API, relative to `wrybill.json`, for the site's query and tool pages. |
 | `site` | Makes the app one site: its title and links in the top bar, its own HTML pages, a page for each query of the named sqlib libraries, and pages for libraries whose tools edit something. [docs/site.md](docs/site.md) |
