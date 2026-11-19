@@ -2025,6 +2025,106 @@ export const BUNDLE: ExportBundle = {
         ]
       ],
       "textHash": "sha256-9914a4ff788986c8c11454ff477736de29c41decf1889dec94f28f90c5905743"
+    },
+    "wrybill-profile-classes": {
+      "template": {
+        "text": "SELECT ?class (COUNT(DISTINCT ?s) AS ?instances) (SAMPLE(?s) AS ?example) WHERE {\n  ?s a ?class .\n  FILTER(isIRI(?class))\n} GROUP BY ?class ORDER BY DESC(?instances) ?class LIMIT 0001",
+        "slots": [],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 173,
+          "end": 183
+        }
+      ],
+      "inferredInputs": [],
+      "textHash": "sha256-d37014283aa4cb94ffea5278b273fc38a72d7e769b849fbbf805b07f2e2892b1"
+    },
+    "wrybill-profile-properties": {
+      "template": {
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "slots": [
+          {
+            "start": 524,
+            "end": 547,
+            "vars": [
+              "class"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 562,
+          "end": 572
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ]
+      ],
+      "textHash": "sha256-b39a47a096fdc900af16fc0fb42e83260588c1a95847c95af697b2b580292378"
+    },
+    "wrybill-profile-next": {
+      "template": {
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  {\n    SELECT DISTINCT ?s WHERE {\n      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }\n      VALUES ?property { UNDEF }\n      ?focus ?property ?s .\n      FILTER(!isLiteral(?s))\n    }\n  }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "slots": [
+          {
+            "start": 567,
+            "end": 590,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 628,
+            "end": 654,
+            "vars": [
+              "property"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 609,
+          "end": 619
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "property"
+        ]
+      ],
+      "textHash": "sha256-52c686d18827af0899d342566f7b047e156ff15cabb83a6ca8a7dddd006aa1fa"
     }
   }
 };

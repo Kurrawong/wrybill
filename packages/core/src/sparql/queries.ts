@@ -20,6 +20,20 @@ const LUC = 'PREFIX luc: <urn:jena:lucene:index#>';
 /** The parameters of a luc:query that pages through hits. */
 const HIT_PARAMS = ['index', 'fields', 'text', 'filter', 'sort', 'limit', 'offset'].map(v => `  VALUES ?${v} { UNDEF }`).join('\n');
 
+/** The aggregates of the profile queries, over ?s ?p ?o and the bindings in PROFILE_BINDS. */
+const PROFILE_COLUMNS = `(COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)
+  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)
+  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)
+  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)
+  (GROUP_CONCAT(DISTINCT ?datatype; separator=" ") AS ?datatypes)
+  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3)`;
+
+const PROFILE_BINDS = `  BIND(isLiteral(?o) AS ?lit)
+  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)
+  BIND(?lit && CONTAINS(STR(?o), " ") AS ?spaced)
+  BIND(?lit && REGEX(STR(?o), "[0-9]") AS ?digit)
+  BIND(IF(?lit, STR(DATATYPE(?o)), "") AS ?datatype)`;
+
 export const QUERIES = {
   /** Every concept scheme, one row per label, with how many concepts name it with skos:inScheme. */
   'wrybill-schemes': `${PREFIXES}
@@ -551,6 +565,46 @@ SELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total) WHERE {
   VALUES ?p { UNDEF }
   ?entity ?p ?o .
 }`,
+
+  /**
+   * The classes that have instances, most instances first, with one instance of each.
+   * Parameters: LIMIT 0001 (classes).
+   */
+  'wrybill-profile-classes': `SELECT ?class (COUNT(DISTINCT ?s) AS ?instances) (SAMPLE(?s) AS ?example) WHERE {
+  ?s a ?class .
+  FILTER(isIRI(?class))
+} GROUP BY ?class ORDER BY DESC(?instances) ?class LIMIT 0001`,
+
+  /**
+   * The properties of a sample of a class's instances: how many sampled instances have each, how
+   * many values it has and of which kind, the literals' datatypes and lengths, and three of its
+   * values. The sample is the first instances the source returns. Parameters: ?class;
+   * LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-properties': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The properties of the resources reached through ?property from a sample of a class's
+   * instances, profiled as wrybill-profile-properties profiles a class: the second step of a path.
+   * ?subjects counts the resources reached. Parameters: ?class; ?property; LIMIT 0001 (instances
+   * sampled).
+   */
+  'wrybill-profile-next': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+      VALUES ?property { UNDEF }
+      ?focus ?property ?s .
+      FILTER(!isLiteral(?s))
+    }
+  }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
 } as const;
 
 export type QueryName = keyof typeof QUERIES;

@@ -14,7 +14,7 @@ import { appPath, currentPath, siteHref } from './base.ts';
  */
 
 /** The app's own page paths (main.ts), which the site leaves to the app. */
-const APP_PATHS = ['/open', '/browse', '/list', '/ontology', '/model', '/search', '/resource', '/form', '/views', '/styles', '/canvas'];
+const APP_PATHS = ['/open', '/browse', '/list', '/ontology', '/model', '/search', '/resource', '/form', '/index-builder', '/views', '/styles', '/canvas'];
 
 export type SiteRoute =
   | { kind: 'page'; file: string }

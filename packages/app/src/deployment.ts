@@ -36,6 +36,9 @@
  *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
  *   saved as `file`), and the parameter that names what is edited (`key`). An app path that is
  *   none of these, and not one of the app's own pages, is Not found.
+ * - `indexBuilder`: `bundle`, the URL, relative to the file, of an export bundle of the
+ *   index-config library with its updates, which the index builder (`/index-builder`) runs in the
+ *   page to edit and check an index definition (index-builder.ts).
  * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
  *   a small link icon beside it.
  *
@@ -85,6 +88,7 @@ export interface Deployment {
   labelCache?: string;
   nav?: string[];
   lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
+  indexBuilder?: { bundle: string };
 }
 
 /** The file's name, beside index.html. */
@@ -165,6 +169,11 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (j.sqlib !== undefined) out.sqlib = url('sqlib', j.sqlib)?.replace(/\/+$/, '');
+  if (j.indexBuilder !== undefined) {
+    const ib = j.indexBuilder as Record<string, unknown>;
+    if (!ib || typeof ib !== 'object' || Array.isArray(ib)) problems.push('indexBuilder is not an object');
+    else { const bundle = url('indexBuilder.bundle', ib.bundle); if (bundle) out.indexBuilder = { bundle }; }
+  }
   if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
   if (j.docs !== undefined) {
     const d = j.docs as Record<string, unknown>;
@@ -179,7 +188,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs']);
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;
@@ -255,7 +264,7 @@ export const shippedPageSize = (endpoint: string, d = current): number | undefin
 export const shippedDesigner = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.designer === true;
 
 /** The routes `nav` may name. */
-export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'views', 'open', 'styles'];
+export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'index-builder', 'views', 'open', 'styles'];
 
 /** True when the deployment fixes the Jena-Lucene scope and indexes for this endpoint. */
 export const fixedLucene = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.fixed === true;

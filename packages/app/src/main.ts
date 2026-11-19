@@ -14,6 +14,7 @@ import { showList, showResource, showStyles, showViews, type Dataset } from './p
 import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { leaveForm, showForm } from './form.ts';
+import { showIndexBuilder } from './index-builder.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
 import { closeResourceDesigner } from './resource-designer.ts';
@@ -966,8 +967,8 @@ function keepCanvas() {
 // ---------- routing ----------
 
 const appEl = document.querySelector<HTMLElement>('.app')!, pageEl = $('page');
-type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'form' | 'views' | 'styles' | 'site';
-const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'form', 'views', 'styles', 'site'];
+type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'form' | 'index-builder' | 'views' | 'styles' | 'site';
+const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'form', 'index-builder', 'views', 'styles', 'site'];
 /** With a site (site.ts), what the site draws at the current path. */
 let siteNow: SiteRoute | undefined;
 /** Counts the pages drawn, so a page that finishes loading after the visitor left draws nothing. */
@@ -1093,6 +1094,12 @@ function renderPage() {
     prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...declaredFor(key) }),
     navigate: path => navigate(path),
   }, params);
+  else if (page === 'index-builder') void showIndexBuilder(pageEl, {
+    source: key, sourceName: key ? sourceInfo(key, sourceName()).name : '', runner: key ? runnerFor(key) : undefined, lang: state.lang,
+    bundleUrl: deployment()?.indexBuilder?.bundle,
+    prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...(key ? declaredFor(key) : {}) }),
+    navigate: path => navigate(path),
+  });
   else if (page === 'views') showViews(pageEl, viewHooks);
   else if (page === 'styles') {
     // The sample is read with the n3 parser, which loads for this page only.
@@ -1189,7 +1196,7 @@ function route() {
   // A site that names the app's pages it keeps sends the others to its home page.
   if (site && !siteNow && !keepsAppPath(deployment()?.nav, path)) { navigate('/', true); return; }
   if (site) markSiteLink(site, path);
-  page = siteNow ? 'site' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  page = siteNow ? 'site' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/index-builder': 'index-builder', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;

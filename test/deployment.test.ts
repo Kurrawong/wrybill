@@ -42,6 +42,13 @@ describe('wrybill.json', () => {
   const file = 'http://localhost:8080/wrybill/wrybill.json';
   const form = { '@context': {}, index: 'instance', property: [] };
 
+  it('reads the index builder\'s bundle URL, and refuses a setting that is not an object', () => {
+    expect(parseDeployment({ indexBuilder: { bundle: 'index-config.bundle.json' } }, 'https://x.test/app/wrybill.json').indexBuilder)
+      .toEqual({ bundle: 'https://x.test/app/index-config.bundle.json' });
+    expect(() => parseDeployment({ indexBuilder: 'x' }, 'https://x.test/wrybill.json')).toThrow(/indexBuilder/);
+    expect(parseDeployment({ nav: ['index-builder'] }, 'https://x.test/wrybill.json').nav).toEqual(['index-builder']);
+  });
+
   it('resolves URLs against the file', () => {
     const d = parseDeployment({
       endpoint: '../mining/query', start: '/search?scope=lucene',

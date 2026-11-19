@@ -1,0 +1,3258 @@
+{
+ "library": {
+  "id": "urn:sqlib:library:61bed1db43a84ed2a116d5e65bae91f5",
+  "name": "Index definition builder"
+ },
+ "queries": {
+  "check-analyzer-type-unknown": {
+   "description": "idx:analyzer, idx:queryAnalyzer or idx:normalizer names a resource with no analyzer class.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:83097ed510eb48d5ae124ef4a3d34a0d",
+   "sourceVersion": "urn:sqlib:query-version:073b8117492543d7b8026cb84c484e0c",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field ?property ?analyzer .\n  FILTER ( ( ( ?property IN ( idx:analyzer , idx:queryAnalyzer , idx:normalizer ) ) && ! ISLITERAL( ?analyzer ) ) )\n  FILTER ( NOT EXISTS {\n    ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n    FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n  }\n  )\n  BIND( \"analyzerTypeUnknown\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-2f178f7cb30d4dd79e994054da211aba73dcc1cd80e235a4c7226dff91321690"
+  },
+  "check-column-field-missing": {
+   "description": "An idx:column has no idx:field.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:31658eca0bd644de8abae39ab7075b8e",
+   "sourceVersion": "urn:sqlib:query-version:df80859a042d49ab984bf0a261680a50",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n  FILTER ( NOT EXISTS {\n    ?column idx:field ?field .\n    FILTER ( ! ISLITERAL( ?field ) )\n  }\n  )\n  BIND( \"columnFieldMissing\" AS ?rule )\n  BIND( ?column AS ?focus )\n  BIND( \"The idx:column has no idx:field.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-c92d411b712ed23b9935a5d07e9c268e6f0cde607190f5f74602cb4997711853"
+  },
+  "check-column-field-type": {
+   "description": "An idx:column binds an idx:TemporalField or idx:LatLonField.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:11b148d5c0be48f9ae8582784d0f7241",
+   "sourceVersion": "urn:sqlib:query-version:04461d6e513d4913a15ffbd775410efa",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n  ?column idx:field ?field .\n  ?field idx:fieldType ?fieldType .\n  FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField , idx:LatLonField ) ) )\n  BIND( \"columnFieldType\" AS ?rule )\n  BIND( ?column AS ?focus )\n  BIND( \"An idx:column cannot bind a temporal or lat/lon field.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-db14af552da24184e8fde20b9be6b1f59b62fec96dfc370f190b721fa1d27475"
+  },
+  "check-column-name-or-index": {
+   "description": "An idx:column has both or neither of idx:columnName and idx:columnIndex.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:e5364e839f7940328b4dbc7245e69255",
+   "sourceVersion": "urn:sqlib:query-version:118c002ffda54adbb8ab4a97df026773",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n  BIND( EXISTS {\n    ?column idx:columnName ?name .\n  }\n  AS ?hasName )\n  BIND( EXISTS {\n    ?column idx:columnIndex ?position .\n  }\n  AS ?hasIndex )\n  FILTER ( ( ?hasName = ?hasIndex ) )\n  BIND( \"columnNameOrIndex\" AS ?rule )\n  BIND( ?column AS ?focus )\n  BIND( \"An idx:column needs exactly one of idx:columnName and idx:columnIndex.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-61ef76f58ca44524f831590028bcaa60fa5b1571aa48389679bc03312abc26b0"
+  },
+  "check-column-path-or-self": {
+   "description": "An idx:column carries sh:path, idx:path or idx:self.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:8f6261b69dc24af08bf11a54224184a0",
+   "sourceVersion": "urn:sqlib:query-version:b542508fac9548049dfe4d77f21a4eb4",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n  ?column ?property ?value .\n  FILTER ( ( ?property IN ( sh:path , idx:path , idx:self ) ) )\n  BIND( \"columnPathOrSelf\" AS ?rule )\n  BIND( ?column AS ?focus )\n  BIND( CONCAT( \"An idx:column takes its value from the column; it must not carry \" , STR( ?property ) , \".\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-c390fc4cd0e9d9b76b9c23f46082f721d2f57eb3e8329706208daa80f5c124cb"
+  },
+  "check-definition": {
+   "description": "One row per breach of any rule in queries/checks/; built from those files by the loader.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:0f7a018bb2414be4afb23b9e234295ba",
+   "sourceVersion": "urn:sqlib:query-version:5ec9ad87d28b4e078742b1de8ed1d390",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "xsd",
+      "http://www.w3.org/2001/XMLSchema#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 330,
+      "start": 273,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( idx:analyzer , idx:queryAnalyzer , idx:normalizer ) ) && ! ISLITERAL( ?analyzer ) ) )\n      FILTER ( NOT EXISTS {\n        ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n        FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n      }\n      )\n      BIND( \"analyzerTypeUnknown\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      FILTER ( NOT EXISTS {\n        ?column idx:field ?field .\n        FILTER ( ! ISLITERAL( ?field ) )\n      }\n      )\n      BIND( \"columnFieldMissing\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"The idx:column has no idx:field.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      ?column idx:field ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField , idx:LatLonField ) ) )\n      BIND( \"columnFieldType\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"An idx:column cannot bind a temporal or lat/lon field.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      BIND( EXISTS {\n        ?column idx:columnName ?name .\n      }\n      AS ?hasName )\n      BIND( EXISTS {\n        ?column idx:columnIndex ?position .\n      }\n      AS ?hasIndex )\n      FILTER ( ( ?hasName = ?hasIndex ) )\n      BIND( \"columnNameOrIndex\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"An idx:column needs exactly one of idx:columnName and idx:columnIndex.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      ?column ?property ?value .\n      FILTER ( ( ?property IN ( sh:path , idx:path , idx:self ) ) )\n      BIND( \"columnPathOrSelf\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( CONCAT( \"An idx:column takes its value from the column; it must not carry \" , STR( ?property ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      FILTER ( NOT EXISTS {\n        ?index text:directory ?directory .\n      }\n      )\n      BIND( \"directoryMissing\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"The index has no text:directory.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:directory ?directory1 .\n      ?index text:directory ?directory2 .\n      FILTER ( ( STR( ?directory1 ) < STR( ?directory2 ) ) )\n      BIND( \"directoryRepeated\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"The index has more than one text:directory.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape1 .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape2 .\n      FILTER ( ( STR( ?shape1 ) < STR( ?shape2 ) ) )\n      OPTIONAL {\n        ?shape1 idx:docIdField ?docId1 .\n      }\n      OPTIONAL {\n        ?shape2 idx:docIdField ?docId2 .\n      }\n      FILTER ( ( COALESCE( STR( ?docId1 ) , \"uri\" ) != COALESCE( STR( ?docId2 ) , \"uri\" ) ) )\n      BIND( \"docIdFieldDiffers\" AS ?rule )\n      BIND( ?shape2 AS ?focus )\n      BIND( \"Every shape in one index needs the same idx:docIdField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:column ?column .\n      }\n      )\n      BIND( \"externalColumnsMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:externalSource declares no idx:column.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:format ?format .\n        FILTER ( ( ?format IN ( idx:CsvFile , idx:TsvFile ) ) )\n      }\n      )\n      BIND( \"externalFormatInvalid\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:format must be idx:CsvFile or idx:TsvFile.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:location ?location .\n      }\n      )\n      BIND( \"externalLocationMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:externalSource needs idx:location.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?nested idx:nestedName ?name .\n        FILTER ( ( STRLEN( STR( ?name ) ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) )\n      }\n      )\n      BIND( \"externalNestedNameMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"An idx:externalSource block needs idx:nestedName.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      OPTIONAL {\n        ?source idx:headerless ?headerless .\n      }\n      BIND( COALESCE( ( ?headerless = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isHeaderless )\n      FILTER ( IF( ?isHeaderless , NOT EXISTS {\n        ?source idx:subjectColumnIndex ?position .\n      }\n      , NOT EXISTS {\n        ?source idx:subjectColumn ?column1 .\n      }\n      ) )\n      BIND( \"externalSubjectColumnMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( IF( ?isHeaderless , \"A headerless idx:externalSource needs idx:subjectColumnIndex.\" , \"idx:externalSource needs idx:subjectColumn.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      ?nested idx:property ?occurrence .\n      BIND( \"externalWithProperty\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"An idx:externalSource block takes its fields from idx:column, not idx:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field ?property ?value .\n      FILTER ( ( ?property IN ( sh:path , idx:path , sh:class , sh:nodeKind , sh:datatype , idx:field ) ) )\n      BIND( \"fieldHasOccurrenceData\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( \"The field carries \" , STR( ?property ) , \", which belongs on an occurrence.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      FILTER ( ! ISLITERAL( ?field ) )\n      FILTER ( NOT EXISTS {\n        ?field idx:fieldName ?fieldName .\n      }\n      )\n      BIND( \"fieldNameMissing\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"The field has no idx:fieldName.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field1 .\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field2 .\n      ?field1 idx:fieldName ?fieldName .\n      ?field2 idx:fieldName ?fieldName .\n      FILTER ( ( STR( ?field1 ) < STR( ?field2 ) ) )\n      BIND( \"fieldNameShared\" AS ?rule )\n      BIND( ?field2 AS ?focus )\n      BIND( CONCAT( \"idx:fieldName \\\"\" , STR( ?fieldName ) , \"\\\" is claimed by two field IRIs.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField , idx:DateField , idx:DateTimeField ) ) )\n      BIND( \"fieldTypeUnknown\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( \"Unknown idx:fieldType \" , STR( ?fieldType ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      FILTER ( ! ISLITERAL( ?hierarchy ) )\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n      ?list ((rdf:rest*)/rdf:first) ?level .\n      FILTER ( ( ! ISIRI( ?level ) || NOT EXISTS {\n        ?owner ((sh:property|idx:property|(idx:externalSource/idx:column))/idx:field) ?level .\n      }\n      ) )\n      BIND( \"hierarchyLevelUnknown\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( CONCAT( \"Hierarchy level \" , STR( ?level ) , \" is not a field bound in the same scope.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      FILTER ( ( ISLITERAL( ?hierarchy ) || COALESCE( ISLITERAL( ?levels ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) )\n      BIND( \"hierarchyNotList\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( \"idx:facetHierarchy must be an RDF list, or a resource whose idx:levels is one.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      FILTER ( ! ISLITERAL( ?hierarchy ) )\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n      FILTER ( ! ISLITERAL( ?list ) )\n      FILTER ( NOT EXISTS {\n        ?list (rdf:rest/rdf:first) ?secondLevel .\n      }\n      )\n      BIND( \"hierarchyTooShort\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( \"A facet hierarchy needs at least two levels.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ISLITERAL( ?analyzer ) ) )\n      BIND( \"indexAnalyzerNotResource\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be an analyzer resource, not a literal.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ! ISLITERAL( ?analyzer ) ) )\n      FILTER ( NOT EXISTS {\n        ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n        FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n      }\n      )\n      BIND( \"indexAnalyzerTypeUnknown\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:indexId ?indexId .\n      ?otherIndex text:indexId ?indexId .\n      FILTER ( ( ?otherIndex != ?index ) )\n      BIND( \"indexIdRepeated\" AS ?rule )\n      BIND( ?otherIndex AS ?focus )\n      BIND( \"Another index has the same text:indexId; one dataset cannot hold both.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?value .\n      FILTER ( ( ( ( ?property IN ( text:splitOnWhitespace , text:autoGeneratePhraseQueries , text:exposeConfig ) ) && ! ( ISLITERAL( ?value ) && ( DATATYPE( ?value ) = xsd:boolean ) ) ) || ( ( ?property = text:storeValues ) && ! ISLITERAL( ?value ) ) ) )\n      BIND( \"indexSettingNotBoolean\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be true or false.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      ?joinPath ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n      ?pathNode ?pathProperty ?pathValue .\n      FILTER ( ( ( ?pathProperty IN ( sh:alternativePath , sh:zeroOrMorePath , sh:oneOrMorePath , sh:zeroOrOnePath ) ) || ( ( ?pathProperty = sh:inversePath ) && ! ISIRI( ?pathValue ) ) ) )\n      BIND( \"joinPathUnsupported\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"idx:joinPath takes predicates, inverse predicates and sequences of them only.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape idx:field ?legacy .\n      BIND( \"legacyShapeField\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"idx:field on a shape is the old form; bind the field with sh:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n      ?analyzer text:language ?language .\n      FILTER ( ! ISLITERAL( ?language ) )\n      BIND( \"localizedLanguageNotString\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"text:language must be a string such as \\\"en\\\".\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:maxFacetHits ?value .\n      FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n      BIND( \"maxFacetHitsNotInteger\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:maxFacetHits must be an integer.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n      ?analyzer ?property ?value .\n      FILTER ( ( ?property IN ( text:minGram , text:maxGram ) ) )\n      FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n      BIND( \"nGramSettingNotInteger\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be an integer.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape idx:nested ?nested .\n      FILTER ( ISLITERAL( ?nested ) )\n      BIND( \"nestedNotResource\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"idx:nested must be a resource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      FILTER ( NOT EXISTS {\n        ?nested idx:externalSource ?source .\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?nested idx:property ?occurrence .\n      }\n      )\n      BIND( \"nestedPropertyMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block has no idx:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      FILTER ( ! ISLITERAL( ?nested ) )\n      FILTER ( NOT EXISTS {\n        ?nested (idx:joinPath|idx:externalSource) ?source .\n      }\n      )\n      BIND( \"nestedSourceMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block needs idx:joinPath or idx:externalSource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      ?nested idx:externalSource ?source .\n      BIND( \"nestedSourceRepeated\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block has both idx:joinPath and idx:externalSource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:normalizer ?normalizer .\n      OPTIONAL {\n        ?field idx:fieldType ?fieldType .\n      }\n      FILTER ( ( COALESCE( ?fieldType , idx:TextField ) != idx:KeywordField ) )\n      BIND( \"normalizerNotKeyword\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"idx:normalizer is valid only on idx:KeywordField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType idx:KeywordField .\n      ?field idx:normalizer ?normalizer .\n      FILTER ( ISLITERAL( ?normalizer ) )\n      BIND( \"normalizerNotResource\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"idx:normalizer must be an analyzer resource, not a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence ?property ?value .\n      FILTER ( ( ?property IN ( sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:property , sh:sparql , sh:closed ) ) )\n      BIND( \"occurrenceConstraintRejected\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" is rejected on an occurrence.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      FILTER ( ! ISLITERAL( ?occurrence ) )\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n        FILTER ( ! ISLITERAL( ?field ) )\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?occurrence sh:node ?step .\n      }\n      )\n      BIND( \"occurrenceFieldMissing\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has no idx:field and is not a step.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence ?property ?value .\n      FILTER ( ( ?property IN ( idx:fieldName , idx:fieldType , idx:analyzer , idx:queryAnalyzer , idx:stored , idx:indexed , idx:facetable , idx:sortable , idx:multiValued , idx:defaultSearch , idx:storeLiteralMetadata , idx:joinPath , idx:nested , idx:path ) ) )\n      BIND( \"occurrenceHasFieldData\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( \"The occurrence carries \" , STR( ?property ) , \", which belongs on the field.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      FILTER ( ISLITERAL( ?occurrence ) )\n      BIND( \"occurrenceNotResource\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"sh:property or idx:property is a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence sh:path ?path .\n      ?occurrence idx:self ?self .\n      BIND( \"pathAndSelf\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has both sh:path and idx:self.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      FILTER ( NOT EXISTS {\n        ?occurrence sh:path ?path .\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:self ?self .\n      }\n      )\n      BIND( \"pathMissing\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has neither sh:path nor idx:self.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n      ?pathNode (sh:zeroOrMorePath|sh:oneOrMorePath|sh:zeroOrOnePath) ?repeated .\n      BIND( \"pathUnsupported\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"sh:zeroOrMorePath, sh:oneOrMorePath and sh:zeroOrOnePath are rejected.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:splitOnWhitespace ?split .\n      FILTER ( ( ?split = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      FILTER ( NOT EXISTS {\n        ?index text:autoGeneratePhraseQueries ?phrases .\n        FILTER ( ( ?phrases = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      }\n      )\n      BIND( \"phraseQueriesNeedWhitespaceSplit\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:autoGeneratePhraseQueries true, the default, needs text:splitOnWhitespace true.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n      ?occurrence idx:field ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField ) ) )\n      BIND( \"selfFieldType\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A field fed by idx:self must be idx:TextField or idx:KeywordField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:self ?self .\n      FILTER ( ! COALESCE( ( ISLITERAL( ?self ) && ( ?self = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      BIND( \"selfNotTrue\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"idx:self is written only as true.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ! ISLITERAL( ?shape ) )\n      FILTER ( NOT EXISTS {\n        ?shape (sh:property|idx:nested) ?member .\n      }\n      )\n      BIND( \"shapeEmpty\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"The shape has no sh:property or idx:nested.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ISLITERAL( ?shape ) )\n      BIND( \"shapeNotResource\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"A text:shapes item is a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      FILTER ( NOT EXISTS {\n        ?index text:shapes ?list .\n        ?list rdf:first ?anyShape .\n      }\n      )\n      BIND( \"shapesEmpty\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:shapes is missing or an empty list.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node .\n      ?occurrence ?property ?value .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( EXISTS {\n        ?node (sh:property/idx:field) ?innerField .\n      }\n      )\n      FILTER ( ( ?property IN ( sh:class , sh:datatype , sh:nodeKind , sh:in , sh:pattern , sh:flags , sh:minLength , sh:maxLength , sh:languageIn , sh:minInclusive , sh:maxInclusive , sh:minExclusive , sh:maxExclusive , sh:and , sh:or , sh:not , sh:xone , sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:sparql , sh:closed ) ) )\n      BIND( \"stepConstraint\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( \"A step takes only sh:path and sh:node; it carries \" , STR( ?property ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node .\n      ?occurrence idx:self ?self .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( EXISTS {\n        ?node (sh:property/idx:field) ?innerField .\n      }\n      )\n      BIND( \"stepHasSelf\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A step follows its sh:path; put idx:self on a sh:property inside its sh:node shape.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node1 .\n      ?occurrence sh:node ?node2 .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( ( ?node1 != ?node2 ) )\n      FILTER ( EXISTS {\n        ?occurrence (sh:node/sh:property/idx:field) ?innerField .\n      }\n      )\n      BIND( \"stepNodeNotSingle\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A step must have exactly one sh:node shape.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ! ISLITERAL( ?shape ) )\n      FILTER ( NOT EXISTS {\n        ?shape sh:targetClass ?class .\n        FILTER ( ! ISLITERAL( ?class ) )\n      }\n      )\n      BIND( \"targetClassMissing\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"The shape has no sh:targetClass.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField ) ) )\n      FILTER ( NOT EXISTS {\n        ?field idx:storeLiteralMetadata \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n      }\n      )\n      BIND( \"temporalMetadataMissing\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"A temporal field needs idx:storeLiteralMetadata true.\" AS ?detail )\n    }\n  }\n}\nORDER BY ASC ( ?index ) ASC ( ?rule ) ASC ( STR( ?focus ) )"
+   },
+   "textHash": "sha256-7501de7c055404da0a6a9650365cfd1db18d1e03a3220c68e9fc3229b94fd2a6"
+  },
+  "check-directory-missing": {
+   "description": "The index has no text:directory.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:6ba52e46cc2c40ad8e58c659a6d230f1",
+   "sourceVersion": "urn:sqlib:query-version:2d5167fe632446ffaae4ef31afdc992e",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  FILTER ( NOT EXISTS {\n    ?index text:directory ?directory .\n  }\n  )\n  BIND( \"directoryMissing\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( \"The index has no text:directory.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-6b5bf7047d29d4e4113bfc3d86c33813f6480b0b56f5772de86039f5a9d5c8c3"
+  },
+  "check-directory-repeated": {
+   "description": "The index has more than one text:directory.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:20bdb29d3c7e4906943935de14c6e56b",
+   "sourceVersion": "urn:sqlib:query-version:65b639ad563046b5bd627a309ee556a5",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index text:directory ?directory1 .\n  ?index text:directory ?directory2 .\n  FILTER ( ( STR( ?directory1 ) < STR( ?directory2 ) ) )\n  BIND( \"directoryRepeated\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( \"The index has more than one text:directory.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-644b9f5fe61f7efb62f9935e1b695ad766441d933e96c8c35431e593f74e7faf"
+  },
+  "check-doc-id-field-differs": {
+   "description": "Two shapes of one index have different idx:docIdField values (default \"uri\").",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:0d3b58dfbf9d419893fbae7f861ca16c",
+   "sourceVersion": "urn:sqlib:query-version:6ea83bf421704ac48388a4e05b0c7eea",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape1 .\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape2 .\n  FILTER ( ( STR( ?shape1 ) < STR( ?shape2 ) ) )\n  OPTIONAL {\n    ?shape1 idx:docIdField ?docId1 .\n  }\n  OPTIONAL {\n    ?shape2 idx:docIdField ?docId2 .\n  }\n  FILTER ( ( COALESCE( STR( ?docId1 ) , \"uri\" ) != COALESCE( STR( ?docId2 ) , \"uri\" ) ) )\n  BIND( \"docIdFieldDiffers\" AS ?rule )\n  BIND( ?shape2 AS ?focus )\n  BIND( \"Every shape in one index needs the same idx:docIdField.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-4fcfeef68e96d5103af3f7314137b074696a67c0f67b0d0cca646934d43c650a"
+  },
+  "check-external-columns-missing": {
+   "description": "idx:externalSource has no idx:column.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:e5331a99889445ffa065d3268d421df3",
+   "sourceVersion": "urn:sqlib:query-version:2f1453d5cee34736b6087394b0b2a7f2",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:externalSource ?source .\n  FILTER ( NOT EXISTS {\n    ?source idx:column ?column .\n  }\n  )\n  BIND( \"externalColumnsMissing\" AS ?rule )\n  BIND( ?source AS ?focus )\n  BIND( \"idx:externalSource declares no idx:column.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-2e2032a327dcc1906b44c748cac002622e68e9ee531bd26924a07993f8ee83d8"
+  },
+  "check-external-format-invalid": {
+   "description": "idx:externalSource has no idx:format, or one other than idx:CsvFile and idx:TsvFile.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:044fde2e6c034493a1a2837b0cda7638",
+   "sourceVersion": "urn:sqlib:query-version:ef10aab1e27548adacb3069a5a5866ca",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:externalSource ?source .\n  FILTER ( NOT EXISTS {\n    ?source idx:format ?format .\n    FILTER ( ( ?format IN ( idx:CsvFile , idx:TsvFile ) ) )\n  }\n  )\n  BIND( \"externalFormatInvalid\" AS ?rule )\n  BIND( ?source AS ?focus )\n  BIND( \"idx:format must be idx:CsvFile or idx:TsvFile.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-61f57d09cf0f125df9409b50f2ac67857ed57bfd28981564c3d28790f98ca3d7"
+  },
+  "check-external-location-missing": {
+   "description": "idx:externalSource has no idx:location.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:41a9376c4660426bb2241f59d57f7404",
+   "sourceVersion": "urn:sqlib:query-version:cd187ce5620b4a4fbed225a60223e79e",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:externalSource ?source .\n  FILTER ( NOT EXISTS {\n    ?source idx:location ?location .\n  }\n  )\n  BIND( \"externalLocationMissing\" AS ?rule )\n  BIND( ?source AS ?focus )\n  BIND( \"idx:externalSource needs idx:location.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-d24224bd4c4b00e05a571e9956ae6a6099da346f36fc55d964c26073111a05a4"
+  },
+  "check-external-nested-name-missing": {
+   "description": "An idx:nested block with idx:externalSource has no idx:nestedName.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:7c913194f4a44ff9818cfc04c82693a2",
+   "sourceVersion": "urn:sqlib:query-version:33eafd23b7ed48b3b8b883dd217e796c",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:externalSource ?source .\n  FILTER ( NOT EXISTS {\n    ?nested idx:nestedName ?name .\n    FILTER ( ( STRLEN( STR( ?name ) ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) )\n  }\n  )\n  BIND( \"externalNestedNameMissing\" AS ?rule )\n  BIND( ?nested AS ?focus )\n  BIND( \"An idx:externalSource block needs idx:nestedName.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-94df6bd32efab694626e6a328cb721a456f3e19f56f88784160af42babc76d91"
+  },
+  "check-external-subject-column-missing": {
+   "description": "idx:externalSource has no idx:subjectColumn, or with idx:headerless true no idx:subjectColumnIndex.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:315250d7a53344359bc36ad8fdf3740c",
+   "sourceVersion": "urn:sqlib:query-version:13801be63b7b4caf95943123871a419d",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:externalSource ?source .\n  OPTIONAL {\n    ?source idx:headerless ?headerless .\n  }\n  BIND( COALESCE( ( ?headerless = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isHeaderless )\n  FILTER ( IF( ?isHeaderless , NOT EXISTS {\n    ?source idx:subjectColumnIndex ?position .\n  }\n  , NOT EXISTS {\n    ?source idx:subjectColumn ?column1 .\n  }\n  ) )\n  BIND( \"externalSubjectColumnMissing\" AS ?rule )\n  BIND( ?source AS ?focus )\n  BIND( IF( ?isHeaderless , \"A headerless idx:externalSource needs idx:subjectColumnIndex.\" , \"idx:externalSource needs idx:subjectColumn.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-b9099254ad2503451ecf101239378c99ba15f9bd35a7532d54a3dafe6891e996"
+  },
+  "check-external-with-property": {
+   "description": "An idx:nested block has both idx:externalSource and idx:property.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:2979d109e7f0493bb0c1ea00168d1221",
+   "sourceVersion": "urn:sqlib:query-version:f725365cab4345d5a317c54321f4500c",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:externalSource ?source .\n  ?nested idx:property ?occurrence .\n  BIND( \"externalWithProperty\" AS ?rule )\n  BIND( ?nested AS ?focus )\n  BIND( \"An idx:externalSource block takes its fields from idx:column, not idx:property.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-0305ada78b5fbb31a513c694b75277118ed22b1a64300d5af637d71a8d83531a"
+  },
+  "check-field-has-occurrence-data": {
+   "description": "A field carries sh:path, idx:path, sh:class, sh:nodeKind, sh:datatype or idx:field.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:2f9fc87e6abb40069659bc674e219b7b",
+   "sourceVersion": "urn:sqlib:query-version:4636c687cdfd48e2b7ab3b2319b71cfb",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field ?property ?value .\n  FILTER ( ( ?property IN ( sh:path , idx:path , sh:class , sh:nodeKind , sh:datatype , idx:field ) ) )\n  BIND( \"fieldHasOccurrenceData\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( CONCAT( \"The field carries \" , STR( ?property ) , \", which belongs on an occurrence.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-20941530da2758780a978247402834b0ee59e4c757d82c6d43689e1a859a6489"
+  },
+  "check-field-name-missing": {
+   "description": "A bound field has no idx:fieldName.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:1debed7ee45241dfaf90edea4550aedc",
+   "sourceVersion": "urn:sqlib:query-version:c0e752031347441a9f117f7a0c346d12",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  FILTER ( ! ISLITERAL( ?field ) )\n  FILTER ( NOT EXISTS {\n    ?field idx:fieldName ?fieldName .\n  }\n  )\n  BIND( \"fieldNameMissing\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( \"The field has no idx:fieldName.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-113348d91ec21c8a3dc0db2d183565e22f824d3e5b5bd67e0568036e480070f2"
+  },
+  "check-field-name-shared": {
+   "description": "One idx:fieldName is claimed by two field IRIs in one index.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:4a9a2b7f687540f885454c369ecb1428",
+   "sourceVersion": "urn:sqlib:query-version:7d983eb5038640f697e114a0c007121a",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field1 .\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field2 .\n  ?field1 idx:fieldName ?fieldName .\n  ?field2 idx:fieldName ?fieldName .\n  FILTER ( ( STR( ?field1 ) < STR( ?field2 ) ) )\n  BIND( \"fieldNameShared\" AS ?rule )\n  BIND( ?field2 AS ?focus )\n  BIND( CONCAT( \"idx:fieldName \\\"\" , STR( ?fieldName ) , \"\\\" is claimed by two field IRIs.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-0653b394dcd867799067c06ce56968133378ee84da430b9ab6c0af377bc4bd1f"
+  },
+  "check-field-type-unknown": {
+   "description": "idx:fieldType is not one of the field types.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:668778ee1c1d4c1499192a0c430b6b7d",
+   "sourceVersion": "urn:sqlib:query-version:7d18342e006b42ce8288295aeec982e9",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field idx:fieldType ?fieldType .\n  FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField , idx:DateField , idx:DateTimeField ) ) )\n  BIND( \"fieldTypeUnknown\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( CONCAT( \"Unknown idx:fieldType \" , STR( ?fieldType ) , \".\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-b2ff403bbfc869f1999b47a725513a2c466637aac8b535fa0ef69e2aad96b5eb"
+  },
+  "check-hierarchy-level-unknown": {
+   "description": "A facet hierarchy level is not the IRI of a field bound in the same scope: the shape for a shape's hierarchy, the block for an idx:nested hierarchy. A field reached only through a sh:node step is reported too.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:24be26af685d483099037fccd1273c51",
+   "sourceVersion": "urn:sqlib:query-version:2d3e2a81b6954824a1a694e4fc1702cd",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  ?shape (idx:nested?) ?owner .\n  ?owner idx:facetHierarchy ?hierarchy .\n  FILTER ( ! ISLITERAL( ?hierarchy ) )\n  OPTIONAL {\n    ?hierarchy idx:levels ?levels .\n  }\n  BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n  ?list ((rdf:rest*)/rdf:first) ?level .\n  FILTER ( ( ! ISIRI( ?level ) || NOT EXISTS {\n    ?owner ((sh:property|idx:property|(idx:externalSource/idx:column))/idx:field) ?level .\n  }\n  ) )\n  BIND( \"hierarchyLevelUnknown\" AS ?rule )\n  BIND( ?owner AS ?focus )\n  BIND( CONCAT( \"Hierarchy level \" , STR( ?level ) , \" is not a field bound in the same scope.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-504c2b63df842fdaf4eb33c7ea59d413397c364f37efba3df81cac9a1db34c6e"
+  },
+  "check-hierarchy-not-list": {
+   "description": "idx:facetHierarchy, or the idx:levels it names, is a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:cb273a1b6924450187be3d070bb94265",
+   "sourceVersion": "urn:sqlib:query-version:60f3ddcca59140838405a956deb8bee5",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  ?shape (idx:nested?) ?owner .\n  ?owner idx:facetHierarchy ?hierarchy .\n  OPTIONAL {\n    ?hierarchy idx:levels ?levels .\n  }\n  FILTER ( ( ISLITERAL( ?hierarchy ) || COALESCE( ISLITERAL( ?levels ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) )\n  BIND( \"hierarchyNotList\" AS ?rule )\n  BIND( ?owner AS ?focus )\n  BIND( \"idx:facetHierarchy must be an RDF list, or a resource whose idx:levels is one.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-aa117cc4be36518769ca0f62ae3908a98ca2ae76e9ce270aad85516fcf9e1da7"
+  },
+  "check-hierarchy-too-short": {
+   "description": "A facet hierarchy has fewer than two levels.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:d7d31939a0a94594a9f387e3f999d9d3",
+   "sourceVersion": "urn:sqlib:query-version:0b11e74910eb43278011ff6aaa73b1fb",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  ?shape (idx:nested?) ?owner .\n  ?owner idx:facetHierarchy ?hierarchy .\n  FILTER ( ! ISLITERAL( ?hierarchy ) )\n  OPTIONAL {\n    ?hierarchy idx:levels ?levels .\n  }\n  BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n  FILTER ( ! ISLITERAL( ?list ) )\n  FILTER ( NOT EXISTS {\n    ?list (rdf:rest/rdf:first) ?secondLevel .\n  }\n  )\n  BIND( \"hierarchyTooShort\" AS ?rule )\n  BIND( ?owner AS ?focus )\n  BIND( \"A facet hierarchy needs at least two levels.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-96e007c26bcf514feaff922df8ee06e4e67ff3dbd837d100a11256995f5ae4fb"
+  },
+  "check-index-analyzer-not-resource": {
+   "description": "text:analyzer or text:queryAnalyzer on the index is a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:027617aa02624177b3435e212fa8a3d5",
+   "sourceVersion": "urn:sqlib:query-version:b3ec352e610443d4841bc374e4783899",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index ?property ?analyzer .\n  FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ISLITERAL( ?analyzer ) ) )\n  BIND( \"indexAnalyzerNotResource\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( CONCAT( STR( ?property ) , \" must be an analyzer resource, not a literal.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-aeef84435cba5c2f5c1af2fc656d1645e4d7c735f19b164fc19507b600e11d29"
+  },
+  "check-index-analyzer-type-unknown": {
+   "description": "text:analyzer or text:queryAnalyzer on the index has no analyzer class.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:b3905f5f31214b43a0cbfdfea892076b",
+   "sourceVersion": "urn:sqlib:query-version:1dcad44ebb044c909c26f2ea105ef550",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index ?property ?analyzer .\n  FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ! ISLITERAL( ?analyzer ) ) )\n  FILTER ( NOT EXISTS {\n    ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n    FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n  }\n  )\n  BIND( \"indexAnalyzerTypeUnknown\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-13ec47297971bf1f870bef5426c5e08b783b09d3b941c02f4af2bb4adcdca90b"
+  },
+  "check-index-id-repeated": {
+   "description": "Two indexes have the same text:indexId. One dataset cannot hold both.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:49408c39e52b497aa15a7bff76286e09",
+   "sourceVersion": "urn:sqlib:query-version:01b7583624524b16aa5308fd6571e4e6",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index text:indexId ?indexId .\n  ?otherIndex text:indexId ?indexId .\n  FILTER ( ( ?otherIndex != ?index ) )\n  BIND( \"indexIdRepeated\" AS ?rule )\n  BIND( ?otherIndex AS ?focus )\n  BIND( \"Another index has the same text:indexId; one dataset cannot hold both.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-7174b9d4cbebc8a215db8785f56398710c5fb17f2a3a76cd2ae26ceb48286d78"
+  },
+  "check-index-setting-not-boolean": {
+   "description": "text:splitOnWhitespace, text:autoGeneratePhraseQueries or text:exposeConfig is not an xsd:boolean, or text:storeValues is not a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:9541eb57817a4e6f9cf9fba9586c41ba",
+   "sourceVersion": "urn:sqlib:query-version:7d8ff41bfa3e45c39a1fdf0804d3a42d",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "xsd",
+      "http://www.w3.org/2001/XMLSchema#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 261,
+      "start": 204,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index ?property ?value .\n  FILTER ( ( ( ( ?property IN ( text:splitOnWhitespace , text:autoGeneratePhraseQueries , text:exposeConfig ) ) && ! ( ISLITERAL( ?value ) && ( DATATYPE( ?value ) = xsd:boolean ) ) ) || ( ( ?property = text:storeValues ) && ! ISLITERAL( ?value ) ) ) )\n  BIND( \"indexSettingNotBoolean\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( CONCAT( STR( ?property ) , \" must be true or false.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-5528edce2c615cea8625ea5184c567a5ee80b4054be7e47e5d314951144e6eeb"
+  },
+  "check-join-path-unsupported": {
+   "description": "idx:joinPath uses an alternative, a repeated path, or an inverse of something other than a predicate.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:3a17751fa92d45eab1cdd082384c8ceb",
+   "sourceVersion": "urn:sqlib:query-version:06651f44cb91426aaa6e6aa1d396d979",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:joinPath ?joinPath .\n  ?joinPath ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n  ?pathNode ?pathProperty ?pathValue .\n  FILTER ( ( ( ?pathProperty IN ( sh:alternativePath , sh:zeroOrMorePath , sh:oneOrMorePath , sh:zeroOrOnePath ) ) || ( ( ?pathProperty = sh:inversePath ) && ! ISIRI( ?pathValue ) ) ) )\n  BIND( \"joinPathUnsupported\" AS ?rule )\n  BIND( ?nested AS ?focus )\n  BIND( \"idx:joinPath takes predicates, inverse predicates and sequences of them only.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-c8ab329b45f26fa6c5ed8e2376d973b45cc11f24c29089230afb4e80ee307546"
+  },
+  "check-legacy-shape-field": {
+   "description": "The shape carries idx:field, the old form of binding a field.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:721f39962a95430aa55a40dea235ed78",
+   "sourceVersion": "urn:sqlib:query-version:fb7da7133cdc49238755782611bead47",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  ?shape idx:field ?legacy .\n  BIND( \"legacyShapeField\" AS ?rule )\n  BIND( ?shape AS ?focus )\n  BIND( \"idx:field on a shape is the old form; bind the field with sh:property.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-5f24899b79575484ac149a5d5c619723820a7eed06f192cf10848a455e89fe23"
+  },
+  "check-localized-language-not-string": {
+   "description": "text:language on a field's analyzer is not a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:f284f6d77b304f448f1bce7a1ce183f8",
+   "sourceVersion": "urn:sqlib:query-version:4a7f19a394d64928b18bf5a4796967b4",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n  ?analyzer text:language ?language .\n  FILTER ( ! ISLITERAL( ?language ) )\n  BIND( \"localizedLanguageNotString\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( \"text:language must be a string such as \\\"en\\\".\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-7adeeb2c4bbe01a07b33624c6116c4dd51797521253dcf2f42012a9dea1f976a"
+  },
+  "check-max-facet-hits-not-integer": {
+   "description": "text:maxFacetHits is not an integer literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:fb3a3c8f51854fc08b8eb5899815a4ff",
+   "sourceVersion": "urn:sqlib:query-version:42261b978a484d78b70972066b26df20",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "xsd",
+      "http://www.w3.org/2001/XMLSchema#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 261,
+      "start": 204,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index text:maxFacetHits ?value .\n  FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n  BIND( \"maxFacetHitsNotInteger\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( \"text:maxFacetHits must be an integer.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-a3dd4dfb81642c500e14be8d54c7a1d728cadcac974833c09d275f5cfafd04a0"
+  },
+  "check-n-gram-setting-not-integer": {
+   "description": "text:minGram or text:maxGram on a field's analyzer is not an integer literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:498fc02ae9e74913aa3eeec4c63a26b8",
+   "sourceVersion": "urn:sqlib:query-version:6156d64b2f044d71b7b07e13986fb5bc",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "xsd",
+      "http://www.w3.org/2001/XMLSchema#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 339,
+      "start": 282,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n  ?analyzer ?property ?value .\n  FILTER ( ( ?property IN ( text:minGram , text:maxGram ) ) )\n  FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n  BIND( \"nGramSettingNotInteger\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( CONCAT( STR( ?property ) , \" must be an integer.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-2e9bbc8666d63367548a36dd65eea8d80acf3322ccd08706664c402c0f8e809f"
+  },
+  "check-nested-not-resource": {
+   "description": "idx:nested is a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:d5cd890f18e84d0c99d49c876a0cb6d3",
+   "sourceVersion": "urn:sqlib:query-version:02e29b8791ba4c4ba789dd623ea0321f",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  ?shape idx:nested ?nested .\n  FILTER ( ISLITERAL( ?nested ) )\n  BIND( \"nestedNotResource\" AS ?rule )\n  BIND( ?shape AS ?focus )\n  BIND( \"idx:nested must be a resource.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-571366831b14e3a747696500e0d208621aafb61bed2ead96ce835ecd53fb7315"
+  },
+  "check-nested-property-missing": {
+   "description": "An idx:nested block with idx:joinPath has no idx:property.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:b1082ed4edb6431eabbc32ed5dba19a6",
+   "sourceVersion": "urn:sqlib:query-version:de9291e403644e58b2b57cf98af84d90",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:joinPath ?joinPath .\n  FILTER ( NOT EXISTS {\n    ?nested idx:externalSource ?source .\n  }\n  )\n  FILTER ( NOT EXISTS {\n    ?nested idx:property ?occurrence .\n  }\n  )\n  BIND( \"nestedPropertyMissing\" AS ?rule )\n  BIND( ?nested AS ?focus )\n  BIND( \"The idx:nested block has no idx:property.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-e7ff945963453f8e7a65124e98121286c33e03bed1ddadc7b2f5dec6752f797d"
+  },
+  "check-nested-source-missing": {
+   "description": "An idx:nested block has neither idx:joinPath nor idx:externalSource.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:7ee77d3dc2af4f0898650c3e099d3c02",
+   "sourceVersion": "urn:sqlib:query-version:eeeb8860e4af444bb3b24aca0e9d097c",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  FILTER ( ! ISLITERAL( ?nested ) )\n  FILTER ( NOT EXISTS {\n    ?nested (idx:joinPath|idx:externalSource) ?source .\n  }\n  )\n  BIND( \"nestedSourceMissing\" AS ?rule )\n  BIND( ?nested AS ?focus )\n  BIND( \"The idx:nested block needs idx:joinPath or idx:externalSource.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-ccadf706167db7507c7dcc11df1ad243aaa7831d0fe522c24b8029606dad21e8"
+  },
+  "check-nested-source-repeated": {
+   "description": "An idx:nested block has both idx:joinPath and idx:externalSource.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:94be220691264f2fb3bd61f46b723f7a",
+   "sourceVersion": "urn:sqlib:query-version:a3fe762e98aa426c9d4d26e7de6805fe",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 250,
+      "start": 193,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  ?nested idx:joinPath ?joinPath .\n  ?nested idx:externalSource ?source .\n  BIND( \"nestedSourceRepeated\" AS ?rule )\n  BIND( ?nested AS ?focus )\n  BIND( \"The idx:nested block has both idx:joinPath and idx:externalSource.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-5abe4b377224a1e2db2d4841339a167a573effbcb8674f24141d84b34941652c"
+  },
+  "check-normalizer-not-keyword": {
+   "description": "idx:normalizer is set on a field that is not idx:KeywordField.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:92b8f0fb55514e0f85a56ca3523c66d6",
+   "sourceVersion": "urn:sqlib:query-version:4b9454a463d646eb9ad7271195cb6e50",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field idx:normalizer ?normalizer .\n  OPTIONAL {\n    ?field idx:fieldType ?fieldType .\n  }\n  FILTER ( ( COALESCE( ?fieldType , idx:TextField ) != idx:KeywordField ) )\n  BIND( \"normalizerNotKeyword\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( \"idx:normalizer is valid only on idx:KeywordField.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-f414bd264e654000b2a56e3f7e4a6b0f894818cda44d94c8a0863fd03aff2165"
+  },
+  "check-normalizer-not-resource": {
+   "description": "idx:normalizer on a keyword field is a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:0c2dd93f1c0f44bba6a72a47e43377ad",
+   "sourceVersion": "urn:sqlib:query-version:9cc97d819b3e4188802de4c44985066f",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field idx:fieldType idx:KeywordField .\n  ?field idx:normalizer ?normalizer .\n  FILTER ( ISLITERAL( ?normalizer ) )\n  BIND( \"normalizerNotResource\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( \"idx:normalizer must be an analyzer resource, not a literal.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-976964b4af1f79f2bfc4546cd78f8f4c1a39e926b15454a6e0a21c79f4182726"
+  },
+  "check-occurrence-constraint-rejected": {
+   "description": "An occurrence carries a SHACL constraint that has no meaning for one value.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:f8bb335128044ce7b0b02b27bd52325e",
+   "sourceVersion": "urn:sqlib:query-version:0df3528969ca447ca2c7219ffb302769",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence ?property ?value .\n  FILTER ( ( ?property IN ( sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:property , sh:sparql , sh:closed ) ) )\n  BIND( \"occurrenceConstraintRejected\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( CONCAT( STR( ?property ) , \" is rejected on an occurrence.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-86e2a46ea2aa3a8ec88bf11cec3d426c22a1e25a3d7ce9e535fceb70360f1506"
+  },
+  "check-occurrence-field-missing": {
+   "description": "An occurrence has no idx:field and is not a sh:node step.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:e5ed15a468a248a9b1e001fbb50212fa",
+   "sourceVersion": "urn:sqlib:query-version:40930c24091a4761a917c6b38811e45d",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  FILTER ( ! ISLITERAL( ?occurrence ) )\n  FILTER ( NOT EXISTS {\n    ?occurrence idx:field ?field .\n    FILTER ( ! ISLITERAL( ?field ) )\n  }\n  )\n  FILTER ( NOT EXISTS {\n    ?occurrence sh:node ?step .\n  }\n  )\n  BIND( \"occurrenceFieldMissing\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"The occurrence has no idx:field and is not a step.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-4e12ecf2b2a5c3e20c258e78d705d0637a9586833e972bbcfdfad23a5b0831cb"
+  },
+  "check-occurrence-has-field-data": {
+   "description": "An occurrence carries a property that belongs on the field, or idx:path.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:e54c4e3019e947408c29b9a050e77403",
+   "sourceVersion": "urn:sqlib:query-version:961669e4fe9743e1b82a84aea2a89659",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence ?property ?value .\n  FILTER ( ( ?property IN ( idx:fieldName , idx:fieldType , idx:analyzer , idx:queryAnalyzer , idx:stored , idx:indexed , idx:facetable , idx:sortable , idx:multiValued , idx:defaultSearch , idx:storeLiteralMetadata , idx:joinPath , idx:nested , idx:path ) ) )\n  BIND( \"occurrenceHasFieldData\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( CONCAT( \"The occurrence carries \" , STR( ?property ) , \", which belongs on the field.\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-955cc6ed08d0d73bb683cd672409f9a5acf767cca25277fed1b2de16088e1dd0"
+  },
+  "check-occurrence-not-resource": {
+   "description": "sh:property or idx:property is a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:6a42d1e735a84ec1bc830d083bab90a2",
+   "sourceVersion": "urn:sqlib:query-version:6f4f996540744945838537e8d9da4644",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  FILTER ( ISLITERAL( ?occurrence ) )\n  BIND( \"occurrenceNotResource\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"sh:property or idx:property is a literal.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-18610a9b905ceec994d642960ff821bc8045f9ba00bd7f8a8a731ba63417a682"
+  },
+  "check-path-and-self": {
+   "description": "An occurrence has both sh:path and idx:self.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:812a167b00364277b23d02fceaa72a73",
+   "sourceVersion": "urn:sqlib:query-version:22c80cbeb46543049e7a3156540ebb40",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence sh:path ?path .\n  ?occurrence idx:self ?self .\n  BIND( \"pathAndSelf\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"The occurrence has both sh:path and idx:self.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-9ab8a28524d43f03a6529ff4623546cedcad053a888301918afde65c3e625b7d"
+  },
+  "check-path-missing": {
+   "description": "An occurrence has neither sh:path nor idx:self.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:08328a42c6884897b132d315fd15a49f",
+   "sourceVersion": "urn:sqlib:query-version:9ef98ee2046943d8b2f8cfecac1a97d0",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:field ?field .\n  FILTER ( NOT EXISTS {\n    ?occurrence sh:path ?path .\n  }\n  )\n  FILTER ( NOT EXISTS {\n    ?occurrence idx:self ?self .\n  }\n  )\n  BIND( \"pathMissing\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"The occurrence has neither sh:path nor idx:self.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-6b7d00e7963ebd0fb3a7573f7c76abcd66b82c34273f05163a042698745dcd4d"
+  },
+  "check-path-unsupported": {
+   "description": "sh:path uses sh:zeroOrMorePath, sh:oneOrMorePath or sh:zeroOrOnePath.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:fe2fc1a637bf42eab072d4511df4269e",
+   "sourceVersion": "urn:sqlib:query-version:2b61757a27484fd3806af8879ff716c8",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence sh:path ?path .\n  ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n  ?pathNode (sh:zeroOrMorePath|sh:oneOrMorePath|sh:zeroOrOnePath) ?repeated .\n  BIND( \"pathUnsupported\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"sh:zeroOrMorePath, sh:oneOrMorePath and sh:zeroOrOnePath are rejected.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-3791110259b101c28906c000d6ec7db99f9a019a66aa1573ec0465244cca31fa"
+  },
+  "check-phrase-queries-need-whitespace-split": {
+   "description": "text:splitOnWhitespace is false while text:autoGeneratePhraseQueries is true, its default.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:6e7de86249624219b15e4a5d627d1801",
+   "sourceVersion": "urn:sqlib:query-version:04928c6e2e3143b0bd414fda04b5499f",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index text:splitOnWhitespace ?split .\n  FILTER ( ( ?split = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n  FILTER ( NOT EXISTS {\n    ?index text:autoGeneratePhraseQueries ?phrases .\n    FILTER ( ( ?phrases = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n  }\n  )\n  BIND( \"phraseQueriesNeedWhitespaceSplit\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( \"text:autoGeneratePhraseQueries true, the default, needs text:splitOnWhitespace true.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-b585c057d76071b9d387cf37065a8f0bead64f8259ab9f4d1f3d33126381924f"
+  },
+  "check-self-field-type": {
+   "description": "A field fed by idx:self is not idx:TextField or idx:KeywordField.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:69bb12eb57d74ae8b96d7a1e3f057de7",
+   "sourceVersion": "urn:sqlib:query-version:d7bf0f8ec8bb41f6955eb472d5a649ee",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n  ?occurrence idx:field ?field .\n  ?field idx:fieldType ?fieldType .\n  FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField ) ) )\n  BIND( \"selfFieldType\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"A field fed by idx:self must be idx:TextField or idx:KeywordField.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-3abb202876d348486446920bd1d9df97ee5f4256391852fed39626175b9093a7"
+  },
+  "check-self-not-true": {
+   "description": "idx:self is anything other than true.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:0f329264ba404078b7b74ac3b5bf7a7c",
+   "sourceVersion": "urn:sqlib:query-version:7ada29f3c64842ed9d671c6c69067c08",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:self ?self .\n  FILTER ( ! COALESCE( ( ISLITERAL( ?self ) && ( ?self = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n  BIND( \"selfNotTrue\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"idx:self is written only as true.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-7ab68c22048d698f5961dc188c40ed3884a9d53e087be1c01e5e57c55ab98946"
+  },
+  "check-shape-empty": {
+   "description": "The shape has no sh:property and no idx:nested.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:c441d68e679d436d8371275d770d93f6",
+   "sourceVersion": "urn:sqlib:query-version:fbfc0037a94e449496dcec8d23344346",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  FILTER ( ! ISLITERAL( ?shape ) )\n  FILTER ( NOT EXISTS {\n    ?shape (sh:property|idx:nested) ?member .\n  }\n  )\n  BIND( \"shapeEmpty\" AS ?rule )\n  BIND( ?shape AS ?focus )\n  BIND( \"The shape has no sh:property or idx:nested.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-1304217124b90f8808b205f6d0c058b0c6cb6ff4909458feee3c4e727940f808"
+  },
+  "check-shape-not-resource": {
+   "description": "A text:shapes item is a literal.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:30997310c4584437b91907a008f4e349",
+   "sourceVersion": "urn:sqlib:query-version:fafc1f2b9b164f00b1ae1d0ef2e8702a",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  FILTER ( ISLITERAL( ?shape ) )\n  BIND( \"shapeNotResource\" AS ?rule )\n  BIND( ?shape AS ?focus )\n  BIND( \"A text:shapes item is a literal.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-64dd38fd109503647782f53c473df827af1a726ee86468d5c6af9fea509ebadc"
+  },
+  "check-shapes-empty": {
+   "description": "text:shapes is missing or an empty list.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:1df849a9a532482f9010208b2551ad83",
+   "sourceVersion": "urn:sqlib:query-version:214395797b6e4913b381592f88e6e994",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 213,
+      "start": 156,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  FILTER ( NOT EXISTS {\n    ?index text:shapes ?list .\n    ?list rdf:first ?anyShape .\n  }\n  )\n  BIND( \"shapesEmpty\" AS ?rule )\n  BIND( ?index AS ?focus )\n  BIND( \"text:shapes is missing or an empty list.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-4edfd31872cac1348901f01dd794e8823df113365bf65dbbb610b65e50a72eda"
+  },
+  "check-step-constraint": {
+   "description": "A sh:node step carries a SHACL constraint other than sh:node.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:f94d2ae5847e4cf890b5812c519a322f",
+   "sourceVersion": "urn:sqlib:query-version:0627512680b94938977b7d541d835917",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence sh:path ?path .\n  ?occurrence sh:node ?node .\n  ?occurrence ?property ?value .\n  FILTER ( NOT EXISTS {\n    ?occurrence idx:field ?field .\n  }\n  )\n  FILTER ( EXISTS {\n    ?node (sh:property/idx:field) ?innerField .\n  }\n  )\n  FILTER ( ( ?property IN ( sh:class , sh:datatype , sh:nodeKind , sh:in , sh:pattern , sh:flags , sh:minLength , sh:maxLength , sh:languageIn , sh:minInclusive , sh:maxInclusive , sh:minExclusive , sh:maxExclusive , sh:and , sh:or , sh:not , sh:xone , sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:sparql , sh:closed ) ) )\n  BIND( \"stepConstraint\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( CONCAT( \"A step takes only sh:path and sh:node; it carries \" , STR( ?property ) , \".\" ) AS ?detail )\n}"
+   },
+   "textHash": "sha256-f71f72975e60c40f83d3d89222e37437186bd464106c32bceaaf45e459fbfed1"
+  },
+  "check-step-has-self": {
+   "description": "A sh:node step carries idx:self.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:73b641dc1da04b4e9d41a7938034626c",
+   "sourceVersion": "urn:sqlib:query-version:1080cd09bbdd4f5fbb450019c90aeae7",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence sh:path ?path .\n  ?occurrence sh:node ?node .\n  ?occurrence idx:self ?self .\n  FILTER ( NOT EXISTS {\n    ?occurrence idx:field ?field .\n  }\n  )\n  FILTER ( EXISTS {\n    ?node (sh:property/idx:field) ?innerField .\n  }\n  )\n  BIND( \"stepHasSelf\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"A step follows its sh:path; put idx:self on a sh:property inside its sh:node shape.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-92e89f8093a8a02070b75f31a7961c370549668a7fb1b00ed10612314ecdf425"
+  },
+  "check-step-node-not-single": {
+   "description": "A sh:node step has more than one sh:node.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:46c484caf3344cc6b4063c686e2dbe65",
+   "sourceVersion": "urn:sqlib:query-version:da11cc0262114adeae42cfe0682a4171",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence sh:path ?path .\n  ?occurrence sh:node ?node1 .\n  ?occurrence sh:node ?node2 .\n  FILTER ( NOT EXISTS {\n    ?occurrence idx:field ?field .\n  }\n  )\n  FILTER ( ( ?node1 != ?node2 ) )\n  FILTER ( EXISTS {\n    ?occurrence (sh:node/sh:property/idx:field) ?innerField .\n  }\n  )\n  BIND( \"stepNodeNotSingle\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( \"A step must have exactly one sh:node shape.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-7d2d4e6f13bf266f7460658caaac3d66ac0999349850f355cd75ec2ff8b03795"
+  },
+  "check-target-class-missing": {
+   "description": "The shape has no sh:targetClass.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:f5234eeed1a24589afb584316a050342",
+   "sourceVersion": "urn:sqlib:query-version:7b00ec5b4c87453fa80d73bb49411a3d",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 254,
+      "start": 197,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  FILTER ( ! ISLITERAL( ?shape ) )\n  FILTER ( NOT EXISTS {\n    ?shape sh:targetClass ?class .\n    FILTER ( ! ISLITERAL( ?class ) )\n  }\n  )\n  BIND( \"targetClassMissing\" AS ?rule )\n  BIND( ?shape AS ?focus )\n  BIND( \"The shape has no sh:targetClass.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-dc1cd60700a982f41320ceda31eaab2ceda7afbe238fe43b5c75441069269d38"
+  },
+  "check-temporal-metadata-missing": {
+   "description": "A temporal field lacks idx:storeLiteralMetadata true.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:b54e45c8dd56411183b1a92c2bbdecf6",
+   "sourceVersion": "urn:sqlib:query-version:61fed7fe649c4b16b3628778d23f6200",
+   "tags": [
+    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
+    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+   ],
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field idx:fieldType ?fieldType .\n  FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField ) ) )\n  FILTER ( NOT EXISTS {\n    ?field idx:storeLiteralMetadata \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n  }\n  )\n  BIND( \"temporalMetadataMissing\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( \"A temporal field needs idx:storeLiteralMetadata true.\" AS ?detail )\n}"
+   },
+   "textHash": "sha256-dc02b5b8c5fd51c1e0788bee644223cccc287b9b8d93ee3a0b0c0f6df99c8f49"
+  },
+  "export-assembler": {
+   "description": "A whole Fuseki configuration file for the index.",
+   "inferredInputs": [
+    [
+     "index"
+    ],
+    [
+     "serviceName"
+    ],
+    [
+     "location"
+    ],
+    [
+     "dataFile"
+    ],
+    [
+     "buildOnStartup"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "CONSTRUCT",
+   "sourceQuery": "urn:sqlib:query:e497d0ea9a434b608ea8aeaf9254723d",
+   "sourceVersion": "urn:sqlib:query-version:0b930887a8404d76bdd73745132650da",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "ja",
+      "http://jena.hpl.hp.com/2005/11/Assembler#"
+     ],
+     [
+      "tdb2",
+      "http://jena.apache.org/2016/tdb#"
+     ],
+     [
+      "fuseki",
+      "http://jena.apache.org/fuseki#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 1529,
+      "start": 1472,
+      "vars": [
+       "index"
+      ]
+     },
+     {
+      "end": 1601,
+      "start": 1532,
+      "vars": [
+       "serviceName"
+      ]
+     },
+     {
+      "end": 1667,
+      "start": 1604,
+      "vars": [
+       "location"
+      ]
+     },
+     {
+      "end": 1733,
+      "start": 1670,
+      "vars": [
+       "dataFile"
+      ]
+     },
+     {
+      "end": 1811,
+      "start": 1736,
+      "vars": [
+       "buildOnStartup"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX fuseki: <http://jena.apache.org/fuseki#>\nPREFIX ja: <http://jena.hpl.hp.com/2005/11/Assembler#>\nPREFIX tdb2: <http://jena.apache.org/2016/tdb#>\nCONSTRUCT {\n  ?subject ?property ?value .\n  ?server <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> fuseki:Server .\n  ?server fuseki:services ?serviceList .\n  ?serviceList rdf:first ?service .\n  ?serviceList rdf:rest rdf:nil .\n  ?service <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> fuseki:Service .\n  ?service fuseki:name ?serviceName .\n  ?service fuseki:endpoint ?queryEndpoint .\n  ?service fuseki:endpoint ?updateEndpoint .\n  ?service fuseki:endpoint ?dataEndpoint .\n  ?service fuseki:dataset ?textDataset .\n  ?queryEndpoint fuseki:operation fuseki:query .\n  ?queryEndpoint fuseki:name ?queryName .\n  ?updateEndpoint fuseki:operation fuseki:update .\n  ?updateEndpoint fuseki:name ?updateName .\n  ?dataEndpoint fuseki:operation fuseki:gsp-rw .\n  ?dataEndpoint fuseki:name ?dataName .\n  ?textDataset <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextDataset .\n  ?textDataset text:dataset ?base .\n  ?textDataset text:indexes ?wrappedIndex .\n  ?textDataset text:buildOnStartup ?build .\n  ?base <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?baseType .\n  ?base tdb2:location ?location .\n  ?base ja:data ?data .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  VALUES ?serviceName {\n    <urn:sqlib:template-slot:1:serviceName>\n  }\n  VALUES ?location {\n    <urn:sqlib:template-slot:2:location>\n  }\n  VALUES ?dataFile {\n    <urn:sqlib:template-slot:3:dataFile>\n  }\n  VALUES ?buildOnStartup {\n    <urn:sqlib:template-slot:4:buildOnStartup>\n  }\n  {\n    SELECT DISTINCT ?index ?subject ?property ?value WHERE {\n      {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index ?property ?value .\n        BIND( ?index AS ?subject )\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/sh:path) ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field/(idx:analyzer|idx:queryAnalyzer|idx:normalizer)) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n    }\n  }\n  UNION {\n    ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n    BIND( ?index AS ?wrappedIndex )\n    BIND( BNODE( ) AS ?server )\n    BIND( BNODE( ) AS ?serviceList )\n    BIND( BNODE( ) AS ?service )\n    BIND( BNODE( ) AS ?queryEndpoint )\n    BIND( BNODE( ) AS ?updateEndpoint )\n    BIND( BNODE( ) AS ?dataEndpoint )\n    BIND( BNODE( ) AS ?textDataset )\n    BIND( BNODE( ) AS ?base )\n    BIND( \"query\" AS ?queryName )\n    BIND( \"update\" AS ?updateName )\n    BIND( \"data\" AS ?dataName )\n  }\n  BIND( IF( BOUND( ?base ) , COALESCE( ?buildOnStartup , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , ?unbound ) AS ?build )\n  BIND( IF( BOUND( ?base ) , IF( BOUND( ?location ) , tdb2:DatasetTDB2 , ja:MemoryDataset ) , ?unbound ) AS ?baseType )\n  BIND( IF( ( ( BOUND( ?base ) && ! BOUND( ?location ) ) && BOUND( ?dataFile ) ) , IRI( ?dataFile ) , ?unbound ) AS ?data )\n}"
+   },
+   "textHash": "sha256-322fd05fd7f0a4f9d7ca0eb4c92a95ce61c5d20d920096e83419289e4803f7eb"
+  },
+  "export-definition": {
+   "description": "The index definition as assembler RDF.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "CONSTRUCT",
+   "sourceQuery": "urn:sqlib:query:7a4d620bf20f476b8bccc29d90c58446",
+   "sourceVersion": "urn:sqlib:query-version:39de3f3c0c174fdfa9e9550eaff56271",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nCONSTRUCT {\n  ?subject ?property ?value .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  {\n    SELECT DISTINCT ?index ?subject ?property ?value WHERE {\n      {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index ?property ?value .\n        BIND( ?index AS ?subject )\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/sh:path) ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field/(idx:analyzer|idx:queryAnalyzer|idx:normalizer)) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n    }\n  }\n}"
+   },
+   "textHash": "sha256-52c38737c83c608f5fc581139cb6fad08b9094b43c1f90b22ae4c2ad36bb8bff"
+  }
+ },
+ "updates": {
+  "add-shape": {
+   "description": "Create a shape with a target class and append it to an index's text:shapes list.",
+   "inferredInputs": [
+    [
+     "index"
+    ],
+    [
+     "shape"
+    ],
+    [
+     "targetClass"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:b4d9de884b154394894f95bd093a1bec",
+   "sourceVersion": "urn:sqlib:query-version:884aa35b4b5c423f934900c4573e4b37",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 447,
+      "start": 390,
+      "vars": [
+       "index"
+      ]
+     },
+     {
+      "end": 507,
+      "start": 450,
+      "vars": [
+       "shape"
+      ]
+     },
+     {
+      "end": 579,
+      "start": 510,
+      "vars": [
+       "targetClass"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?emptyIndex text:shapes rdf:nil .\n  ?last rdf:rest rdf:nil .\n}\nINSERT {\n  ?emptyIndex text:shapes ?cell .\n  ?last rdf:rest ?cell .\n  ?cell rdf:first ?shape .\n  ?cell rdf:rest rdf:nil .\n  ?shape sh:targetClass ?targetClass .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  VALUES ?shape {\n    <urn:sqlib:template-slot:1:shape>\n  }\n  VALUES ?targetClass {\n    <urn:sqlib:template-slot:2:targetClass>\n  }\n  OPTIONAL {\n    ?index text:shapes rdf:nil .\n    BIND( ?index AS ?emptyIndex )\n  }\n  OPTIONAL {\n    ?index text:shapes ?head .\n    ?head (rdf:rest*) ?last .\n    ?last rdf:rest rdf:nil .\n  }\n  BIND( BNODE( ) AS ?cell )\n  BIND( EXISTS {\n    ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  }\n  AS ?ok_index )\n  BIND( ( ( COALESCE( ISIRI( ?shape ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) && NOT EXISTS {\n    ?shape ?p ?o .\n  }\n  ) && NOT EXISTS {\n    ?s ?p2 ?shape .\n  }\n  ) AS ?ok_shapeNew )\n  BIND( COALESCE( ISIRI( ?targetClass ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_targetClass )\n  BIND( ( ( ?ok_index && ?ok_shapeNew ) && ?ok_targetClass ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-387974310b7eb7d41ab74f431e1d274b6f11755405542c97e14b4ad97c71fde0"
+  },
+  "add-target-class": {
+   "description": "Give a shape a further sh:targetClass.",
+   "inferredInputs": [
+    [
+     "shape"
+    ],
+    [
+     "targetClass"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:4f5535ee4e444de78bbac526e5a08601",
+   "sourceVersion": "urn:sqlib:query-version:fa04db7996ee4f2eb8018e80aeb4e824",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 260,
+      "start": 203,
+      "vars": [
+       "shape"
+      ]
+     },
+     {
+      "end": 332,
+      "start": 263,
+      "vars": [
+       "targetClass"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nINSERT {\n  ?shape sh:targetClass ?targetClass .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?targetClass {\n    <urn:sqlib:template-slot:1:targetClass>\n  }\n  BIND( EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  }\n  AS ?ok_shape )\n  BIND( COALESCE( ISIRI( ?targetClass ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_targetClass )\n  BIND( ( ?ok_shape && ?ok_targetClass ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-6890c4e2d154c01af988777d54de3c77c37336e1e78242affcb417d34521e6fe"
+  },
+  "bind-field": {
+   "description": "Add an occurrence to a shape that feeds a field from a path of one to three steps, or from the focus node.",
+   "inferredInputs": [
+    [
+     "shape"
+    ],
+    [
+     "field"
+    ],
+    [
+     "path1"
+    ],
+    [
+     "inverse1"
+    ],
+    [
+     "path2"
+    ],
+    [
+     "inverse2"
+    ],
+    [
+     "path3"
+    ],
+    [
+     "inverse3"
+    ],
+    [
+     "self"
+    ],
+    [
+     "class"
+    ],
+    [
+     "datatype"
+    ],
+    [
+     "nodeKind"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:d858307a9e084e07af567a334b57dcfb",
+   "sourceVersion": "urn:sqlib:query-version:7d06f9690cff4f5a885c10f118cdad47",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 803,
+      "start": 746,
+      "vars": [
+       "shape"
+      ]
+     },
+     {
+      "end": 863,
+      "start": 806,
+      "vars": [
+       "field"
+      ]
+     },
+     {
+      "end": 923,
+      "start": 866,
+      "vars": [
+       "path1"
+      ]
+     },
+     {
+      "end": 989,
+      "start": 926,
+      "vars": [
+       "inverse1"
+      ]
+     },
+     {
+      "end": 1049,
+      "start": 992,
+      "vars": [
+       "path2"
+      ]
+     },
+     {
+      "end": 1115,
+      "start": 1052,
+      "vars": [
+       "inverse2"
+      ]
+     },
+     {
+      "end": 1175,
+      "start": 1118,
+      "vars": [
+       "path3"
+      ]
+     },
+     {
+      "end": 1241,
+      "start": 1178,
+      "vars": [
+       "inverse3"
+      ]
+     },
+     {
+      "end": 1299,
+      "start": 1244,
+      "vars": [
+       "self"
+      ]
+     },
+     {
+      "end": 1359,
+      "start": 1302,
+      "vars": [
+       "class"
+      ]
+     },
+     {
+      "end": 1426,
+      "start": 1362,
+      "vars": [
+       "datatype"
+      ]
+     },
+     {
+      "end": 1493,
+      "start": 1429,
+      "vars": [
+       "nodeKind"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nINSERT {\n  ?shape sh:property ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence sh:path ?pathHead .\n  ?occurrence idx:self ?selfTrue .\n  ?occurrence sh:class ?class .\n  ?occurrence sh:datatype ?datatype .\n  ?occurrence sh:nodeKind ?nodeKind .\n  ?step1 sh:inversePath ?inversePredicate1 .\n  ?step2 sh:inversePath ?inversePredicate2 .\n  ?step3 sh:inversePath ?inversePredicate3 .\n  ?cell1 rdf:first ?step1 .\n  ?cell1 rdf:rest ?cell2 .\n  ?cell2 rdf:first ?step2 .\n  ?cell2 rdf:rest ?rest2 .\n  ?cell3 rdf:first ?step3 .\n  ?cell3 rdf:rest ?rest3 .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  VALUES ?path1 {\n    <urn:sqlib:template-slot:2:path1>\n  }\n  VALUES ?inverse1 {\n    <urn:sqlib:template-slot:3:inverse1>\n  }\n  VALUES ?path2 {\n    <urn:sqlib:template-slot:4:path2>\n  }\n  VALUES ?inverse2 {\n    <urn:sqlib:template-slot:5:inverse2>\n  }\n  VALUES ?path3 {\n    <urn:sqlib:template-slot:6:path3>\n  }\n  VALUES ?inverse3 {\n    <urn:sqlib:template-slot:7:inverse3>\n  }\n  VALUES ?self {\n    <urn:sqlib:template-slot:8:self>\n  }\n  VALUES ?class {\n    <urn:sqlib:template-slot:9:class>\n  }\n  VALUES ?datatype {\n    <urn:sqlib:template-slot:10:datatype>\n  }\n  VALUES ?nodeKind {\n    <urn:sqlib:template-slot:11:nodeKind>\n  }\n  BIND( COALESCE( ?inverse1 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse1 )\n  BIND( COALESCE( ?inverse2 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse2 )\n  BIND( COALESCE( ?inverse3 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse3 )\n  BIND( COALESCE( ?self , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isSelf )\n  BIND( IF( ( ?isInverse1 && BOUND( ?path1 ) ) , BNODE( ) , ?path1 ) AS ?step1 )\n  BIND( IF( ?isInverse1 , ?path1 , ?unbound ) AS ?inversePredicate1 )\n  BIND( IF( ( ?isInverse2 && BOUND( ?path2 ) ) , BNODE( ) , ?path2 ) AS ?step2 )\n  BIND( IF( ?isInverse2 , ?path2 , ?unbound ) AS ?inversePredicate2 )\n  BIND( IF( ( ?isInverse3 && BOUND( ?path3 ) ) , BNODE( ) , ?path3 ) AS ?step3 )\n  BIND( IF( ?isInverse3 , ?path3 , ?unbound ) AS ?inversePredicate3 )\n  BIND( IF( BOUND( ?path2 ) , BNODE( ) , ?step1 ) AS ?pathHead )\n  BIND( IF( BOUND( ?path2 ) , ?pathHead , ?unbound ) AS ?cell1 )\n  BIND( IF( BOUND( ?path2 ) , BNODE( ) , ?unbound ) AS ?cell2 )\n  BIND( IF( BOUND( ?path3 ) , BNODE( ) , IF( BOUND( ?path2 ) , rdf:nil , ?unbound ) ) AS ?rest2 )\n  BIND( IF( BOUND( ?path3 ) , ?rest2 , ?unbound ) AS ?cell3 )\n  BIND( IF( BOUND( ?path3 ) , rdf:nil , ?unbound ) AS ?rest3 )\n  BIND( IF( ?isSelf , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> , ?unbound ) AS ?selfTrue )\n  BIND( BNODE( ) AS ?occurrence )\n  OPTIONAL {\n    ?field idx:fieldType ?fieldType .\n  }\n  BIND( EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  }\n  AS ?ok_shape )\n  BIND( EXISTS {\n    ?field idx:fieldName ?fieldName .\n  }\n  AS ?ok_field )\n  BIND( ( BOUND( ?path1 ) != ?isSelf ) AS ?ok_pathOrSelf )\n  BIND( ( ( BOUND( ?path2 ) || ! BOUND( ?path3 ) ) && ( BOUND( ?path1 ) || ! BOUND( ?path2 ) ) ) AS ?ok_pathOrder )\n  BIND( ( ( ( ! ?isInverse1 || BOUND( ?path1 ) ) && ( ! ?isInverse2 || BOUND( ?path2 ) ) ) && ( ! ?isInverse3 || BOUND( ?path3 ) ) ) AS ?ok_inverseHasStep )\n  BIND( ( ! ?isSelf || ( COALESCE( ?fieldType , idx:TextField ) IN ( idx:TextField , idx:KeywordField ) ) ) AS ?ok_selfType )\n  BIND( ( ! BOUND( ?nodeKind ) || ( ?nodeKind IN ( sh:IRI , sh:BlankNode , sh:Literal , sh:BlankNodeOrIRI , sh:BlankNodeOrLiteral , sh:IRIOrLiteral ) ) ) AS ?ok_nodeKind )\n  BIND( ( ( ( ( ( ( ?ok_shape && ?ok_field ) && ?ok_pathOrSelf ) && ?ok_pathOrder ) && ?ok_inverseHasStep ) && ?ok_selfType ) && ?ok_nodeKind ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-eaa9e5fb64ca9a769e58030d190a2bf34b25a61d7927d1bd0af3ca43318306bc"
+  },
+  "put-field": {
+   "description": "Create a canonical field, or replace all its properties.",
+   "inferredInputs": [
+    [
+     "field"
+    ],
+    [
+     "fieldName"
+    ],
+    [
+     "fieldType"
+    ],
+    [
+     "stored"
+    ],
+    [
+     "indexed"
+    ],
+    [
+     "facetable"
+    ],
+    [
+     "sortable"
+    ],
+    [
+     "multiValued"
+    ],
+    [
+     "defaultSearch"
+    ],
+    [
+     "storeLiteralMetadata"
+    ],
+    [
+     "analyzer"
+    ],
+    [
+     "queryAnalyzer"
+    ],
+    [
+     "normalizer"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:f9c212d0d76f41dbbb2b655d1bde01cd",
+   "sourceVersion": "urn:sqlib:query-version:4658623589504621baae61b0e588d6fa",
+   "template": {
+    "prefixes": [
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 1649,
+      "start": 1592,
+      "vars": [
+       "field"
+      ]
+     },
+     {
+      "end": 1717,
+      "start": 1652,
+      "vars": [
+       "fieldName"
+      ]
+     },
+     {
+      "end": 1785,
+      "start": 1720,
+      "vars": [
+       "fieldType"
+      ]
+     },
+     {
+      "end": 1847,
+      "start": 1788,
+      "vars": [
+       "stored"
+      ]
+     },
+     {
+      "end": 1911,
+      "start": 1850,
+      "vars": [
+       "indexed"
+      ]
+     },
+     {
+      "end": 1979,
+      "start": 1914,
+      "vars": [
+       "facetable"
+      ]
+     },
+     {
+      "end": 2045,
+      "start": 1982,
+      "vars": [
+       "sortable"
+      ]
+     },
+     {
+      "end": 2117,
+      "start": 2048,
+      "vars": [
+       "multiValued"
+      ]
+     },
+     {
+      "end": 2193,
+      "start": 2120,
+      "vars": [
+       "defaultSearch"
+      ]
+     },
+     {
+      "end": 2283,
+      "start": 2196,
+      "vars": [
+       "storeLiteralMetadata"
+      ]
+     },
+     {
+      "end": 2350,
+      "start": 2286,
+      "vars": [
+       "analyzer"
+      ]
+     },
+     {
+      "end": 2427,
+      "start": 2353,
+      "vars": [
+       "queryAnalyzer"
+      ]
+     },
+     {
+      "end": 2498,
+      "start": 2430,
+      "vars": [
+       "normalizer"
+      ]
+     }
+    ],
+    "text": "PREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?field idx:fieldName ?oldName .\n  ?field idx:fieldType ?oldType .\n  ?field idx:stored ?oldStored .\n  ?field idx:indexed ?oldIndexed .\n  ?field idx:facetable ?oldFacetable .\n  ?field idx:sortable ?oldSortable .\n  ?field idx:multiValued ?oldMultiValued .\n  ?field idx:defaultSearch ?oldDefaultSearch .\n  ?field idx:storeLiteralMetadata ?oldStoreLiteralMetadata .\n  ?field idx:analyzer ?oldAnalyzer .\n  ?field idx:queryAnalyzer ?oldQueryAnalyzer .\n  ?field idx:normalizer ?oldNormalizer .\n  ?oldAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldAnalyzerClass .\n  ?oldQueryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldQueryAnalyzerClass .\n  ?oldNormalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldNormalizerClass .\n}\nINSERT {\n  ?field idx:fieldName ?fieldName .\n  ?field idx:fieldType ?fieldType .\n  ?field idx:stored ?stored .\n  ?field idx:indexed ?indexed .\n  ?field idx:facetable ?facetable .\n  ?field idx:sortable ?sortable .\n  ?field idx:multiValued ?multiValued .\n  ?field idx:defaultSearch ?defaultSearch .\n  ?field idx:storeLiteralMetadata ?storeLiteralMetadata .\n  ?field idx:analyzer ?analyzerNode .\n  ?field idx:queryAnalyzer ?queryAnalyzerNode .\n  ?field idx:normalizer ?normalizerNode .\n  ?analyzerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?analyzer .\n  ?queryAnalyzerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?queryAnalyzer .\n  ?normalizerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?normalizer .\n}\nWHERE {\n  VALUES ?field {\n    <urn:sqlib:template-slot:0:field>\n  }\n  VALUES ?fieldName {\n    <urn:sqlib:template-slot:1:fieldName>\n  }\n  VALUES ?fieldType {\n    <urn:sqlib:template-slot:2:fieldType>\n  }\n  VALUES ?stored {\n    <urn:sqlib:template-slot:3:stored>\n  }\n  VALUES ?indexed {\n    <urn:sqlib:template-slot:4:indexed>\n  }\n  VALUES ?facetable {\n    <urn:sqlib:template-slot:5:facetable>\n  }\n  VALUES ?sortable {\n    <urn:sqlib:template-slot:6:sortable>\n  }\n  VALUES ?multiValued {\n    <urn:sqlib:template-slot:7:multiValued>\n  }\n  VALUES ?defaultSearch {\n    <urn:sqlib:template-slot:8:defaultSearch>\n  }\n  VALUES ?storeLiteralMetadata {\n    <urn:sqlib:template-slot:9:storeLiteralMetadata>\n  }\n  VALUES ?analyzer {\n    <urn:sqlib:template-slot:10:analyzer>\n  }\n  VALUES ?queryAnalyzer {\n    <urn:sqlib:template-slot:11:queryAnalyzer>\n  }\n  VALUES ?normalizer {\n    <urn:sqlib:template-slot:12:normalizer>\n  }\n  OPTIONAL {\n    ?field idx:fieldName ?oldName .\n  }\n  OPTIONAL {\n    ?field idx:fieldType ?oldType .\n  }\n  OPTIONAL {\n    ?field idx:stored ?oldStored .\n  }\n  OPTIONAL {\n    ?field idx:indexed ?oldIndexed .\n  }\n  OPTIONAL {\n    ?field idx:facetable ?oldFacetable .\n  }\n  OPTIONAL {\n    ?field idx:sortable ?oldSortable .\n  }\n  OPTIONAL {\n    ?field idx:multiValued ?oldMultiValued .\n  }\n  OPTIONAL {\n    ?field idx:defaultSearch ?oldDefaultSearch .\n  }\n  OPTIONAL {\n    ?field idx:storeLiteralMetadata ?oldStoreLiteralMetadata .\n  }\n  OPTIONAL {\n    ?field idx:analyzer ?oldAnalyzer .\n    OPTIONAL {\n      ?oldAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:queryAnalyzer ?oldQueryAnalyzer .\n    OPTIONAL {\n      ?oldQueryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldQueryAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:normalizer ?oldNormalizer .\n    OPTIONAL {\n      ?oldNormalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldNormalizerClass .\n    }\n  }\n  BIND( IF( BOUND( ?analyzer ) , BNODE( ) , ?unbound ) AS ?analyzerNode )\n  BIND( IF( BOUND( ?queryAnalyzer ) , BNODE( ) , ?unbound ) AS ?queryAnalyzerNode )\n  BIND( IF( BOUND( ?normalizer ) , BNODE( ) , ?unbound ) AS ?normalizerNode )\n  BIND( COALESCE( ?fieldType , idx:TextField ) AS ?effectiveType )\n  BIND( COALESCE( ISIRI( ?field ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_fieldIri )\n  BIND( COALESCE( ( STRLEN( ?fieldName ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_fieldName )\n  BIND( ( ?effectiveType IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField ) ) AS ?ok_fieldType )\n  BIND( ( ( ?effectiveType != idx:TemporalField ) || COALESCE( ( ?storeLiteralMetadata = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) AS ?ok_temporalMetadata )\n  BIND( ( ! BOUND( ?normalizer ) || ( ?effectiveType = idx:KeywordField ) ) AS ?ok_normalizerKeyword )\n  BIND( ( ( COALESCE( ( ?analyzer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) && COALESCE( ( ?queryAnalyzer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) && COALESCE( ( ?normalizer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) AS ?ok_analyzerKnown )\n  BIND( NOT EXISTS {\n    ?other idx:fieldName ?fieldName .\n    FILTER ( ( ?other != ?field ) )\n  }\n  AS ?ok_fieldNameFree )\n  BIND( ( ( ?effectiveType IN ( idx:TextField , idx:KeywordField ) ) || NOT EXISTS {\n    ?selfOccurrence idx:field ?field .\n    ?selfOccurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n  }\n  ) AS ?ok_selfBindable )\n  BIND( ( ( ( ( ( ( ( ?ok_fieldIri && ?ok_fieldName ) && ?ok_fieldType ) && ?ok_temporalMetadata ) && ?ok_normalizerKeyword ) && ?ok_analyzerKnown ) && ?ok_fieldNameFree ) && ?ok_selfBindable ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-5e4a2d238dce43464e548b4a64cbd40535cc70e6f9e8a0186d48f50e85d70390"
+  },
+  "put-index": {
+   "description": "Create a text:TextIndexShacl index, or replace its directory, indexId and storeValues.",
+   "inferredInputs": [
+    [
+     "index"
+    ],
+    [
+     "directory"
+    ],
+    [
+     "indexId"
+    ],
+    [
+     "storeValues"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:afd2460fd3f449e4a95e501d4da07f4f",
+   "sourceVersion": "urn:sqlib:query-version:7af0fa1218554d4d8f0ca67cd629661a",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 539,
+      "start": 482,
+      "vars": [
+       "index"
+      ]
+     },
+     {
+      "end": 607,
+      "start": 542,
+      "vars": [
+       "directory"
+      ]
+     },
+     {
+      "end": 671,
+      "start": 610,
+      "vars": [
+       "indexId"
+      ]
+     },
+     {
+      "end": 743,
+      "start": 674,
+      "vars": [
+       "storeValues"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?index text:directory ?oldDirectory .\n  ?index text:indexId ?oldIndexId .\n  ?index text:storeValues ?oldStoreValues .\n}\nINSERT {\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index text:directory ?directory .\n  ?index text:indexId ?indexId .\n  ?index text:storeValues ?storeValues .\n  ?index text:shapes ?emptyShapes .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  VALUES ?directory {\n    <urn:sqlib:template-slot:1:directory>\n  }\n  VALUES ?indexId {\n    <urn:sqlib:template-slot:2:indexId>\n  }\n  VALUES ?storeValues {\n    <urn:sqlib:template-slot:3:storeValues>\n  }\n  OPTIONAL {\n    ?index text:directory ?oldDirectory .\n  }\n  OPTIONAL {\n    ?index text:indexId ?oldIndexId .\n  }\n  OPTIONAL {\n    ?index text:storeValues ?oldStoreValues .\n  }\n  BIND( EXISTS {\n    ?index text:shapes ?anyList .\n  }\n  AS ?hasShapes )\n  BIND( IF( ?hasShapes , ?unbound , rdf:nil ) AS ?emptyShapes )\n  BIND( ( COALESCE( ISIRI( ?index ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) && NOT EXISTS {\n    ?index ?p ?o .\n    FILTER ( NOT EXISTS {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n    }\n    )\n  }\n  ) AS ?ok_notOtherThing )\n  BIND( COALESCE( ( STRLEN( STR( ?directory ) ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_directory )\n  BIND( ( ! BOUND( ?indexId ) || NOT EXISTS {\n    ?other text:indexId ?indexId .\n    FILTER ( ( ?other != ?index ) )\n  }\n  ) AS ?ok_indexIdUnused )\n  BIND( ( ( ?ok_notOtherThing && ?ok_directory ) && ?ok_indexIdUnused ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-eaa24020f336a815a53f77798f6985b5dd882a7a3be6c7ac58e77ec54466af3f"
+  },
+  "remove-field": {
+   "description": "Delete a field definition that no occurrence uses.",
+   "inferredInputs": [
+    [
+     "field"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:5f8ac0a83aec4936baa0c4014f0e467e",
+   "sourceVersion": "urn:sqlib:query-version:ea418e407c3147628f95efdb33cc99aa",
+   "template": {
+    "prefixes": [
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 187,
+      "start": 130,
+      "vars": [
+       "field"
+      ]
+     }
+    ],
+    "text": "PREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?field ?property ?value .\n  ?value ?analyzerProperty ?analyzerValue .\n}\nWHERE {\n  VALUES ?field {\n    <urn:sqlib:template-slot:0:field>\n  }\n  OPTIONAL {\n    ?field ?property ?value .\n    OPTIONAL {\n      ?value ?analyzerProperty ?analyzerValue .\n      FILTER ( ( ( ?property IN ( idx:analyzer , idx:queryAnalyzer , idx:normalizer ) ) && ISBLANK( ?value ) ) )\n    }\n  }\n  BIND( EXISTS {\n    ?field idx:fieldName ?name .\n  }\n  AS ?ok_defined )\n  BIND( NOT EXISTS {\n    ?occurrence idx:field ?field .\n  }\n  AS ?ok_unused )\n  BIND( ( ?ok_defined && ?ok_unused ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-499ddd7f9133e09a94fdc912e25de8986c7825e8ca99f4e85cd40547f3e4506b"
+  },
+  "remove-shape": {
+   "description": "Take a shape out of its index and delete it with its occurrences.",
+   "inferredInputs": [
+    [
+     "shape"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:2911aee9e6494f6c895dd641bae01f91",
+   "sourceVersion": "urn:sqlib:query-version:85ffb1f9b48f4f3baab35e0cb8725788",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 484,
+      "start": 427,
+      "vars": [
+       "shape"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?listOwner ?listProperty ?cell .\n  ?cell rdf:first ?shape .\n  ?cell rdf:rest ?next .\n  ?shape ?shapeProperty ?shapeValue .\n  ?shapeValue ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n}\nINSERT {\n  ?listOwner ?listProperty ?next .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  OPTIONAL {\n    ?cell rdf:first ?shape .\n    ?cell rdf:rest ?next .\n    ?listOwner ?listProperty ?cell .\n    FILTER ( ( ?listProperty IN ( text:shapes , rdf:rest ) ) )\n  }\n  OPTIONAL {\n    ?shape ?shapeProperty ?shapeValue .\n    OPTIONAL {\n      ?shapeValue ?occurrenceProperty ?occurrenceValue .\n      FILTER ( ( ( ?shapeProperty = sh:property ) && ISBLANK( ?shapeValue ) ) )\n      OPTIONAL {\n        ?shapeValue sh:path ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n        FILTER ( ISBLANK( ?pathNode ) )\n        ?pathNode ?pathProperty ?pathValue .\n      }\n    }\n  }\n  BIND( BOUND( ?cell ) AS ?ok_listed )\n  BIND( ?ok_listed AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-f46b1e4e5a709d62926a65b9e09d50f387ce131ceb04dfde5bead410ba35bfde"
+  },
+  "unbind-field": {
+   "description": "Remove every occurrence on a shape that feeds a field.",
+   "inferredInputs": [
+    [
+     "shape"
+    ],
+    [
+     "field"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:67d41c6bb37247409a5f2d16af9a5945",
+   "sourceVersion": "urn:sqlib:query-version:bef431ce3f1149d89acc1b4fc591ac38",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 341,
+      "start": 284,
+      "vars": [
+       "shape"
+      ]
+     },
+     {
+      "end": 401,
+      "start": 344,
+      "vars": [
+       "field"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?shape sh:property ?occurrence .\n  ?occurrence ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  OPTIONAL {\n    ?shape sh:property ?occurrence .\n    ?occurrence idx:field ?field .\n    ?occurrence ?occurrenceProperty ?occurrenceValue .\n    OPTIONAL {\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n      FILTER ( ISBLANK( ?pathNode ) )\n      ?pathNode ?pathProperty ?pathValue .\n    }\n  }\n  BIND( BOUND( ?occurrence ) AS ?ok_bound )\n  BIND( ?ok_bound AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-11b88778be163009092d65f9e286fd4724a1b45b792adb0b33aeb364cd91e248"
+  }
+ },
+ "version": 1
+}
