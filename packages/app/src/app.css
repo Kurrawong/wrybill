@@ -1083,7 +1083,8 @@
   /* One colour per index, used wherever the index appears: panel, chips, config.ttl lines. */
   .ib { --ib-inst: var(--wb-accent); --ib-inst-soft: var(--wb-accent-soft); --ib-ref: var(--wb-b3); --ib-ref-soft: color-mix(in srgb, var(--wb-b3) 14%, var(--wb-surface)); --ib-on: var(--wb-on-accent); }
   .ib-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--wb-space-4); align-items: start; }
-  .ib-panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--wb-space-4); align-items: start; }
+  .ib-panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--wb-space-4); align-items: start; }
+  .ib-panels.swapped { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .ib-panels.swapped .ib-inst { order: 2; }
   .ib-panel { border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); padding: var(--wb-space-3); min-width: 0; }
   .ib-inst { border-top: 4px solid var(--ib-inst); }
@@ -1097,7 +1098,8 @@
   .ib-inst .ib-dot { background: var(--ib-inst); }
   .ib-ref .ib-dot { background: var(--ib-ref); }
   .ib-none { margin: var(--wb-space-2) 0; color: var(--wb-muted); font-size: var(--wb-text-sm); }
-  .ib-chip { display: inline-block; max-width: 100%; padding: 1px var(--wb-space-2); border-radius: var(--wb-radius-sm); font-size: var(--wb-text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  /* A chip wraps rather than clip its text. */
+  .ib-chip { display: inline-block; max-width: 100%; padding: 1px var(--wb-space-2); border-radius: var(--wb-radius-sm); font-size: var(--wb-text-xs); overflow-wrap: anywhere; vertical-align: middle; }
   .ib-chip.inst { background: var(--ib-inst); color: var(--ib-on); }
   .ib-chip.ref { background: var(--ib-ref); color: var(--ib-on); }
   .ib-chip.sug { border: 1px dashed var(--wb-border-strong); color: var(--wb-muted); background: transparent; }
