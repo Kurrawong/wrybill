@@ -13,7 +13,6 @@ import { labelsFor } from './labels.ts';
 import { fixedLucene, shippedDesigner, shippedForm, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 
-/** The search page with its form designer open. */
 /** Whether the form's designer is shown, from `design=0` or `design=1` in a query string, else the default. */
 export const designerShown = (search: string, byDefault: boolean): boolean => {
   const v = new URLSearchParams(search).get('design');
