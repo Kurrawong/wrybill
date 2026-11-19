@@ -987,8 +987,9 @@
   .site-page .table td code + code { margin-left: var(--wb-space-2); }
 
   /* Query pages (query-pages.ts) and tool forms (tool-ui.ts, tool-page.ts) */
-  .ql-table th { width: 34%; white-space: normal; background: transparent; font: var(--wb-text-sm) var(--wb-mono); }
+  .ql-table th { width: 34%; white-space: normal; background: transparent; font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); color: var(--wb-fg); }
   .ql-table th a { overflow-wrap: anywhere; }
+  .ql-table th .ql-slug { display: block; font-size: var(--wb-text-2xs); font-weight: normal; }
   .qp-desc { margin: 0; }
   .qp-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: var(--wb-space-5); align-items: start; }
   .tf-code {
@@ -1030,12 +1031,53 @@
   .tp-verdict.bad { color: var(--wb-danger); }
   .tp-export .tf-code { max-height: 50vh; }
 
+  /* The index-definition form (index-form.ts) */
+  .site-doc.ix { max-width: 1080px; }
+  .ix .doc-head { gap: var(--wb-space-3); }
+  .ix-key { display: flex; align-items: flex-end; gap: var(--wb-space-2); flex-wrap: wrap; }
+  .ix-key .ix-f { flex: 1 1 320px; }
+  .ix-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--wb-space-6); align-items: start; }
+  .ix-main { display: flex; flex-direction: column; gap: var(--wb-space-5); }
+  .ix-section { display: flex; flex-direction: column; gap: var(--wb-space-2); padding: var(--wb-space-4); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); }
+  .ix-section h2, .ix-side h2 { margin: 0; font: var(--wb-weight-heading) var(--wb-text-lg) var(--wb-serif); }
+  .ix-form { display: flex; flex-direction: column; gap: var(--wb-space-2); }
+  .ix-row { display: flex; flex-wrap: wrap; gap: var(--wb-space-2) var(--wb-space-3); }
+  .ix-f { display: flex; flex-direction: column; gap: var(--wb-space-1); flex: 1 1 200px; min-width: 0; font-size: var(--wb-text-xs); color: var(--wb-muted); }
+  .ix-f input, .ix-f select { width: 100%; min-width: 0; font: var(--wb-text-sm) var(--wb-mono); color: var(--wb-fg); }
+  .ix-check { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); font-size: var(--wb-text-sm); }
+  .ix-flags { display: flex; flex-wrap: wrap; gap: var(--wb-space-1) var(--wb-space-4); }
+  .ix-more > summary { cursor: pointer; font-size: var(--wb-text-sm); color: var(--wb-muted); }
+  .ix-more[open] > summary { margin-bottom: var(--wb-space-2); }
+  .ix-more > .ix-f + .ix-f, .ix-more > form { margin-top: var(--wb-space-2); }
+  .ix-actions { display: flex; align-items: center; gap: var(--wb-space-3); flex-wrap: wrap; }
+  .ix-status { font-size: var(--wb-text-sm); color: var(--wb-muted); }
+  .ix-status.bad { color: var(--wb-danger); }
+  .ix-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--wb-border); }
+  .ix-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--wb-space-3); padding: var(--wb-space-2) 0; border-bottom: 1px solid var(--wb-border); }
+  .ix-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wb-space-1) var(--wb-space-3); min-width: 0; font-size: var(--wb-text-sm); overflow-wrap: anywhere; }
+  .ix-tags { display: inline-flex; flex-wrap: wrap; gap: var(--wb-space-1); }
+  .ix-acts { display: inline-flex; gap: var(--wb-space-3); flex: none; }
+  .ix-list .link, .ix-acts .link { min-height: 24px; }
+  .ix-path { display: flex; flex-direction: column; gap: var(--wb-space-1-5); margin: 0; padding: var(--wb-space-2) var(--wb-space-3); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md); }
+  .ix-path legend { padding: 0 var(--wb-space-1); font-size: var(--wb-text-xs); color: var(--wb-muted); }
+  .ix-step { display: flex; align-items: center; gap: var(--wb-space-3); }
+  .ix-step input { flex: 1; min-width: 0; font: var(--wb-text-sm) var(--wb-mono); }
+  .ix-side { display: flex; flex-direction: column; gap: var(--wb-space-5); position: sticky; top: var(--wb-space-4); }
+  .ix-side .tf-code { max-height: 60vh; white-space: pre; overflow-wrap: normal; }
+  .ix-problems { margin: 0; padding-left: var(--wb-space-4); font-size: var(--wb-text-sm); color: var(--wb-danger); }
+  .ix-problems .muted { color: var(--wb-muted); }
+
   .b-scheme { flex: none; max-width: 40%; font-weight: var(--wb-weight-medium); }
 
   @media (max-width: 900px) {
     .qp-grid, .tp-grid { grid-template-columns: minmax(0, 1fr); }
     .tp-side { position: static; order: -1; }
     .tp-export .tf-code { max-height: 30vh; }
+    .ix-grid { grid-template-columns: minmax(0, 1fr); }
+    /* On a narrow window the check comes before the form and the Turtle after it. */
+    .ix-side { display: contents; }
+    .ix-check-panel { order: -1; }
+    .ix-side .tf-code { max-height: 50vh; }
   }
   @media (max-width: 760px) {
     .site-bar .brand { font-size: var(--wb-text-md); min-width: 0; }

@@ -3,7 +3,8 @@ import type { Site } from './deployment.ts';
 import { SqlibApi } from './sqlib-api.ts';
 import { QUERIES_PATH, queryPath, showNotFound, showQueryList, showQueryPage } from './query-pages.ts';
 import { showToolPage } from './tool-page.ts';
-import { currentPath, siteHref } from './base.ts';
+import { showIndexForm } from './index-form.ts';
+import { appPath, currentPath, siteHref } from './base.ts';
 
 /**
  * The app as one site, when the deployment's wrybill.json has `site` (deployment.ts). The top
@@ -27,11 +28,43 @@ export function siteRoute(site: Site, path: string): SiteRoute | undefined {
   if (site.pages[path]) return { kind: 'page', file: site.pages[path] };
   if (path === QUERIES_PATH && site.libraries.length) return { kind: 'queries' };
   const q = queryPath(path);
-  if (q && site.libraries.includes(q.slug)) return { kind: 'query', ...q };
+  if (q && site.libraries.some(l => l.slug === q.slug)) return { kind: 'query', ...q };
   const t = site.tools.findIndex(p => p.path === path);
   if (t >= 0) return { kind: 'tools', index: t };
   if (APP_PATHS.includes(path)) return undefined;
   return { kind: 'not-found' };
+}
+
+/** The app's route name (deployment.ts `ROUTES`) for one of its own page paths, or undefined. */
+export function appRoute(path: string): string | undefined {
+  const p = path.replace(/\/+$/, '') || '/';
+  if (p === '/search/design') return 'search';
+  if (p === '/canvas') return 'canvas';
+  return APP_PATHS.includes(p) ? p.slice(1) : undefined;
+}
+
+/**
+ * Whether a site keeps one of the app's own pages. With `nav` set, a site keeps only the routes it
+ * names; the others go to Home and links to them are hidden.
+ */
+export const keepsAppPath = (nav: string[] | undefined, path: string): boolean => {
+  const r = appRoute(path);
+  return !nav || !r || nav.includes(r);
+};
+
+/** Hides, now and as pages are drawn, each in-app link to a page the site does not keep. */
+export function hideClosedLinks(nav: string[] | undefined) {
+  if (!nav) return;
+  const pass = (scope: ParentNode) => {
+    for (const a of scope.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')) {
+      const path = new URL(a.getAttribute('href')!, 'http://x').pathname;
+      const hide = !keepsAppPath(nav, appPath(path));
+      if (hide && !a.hidden) { a.hidden = true; a.dataset.closed = ''; }
+    }
+  };
+  pass(document);
+  new MutationObserver(records => { for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) pass(n.parentNode ?? n); })
+    .observe(document.body, { subtree: true, childList: true });
 }
 
 /** True when the app draws this path itself, so a link to it navigates in place. */
@@ -56,6 +89,43 @@ export function currentLink(site: Site, path: string): number {
 
 let api: SqlibApi | undefined;
 export const sqlibApi = (base?: string) => (base ? (api ??= new SqlibApi(base)) : undefined);
+
+const LIBRARY_REF = /\{library:([^}]+)\}/;
+
+/** A link with `{library:<slug>}` in its address, without the query parameter that holds it, until the id is known. */
+export function withoutLibraryRef(href: string): string {
+  if (!LIBRARY_REF.test(href)) return href;
+  const [rest, hash = ''] = href.split('#');
+  const [path, query = ''] = rest.split('?');
+  const kept = query.split('&').filter(p => p && !LIBRARY_REF.test(p));
+  return `${path}${kept.length ? `?${kept.join('&')}` : ''}${hash ? `#${hash}` : ''}`;
+}
+
+/** A link with `{library:<slug>}` in its address, with that library's id in its place. */
+export const withLibraryId = (href: string, id: string) => href.replace(LIBRARY_REF, encodeURIComponent(id));
+
+/**
+ * Fills in each link under `root` whose address names a sqlib library by slug, `{library:<slug>}`,
+ * with the library's id on the server, which differs between servers. Until then, and when the
+ * server has no such library, the link goes without that query parameter.
+ */
+export function resolveLibraryLinks(root: ParentNode, api: SqlibApi | undefined) {
+  for (const a of root.querySelectorAll<HTMLAnchorElement>('a[data-library-href]')) {
+    const href = a.dataset.libraryHref!;
+    const slug = LIBRARY_REF.exec(href)?.[1];
+    if (!slug || !api) continue;
+    void api.library(slug).then(lib => { if (lib) a.setAttribute('href', withLibraryId(href, lib.id)); }).catch(() => undefined);
+  }
+}
+
+/** Marks the links under `root` that name a library by slug, and sends them without it for now. */
+function holdLibraryLinks(root: ParentNode) {
+  for (const a of root.querySelectorAll<HTMLAnchorElement>('a[href*="{library:"], a[href*="%7Blibrary:"]')) {
+    const href = decodeURI(a.getAttribute('href')!);
+    a.dataset.libraryHref = href;
+    a.setAttribute('href', withoutLibraryRef(href));
+  }
+}
 
 /** Replaces the top bar's brand and links with the site's. */
 export function drawSiteBar(site: Site, sqlib: string | undefined) {
@@ -90,6 +160,8 @@ export function drawSiteBar(site: Site, sqlib: string | undefined) {
   if (right) ro.observe(right);
   document.fonts?.ready.then(fit).catch(() => undefined);
   document.getElementById('data-btn')?.setAttribute('hidden', '');
+  holdLibraryLinks(bar);
+  resolveLibraryLinks(bar, sqlibApi(sqlib));
   // A link that needs a sqlib library shows once the server is known to have it.
   const gated = site.nav.map((l, i) => [l, i] as const).filter(([l]) => l.library);
   const s = sqlibApi(sqlib);
@@ -139,6 +211,8 @@ export async function showSiteRoute(el: HTMLElement, site: Site, sqlib: string |
     if (!alive()) return;
     // The deployment's own page, from beside the build: trusted as the build is.
     el.innerHTML = `<div class="doc site-doc site-page">${text}</div>`;
+    holdLibraryLinks(el);
+    resolveLibraryLinks(el, s);
     for (const a of el.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')) {
       if (inApp(site, a.getAttribute('href')!)) a.dataset.nav = '';
       a.setAttribute('href', siteHref(a.getAttribute('href')!));
@@ -151,8 +225,11 @@ export async function showSiteRoute(el: HTMLElement, site: Site, sqlib: string |
     return;
   }
   if (route.kind === 'queries' && s) return showQueryList(el, s, site.libraries, alive);
-  if (route.kind === 'query' && s) return showQueryPage(el, s, route.slug, route.name, alive, n => nameSitePage(site, n));
-  if (route.kind === 'tools' && s) return showToolPage(el, s, site.tools[route.index], alive);
+  if (route.kind === 'query' && s) return showQueryPage(el, s, route.slug, route.name, alive, n => nameSitePage(site, n), site.libraries.find(l => l.slug === route.slug)?.label);
+  if (route.kind === 'tools' && s) {
+    const t = site.tools[route.index];
+    return t.form === 'text-index' ? showIndexForm(el, s, t, alive) : showToolPage(el, s, t, alive);
+  }
   showNotFound(el);
 }
 

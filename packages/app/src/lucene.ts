@@ -1315,6 +1315,8 @@ function setTray(el: HTMLElement, open: boolean) {
 async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   const aside = el.querySelector<HTMLElement>('.s-facets');
   if (!aside || !page.form) return;
+  // The same panel holds the facets or, in the designer, the form editor: two parts of the screen.
+  aside.dataset.part = page.editing ? 'search-designer' : 'search-form';
   if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${editor(ctx)}`); }); return; }
   const items = page.form.items.map((it, n) => ({ it, n, f: fieldOf(it.field) })).filter(x => !x.it.hidden && x.f);
   // A nested block's shown fields form one group, where the first of them falls: their
@@ -1601,6 +1603,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     void drawForm(el, ctx);
     void loadBlockLabels(el, ctx);
     void search(el, ctx);
+    // Opened at its own address, the designer loads what the Edit form button would.
+    if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
   };
 
   const start = async () => {

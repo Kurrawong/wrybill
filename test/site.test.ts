@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseDeployment, type Site } from '../packages/app/src/deployment.ts';
-import { currentLink, inApp, siteRoute } from '../packages/app/src/site.ts';
+import { appRoute, currentLink, inApp, keepsAppPath, siteRoute, withLibraryId, withoutLibraryRef } from '../packages/app/src/site.ts';
 import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, toolQuery, writeArgs, type ToolParam } from '../packages/app/src/sqlib-api.ts';
-import { firstSentence, queryHref, queryPath } from '../packages/app/src/query-pages.ts';
+import { firstSentence, queryHref, queryPath, queryTitle } from '../packages/app/src/query-pages.ts';
 import { irisIn } from '../packages/app/src/tool-page.ts';
 
 /** The app as one site: settings, routes and sqlib tool arguments. */
@@ -20,7 +20,7 @@ const site: Site = {
     { label: 'sqlib', href: '/sqlib-ui/' },
   ],
   pages: { '/': 'http://localhost:8180/home.html', '/docs': 'http://localhost:8180/docs.html' },
-  libraries: ['luc-raw', 'luc'],
+  libraries: [{ slug: 'luc-raw', label: 'Raw' }, { slug: 'luc' }],
   tools: [{ path: '/index-config', title: 'Index', library: 'index-config', groups: [{ label: 'Index', tools: ['put-index'] }], key: 'index' }],
 };
 
@@ -36,6 +36,8 @@ describe('site settings in wrybill.json', () => {
     }, file);
     expect(d.sqlib).toBe('http://localhost:8180/sqlib');
     expect(d.site?.pages).toEqual({ '/': 'http://localhost:8180/home.html' });
+    expect(d.site?.libraries).toEqual([{ slug: 'luc' }]);
+    expect(parseDeployment({ sqlib: '/sqlib', site: { title: 'x', nav: [], libraries: [{ slug: 'luc-raw', label: 'Raw' }] } }, file).site?.libraries).toEqual([{ slug: 'luc-raw', label: 'Raw' }]);
     expect(d.site?.nav[1]).toEqual({ label: 'Index', href: '/index-config', library: 'index-config' });
     expect(d.site?.tools[0]).toMatchObject({ check: 'check-definition', export: 'export-definition', file: 'index.ttl', key: 'index' });
   });
@@ -47,7 +49,7 @@ describe('site settings in wrybill.json', () => {
 
   it('refuses a tool page without groups of tools', () => {
     expect(() => parseDeployment({ sqlib: '/sqlib', site: { title: 'x', nav: [], tools: [{ path: '/t', title: 'T', library: 'l', groups: [] }] } }, file))
-      .toThrow(/site\.tools\[0\] needs path, title, library and groups of tools/);
+      .toThrow(/site\.tools\[0\] needs path, title, library and groups of tools, or a form/);
   });
 });
 
@@ -85,9 +87,29 @@ describe('site routes', () => {
     expect(currentLink(site, '/browse')).toBe(-1);
   });
 
-  it('round-trips query page paths', () => {
+  it('keeps only the app pages a limited nav names, and every page without one', () => {
+    const nav = ['search', 'browse', 'resource'];
+    expect(appRoute('/search/design')).toBe('search');
+    expect(appRoute('/styles')).toBe('styles');
+    expect(appRoute('/queries')).toBeUndefined();
+    for (const p of ['/search', '/search/design', '/browse', '/resource', '/queries', '/']) expect(keepsAppPath(nav, p)).toBe(true);
+    for (const p of ['/list', '/model', '/views', '/ontology', '/form', '/open', '/styles', '/canvas']) expect(keepsAppPath(nav, p)).toBe(false);
+    expect(keepsAppPath(undefined, '/list')).toBe(true);
+  });
+
+  it('fills in a library named by slug in a link, and leaves it out until then', () => {
+    expect(withoutLibraryRef('/sqlib-ui/queries?library={library:luc-raw}')).toBe('/sqlib-ui/queries');
+    expect(withoutLibraryRef('/x?a=1&library={library:luc-raw}&b=2')).toBe('/x?a=1&b=2');
+    expect(withLibraryId('/sqlib-ui/queries?library={library:luc-raw}', 'urn:sqlib:library:1')).toBe('/sqlib-ui/queries?library=urn%3Asqlib%3Alibrary%3A1');
+    expect(withoutLibraryRef('/x?library={library:a}&b=2#top')).toBe('/x?b=2#top');
+    expect(withoutLibraryRef('/sqlib-ui/')).toBe('/sqlib-ui/');
+  });
+
+    it('round-trips query page paths', () => {
     expect(queryPath(queryHref('luc', 'a b'))).toEqual({ slug: 'luc', name: 'a b' });
     expect(firstSentence('Full-text search. More text.')).toBe('Full-text search.');
+    expect(queryTitle('26-facet-flat')).toBe('Facet flat');
+    expect(queryTitle('search-with-filter')).toBe('Search with filter');
   });
 });
 

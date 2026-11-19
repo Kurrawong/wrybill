@@ -31,7 +31,7 @@ import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } fro
 import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
 import { canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
-import { drawSiteBar, markSiteLink, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
+import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
@@ -1182,6 +1182,8 @@ function route() {
   if (path === '/build') { wantDesign = true; navigate(canvasPath(), true); return; }
   const site = deployment()?.site;
   siteNow = site ? siteRoute(site, path) : undefined;
+  // A site that names the app's pages it keeps sends the others to its home page.
+  if (site && !siteNow && !keepsAppPath(deployment()?.nav, path)) { navigate('/', true); return; }
   if (site) markSiteLink(site, path);
   page = siteNow ? 'site' : path === '/search/design' ? 'search' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
@@ -1333,7 +1335,7 @@ const openHooks: OpenHooks = {
 keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
-if (shipped?.site) drawSiteBar(shipped.site, shipped.sqlib);
+if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(shipped.nav); }
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 // A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
 if (shipped?.nav) {
