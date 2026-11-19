@@ -86,6 +86,8 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `sqlib` | A sqlib server's API, relative to `wrybill.json`, for the site's query and tool pages. |
 | `site` | Makes the app one site: its title and links in the top bar, its own HTML pages, a page for each query of the named sqlib libraries, and pages for libraries whose tools edit something. [docs/site.md](docs/site.md) |
 
+A server that serves `dev/requirements.json` beside `index.html` puts the app in dev mode: requirement marks on each screen and a `/dev/requirements` page ([docs/site.md](docs/site.md#dev-mode)).
+
 Each setting applies only where the visitor's browser has nothing of its own, so a returning visitor keeps their source, index names and form. A file with an unknown setting or a value of the wrong kind is reported in the browser console and not used ([packages/app/src/deployment.ts](packages/app/src/deployment.ts)).
 
 ## Write an SVG from the command line

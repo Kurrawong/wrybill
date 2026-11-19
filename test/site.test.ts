@@ -4,8 +4,9 @@ import { currentLink, inApp, siteRoute } from '../packages/app/src/site.ts';
 import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, toolQuery, writeArgs, type ToolParam } from '../packages/app/src/sqlib-api.ts';
 import { firstSentence, queryHref, queryPath } from '../packages/app/src/query-pages.ts';
 import { irisIn } from '../packages/app/src/tool-page.ts';
+import { parseDev, safeBack, slugsForPart } from '../packages/app/src/dev.ts';
 
-/** The app as one site: settings, routes and sqlib tool arguments. */
+/** The app as one site: settings, routes, sqlib tool arguments and dev marks. */
 
 const file = 'http://localhost:8180/wrybill.json';
 
@@ -57,6 +58,7 @@ describe('site routes', () => {
     expect(siteRoute(site, '/queries')).toEqual({ kind: 'queries' });
     expect(siteRoute(site, '/queries/luc-raw/01-text-search')).toEqual({ kind: 'query', slug: 'luc-raw', name: '01-text-search' });
     expect(siteRoute(site, '/index-config')).toEqual({ kind: 'tools', index: 0 });
+    expect(siteRoute(site, '/dev/requirements')).toEqual({ kind: 'dev' });
     expect(siteRoute(site, '/search')).toBeUndefined();
     expect(siteRoute(site, '/search/design')).toBeUndefined();
     expect(siteRoute(site, '/browse')).toBeUndefined();
@@ -64,7 +66,6 @@ describe('site routes', () => {
 
   it('answers Not found for any other path, the old search app and other libraries included', () => {
     expect(siteRoute(site, '/demo')).toEqual({ kind: 'not-found' });
-    expect(siteRoute(site, '/dev/requirements')).toEqual({ kind: 'not-found' });
     expect(siteRoute(site, '/queries/index-config/put-index')).toEqual({ kind: 'not-found' });
     expect(siteRoute(site, '/queries/luc/a/b')).toEqual({ kind: 'not-found' });
   });
@@ -138,6 +139,32 @@ describe('sqlib tool arguments', () => {
 
   it('finds the IRIs in Turtle', () => {
     expect(irisIn('<urn:a> a <urn:b> ; <urn:p> "x <y>" . <urn:a> <urn:p> <urn:c> .')).toEqual(['urn:a', 'urn:b', 'urn:p', 'urn:c']);
+  });
+});
+
+describe('dev mode', () => {
+  const dev = parseDev({
+    written: '2026-11-19T02:00:00Z',
+    requirements: [{ slug: 'a', title: 'A' }, { slug: 'b' }],
+    marks: [{ part: 'query-page', req: ['a'], path: '/queries/luc/x' }, { part: 'query-page', req: ['a', 'c'], path: '/queries/luc/y' }, { req: ['a'] }],
+  });
+
+  it('keeps well-formed requirements and marks', () => {
+    expect(dev.requirements).toEqual([{ slug: 'a', title: 'A' }]);
+    expect(dev.marks).toHaveLength(2);
+  });
+
+  it('gives a part every slug its marks name, once', () => {
+    expect(slugsForPart(dev, 'query-page')).toEqual(['a', 'c']);
+    expect(slugsForPart(dev, 'other')).toEqual([]);
+  });
+
+  it('goes back only to a path of this site', () => {
+    expect(safeBack('/queries?x=1')).toBe('/queries?x=1');
+    expect(safeBack('//evil.example/')).toBeUndefined();
+    expect(safeBack('https://evil.example/')).toBeUndefined();
+    expect(safeBack('/dev/requirements')).toBeUndefined();
+    expect(safeBack(null)).toBeUndefined();
   });
 });
 

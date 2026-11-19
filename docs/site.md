@@ -61,3 +61,11 @@ A `site.tools` entry makes a page at its `path` for one library:
 | `key` | A parameter that names what is edited, such as `index`. It is one field at the top, kept in the address, and passed to every tool that takes it |
 
 Each form runs its tool through the tool route. A refused update shows the refusal messages the library's tool defines; a successful one reads the check and the export again.
+
+## Dev mode
+
+Dev mode shows which parts of each screen serve which requirement. The server is in dev mode when it serves `dev/requirements.json` beside `index.html`, and answers 404 for it, and for every `/dev/` path, otherwise. [packages/app/src/dev.ts](../packages/app/src/dev.ts) describes the file, which a deployment writes from its project record.
+
+In dev mode the top bar has a **Marks** toggle. With it on, each part of a screen with a `data-req` attribute is outlined, and a chip with each requirement's title sits above it; the chips are in a layer over the page, so they move nothing. A chip opens the requirement's entry on `/dev/requirements`, which has a Back link to the screen, the requirement's "Met when", and a link to each page that carries its mark. That link, `<path>#req=<slug>&part=<part>`, scrolls to the marked part and outlines it.
+
+The app's components carry `data-part` names, such as `query-page`, `tool-check` and `search-results`; the file's `marks` give each name its requirement slugs. A deployment's own pages carry `data-req` directly.

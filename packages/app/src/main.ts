@@ -31,7 +31,8 @@ import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } fro
 import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
 import { canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
-import { drawSiteBar, markSiteLink, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
+import { drawSiteBar, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
+import { DEV_PAGE, devData, devRouted, loadDev, showDevPage } from './dev.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
@@ -1024,7 +1025,10 @@ function renderPage() {
     pageEl.oninput = pageEl.onchange = pageEl.onclick = pageEl.onsubmit = pageEl.onkeydown = pageEl.onmousedown = null;
     closeSearchDesigner();
     const alive = () => draw === drawn;
-    if (site) void showSiteRoute(pageEl, site, deployment()?.sqlib, siteNow, alive);
+    if (siteNow.kind === 'dev') {
+      if (devData() && currentPath().replace(/\/+$/, '') === DEV_PAGE) showDevPage(pageEl);
+      else showNotFound(pageEl);
+    } else if (site) void showSiteRoute(pageEl, site, deployment()?.sqlib, siteNow, alive);
     return;
   }
   const d = dataset();
@@ -1181,7 +1185,7 @@ function route() {
   // /build was the full-page view builder; its links now open the canvas with the scheme designer.
   if (path === '/build') { wantDesign = true; navigate(canvasPath(), true); return; }
   const site = deployment()?.site;
-  siteNow = site ? siteRoute(site, path) : undefined;
+  siteNow = site ? siteRoute(site, path) : path.startsWith('/dev/') ? { kind: 'dev' } : undefined;
   if (site) markSiteLink(site, path);
   page = siteNow ? 'site' : path === '/search/design' ? 'search' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
@@ -1227,6 +1231,7 @@ function route() {
   if (page !== 'form') leaveForm();
   if (page !== 'canvas') { renderPage(); window.scrollTo(0, 0); }
   if (wantDesign && (page === 'canvas' || page === 'browse' || page === 'list')) openDesign();
+  devRouted();
 }
 
 function navigate(path: string, replace = false) {
@@ -1334,6 +1339,8 @@ keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
 if (shipped?.site) drawSiteBar(shipped.site, shipped.sqlib);
+// Dev mode: the server serves the requirements copy only when it runs in dev mode (dev.ts).
+await loadDev();
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 // A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
 if (shipped?.nav) {

@@ -20,6 +20,7 @@ export type SiteRoute =
   | { kind: 'queries' }
   | { kind: 'query'; slug: string; name: string }
   | { kind: 'tools'; index: number }
+  | { kind: 'dev' }
   | { kind: 'not-found' };
 
 /** What the site draws at an app path, or undefined when the app's own page is there. */
@@ -30,6 +31,7 @@ export function siteRoute(site: Site, path: string): SiteRoute | undefined {
   if (q && site.libraries.includes(q.slug)) return { kind: 'query', ...q };
   const t = site.tools.findIndex(p => p.path === path);
   if (t >= 0) return { kind: 'tools', index: t };
+  if (path.startsWith('/dev/')) return { kind: 'dev' };
   if (APP_PATHS.includes(path)) return undefined;
   return { kind: 'not-found' };
 }
