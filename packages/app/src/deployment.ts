@@ -22,12 +22,53 @@
  *   is that scope on those indexes only: it offers no other scope and no way to change the
  *   indexes, and names saved in the browser are not used. `pageSize` (5, 10, 15 or 20) is
  *   the hits per page until the visitor chooses another size or Fit, which fits the window.
+ * - `sqlib`: a sqlib server's API, relative to the file. The site's query and tool pages read
+ *   its libraries and run their queries by name through it (sqlib-api.ts).
+ * - `site`: makes the app one site of its own (site.ts): `title` names it in the top bar, and
+ *   `nav` replaces the top bar's links. Each link has a `label` and an `href`; with `library`, it
+ *   shows only when the sqlib server has that library. `pages` maps an app path to an HTML file,
+ *   relative to the file, drawn as that page; `/` is the home page. `libraries` lists the sqlib
+ *   libraries, by slug, that `/queries` lists and runs. `tools` adds a page for a library whose
+ *   tools edit something: its `path`, `title`, `library`, the tool forms in `groups`, the tool
+ *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
+ *   saved as `file`), and the parameter that names what is edited (`key`). An app path that is
+ *   none of these, and not one of the app's own pages, is Not found.
  *
  * Every setting is a default for a browser that has nothing of its own: index names or a form
  * the visitor saved for the endpoint win, and a returning visitor keeps their source.
  */
 
+export interface SiteLink {
+  label: string;
+  href: string;
+  /** Shown only when the sqlib server has this library. */
+  library?: string;
+}
+
+export interface ToolGroup { label: string; tools: string[] }
+
+export interface ToolPage {
+  path: string;
+  title: string;
+  library: string;
+  groups: ToolGroup[];
+  check?: string;
+  export?: string;
+  file?: string;
+  key?: string;
+}
+
+export interface Site {
+  title: string;
+  nav: SiteLink[];
+  pages: Record<string, string>;
+  libraries: string[];
+  tools: ToolPage[];
+}
+
 export interface Deployment {
+  sqlib?: string;
+  site?: Site;
   endpoint?: string;
   start?: string;
   labelCache?: string;
@@ -111,11 +152,67 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       else if (l.form !== undefined) problems.push('lucene.form is neither a URL nor a form');
     }
   }
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene']);
+  if (j.sqlib !== undefined) out.sqlib = url('sqlib', j.sqlib)?.replace(/\/+$/, '');
+  if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
+  if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;
 }
+
+const isPath = (v: unknown): v is string => typeof v === 'string' && v.startsWith('/') && !v.startsWith('//');
+const isText = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
+
+function parseSite(v: unknown, fileUrl: string, problems: string[]): Site | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) { problems.push('site is not an object'); return undefined; }
+  const s = v as Record<string, unknown>;
+  const site: Site = { title: '', nav: [], pages: {}, libraries: [], tools: [] };
+  if (isText(s.title)) site.title = s.title; else problems.push('site.title is not text');
+  if (Array.isArray(s.nav)) {
+    s.nav.forEach((n, i) => {
+      const l = n as Record<string, unknown>;
+      if (!l || !isText(l.label) || !isText(l.href)) { problems.push(`site.nav[${i}] needs label and href`); return; }
+      if (l.library !== undefined && !isText(l.library)) problems.push(`site.nav[${i}].library is not a slug`);
+      site.nav.push({ label: l.label, href: l.href, ...(isText(l.library) ? { library: l.library } : {}) });
+    });
+  } else if (s.nav !== undefined) problems.push('site.nav is not a list');
+  if (s.pages !== undefined) {
+    const p = s.pages as Record<string, unknown>;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) problems.push('site.pages is not an object');
+    else for (const [path, file] of Object.entries(p)) {
+      if (!isPath(path)) problems.push(`site.pages key ${path} is not a path starting with /`);
+      else if (!isText(file)) problems.push(`site.pages ${path} is not a file`);
+      else site.pages[path] = new URL(file, fileUrl).href;
+    }
+  }
+  if (s.libraries !== undefined) {
+    if (Array.isArray(s.libraries) && s.libraries.every(isText)) site.libraries = s.libraries as string[];
+    else problems.push('site.libraries is not a list of slugs');
+  }
+  if (s.tools !== undefined) {
+    if (!Array.isArray(s.tools)) problems.push('site.tools is not a list');
+    else s.tools.forEach((t, i) => {
+      const o = t as Record<string, unknown>;
+      const groups = Array.isArray(o?.groups) ? o.groups as Record<string, unknown>[] : [];
+      if (!o || !isPath(o.path) || !isText(o.title) || !isText(o.library) || !groups.length
+        || !groups.every(g => g && isText(g.label) && Array.isArray(g.tools) && g.tools.every(isText))) {
+        problems.push(`site.tools[${i}] needs path, title, library and groups of tools`);
+        return;
+      }
+      const opt = (k: string) => (isText(o[k]) ? { [k]: o[k] as string } : {});
+      site.tools.push({
+        path: o.path, title: o.title, library: o.library,
+        groups: groups.map(g => ({ label: g.label as string, tools: g.tools as string[] })),
+        ...opt('check'), ...opt('export'), ...opt('file'), ...opt('key'),
+      });
+    });
+  }
+  return site;
+}
+
+/** The canvas page's path: `/`, or `/canvas` when a site's home page has `/`. */
+export const canvasPath = (d = current): string => (d?.site?.pages['/'] ? '/canvas' : '/');
 
 /** The page sizes the Lucene page offers. */
 export const PAGE_SIZES = [5, 10, 15, 20];

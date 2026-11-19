@@ -1,4 +1,5 @@
 import { EntrySearch, highlightRanges, jsonldFor, ontologyDoc, turtleFor, type Hit } from '@wrybill/core';
+import { canvasPath } from './deployment.ts';
 import { html, renderOntologyDoc } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { term } from './terms.ts';
@@ -58,7 +59,7 @@ function markText(root: Element, terms: string[]) {
  */
 export function showOntology(el: HTMLElement, d: Dataset | undefined) {
   if (!d || d.vocab.style !== 'owl') {
-    el.innerHTML = String(html`<div class="doc"><p class="empty">No ontology loaded</p><a class="btn" href="/" data-nav>Open canvas</a></div>`);
+    el.innerHTML = String(html`<div class="doc"><p class="empty">No ontology loaded</p><a class="btn" href="${canvasPath()}" data-nav>Open canvas</a></div>`);
     return;
   }
   const doc = ontologyDoc(d.vocab, d.tree.root);

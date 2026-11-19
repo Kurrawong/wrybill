@@ -6,7 +6,7 @@ import { SKOS, members, term } from './terms.ts';
 import { showBackendSearch } from './backend-search.ts';
 import { closeSearchDesigner, type SearchDesignHooks } from './search-designer.ts';
 import type { SchemeSummary } from '@wrybill/core';
-import { fixedLucene } from './deployment.ts';
+import { fixedLucene, canvasPath } from './deployment.ts';
 
 /**
  * One Search page with three scopes. Browser: the scheme loaded in this browser, with facets
@@ -401,7 +401,7 @@ function draw(el: HTMLElement, d: Dataset, q: string, opts: SearchOpts) {
           ${def && html`<p class="hit-def">${h && defTerms.length ? snippet(def, defTerms) : def.length > 200 ? `${def.slice(0, 200)}…` : def}</p>`}
         </div>
         <div class="hit-acts">
-          <span class="row"><a class="btn sm ghost" href="${browseHref(id)}" data-nav>Browse</a><a class="btn sm ghost" href="${`/?at=${encodeURIComponent(id)}`}" data-nav>Canvas</a></span>
+          <span class="row"><a class="btn sm ghost" href="${browseHref(id)}" data-nav>Browse</a><a class="btn sm ghost" href="${`${canvasPath()}?at=${encodeURIComponent(id)}`}" data-nav>Canvas</a></span>
         </div>
       </li>`;
     })}</ol>` : empty()}

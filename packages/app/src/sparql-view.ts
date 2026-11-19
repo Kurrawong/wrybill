@@ -148,9 +148,9 @@ const classes = tagHighlighter([
   { tag: t.comment, class: 'sq-comment' },
 ]);
 
-/** A query laid out for reading and highlighted, for a <pre>. See formatQuery. */
-export function highlightQuery(q: string, prefixes: Record<string, string> = {}): SafeHtml {
-  const laid = formatQuery(q, prefixes);
+/** A query laid out for reading and highlighted, for a <pre>. See formatQuery. With `layout: false`, the text as written, highlighted. */
+export function highlightQuery(q: string, prefixes: Record<string, string> = {}, opts: { layout?: boolean } = {}): SafeHtml {
+  const laid = opts.layout === false ? q : formatQuery(q, prefixes);
   let out = '';
   highlightCode(laid, parse(laid), classes,
     (code, cls) => { out += cls ? `<span class="${cls}">${escapeHtml(code)}</span>` : escapeHtml(code); },

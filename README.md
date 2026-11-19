@@ -83,6 +83,8 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `lucene.pageSize` | The hits per page, 5, 10, 15 or 20, until the visitor chooses another size or **Fit**, which fits the window. |
 | `lucene.fixed` | `true` makes the Search page that scope on those indexes only: no Browser or SPARQL scope, and no controls that change the indexes. Names saved in the browser are not used. |
 | `nav` | The pages the top bar links to, by route: `canvas`, `browse`, `list`, `resource`, `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button. The other pages stay reachable by address. |
+| `sqlib` | A sqlib server's API, relative to `wrybill.json`, for the site's query and tool pages. |
+| `site` | Makes the app one site: its title and links in the top bar, its own HTML pages, a page for each query of the named sqlib libraries, and pages for libraries whose tools edit something. [docs/site.md](docs/site.md) |
 
 Each setting applies only where the visitor's browser has nothing of its own, so a returning visitor keeps their source, index names and form. A file with an unknown setting or a value of the wrong kind is reported in the browser console and not used ([packages/app/src/deployment.ts](packages/app/src/deployment.ts)).
 

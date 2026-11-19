@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { parseDeployment, type Site } from '../packages/app/src/deployment.ts';
+import { currentLink, inApp, siteRoute } from '../packages/app/src/site.ts';
+import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, toolQuery, writeArgs, type ToolParam } from '../packages/app/src/sqlib-api.ts';
+import { firstSentence, queryHref, queryPath } from '../packages/app/src/query-pages.ts';
+import { irisIn } from '../packages/app/src/tool-page.ts';
+
+/** The app as one site: settings, routes and sqlib tool arguments. */
+
+const file = 'http://localhost:8180/wrybill.json';
+
+const site: Site = {
+  title: 'Demo',
+  nav: [
+    { label: 'Home', href: '/' },
+    { label: 'Search', href: '/search?scope=lucene' },
+    { label: 'Search design', href: '/search/design?scope=lucene' },
+    { label: 'Index', href: '/index-config', library: 'index-config' },
+    { label: 'Queries', href: '/queries' },
+    { label: 'sqlib', href: '/sqlib-ui/' },
+  ],
+  pages: { '/': 'http://localhost:8180/home.html', '/docs': 'http://localhost:8180/docs.html' },
+  libraries: ['luc-raw', 'luc'],
+  tools: [{ path: '/index-config', title: 'Index', library: 'index-config', groups: [{ label: 'Index', tools: ['put-index'] }], key: 'index' }],
+};
+
+describe('site settings in wrybill.json', () => {
+  it('reads a site, resolving page files against the file', () => {
+    const d = parseDeployment({
+      sqlib: '/sqlib/',
+      site: {
+        title: 'Demo', nav: [{ label: 'Home', href: '/' }, { label: 'Index', href: '/index-config', library: 'index-config' }],
+        pages: { '/': 'home.html' }, libraries: ['luc'],
+        tools: [{ path: '/index-config', title: 'Index', library: 'index-config', groups: [{ label: 'Index', tools: ['put-index'] }], check: 'check-definition', export: 'export-definition', file: 'index.ttl', key: 'index' }],
+      },
+    }, file);
+    expect(d.sqlib).toBe('http://localhost:8180/sqlib');
+    expect(d.site?.pages).toEqual({ '/': 'http://localhost:8180/home.html' });
+    expect(d.site?.nav[1]).toEqual({ label: 'Index', href: '/index-config', library: 'index-config' });
+    expect(d.site?.tools[0]).toMatchObject({ check: 'check-definition', export: 'export-definition', file: 'index.ttl', key: 'index' });
+  });
+
+  it('reports every problem at once', () => {
+    expect(() => parseDeployment({ site: { nav: [{ label: 'x' }], pages: { docs: 'docs.html' }, libraries: ['luc'] } }, file))
+      .toThrow(/site\.title is not text.*site\.nav\[0\] needs label and href.*site\.pages key docs is not a path.*site libraries and tools need sqlib/);
+  });
+
+  it('refuses a tool page without groups of tools', () => {
+    expect(() => parseDeployment({ sqlib: '/sqlib', site: { title: 'x', nav: [], tools: [{ path: '/t', title: 'T', library: 'l', groups: [] }] } }, file))
+      .toThrow(/site\.tools\[0\] needs path, title, library and groups of tools/);
+  });
+});
+
+describe('site routes', () => {
+  it('draws its own pages, query pages and tool pages, and leaves the app its pages', () => {
+    expect(siteRoute(site, '/')).toEqual({ kind: 'page', file: 'http://localhost:8180/home.html' });
+    expect(siteRoute(site, '/queries')).toEqual({ kind: 'queries' });
+    expect(siteRoute(site, '/queries/luc-raw/01-text-search')).toEqual({ kind: 'query', slug: 'luc-raw', name: '01-text-search' });
+    expect(siteRoute(site, '/index-config')).toEqual({ kind: 'tools', index: 0 });
+    expect(siteRoute(site, '/search')).toBeUndefined();
+    expect(siteRoute(site, '/search/design')).toBeUndefined();
+    expect(siteRoute(site, '/browse')).toBeUndefined();
+  });
+
+  it('answers Not found for any other path, the old search app and other libraries included', () => {
+    expect(siteRoute(site, '/demo')).toEqual({ kind: 'not-found' });
+    expect(siteRoute(site, '/dev/requirements')).toEqual({ kind: 'not-found' });
+    expect(siteRoute(site, '/queries/index-config/put-index')).toEqual({ kind: 'not-found' });
+    expect(siteRoute(site, '/queries/luc/a/b')).toEqual({ kind: 'not-found' });
+  });
+
+  it('navigates in place only to paths it draws', () => {
+    expect(inApp(site, '/queries/luc/search?text=x')).toBe(true);
+    expect(inApp(site, '/search?scope=lucene')).toBe(true);
+    expect(inApp(site, '/sqlib-ui/')).toBe(false);
+    expect(inApp(site, '/mining/query')).toBe(false);
+    expect(inApp(site, 'https://example.org/')).toBe(false);
+  });
+
+  it('marks the link whose path is the longest prefix of the current path', () => {
+    expect(currentLink(site, '/')).toBe(0);
+    expect(currentLink(site, '/search')).toBe(1);
+    expect(currentLink(site, '/search/design')).toBe(2);
+    expect(currentLink(site, '/queries/luc/search')).toBe(4);
+    expect(currentLink(site, '/browse')).toBe(-1);
+  });
+
+  it('round-trips query page paths', () => {
+    expect(queryPath(queryHref('luc', 'a b'))).toEqual({ slug: 'luc', name: 'a b' });
+    expect(firstSentence('Full-text search. More text.')).toBe('Full-text search.');
+  });
+});
+
+describe('sqlib tool arguments', () => {
+  const params: Record<string, ToolParam> = {
+    index: { kind: 'string', required: true },
+    field: { kind: 'iri', list: true },
+    pageSize: { kind: 'integer', required: true },
+    stored: { kind: 'boolean' },
+  };
+
+  it('reads a browser-default argument set, LIMIT and OFFSET parameters by number', () => {
+    expect(argsFromArgumentSet({
+      tupleBindings: [
+        { variables: ['index'], rows: [{ values: { index: { type: 'literal', value: 'instance' } } }] },
+        { variables: ['field'], rows: [{ values: { field: { type: 'uri', value: 'urn:f#a' } } }, { values: { field: { type: 'uri', value: 'urn:f#b' } } }] },
+      ],
+      scalarBindings: [{ parameterKind: 'limit', parameterName: '1', numericValue: 10 }],
+    })).toEqual({ index: ['instance'], field: ['urn:f#a', 'urn:f#b'], 1: ['10'] });
+  });
+
+  it('writes a GET query string with a list parameter repeated, blanks left out', () => {
+    expect(toolQuery(params, { index: ['instance'], field: ['urn:f#a', ' ', 'urn:f#b'], pageSize: ['10'], stored: [''] }))
+      .toBe('index=instance&field=urn%3Af%23a&field=urn%3Af%23b&pageSize=10');
+  });
+
+  it('writes a typed POST body', () => {
+    expect(toolBody(params, { index: ['instance'], field: ['urn:f#a'], pageSize: ['10'], stored: ['false'] }))
+      .toEqual({ index: 'instance', field: ['urn:f#a'], pageSize: 10, stored: false });
+  });
+
+  it('names the required parameters with no value', () => {
+    expect(missingArgs(params, { index: [' '], field: [] })).toEqual(['index', 'pageSize']);
+  });
+
+  it('keeps arguments in the page address, a blank included', () => {
+    const search = new URLSearchParams('run=1');
+    writeArgs(params, { index: ['instance'], field: ['urn:f#a', 'urn:f#b'], pageSize: [''] }, search);
+    expect(search.toString()).toBe('run=1&index=instance&field=urn%3Af%23a&field=urn%3Af%23b&pageSize=&stored=');
+    expect(argsFromSearch(params, search)).toEqual({ index: ['instance'], field: ['urn:f#a', 'urn:f#b'], pageSize: [''], stored: [''] });
+    expect(argsFromSearch(params, new URLSearchParams('run=1'))).toBeUndefined();
+  });
+
+  it('reads the kind of a query from its type IRI', () => {
+    expect(queryKind('https://sparql-query-lib/query-type/construct')).toBe('construct');
+    expect(queryKind(undefined)).toBe('select');
+  });
+
+  it('finds the IRIs in Turtle', () => {
+    expect(irisIn('<urn:a> a <urn:b> ; <urn:p> "x <y>" . <urn:a> <urn:p> <urn:c> .')).toEqual(['urn:a', 'urn:b', 'urn:p', 'urn:c']);
+  });
+});
+

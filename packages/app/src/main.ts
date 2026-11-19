@@ -30,7 +30,8 @@ import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
-import { fixedLucene, loadDeployment } from './deployment.ts';
+import { canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
+import { drawSiteBar, markSiteLink, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
@@ -329,7 +330,10 @@ async function connect() {
   void labelClasses(key, contents);
   renderItems();
   if (page === 'views' || page === 'open' || page === 'model') renderPage();
-  const want = state.open[key];
+  // A scheme the address named before the contents were known comes first.
+  const named: Item | undefined = wantScheme ? { kind: 'scheme', iri: wantScheme } : undefined;
+  wantScheme = undefined;
+  const want = named && holds(contents, named) ? named : state.open[key];
   void openItem(want && holds(contents, want) ? want : firstItem(contents), performance.now() - t0);
 }
 
@@ -889,6 +893,8 @@ panel.addEventListener('click', e => {
 const designBtn = $<HTMLButtonElement>('design-btn');
 /** Set when the designer should open once the scheme is loaded: from /build, "Design view…" or a saved view's Edit. */
 let wantDesign = false;
+/** The scheme Browse's address names, until the source's contents are known. */
+let wantScheme: string | undefined;
 
 /** Shows the Design buttons for a SKOS scheme or a class, pressed while its designer is open. */
 function drawDesignButtons() {
@@ -959,8 +965,12 @@ function keepCanvas() {
 // ---------- routing ----------
 
 const appEl = document.querySelector<HTMLElement>('.app')!, pageEl = $('page');
-type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'form' | 'views' | 'styles';
-const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'form', 'views', 'styles'];
+type Page = 'canvas' | 'open' | 'browse' | 'list' | 'ontology' | 'model' | 'search' | 'resource' | 'form' | 'views' | 'styles' | 'site';
+const DOC_PAGES: Page[] = ['open', 'browse', 'list', 'ontology', 'model', 'search', 'resource', 'form', 'views', 'styles', 'site'];
+/** With a site (site.ts), what the site draws at the current path. */
+let siteNow: SiteRoute | undefined;
+/** Counts the pages drawn, so a page that finishes loading after the visitor left draws nothing. */
+let drawn = 0;
 let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
@@ -971,6 +981,9 @@ const dataset = (): Dataset | undefined =>
 
 /** The window title names what is open; the Data button in the top bar is the way to change it. */
 function renderContext() {
+  // A site names the page by its link in the top bar (site.ts).
+  const site = deployment()?.site;
+  if (site) { markSiteLink(site, currentPath().replace(/\/+$/, '') || '/'); return; }
   const root = loadedBy.get(sourceKey()) && tree ? tree.nodes.get(tree.root) : undefined;
   // The Jena-Lucene search reads the endpoint's indexes, not the scheme open on the canvas.
   if (page === 'search' && scopeParam() === 'lucene') document.title = 'Search · wrybill';
@@ -978,7 +991,7 @@ function renderContext() {
 }
 
 /** Whether the current page shows the loaded data, and so is drawn again when it changes. The Lucene search reads the endpoint's index instead. */
-const redrawsWithData = () => page !== 'canvas' && page !== 'styles' && !(page === 'search' && scopeParam() === 'lucene');
+const redrawsWithData = () => page !== 'canvas' && page !== 'styles' && page !== 'site' && !(page === 'search' && scopeParam() === 'lucene');
 
 /** Redraws the current document page when the data under it changes. */
 function onDataChanged() {
@@ -1005,6 +1018,15 @@ let lastPage: { href: string; label: string } | undefined;
 const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey()) || undefined;
 
 function renderPage() {
+  const draw = ++drawn;
+  if (page === 'site' && siteNow) {
+    const site = deployment()?.site;
+    pageEl.oninput = pageEl.onchange = pageEl.onclick = pageEl.onsubmit = pageEl.onkeydown = pageEl.onmousedown = null;
+    closeSearchDesigner();
+    const alive = () => draw === drawn;
+    if (site) void showSiteRoute(pageEl, site, deployment()?.sqlib, siteNow, alive);
+    return;
+  }
   const d = dataset();
   const key = sourceKey() || undefined;
   const needsData = page === 'list' || page === 'browse' || page === 'ontology' || (page === 'search' && scopeParam() === 'browser');
@@ -1018,7 +1040,14 @@ function renderPage() {
   else if (page === 'list') showList(pageEl, d);
   else if (page === 'ontology') showOntology(pageEl, d);
   else if (page === 'model' && key) showModel(pageEl, modelHooks(key));
-  else if (page === 'browse') showBrowse(pageEl, d, params.get('at'), path => navigate(path));
+  else if (page === 'browse') {
+    const schemes = contentsBy.get(key ?? '')?.schemes ?? [];
+    const open = key ? state.open[key] : undefined;
+    showBrowse(pageEl, d, params.get('at'), path => navigate(path), open?.kind === 'scheme' && schemes.length > 1 ? {
+      schemes: schemes.map(s => ({ iri: s.iri, label: s.label })), current: open.iri,
+      choose: iri => navigate(`/browse?scheme=${encodeURIComponent(iri)}`),
+    } : undefined);
+  }
   else if (page === 'search') {
     const scope = scopeParam();
     const endpoint = luceneEndpoint();
@@ -1112,9 +1141,9 @@ function useView(v: SavedView) {
 }
 
 const viewHooks = {
-  openCanvas(v: SavedView) { useView(v); navigate('/'); },
+  openCanvas(v: SavedView) { useView(v); navigate(canvasPath()); },
   openList(v: SavedView) { useView(v); navigate('/list'); },
-  edit(v: SavedView) { useView(v); wantDesign = true; navigate('/'); },
+  edit(v: SavedView) { useView(v); wantDesign = true; navigate(canvasPath()); },
   schemeLabel: (v: SavedView) => contentsBy.get(v.endpoint)?.schemes.find(s => s.iri === v.scheme)?.label ?? classLabelsBy.get(v.endpoint)?.get(v.scheme),
   use: useSavedDesign,
 };
@@ -1150,8 +1179,11 @@ function switchTo(v: SavedView) {
 function route() {
   const path = currentPath().replace(/\/+$/, '') || '/';
   // /build was the full-page view builder; its links now open the canvas with the scheme designer.
-  if (path === '/build') { wantDesign = true; navigate('/', true); return; }
-  page = ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  if (path === '/build') { wantDesign = true; navigate(canvasPath(), true); return; }
+  const site = deployment()?.site;
+  siteNow = site ? siteRoute(site, path) : undefined;
+  if (site) markSiteLink(site, path);
+  page = siteNow ? 'site' : path === '/search/design' ? 'search' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;
@@ -1166,6 +1198,13 @@ function route() {
   }
   const navResource = $<HTMLAnchorElement>('nav-resource');
   navResource.href = page === 'resource' ? location.pathname + location.search : lastResource ? resourceHref(lastResource) : '/resource';
+  // Browse's address can name the scheme (?scheme=); open it when it is another of the source's schemes.
+  if (page === 'browse') {
+    const scheme = new URLSearchParams(location.search).get('scheme');
+    const key = sourceKey();
+    if (scheme && state.open[key]?.iri !== scheme && contentsBy.get(key)?.schemes.some(s => s.iri === scheme)) void openItem({ kind: 'scheme', iri: scheme });
+    else if (scheme && !contentsBy.get(key)) wantScheme = scheme;
+  }
   // The canvas page's address: ?layout= chooses the layout; ?focus= a subtree; ?open= or ?depth= the open cards; ?at= the selected concept.
   if (page === 'canvas') {
     const params = new URLSearchParams(location.search);
@@ -1206,6 +1245,11 @@ document.addEventListener('click', e => {
 document.addEventListener('navigate', e => navigate((e as CustomEvent<{ path: string }>).detail.path));
 
 addEventListener('popstate', route);
+// A page that changes its own path in place, such as the search designer, asks for the nav to follow.
+document.addEventListener('pathchange', () => {
+  const site = deployment()?.site;
+  if (site) markSiteLink(site, currentPath().replace(/\/+$/, '') || '/');
+});
 addEventListener('palettechange', () => { if (currentPath() === '/styles') route(); });
 
 // ---------- the Open screen ----------
@@ -1253,7 +1297,7 @@ const openHooks: OpenHooks = {
   endpoint: () => state.endpoint,
   sqlib: SQLIB ? (({ name, detail }) => ({ name, detail }))(sourceInfo(SQLIB_KEY)) : undefined,
   connectSqlib: useSqlib,
-  openExample(id: string) { openExample(id); navigate('/'); },
+  openExample(id: string) { openExample(id); navigate(canvasPath()); },
   openRecent(r: Recent) {
     if (r.kind === 'example') { openHooks.openExample(r.ref); return; }
     if (r.item) state.open[r.kind === 'url' ? `url:${r.ref}` : r.kind === 'text' ? 'page:custom' : r.ref] = r.item;
@@ -1279,8 +1323,8 @@ const openHooks: OpenHooks = {
   },
   view: () => state.viewId ?? '',
   setView(id: string) { viewSel.value = id; viewSel.dispatchEvent(new Event('change')); },
-  buildView() { wantDesign = true; navigate('/'); },
-  go() { navigate('/'); },
+  buildView() { wantDesign = true; navigate(canvasPath()); },
+  go() { navigate(canvasPath()); },
   goBrowse() { navigate('/browse'); },
 };
 
@@ -1289,6 +1333,7 @@ const openHooks: OpenHooks = {
 keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
+if (shipped?.site) drawSiteBar(shipped.site, shipped.sqlib);
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 // A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
 if (shipped?.nav) {
@@ -1308,7 +1353,7 @@ setVia(state.via);
 drawPanel();
 if (state.viewId === 'unsaved') state.viewId = undefined;
 // A first visit lands on the Open screen, with the first example already drawn behind it, or on the deployment's start page.
-if (firstVisit && (currentPath().replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', siteHref(shipped?.start ?? '/open'));
+if (firstVisit && !shipped?.site?.pages['/'] && (currentPath().replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', siteHref(shipped?.start ?? '/open'));
 useSource();
 route();
 

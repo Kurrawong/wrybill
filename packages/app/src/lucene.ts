@@ -12,6 +12,11 @@ import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
 import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
+import { currentPath, siteHref } from './base.ts';
+
+/** The search page with its form designer open. */
+export const DESIGN_PATH = '/search/design';
+const isDesignPath = () => currentPath().replace(/\/+$/, '') === DESIGN_PATH;
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -1449,7 +1454,7 @@ function searchBoxEditor(): SafeHtml {
   const chosen = form.searchFields !== undefined;
   const defaults = text.filter(f => f.defaultSearch).map(f => f.name).join(', ');
   const alts = searchAlternatives(form, currentIndex()!);
-  return html`<fieldset class="facet e-search"><legend class="eyebrow">Search box</legend>
+  return html`<fieldset class="facet e-search" data-part="search-box-fields"><legend class="eyebrow">Search box</legend>
     <select data-key="searchmode" data-search-mode aria-label="Search box fields">
       <option value="default"${!chosen && html` selected`} title="${defaults}">Default fields</option>
       <option value="chosen"${chosen && html` selected`}>Chosen fields</option>
@@ -1523,10 +1528,10 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
           <input class="s-input" type="search" placeholder="Search" aria-label="Search the index" data-key="q" value="${page.text}" autocomplete="off" spellcheck="false">
         </div>
       </header>
-      <div class="s-bar"></div>
+      <div class="s-bar" data-part="search-bar"></div>
       <div class="s-body">
-        <aside class="s-facets" id="l-facets" aria-label="Search form"></aside>
-        <section class="s-results"></section>
+        <aside class="s-facets" id="l-facets" aria-label="Search form" data-part="search-form"></aside>
+        <section class="s-results" data-part="search-results"></section>
       </div>
       ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
     </div>`);
@@ -1575,6 +1580,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     showingConfig = false;
   }
   page.text = q;
+  // The designer has its own address, so back, reload and a copied link return to it.
+  page.editing = isDesignPath();
   // The visitor's choice, "fit" included, else the deployment's page size, else fit the window.
   const saved = get(SIZE_KEY);
   const savedSize = Number(saved);
@@ -1831,6 +1838,10 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       page.editing = !page.editing;
+      const u = new URL(location.href);
+      u.pathname = siteHref(page.editing ? DESIGN_PATH : '/search');
+      history.pushState(null, '', u);
+      document.dispatchEvent(new CustomEvent('pathchange'));
       // On a narrow window the editor is in the tray; open it with the editor, close it after.
       if (matchMedia('(max-width: 760px)').matches) setTray(el, page.editing);
       b.setAttribute('aria-pressed', String(page.editing));
