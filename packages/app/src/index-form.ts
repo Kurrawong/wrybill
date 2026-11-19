@@ -4,7 +4,7 @@ import type { ToolPage } from './deployment.ts';
 import type { Args, QueryDetail, RunResult, SqlibApi } from './sqlib-api.ts';
 import { downloadTurtle } from './tool-ui.ts';
 import {
-  DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, IDX, compactIri, expandIri, pathText, readDefinition,
+  DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, IDX, compactIri, expandIri, generatedDirectories, generatedIndexIri, pathText, readDefinition,
   type Field, type IndexDefinition,
 } from './index-definition.ts';
 
@@ -24,10 +24,16 @@ import {
  * check-definition (index), export-definition (index) and export-assembler (index, serviceName,
  * location, dataFile, buildOnStartup).
  *
+ * The index's name is its text:indexId. Its IRI, its Lucene directory and the TDB2 directory are
+ * generated from the name (`urn:index:<slug>`, generatedDirectories) and follow it as it is typed,
+ * until one is edited to something else; a value that differs from the generated one is kept, so
+ * the definition itself records that it was edited. New indexes default to disk; "mem" and an
+ * in-memory dataset remain options.
+ *
  * The lists are read from export-definition. The Turtle beside the form, and its download, is
  * export-assembler's: a whole Fuseki configuration to run with `fuseki-server --config`, with the
  * service, the text dataset over a TDB2 or in-memory dataset, and the definition. Its settings
- * are kept in the address (`service`, `tdb`, `data`, `build`). A library without
+ * are kept in the address (`service`, `store=mem`, `tdb` when edited, `data`, `build`). A library without
  * export-assembler shows and downloads the definition alone.
  */
 
@@ -64,11 +70,15 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
   const sp = new URLSearchParams(location.search);
   const conf = {
     service: sp.get('service') ?? first(exAsm, 'serviceName'),
+    mem: sp.get('store') === 'mem',
+    // Empty: generated from the index's name when the configuration is read.
     tdb: sp.get('tdb') ?? first(exAsm, 'location'),
     data: sp.get('data') ?? first(exAsm, 'dataFile'),
     build: (sp.get('build') ?? first(exAsm, 'buildOnStartup') ?? 'true') !== 'false',
   };
   const whole = () => details.has('assembler');
+  // The TDB2 directory: the one set in the address, else the one generated from the index's name.
+  const tdbDir = () => conf.tdb || generatedDirectories(def.indexId ?? '').tdb;
   // Fields saved during this visit that no binding uses yet: the export leaves them out.
   const unbound = new Map<string, Field>();
 
@@ -107,24 +117,26 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
 
   const draw = () => {
     const fields = fieldsAll();
+    const name = def.indexId ?? (def.exists ? '' : first(exIndex, 'indexId'));
+    const directory = def.directory ?? (first(exIndex, 'directory') || generatedDirectories(name).lucene);
+    const luceneMem = directory === 'mem';
+    typedName = undefined;
     const bindings = def.shapes.flatMap(s => s.occurrences.map(o => ({ shape: s.iri, o })));
     const fieldName = (iri: string) => fields.find(f => f.iri === iri)?.name || c(iri);
     el.innerHTML = String(html`<div class="doc site-doc ix" data-part="tool-page">
       <header class="doc-head">
         <h1>${page.title}</h1>
-        <form class="ix-key" data-form="key" novalidate>
-          <label class="ix-f"><span title="The IRI of the text:TextIndexShacl resource">Index</span><input name="index" value="${indexIri}" required autocomplete="off" spellcheck="false"></label>
-          <button class="btn" type="submit">Open</button>
-        </form>
       </header>
       <div class="ix-grid">
         <div class="ix-main" data-part="tool-forms">
           <section class="ix-section" aria-labelledby="ix-h-index">
             <h2 id="ix-h-index">Index</h2>
             <form class="ix-form" data-form="index" novalidate>
+              <label class="ix-f"><span title="text:indexId: the name queries use to pick this index">Name</span><input name="indexId" value="${name}" required autocomplete="off" spellcheck="false"></label>
+              <label class="ix-f ix-sub"><span title="The text:TextIndexShacl resource. Follows the name until edited">IRI</span><input class="mono" name="index" value="${indexIri}" required autocomplete="off" spellcheck="false"></label>
               <div class="ix-row">
-                <label class="ix-f"><span title="text:directory: mem, or a path on the Fuseki host">Directory</span><input name="directory" value="${def.directory ?? first(exIndex, 'directory')}" required autocomplete="off" spellcheck="false"></label>
-                <label class="ix-f"><span title="text:indexId: the name queries use to pick this index">Index ID</span><input name="indexId" value="${def.indexId ?? first(exIndex, 'indexId')}" autocomplete="off" spellcheck="false"></label>
+                <label class="ix-f ix-narrow"><span title="text:directory">Lucene index</span><select name="luceneStore"><option value="disk"${!luceneMem && html` selected`}>On disk</option><option value="mem"${luceneMem && html` selected`}>In memory</option></select></label>
+                <label class="ix-f"><span title="text:directory: a path on the Fuseki host. Follows the name until edited">Directory</span><input class="mono" name="directory" value="${luceneMem ? '' : directory}"${luceneMem && html` disabled`} required autocomplete="off" spellcheck="false"></label>
               </div>
               <label class="ix-check" title="text:storeValues"><input type="checkbox" name="storeValues"${(def.storeValues ?? first(exIndex, 'storeValues') === 'true') && html` checked`}> Store values</label>
               <div class="ix-actions"><button class="btn" type="submit" title="${tip('putIndex')}">${def.exists ? 'Save' : 'Create'}</button><span class="ix-status" role="status"></span></div>
@@ -139,18 +151,18 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
             </li>`)}</ul>` : html`<p class="muted">None</p>`}
             <form class="ix-form" data-form="shape" novalidate>
               <div class="ix-row">
-                <label class="ix-f"><span title="sh:targetClass: the class whose instances become documents">Target class</span><input name="targetClass" value="${def.shapes.length ? '' : c(first(exShape, 'targetClass'))}" required autocomplete="off" spellcheck="false"></label>
+                <label class="ix-f"><span title="sh:targetClass: the class whose instances become documents">Target nodes</span><input name="targetClass" value="${def.shapes.length ? '' : c(first(exShape, 'targetClass'))}" placeholder="e.g. a class of object to index" required autocomplete="off" spellcheck="false"></label>
                 <label class="ix-f"><span title="The shape's IRI">Shape</span><input name="shape" value="${def.shapes.length ? '' : c(first(exShape, 'shape'))}" required autocomplete="off" spellcheck="false"></label>
               </div>
               <div class="ix-actions"><button class="btn" type="submit" title="${tip('addShape')}">Add shape</button><span class="ix-status" role="status"></span></div>
             </form>
-            ${def.shapes.length > 0 && html`<details class="ix-more"><summary>Another target class</summary>
+            ${def.shapes.length > 0 && html`<details class="ix-more"><summary>More target nodes</summary>
               <form class="ix-form" data-form="target" novalidate>
                 <div class="ix-row">
                   <label class="ix-f"><span>Shape</span><select name="shape">${def.shapes.map(s => html`<option value="${s.iri}">${c(s.iri)}</option>`)}</select></label>
-                  <label class="ix-f"><span title="sh:targetClass">Class</span><input name="targetClass" required autocomplete="off" spellcheck="false"></label>
+                  <label class="ix-f"><span title="sh:targetClass">Target nodes</span><input name="targetClass" placeholder="e.g. a class of object to index" required autocomplete="off" spellcheck="false"></label>
                 </div>
-                <div class="ix-actions"><button class="btn" type="submit" title="${tip('addTargetClass')}">Add class</button><span class="ix-status" role="status"></span></div>
+                <div class="ix-actions"><button class="btn" type="submit" title="${tip('addTargetClass')}">Add</button><span class="ix-status" role="status"></span></div>
               </form>
             </details>`}
           </section>
@@ -196,11 +208,13 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
           <section data-part="tool-export" aria-labelledby="ix-h-ttl">
             <div class="tp-head"><h2 id="ix-h-ttl" title="${whole() ? 'A whole Fuseki configuration, to run with fuseki-server --config' : 'The index definition'}">${whole() ? 'Fuseki configuration' : 'Turtle'}</h2><button class="btn sm" type="button" id="ix-download"${!turtle && html` disabled`} title="${tip(whole() ? 'assembler' : 'export')}">Download</button></div>
             ${whole() && html`<form class="ix-form ix-conf" data-form="conf" novalidate>
+              <label class="ix-f"><span title="fuseki:name: the first segment of the service's URLs, as in /books/query">Service</span><input name="service" value="${conf.service}" required autocomplete="off" spellcheck="false"></label>
               <div class="ix-row">
-                <label class="ix-f"><span title="fuseki:name: the first segment of the service's URLs, as in /books/query">Service</span><input name="service" value="${conf.service}" required autocomplete="off" spellcheck="false"></label>
-                <label class="ix-f"><span title="tdb2:location: the TDB2 database directory. Empty: an in-memory dataset">TDB2 directory</span><input name="tdb" value="${conf.tdb}" placeholder="In memory" autocomplete="off" spellcheck="false"></label>
+                <label class="ix-f ix-narrow"><span title="The dataset the index is built from">Dataset</span><select name="store"><option value="tdb"${!conf.mem && html` selected`}>TDB2</option><option value="mem"${conf.mem && html` selected`}>In memory</option></select></label>
+                ${conf.mem
+                  ? html`<label class="ix-f"><span title="ja:data: an RDF file the in-memory dataset loads at start">Data file</span><input class="mono" name="data" value="${conf.data}" placeholder="file:///data/books.ttl" autocomplete="off" spellcheck="false"></label>`
+                  : html`<label class="ix-f"><span title="tdb2:location: the TDB2 database directory on the Fuseki host. Follows the index name until edited">Directory</span><input class="mono" name="tdb" value="${tdbDir()}" required autocomplete="off" spellcheck="false"></label>`}
               </div>
-              <label class="ix-f"><span title="ja:data: an RDF file the in-memory dataset loads at start">Data file</span><input name="data" value="${conf.data}" placeholder="file:///data/books.ttl"${conf.tdb && html` disabled`} autocomplete="off" spellcheck="false"></label>
               <div class="ix-actions"><label class="ix-check" title="text:buildOnStartup"><input type="checkbox" name="build"${conf.build && html` checked`}> Build the index at start</label><button class="btn sm" type="submit" title="${tip('assembler')}">Update</button></div>
             </form>`}
             ${turtle ? html`<pre class="tf-code">${turtle}</pre>` : html`<p class="muted">None</p>`}
@@ -225,7 +239,7 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
   };
   // The whole Fuseki configuration around the definition, for the panel and the download.
   const readConfig = async () => {
-    const r = await run('assembler', { index: indexIri, serviceName: conf.service, location: conf.tdb || undefined, dataFile: conf.tdb ? undefined : conf.data || undefined, buildOnStartup: conf.build });
+    const r = await run('assembler', { index: indexIri, serviceName: conf.service, location: conf.mem ? undefined : tdbDir() || undefined, dataFile: conf.mem ? conf.data || undefined : undefined, buildOnStartup: conf.build });
     if (r.kind === 'turtle' && r.text.trim()) {
       const { parseQuads } = await import('@wrybill/core/n3');
       turtle = toReadableTurtle(parseQuads(r.text), DEFINITION_PREFIXES);
@@ -276,23 +290,29 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
     const kind = form.dataset.form!;
     try {
       if (kind === 'conf') {
-        Object.assign(conf, { service: v('service'), tdb: v('tdb'), data: v('data'), build: on('build') });
+        const mem = v('store') === 'mem';
+        // A directory equal to the generated one is not kept, so it follows the name.
+        const tdb = mem ? conf.tdb : v('tdb') === generatedDirectories(def.indexId ?? '').tdb ? '' : v('tdb');
+        Object.assign(conf, { service: v('service'), mem, tdb, data: mem ? v('data') : conf.data, build: on('build') });
         const u = new URL(location.href);
         const set = (k: string, val: string) => (val ? u.searchParams.set(k, val) : u.searchParams.delete(k));
-        set('service', conf.service); set('tdb', conf.tdb); set('data', conf.data); set('build', conf.build ? '' : 'false');
+        set('service', conf.service); set('store', conf.mem ? 'mem' : ''); set('tdb', conf.tdb); set('data', conf.data); set('build', conf.build ? '' : 'false');
         if (u.href !== location.href) history.replaceState(null, '', u);
         await readConfig();
         draw();
         void readCheck();
-      } else if (kind === 'key') {
-        indexIri = expandIri(v('index'));
-        const u = new URL(location.href);
-        u.searchParams.set('index', indexIri);
-        if (u.href !== location.href) history.pushState(null, '', u);
-        unbound.clear();
-        await refresh();
       } else if (kind === 'index') {
-        await after('index', await run('putIndex', { index: indexIri, directory: v('directory'), indexId: v('indexId'), storeValues: on('storeValues') }), 'Saved');
+        // Another IRI is another index: the page moves to it, and Create makes it.
+        const iri = expandIri(v('index'));
+        if (iri !== indexIri) {
+          indexIri = iri;
+          const u = new URL(location.href);
+          u.searchParams.set('index', indexIri);
+          history.pushState(null, '', u);
+          unbound.clear();
+        }
+        const directory = v('luceneStore') === 'mem' ? 'mem' : v('directory');
+        await after('index', await run('putIndex', { index: indexIri, directory, indexId: v('indexId'), storeValues: on('storeValues') }), 'Saved');
       } else if (kind === 'shape') {
         await after('shape', await run('addShape', { index: indexIri, shape: expandIri(v('shape')), targetClass: expandIri(v('targetClass')) }), 'Added');
       } else if (kind === 'target') {
@@ -319,6 +339,26 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
     } finally {
       if (button?.isConnected) button.disabled = false;
     }
+  };
+  // The IRI and the directories follow the name while each still holds the value generated from it.
+  let typedName: string | undefined;
+  el.oninput = e => {
+    const t = e.target as HTMLInputElement;
+    const form = t.closest<HTMLFormElement>('form[data-form="index"]');
+    if (!form) return;
+    const box = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+    if (t.name === 'luceneStore') {
+      const dir = box('directory') as HTMLInputElement;
+      dir.disabled = t.value === 'mem';
+      dir.value = dir.disabled ? '' : generatedDirectories(box('indexId').value).lucene;
+      return;
+    }
+    if (t.name !== 'indexId') return;
+    const before = typedName ?? (def.indexId ?? form.querySelector<HTMLInputElement>('input[name="indexId"]')!.defaultValue);
+    typedName = t.value;
+    const iri = box('index'), dir = box('directory') as HTMLInputElement;
+    if (iri.value === generatedIndexIri(before) || !iri.value) iri.value = generatedIndexIri(t.value);
+    if (!dir.disabled && (dir.value === generatedDirectories(before).lucene || !dir.value)) dir.value = generatedDirectories(t.value).lucene;
   };
   el.onclick = async e => {
     const b = (e.target as Element).closest<HTMLElement>('button');

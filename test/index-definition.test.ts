@@ -49,3 +49,13 @@ describe('index definition', () => {
     expect(expandIri('urn:example:x')).toBe('urn:example:x');
   });
 });
+
+describe('values generated from an index name', () => {
+  it('makes urn:index:<slug> and on-disk directories', async () => {
+    const { generatedDirectories, generatedIndexIri, indexSlug } = await import('../packages/app/src/index-definition.ts');
+    expect(indexSlug(' Mining Sites 2026! ')).toBe('mining-sites-2026');
+    expect(generatedIndexIri('Books')).toBe('urn:index:books');
+    expect(generatedIndexIri('  ')).toBe('');
+    expect(generatedDirectories('Books')).toEqual({ lucene: '/fuseki/run/databases/books/lucene', tdb: '/fuseki/run/databases/books/tdb2' });
+  });
+});
