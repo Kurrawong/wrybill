@@ -319,6 +319,24 @@ export function cqlFilter(criteria: Criterion[]): string {
   return JSON.stringify(clauses.length === 1 ? clauses[0] : { op: 'and', args: clauses });
 }
 
+/**
+ * The words of a Lucene classic query string, lower-cased, for highlighting them in the values
+ * luc:match returns: field prefixes (`title:`), operators (AND, OR, NOT, +, -), quotes, groups,
+ * boosts and fuzzy or proximity suffixes are dropped, and a wildcard ends the word there, so
+ * `gol*` highlights the words that start with "gol". An approximation: the index's analyzer
+ * may stem or split words differently, and luc:match gives no offsets to do better.
+ */
+export function luceneQueryTerms(text: string): string[] {
+  const words = text
+    .replace(/[\p{L}\p{N}_.-]+:(?!\/\/)/gu, ' ')
+    .replace(/[~^][\d.]*/g, ' ')
+    .split(/[\s"()[\]{}+!&|]+/u)
+    .filter(w => w && !['AND', 'OR', 'NOT', 'TO'].includes(w))
+    .map(w => w.replace(/^-+/, '').replace(/[*?].*$/, '').toLowerCase())
+    .filter(w => w.length > 1);
+  return [...new Set(words)];
+}
+
 export interface HitsQuery {
   index: string; fields?: string; text: string; filter: string; sort?: { field: string; order: 'asc' | 'desc' }; limit: number; offset: number; matches?: boolean;
   /** Cursor paging: "*" to start, or a hit's ?cursor to continue after it. Absent: offset paging. */

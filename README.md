@@ -80,6 +80,9 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `labelCache` | The label cache asked for IRIs the source has no label for, instead of the default; `""` asks the source only. |
 | `lucene.instance`, `lucene.reference` | The Jena-Lucene scope's index names for that endpoint, until the visitor sets their own. |
 | `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form editor writes, as a URL relative to `wrybill.json` or written into the file. |
+| `lucene.pageSize` | The hits per page, 5, 10, 15 or 20, until the visitor chooses another size or **Fit**, which fits the window. |
+| `lucene.fixed` | `true` makes the Search page that scope on those indexes only: no Browser or SPARQL scope, and no controls that change the indexes. Names saved in the browser are not used. |
+| `nav` | The pages the top bar links to, by route: `canvas`, `browse`, `list`, `resource`, `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button. The other pages stay reachable by address. |
 
 Each setting applies only where the visitor's browser has nothing of its own, so a returning visitor keeps their source, index names and form. A file with an unknown setting or a value of the wrong kind is reported in the browser console and not used ([packages/app/src/deployment.ts](packages/app/src/deployment.ts)).
 

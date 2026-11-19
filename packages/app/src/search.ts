@@ -6,6 +6,7 @@ import { SKOS, members, term } from './terms.ts';
 import { showBackendSearch } from './backend-search.ts';
 import { closeSearchDesigner, type SearchDesignHooks } from './search-designer.ts';
 import type { SchemeSummary } from '@wrybill/core';
+import { fixedLucene } from './deployment.ts';
 
 /**
  * One Search page with three scopes. Browser: the scheme loaded in this browser, with facets
@@ -47,9 +48,11 @@ export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: strin
     ['lucene', 'Jena-Lucene', ep ? 'Full text through jena-text indexes at the endpoint' : 'Needs a SPARQL endpoint with jena-text', ep],
   ];
   const ix = ctx.indexes;
+  // A deployment that fixes the scope and indexes leaves out the controls that change them.
+  const fixed = ctx.scope === 'lucene' && fixedLucene(ctx.endpoint);
   el.innerHTML = String(html`
     <div class="search-page">
-      <div class="scope">
+      <div class="scope"${fixed && html` hidden`}>
         <div class="seg" role="group" aria-label="Where to search">${scopes.map(([id, label, title, on]) => html`
           <button type="button" data-scope="${id}" aria-pressed="${id === ctx.scope}" title="${title}" ${!on && html`disabled`}>${label}</button>`)}
         </div>

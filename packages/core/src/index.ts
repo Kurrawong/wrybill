@@ -33,3 +33,4 @@ export { BUNDLE } from './sparql/bundle.generated.ts';
 export * from './values.ts';
 export * from './facet/config.ts';
 export * from './facet/form.ts';
+export * from './facet/state-url.ts';

@@ -30,7 +30,7 @@ import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
-import { loadDeployment } from './deployment.ts';
+import { fixedLucene, loadDeployment } from './deployment.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLElementTagNameMap['wrybill-canvas']>('canvas');
@@ -972,7 +972,9 @@ const dataset = (): Dataset | undefined =>
 /** The window title names what is open; the Data button in the top bar is the way to change it. */
 function renderContext() {
   const root = loadedBy.get(sourceKey()) && tree ? tree.nodes.get(tree.root) : undefined;
-  document.title = root ? `${root.label} · wrybill` : 'wrybill';
+  // The Jena-Lucene search reads the endpoint's indexes, not the scheme open on the canvas.
+  if (page === 'search' && scopeParam() === 'lucene') document.title = 'Search · wrybill';
+  else document.title = root ? `${root.label} · wrybill` : 'wrybill';
 }
 
 /** Whether the current page shows the loaded data, and so is drawn again when it changes. The Lucene search reads the endpoint's index instead. */
@@ -985,6 +987,8 @@ function onDataChanged() {
 }
 
 const scopeParam = (): Scope => {
+  // A deployment that fixes the Jena-Lucene scope for this source offers no other.
+  if (fixedLucene(luceneEndpoint())) return 'lucene';
   const s = new URLSearchParams(location.search).get('scope');
   return s === 'sparql' || s === 'lucene' ? s : 'browser';
 };
@@ -1035,7 +1039,7 @@ function renderPage() {
       design: { active: () => activeDesign('search'), use: (id, query) => useDesign('search', id, query) },
     }, params.get('q') ?? '', q => {
       // The browser scope writes its own URL, with its sort and facets, before calling this.
-      // Other parameters stay, and the path keeps the base the app is served under.
+      // Other parameters, such as the Lucene form's filters, stay; the path keeps the base.
       if (scope !== 'browser') {
         const u = new URL(location.href);
         u.searchParams.set('scope', scope);
@@ -1286,6 +1290,12 @@ keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
+// A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
+if (shipped?.nav) {
+  for (const a of document.querySelectorAll<HTMLElement>('.topbar .nav a[data-route], #data-btn')) {
+    if (!shipped.nav.includes(a.dataset.route ?? '')) a.dataset.navOff = '';
+  }
+}
 if (firstVisit && shipped?.endpoint) Object.assign(state, { mode: 'sparql', via: 'direct', endpoint: shipped.endpoint });
 ttl.value = state.text;
 endpointInput.value = state.endpoint;
