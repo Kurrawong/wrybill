@@ -26,13 +26,16 @@ const PROFILE_COLUMNS = `(COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values
   (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)
   (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)
   (GROUP_CONCAT(DISTINCT ?datatype; separator=" ") AS ?datatypes)
+  (SUM(IF(?term, 1, 0)) AS ?terms)
   (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3)`;
 
 const PROFILE_BINDS = `  BIND(isLiteral(?o) AS ?lit)
   BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)
   BIND(?lit && CONTAINS(STR(?o), " ") AS ?spaced)
   BIND(?lit && REGEX(STR(?o), "[0-9]") AS ?digit)
-  BIND(IF(?lit, STR(DATATYPE(?o)), "") AS ?datatype)`;
+  BIND(IF(?lit, STR(DATATYPE(?o)), "") AS ?datatype)
+  # A controlled term: a SKOS concept, or anything in a concept scheme.
+  BIND(!?lit && (EXISTS { ?o a <http://www.w3.org/2004/02/skos/core#Concept> } || EXISTS { ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?anyScheme }) AS ?term)`;
 
 export const QUERIES = {
   /** Every concept scheme, one row per label, with how many concepts name it with skos:inScheme. */
@@ -605,6 +608,67 @@ ${PROFILE_BINDS}
   ?s ?p ?o .
 ${PROFILE_BINDS}
 } GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The third step of a path: the properties of the resources reached through ?property1 and then
+   * ?property2 from a sample of a class's instances, profiled as wrybill-profile-properties
+   * profiles a class. Parameters: ?class; ?property1; ?property2; LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-next2': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+      VALUES ?property1 { UNDEF }
+      VALUES ?property2 { UNDEF }
+      ?focus ?property1 ?middle .
+      ?middle ?property2 ?s .
+      FILTER(!isLiteral(?s))
+    }
+  }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The properties that point at a sample of a class's instances, for an inverse first step:
+   * ?subjects counts the sampled instances reached, ?values the resources that point at them.
+   * Parameters: ?class; LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-inverse': `SELECT ?p (COUNT(DISTINCT ?focus) AS ?subjects) (COUNT(DISTINCT ?x) AS ?values) (COUNT(DISTINCT ?x) AS ?distinct)
+  (COUNT(DISTINCT ?x) AS ?iris) (SAMPLE(?x) AS ?sample1) WHERE {
+  { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+  ?x ?p ?focus .
+  FILTER(isIRI(?x))
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The second step of an inverse path: the properties of the resources that point at a sample
+   * of a class's instances through ?property, profiled as wrybill-profile-properties profiles a
+   * class. Parameters: ?class; ?property; LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-inverse-next': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+      VALUES ?property { UNDEF }
+      ?s ?property ?focus .
+    }
+  }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The concept schemes of the terms a property reaches from a sample of a class's instances,
+   * with how many of those terms each holds. Parameters: ?class; ?property; LIMIT 0001
+   * (instances sampled).
+   */
+  'wrybill-profile-schemes': `SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) WHERE {
+  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
+  VALUES ?property { UNDEF }
+  ?s ?property ?o .
+  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .
+} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme`,
 } as const;
 
 export type QueryName = keyof typeof QUERIES;

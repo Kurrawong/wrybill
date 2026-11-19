@@ -23,6 +23,8 @@ export interface ValueProfile {
   /** Literal values that contain a space, and that contain a digit. */
   withSpaces: number;
   withDigits: number;
+  /** Values that are controlled terms: SKOS concepts, or in a concept scheme. */
+  terms: number;
   /** Datatype IRIs of the literal values. */
   datatypes: string[];
   /** Up to three distinct values, as text, IRIs as they are. */
@@ -44,7 +46,7 @@ export function readProfile(r: Row): ValueProfile {
     iris: num(r, 'iris'), literals, blanks: num(r, 'blanks'),
     meanLength: literals ? num(r, 'totalLength') / literals : 0,
     maxLength: num(r, 'maxLength'),
-    withSpaces: num(r, 'withSpaces'), withDigits: num(r, 'withDigits'),
+    withSpaces: num(r, 'withSpaces'), withDigits: num(r, 'withDigits'), terms: num(r, 'terms'),
     datatypes: (r.datatypes?.value ?? '').split(/\s+/).filter(Boolean).sort(),
     samples,
   };

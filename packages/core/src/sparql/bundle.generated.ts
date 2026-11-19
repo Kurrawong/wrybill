@@ -2050,11 +2050,11 @@ export const BUNDLE: ExportBundle = {
     },
     "wrybill-profile-properties": {
       "template": {
-        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SUM(IF(?term, 1, 0)) AS ?terms)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n  # A controlled term: a SKOS concept, or anything in a concept scheme.\n  BIND(!?lit && (EXISTS { ?o a <http://www.w3.org/2004/02/skos/core#Concept> } || EXISTS { ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?anyScheme }) AS ?term)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
         "slots": [
           {
-            "start": 524,
-            "end": 547,
+            "start": 559,
+            "end": 582,
             "vars": [
               "class"
             ]
@@ -2071,8 +2071,8 @@ export const BUNDLE: ExportBundle = {
         {
           "name": "1",
           "kind": "limit",
-          "start": 562,
-          "end": 572
+          "start": 597,
+          "end": 607
         }
       ],
       "inferredInputs": [
@@ -2080,22 +2080,22 @@ export const BUNDLE: ExportBundle = {
           "class"
         ]
       ],
-      "textHash": "sha256-b39a47a096fdc900af16fc0fb42e83260588c1a95847c95af697b2b580292378"
+      "textHash": "sha256-1183bdd7db0338036ddebc5356cbf3b6cb6222b3d01ec6061d6cda3a33ec8e12"
     },
     "wrybill-profile-next": {
       "template": {
-        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  {\n    SELECT DISTINCT ?s WHERE {\n      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }\n      VALUES ?property { UNDEF }\n      ?focus ?property ?s .\n      FILTER(!isLiteral(?s))\n    }\n  }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SUM(IF(?term, 1, 0)) AS ?terms)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  {\n    SELECT DISTINCT ?s WHERE {\n      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }\n      VALUES ?property { UNDEF }\n      ?focus ?property ?s .\n      FILTER(!isLiteral(?s))\n    }\n  }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n  # A controlled term: a SKOS concept, or anything in a concept scheme.\n  BIND(!?lit && (EXISTS { ?o a <http://www.w3.org/2004/02/skos/core#Concept> } || EXISTS { ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?anyScheme }) AS ?term)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
         "slots": [
           {
-            "start": 567,
-            "end": 590,
+            "start": 602,
+            "end": 625,
             "vars": [
               "class"
             ]
           },
           {
-            "start": 628,
-            "end": 654,
+            "start": 663,
+            "end": 689,
             "vars": [
               "property"
             ]
@@ -2112,8 +2112,8 @@ export const BUNDLE: ExportBundle = {
         {
           "name": "1",
           "kind": "limit",
-          "start": 609,
-          "end": 619
+          "start": 644,
+          "end": 654
         }
       ],
       "inferredInputs": [
@@ -2124,7 +2124,183 @@ export const BUNDLE: ExportBundle = {
           "property"
         ]
       ],
-      "textHash": "sha256-52c686d18827af0899d342566f7b047e156ff15cabb83a6ca8a7dddd006aa1fa"
+      "textHash": "sha256-b0d369bdebed4684f7850ef527b539c4ee644375893f910c276fcb88f7f63b3a"
+    },
+    "wrybill-profile-next2": {
+      "template": {
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SUM(IF(?term, 1, 0)) AS ?terms)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  {\n    SELECT DISTINCT ?s WHERE {\n      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }\n      VALUES ?property1 { UNDEF }\n      VALUES ?property2 { UNDEF }\n      ?focus ?property1 ?middle .\n      ?middle ?property2 ?s .\n      FILTER(!isLiteral(?s))\n    }\n  }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n  # A controlled term: a SKOS concept, or anything in a concept scheme.\n  BIND(!?lit && (EXISTS { ?o a <http://www.w3.org/2004/02/skos/core#Concept> } || EXISTS { ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?anyScheme }) AS ?term)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "slots": [
+          {
+            "start": 602,
+            "end": 625,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 663,
+            "end": 690,
+            "vars": [
+              "property1"
+            ]
+          },
+          {
+            "start": 697,
+            "end": 724,
+            "vars": [
+              "property2"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 644,
+          "end": 654
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "property1"
+        ],
+        [
+          "property2"
+        ]
+      ],
+      "textHash": "sha256-b29bf5bb7857c176dbaa30547a77fa2ec9a6f8a03a8ed4225ae70b4367637b1f"
+    },
+    "wrybill-profile-inverse": {
+      "template": {
+        "text": "SELECT ?p (COUNT(DISTINCT ?focus) AS ?subjects) (COUNT(DISTINCT ?x) AS ?values) (COUNT(DISTINCT ?x) AS ?distinct)\n  (COUNT(DISTINCT ?x) AS ?iris) (SAMPLE(?x) AS ?sample1) WHERE {\n  { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }\n  ?x ?p ?focus .\n  FILTER(isIRI(?x))\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "slots": [
+          {
+            "start": 205,
+            "end": 228,
+            "vars": [
+              "class"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 247,
+          "end": 257
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ]
+      ],
+      "textHash": "sha256-e746a0e650351faf7e57e3f6e209ac2e98b64f4865f7576fc76b921b376b4daf"
+    },
+    "wrybill-profile-inverse-next": {
+      "template": {
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)\n  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)\n  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)\n  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)\n  (GROUP_CONCAT(DISTINCT ?datatype; separator=\" \") AS ?datatypes)\n  (SUM(IF(?term, 1, 0)) AS ?terms)\n  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3) WHERE {\n  {\n    SELECT DISTINCT ?s WHERE {\n      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }\n      VALUES ?property { UNDEF }\n      ?s ?property ?focus .\n    }\n  }\n  ?s ?p ?o .\n  BIND(isLiteral(?o) AS ?lit)\n  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)\n  BIND(?lit && CONTAINS(STR(?o), \" \") AS ?spaced)\n  BIND(?lit && REGEX(STR(?o), \"[0-9]\") AS ?digit)\n  BIND(IF(?lit, STR(DATATYPE(?o)), \"\") AS ?datatype)\n  # A controlled term: a SKOS concept, or anything in a concept scheme.\n  BIND(!?lit && (EXISTS { ?o a <http://www.w3.org/2004/02/skos/core#Concept> } || EXISTS { ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?anyScheme }) AS ?term)\n} GROUP BY ?p ORDER BY DESC(?subjects) ?p",
+        "slots": [
+          {
+            "start": 602,
+            "end": 625,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 663,
+            "end": 689,
+            "vars": [
+              "property"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 644,
+          "end": 654
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "property"
+        ]
+      ],
+      "textHash": "sha256-fcd8819cfcb13d796571718cff1e75b488724e1449fbba5f0c7847ac76974a0c"
+    },
+    "wrybill-profile-schemes": {
+      "template": {
+        "text": "SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  VALUES ?property { UNDEF }\n  ?s ?property ?o .\n  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .\n} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme",
+        "slots": [
+          {
+            "start": 76,
+            "end": 99,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 129,
+            "end": 155,
+            "vars": [
+              "property"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 114,
+          "end": 124
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "property"
+        ]
+      ],
+      "textHash": "sha256-b9093d721925ce38cc52990dfe8d6aaab1c329551c68a4b65b7f8f163d17ee39"
     }
   }
 };

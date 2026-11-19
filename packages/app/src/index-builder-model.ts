@@ -16,15 +16,37 @@ export interface Builder {
   prefixes: Record<string, string>;
 }
 
-/** The index the store holds: the first `text:TextIndexShacl`, or undefined. */
-export function currentIndex(quads: Quad[]): string | undefined {
-  return quads.find(q => q.predicate.value === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' && q.object.value === TEXT_NS + 'TextIndexShacl')?.subject.value;
+const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+const SKOS = 'http://www.w3.org/2004/02/skos/core#';
+export const SKOS_CONCEPT = SKOS + 'Concept';
+
+/** Every `text:TextIndexShacl` the store holds, in the order of their first triple. */
+export const indexIris = (quads: Quad[]): string[] =>
+  [...new Set(quads.filter(q => q.predicate.value === RDF_TYPE && q.object.value === TEXT_NS + 'TextIndexShacl').map(q => q.subject.value))];
+
+/** A reference index: one whose shapes all target skos:Concept. */
+export const isReference = (d: IndexDefinition): boolean =>
+  d.shapes.length > 0 && d.shapes.every(s => s.targetClasses.length > 0 && s.targetClasses.every(c => c === SKOS_CONCEPT));
+
+/** The instance index and the reference index the store holds: the first index that is not a reference index, and the first that is. */
+export function indexesOf(quads: Quad[]): { instance?: IndexDefinition; reference?: IndexDefinition } {
+  const all = indexIris(quads).map(iri => readDefinition(quads, iri));
+  const instance = all.find(d => !isReference(d)), reference = all.find(isReference);
+  // readDefinition lists every field in the store; each index keeps the fields its shapes use, and the instance index also those no shape uses.
+  const used = (d: IndexDefinition) => new Set(d.shapes.flatMap(s => s.occurrences.map(o => o.field)));
+  const ref = reference ? used(reference) : new Set<string>();
+  const inst = instance ? used(instance) : new Set<string>();
+  return {
+    instance: instance && { ...instance, fields: instance.fields.filter(f => inst.has(f.iri) || !ref.has(f.iri)) },
+    reference: reference && { ...reference, fields: reference.fields.filter(f => ref.has(f.iri)) },
+  };
 }
 
-export const definitionOf = (quads: Quad[]): IndexDefinition | undefined => {
-  const iri = currentIndex(quads);
-  return iri ? readDefinition(quads, iri) : undefined;
-};
+/** The instance index, as the page edits it. */
+export const definitionOf = (quads: Quad[]): IndexDefinition | undefined => indexesOf(quads).instance;
+
+/** The index the store holds that the page edits: the instance index. */
+export const currentIndex = (quads: Quad[]): string | undefined => definitionOf(quads)?.iri;
 
 export const definition = async (b: Builder): Promise<IndexDefinition | undefined> => definitionOf(await b.store.quads());
 
@@ -118,6 +140,58 @@ export async function unbind(b: Builder, shape: string, field: string): Promise<
   await b.store.update('unbind-field', { shape: { iri: shape }, field: { iri: field } });
   const d = await definition(b);
   if (d && !d.shapes.some(s => s.occurrences.some(o => o.field === field))) await b.store.update('remove-field', { field: { iri: field } });
+}
+
+/** The reference index's IRI, name and fields: a lookup over controlled terms, as in the fork's demo configuration. */
+export const REFERENCE = {
+  name: 'reference',
+  shape: 'urn:index:reference:shape:Concept',
+};
+
+const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+/** The label properties a term may have, the preferred one first. */
+export const TERM_LABELS = [SKOS + 'prefLabel', RDFS_LABEL, SKOS + 'altLabel'];
+
+/**
+ * The reference index's fields, fed from the label properties the terms have (`labels`, in the
+ * order of TERM_LABELS): all of them for the searched label, the first for the typeahead and the
+ * exact label, and skos:inScheme for the scheme facet. A term can have several labels, so the
+ * label fields are multi-valued.
+ */
+export function referenceFields(labels: string[]): { spec: FieldSpec; paths: string[] }[] {
+  const have = TERM_LABELS.filter(l => labels.includes(l));
+  const all = have.length ? have : [SKOS + 'prefLabel'];
+  return [
+    { spec: { name: 'termLabel', type: 'TextField', defaultSearch: true, multiValued: true }, paths: all },
+    { spec: { name: 'termLabelPrefix', type: 'TextField', multiValued: true, analyzer: 'http://jena.apache.org/text#EdgeNGramAnalyzer' }, paths: [all[0]] },
+    { spec: { name: 'termLabelExact', type: 'KeywordField', sortable: true }, paths: [all[0]] },
+    { spec: { name: 'scheme', type: 'KeywordField', facetable: true, multiValued: true }, paths: [SKOS + 'inScheme'] },
+  ];
+}
+
+/**
+ * Makes the reference index, when the store has none: an index for skos:Concept with a label
+ * field, a typeahead field, an exact-label field and a scheme facet (referenceFields), fed from the
+ * label properties the terms have, added to the dataset's text:indexes beside the instance index.
+ * Returns its IRI.
+ */
+export async function ensureReferenceIndex(b: Builder, labels: string[] = [SKOS + 'prefLabel']): Promise<string> {
+  const quads = await b.store.quads();
+  const have = indexesOf(quads).reference;
+  if (have) return have.iri;
+  const iri = generatedIndexIri(REFERENCE.name);
+  const taken = new Set(quads.filter(q => q.predicate.value === IDX + 'fieldName').map(q => q.object.value));
+  if (!await b.store.update('put-index', { index: { iri }, directory: generatedDirectories(REFERENCE.name).lucene, indexId: REFERENCE.name, storeValues: true })) throw new Error('Not applied');
+  if (!await b.store.update('add-shape', { index: { iri }, shape: { iri: REFERENCE.shape }, targetClass: { iri: SKOS_CONCEPT } })) throw new Error('Not applied');
+  for (const f of referenceFields(labels)) {
+    let name = f.spec.name;
+    for (let i = 2; taken.has(name); i++) name = `${f.spec.name}${i}`;
+    taken.add(name);
+    await putField(b, fieldIri(name), { ...f.spec, name });
+    for (const p of f.paths) await bind(b, REFERENCE.shape, [{ iri: p, inverse: false }], fieldIri(name));
+  }
+  if (!await b.store.update('add-dataset-index', { index: { iri } })) throw new Error('Not applied');
+  return iri;
 }
 
 /** Reads a configuration file and replaces the store with it, giving its indexes, shapes and fields IRIs where they are blank nodes. */

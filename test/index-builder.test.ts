@@ -6,7 +6,7 @@ import { CONFIG_BASE, SKOLEM, notEditable, skolemize } from '../packages/core/sr
 import { readProfile, suggestField, fieldNameFor, EDGE_NGRAM } from '../packages/core/src/indexconfig/profile.ts';
 import type { Quad, Term } from '../packages/core/src/term.ts';
 import {
-  bind, createIndex, definition, exportConfig, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
+  bind, createIndex, definition, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
 } from '../packages/app/src/index-builder-model.ts';
 
 const bundle = JSON.parse(readFileSync(new URL('./fixtures/index-config.bundle.json', import.meta.url), 'utf8')) as ExportBundle;
@@ -121,6 +121,30 @@ describe('index builder edits', () => {
     expect((await definition(b))!.fields).toEqual([]);
     await skipClass(b, site);
     expect((await definition(b))!.shapes).toEqual([]);
+  });
+
+  it('adds a reference index for terms beside the instance index, and passes the checks', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'Mining' });
+    const site = await indexClass(b, index, `${EX}Site`);
+    await bind(b, site, [{ iri: `${EX}commodity`, inverse: false }], fieldIri('commodity'), { name: 'commodity', type: 'KeywordField', facetable: true, multiValued: true });
+    const ref = await ensureReferenceIndex(b);
+    expect(ref).toBe('urn:index:reference');
+    expect(await ensureReferenceIndex(b)).toBe(ref);
+    const quads = await b.store.quads();
+    const { instance, reference } = indexesOf(quads);
+    expect(instance?.iri).toBe(index);
+    expect(reference?.fields.map(f => f.name)).toEqual(['scheme', 'termLabel', 'termLabelExact', 'termLabelPrefix']);
+    expect(reference?.shapes[0].occurrences.filter(o => o.field.endsWith('#termLabel')).map(o => o.path[0].iri)).toEqual(['http://www.w3.org/2004/02/skos/core#prefLabel']);
+    expect(await b.store.check()).toEqual([]);
+    const out = await exportConfig(b);
+    expect(out).toMatch(/text:indexes \( <urn:index:mining> <urn:index:reference> \)/);
+  });
+
+  it('feeds the reference fields from the label properties the terms have', () => {
+    const f = referenceFields(['http://www.w3.org/2000/01/rdf-schema#label']);
+    expect(f.find(x => x.spec.name === 'termLabel')?.paths).toEqual(['http://www.w3.org/2000/01/rdf-schema#label']);
+    expect(f.find(x => x.spec.name === 'termLabel')?.spec.multiValued).toBe(true);
   });
 
   it('reports a refused update', async () => {

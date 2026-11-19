@@ -25,13 +25,17 @@ jena-lucene-demo builds that bundle with `just -f index-config/justfile bundle`.
 
 ## Profiling
 
-The page profiles the current source with three of wrybill's named queries. Each value is a sqlib parameter.
+The page profiles the current source with wrybill's named queries. Each value is a sqlib parameter.
 
 | Query | Parameters | Rows |
 | --- | --- | --- |
 | `wrybill-profile-classes` | `LIMIT 0001` (200) | `?class ?instances ?example` |
-| `wrybill-profile-properties` | `?class`, `LIMIT 0001` (1,000 instances) | One per property: `?subjects ?values ?distinct ?iris ?literals ?blanks ?totalLength ?maxLength ?withSpaces ?withDigits ?datatypes ?sample1 ?sample2 ?sample3` |
+| `wrybill-profile-properties` | `?class`, `LIMIT 0001` (1,000 instances) | One per property: `?subjects ?values ?distinct ?iris ?literals ?blanks ?totalLength ?maxLength ?withSpaces ?withDigits ?datatypes ?terms ?sample1 ?sample2 ?sample3`. `?terms` counts values that are `skos:Concept` or have `skos:inScheme`. |
 | `wrybill-profile-next` | `?class`, `?property`, `LIMIT 0001` | The same columns, for the resources reached through `?property` |
+| `wrybill-profile-next2` | `?class`, `?property1`, `?property2`, `LIMIT 0001` | The same, for the third step |
+| `wrybill-profile-inverse` | `?class`, `LIMIT 0001` | The properties that point at the sampled instances: `?subjects` instances reached, `?values` resources pointing |
+| `wrybill-profile-inverse-next` | `?class`, `?property`, `LIMIT 0001` | The profile columns, for the resources that point at the instances through `?property` |
+| `wrybill-profile-schemes` | `?class`, `?property`, `LIMIT 0001` | The concept schemes of the terms a property reaches, with how many |
 
 The instances sampled are the first ones the source returns. A property's share is `?subjects` over the instances sampled; for a second step it is over the resources reached. Labels for classes, properties and sample IRIs come from the label cache. A class's properties are profiled when its card is first expanded, and kept for as long as the source is open.
 
@@ -49,7 +53,21 @@ The instances sampled are the first ones the source returns. A property's share 
 | Mean length over 40 | Text, default search |
 | Anything else | Text, default search |
 
-A property with more values than resources is also multi-valued; without `idx:multiValued` the fork indexes only the first value. The type picker marks the suggestion with ★, and its tooltip gives the reason. A field another shape already feeds from the same path is offered as the default instead of a new one.
+A property with more values than resources is also multi-valued, and so is a path with such a step before its last one, such as an inverse step: without `idx:multiValued` the fork indexes only the first value. A field another shape already feeds from the same path is suggested instead of a new one.
+
+## The page
+
+Two panels, each with a colour used wherever its index appears (its panel edge, its field chips, its blocks in `config.ttl`): the instance index on the left, in the accent colour, and the reference index on the right, in `--wb-b3`. **Swap panels** exchanges them (`swap=1`). `config.ttl` is shown as it is built, beside the panels on a window 1,400 px wide or more and below them otherwise, with **Download**; **Hide config.ttl** closes it (`ttl=0`).
+
+A property row shows its label, linked to its IRI, a share bar and one line of share, kind (term, IRI, blank node, text, number, date, geometry) and distinct count; the details are on hover, and **Examples** shows sample values on every row (`ex=1`). The field column is one of three: empty (the class is not indexed), a suggestion, drawn dashed with "Suggested:" and the rule under it ("Rule: IRI values, 12 distinct → Keyword"), or the bound field as a solid chip in the index's colour. Ticking takes the suggestion; **Change** opens the field editor first.
+
+Paths come from the data only. A property whose values are blank nodes lists their properties at once. **Next ›** on an IRI-valued row lists the properties of what it reaches, up to the third step; **Linked from ‹** on a class lists the properties that point at its instances, for an inverse first step, and **Next ›** there reaches one more step. A list longer than eight rows has a filter box.
+
+A bound row whose values are controlled terms offers **Index these terms for lookup?** instead of **Next ›**. Accepting makes the reference index when there is none, adds the terms' schemes to the reference panel as term sets with the instance fields that use them, and keeps the term sets in local storage with the definition; the configuration has no predicate for them. The reference index has one shape for `skos:Concept` (`ensureReferenceIndex`) with a searched label, a typeahead label (edge n-grams), an exact label and a scheme facet, fed from the label properties the concepts in the source have: `skos:prefLabel`, `rdfs:label` and `skos:altLabel`, in that order. It is added to the dataset's `text:indexes` with the library's `add-dataset-index`.
+
+## Prefixes
+
+Compact names come from a prefix registry kept in this browser (`wrybill.prefixes`, [packages/core/src/prefixes.ts](../packages/core/src/prefixes.ts) and [packages/app/src/prefix-registry.ts](../packages/app/src/prefix-registry.ts)), on the pattern of sqlib's Prefix Manager: built-in mappings, mappings declared in loaded Turtle and uploaded configurations, and mappings added in **Prefixes**, each with a switch and its source, and an **Abbreviate** switch (`wrybill.prefixes.abbreviate`). When two mappings share a prefix, the longer namespace has it; when a namespace has two prefixes, the built-in one, else the first added. An IRI no mapping fits is shown whole. Every compact name links to its IRI, which shows on hover.
 
 ## The definition store
 
@@ -62,6 +80,7 @@ A property with more values than resources is also multi-valued; without `idx:mu
 | Skip a class | `remove-shape` |
 | Bind a property or path | `put-field` for a new field, then `bind-field` |
 | Unbind | `unbind-field`, then `remove-field` when no shape uses the field |
+| Index terms for lookup | `put-index`, `add-shape`, `put-field` and `bind-field` for the reference index, then `add-dataset-index` |
 | Change a field | **Edit** in the field view opens the field editor that the index-config form uses; **Save field** runs `put-field` with the flags that differ from the fork's defaults |
 | Checks | every query whose name starts `check-`, except `check-definition`, with no arguments |
 
@@ -80,7 +99,8 @@ The runtime returns nothing from an update, so `update` compares the store befor
 
 ## Limits
 
-- One index per configuration. A second `text:TextIndexShacl` in an uploaded file is kept but not shown.
-- A path has one to three steps, the limit of `bind-field`. **Next** offers the second step from the profile; a third is typed.
+- Two indexes per configuration: the first that is not a reference index, and the first whose shapes all target `skos:Concept`. Others in an uploaded file are kept but not shown.
+- A path has one to three steps, the limit of `bind-field`; an inverse step can only be the first, and an inverse path has two steps at most.
+- Term sets are per browser: an uploaded configuration starts with none.
 - The service name, TDB2 location and Lucene directory are set when the index is created.
 - Unbinding a field from a shape removes every occurrence of that field on the shape.

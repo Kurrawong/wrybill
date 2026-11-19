@@ -1,6 +1,6 @@
 {
  "library": {
-  "id": "urn:sqlib:library:61bed1db43a84ed2a116d5e65bae91f5",
+  "id": "urn:sqlib:library:52a0c325fcbe44418092b540e8de0dd0",
   "name": "Index definition builder"
  },
  "queries": {
@@ -14,11 +14,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:83097ed510eb48d5ae124ef4a3d34a0d",
-   "sourceVersion": "urn:sqlib:query-version:073b8117492543d7b8026cb84c484e0c",
+   "sourceQuery": "urn:sqlib:query:36e1310faa364bf297a94d18a553b72e",
+   "sourceVersion": "urn:sqlib:query-version:9a9663a9e63849299b21005f22f6df36",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -62,11 +62,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:31658eca0bd644de8abae39ab7075b8e",
-   "sourceVersion": "urn:sqlib:query-version:df80859a042d49ab984bf0a261680a50",
+   "sourceQuery": "urn:sqlib:query:e2cbcc168d69411ab36cf09de6b926ac",
+   "sourceVersion": "urn:sqlib:query-version:234377aac66d4e369bac940498cf0b8e",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -106,11 +106,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:11b148d5c0be48f9ae8582784d0f7241",
-   "sourceVersion": "urn:sqlib:query-version:04461d6e513d4913a15ffbd775410efa",
+   "sourceQuery": "urn:sqlib:query:15cca9055fd04918bc42431b93763d80",
+   "sourceVersion": "urn:sqlib:query-version:895433a4ea714828a751885815327af0",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -150,11 +150,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:e5364e839f7940328b4dbc7245e69255",
-   "sourceVersion": "urn:sqlib:query-version:118c002ffda54adbb8ab4a97df026773",
+   "sourceQuery": "urn:sqlib:query:d65a9a168b9a4c14be61b715234f90ab",
+   "sourceVersion": "urn:sqlib:query-version:448d9bde95944b52a558e9d749357b0e",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -194,11 +194,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:8f6261b69dc24af08bf11a54224184a0",
-   "sourceVersion": "urn:sqlib:query-version:b542508fac9548049dfe4d77f21a4eb4",
+   "sourceQuery": "urn:sqlib:query:6c0c82fe2ff04bbf84d79ffe26a71e9e",
+   "sourceVersion": "urn:sqlib:query-version:67e4b4a57e554d8e98b61c4779aaed5b",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -242,10 +242,10 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0f7a018bb2414be4afb23b9e234295ba",
-   "sourceVersion": "urn:sqlib:query-version:5ec9ad87d28b4e078742b1de8ed1d390",
+   "sourceQuery": "urn:sqlib:query:026b1e3f6d6548d0a44ec230e29212db",
+   "sourceVersion": "urn:sqlib:query-version:f50243f9b1b54aa28211ebec411a08ff",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469"
    ],
    "template": {
     "prefixes": [
@@ -293,11 +293,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6ba52e46cc2c40ad8e58c659a6d230f1",
-   "sourceVersion": "urn:sqlib:query-version:2d5167fe632446ffaae4ef31afdc992e",
+   "sourceQuery": "urn:sqlib:query:838f88c546b54985bec896e628e3c48c",
+   "sourceVersion": "urn:sqlib:query-version:2150eed903694eb3bf68cfc65ccd91cf",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -333,11 +333,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:20bdb29d3c7e4906943935de14c6e56b",
-   "sourceVersion": "urn:sqlib:query-version:65b639ad563046b5bd627a309ee556a5",
+   "sourceQuery": "urn:sqlib:query:62372b865ea5410ebae413efe2716b77",
+   "sourceVersion": "urn:sqlib:query-version:8861c3e0c40b40e2acac0b4a7c9d0445",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -373,11 +373,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0d3b58dfbf9d419893fbae7f861ca16c",
-   "sourceVersion": "urn:sqlib:query-version:6ea83bf421704ac48388a4e05b0c7eea",
+   "sourceQuery": "urn:sqlib:query:b70542b9fa684614b938b74a6a967255",
+   "sourceVersion": "urn:sqlib:query-version:edcfce5e043a4ae591541c24e16d9d13",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -417,11 +417,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:e5331a99889445ffa065d3268d421df3",
-   "sourceVersion": "urn:sqlib:query-version:2f1453d5cee34736b6087394b0b2a7f2",
+   "sourceQuery": "urn:sqlib:query:c5938e197fe2472c91bea37ad626e78e",
+   "sourceVersion": "urn:sqlib:query-version:a85a7371000b4c33986e5b483aea1704",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -461,11 +461,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:044fde2e6c034493a1a2837b0cda7638",
-   "sourceVersion": "urn:sqlib:query-version:ef10aab1e27548adacb3069a5a5866ca",
+   "sourceQuery": "urn:sqlib:query:81f4a16350684fa3a19cceb3d8d4c545",
+   "sourceVersion": "urn:sqlib:query-version:e3ef1d049b19483283453846dcf19a4b",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -505,11 +505,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:41a9376c4660426bb2241f59d57f7404",
-   "sourceVersion": "urn:sqlib:query-version:cd187ce5620b4a4fbed225a60223e79e",
+   "sourceQuery": "urn:sqlib:query:1c2ae491f3414329a367708e4fc22f13",
+   "sourceVersion": "urn:sqlib:query-version:720a0ae516d04d80a4bf784a7b873f3c",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -549,11 +549,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:7c913194f4a44ff9818cfc04c82693a2",
-   "sourceVersion": "urn:sqlib:query-version:33eafd23b7ed48b3b8b883dd217e796c",
+   "sourceQuery": "urn:sqlib:query:9163ff232ea2448eb6409eeb6b9588e2",
+   "sourceVersion": "urn:sqlib:query-version:6e7a74ce37714dcfb0016cd1b6bc9ff0",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -593,11 +593,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:315250d7a53344359bc36ad8fdf3740c",
-   "sourceVersion": "urn:sqlib:query-version:13801be63b7b4caf95943123871a419d",
+   "sourceQuery": "urn:sqlib:query:a679471cdf1c41588554a2c1a2155aa9",
+   "sourceVersion": "urn:sqlib:query-version:c7bbdd204ed446e38237b1badf502bc8",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -637,11 +637,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:2979d109e7f0493bb0c1ea00168d1221",
-   "sourceVersion": "urn:sqlib:query-version:f725365cab4345d5a317c54321f4500c",
+   "sourceQuery": "urn:sqlib:query:c6573fb948f942ac9b880759b3901223",
+   "sourceVersion": "urn:sqlib:query-version:27b618dfb8cd4b3f840aaea78e2cba3c",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -681,11 +681,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:2f9fc87e6abb40069659bc674e219b7b",
-   "sourceVersion": "urn:sqlib:query-version:4636c687cdfd48e2b7ab3b2319b71cfb",
+   "sourceQuery": "urn:sqlib:query:f194c49c839a4e7ebe29a8da9db70416",
+   "sourceVersion": "urn:sqlib:query-version:6af939e6941041a69e0944196c4334bb",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -729,11 +729,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:1debed7ee45241dfaf90edea4550aedc",
-   "sourceVersion": "urn:sqlib:query-version:c0e752031347441a9f117f7a0c346d12",
+   "sourceQuery": "urn:sqlib:query:51f0972bb8034446aa434e373b4be7d4",
+   "sourceVersion": "urn:sqlib:query-version:ac87c5450b694247bfb56a05aa394d9a",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -777,11 +777,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:4a9a2b7f687540f885454c369ecb1428",
-   "sourceVersion": "urn:sqlib:query-version:7d983eb5038640f697e114a0c007121a",
+   "sourceQuery": "urn:sqlib:query:916551adaf2642af938970f3a74cf8fb",
+   "sourceVersion": "urn:sqlib:query-version:c03edaf64c4544709385c5b59aff0096",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -825,11 +825,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:668778ee1c1d4c1499192a0c430b6b7d",
-   "sourceVersion": "urn:sqlib:query-version:7d18342e006b42ce8288295aeec982e9",
+   "sourceQuery": "urn:sqlib:query:d8bc9a36b60c40e59651875d39ed333b",
+   "sourceVersion": "urn:sqlib:query-version:3be71266dc814b6a9d4be75b348943c5",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -873,11 +873,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:24be26af685d483099037fccd1273c51",
-   "sourceVersion": "urn:sqlib:query-version:2d3e2a81b6954824a1a694e4fc1702cd",
+   "sourceQuery": "urn:sqlib:query:d3680d2114e24e148fd3bdf7789abe3d",
+   "sourceVersion": "urn:sqlib:query-version:971be93c143143b4bd88900c504f756a",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -921,11 +921,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:cb273a1b6924450187be3d070bb94265",
-   "sourceVersion": "urn:sqlib:query-version:60f3ddcca59140838405a956deb8bee5",
+   "sourceQuery": "urn:sqlib:query:341f925785ca4fc894ac1f6a9a4b4027",
+   "sourceVersion": "urn:sqlib:query-version:b1c33d6d5a7d484fbc5d01732232c211",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -965,11 +965,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d7d31939a0a94594a9f387e3f999d9d3",
-   "sourceVersion": "urn:sqlib:query-version:0b11e74910eb43278011ff6aaa73b1fb",
+   "sourceQuery": "urn:sqlib:query:a9f683a8cf964ed88e19bb794aa1b5e3",
+   "sourceVersion": "urn:sqlib:query-version:5c6d4e4a10d341ff8642d5c16cbbdc46",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1009,11 +1009,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:027617aa02624177b3435e212fa8a3d5",
-   "sourceVersion": "urn:sqlib:query-version:b3ec352e610443d4841bc374e4783899",
+   "sourceQuery": "urn:sqlib:query:f338847c2a2c4694af6b6eaedef05e50",
+   "sourceVersion": "urn:sqlib:query-version:f38eaf18cb8940948051523c918c8b98",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -1049,11 +1049,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:b3905f5f31214b43a0cbfdfea892076b",
-   "sourceVersion": "urn:sqlib:query-version:1dcad44ebb044c909c26f2ea105ef550",
+   "sourceQuery": "urn:sqlib:query:f2c3e05cd19d4c40afd860fd8cd24695",
+   "sourceVersion": "urn:sqlib:query-version:a383562f0d6d4208bdd49466b05c1849",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -1089,11 +1089,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:49408c39e52b497aa15a7bff76286e09",
-   "sourceVersion": "urn:sqlib:query-version:01b7583624524b16aa5308fd6571e4e6",
+   "sourceQuery": "urn:sqlib:query:bd60d8047f23470bb4e8d0b6adb6a48b",
+   "sourceVersion": "urn:sqlib:query-version:f033fa36cc364e8e83c477de8675092d",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -1129,11 +1129,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:9541eb57817a4e6f9cf9fba9586c41ba",
-   "sourceVersion": "urn:sqlib:query-version:7d8ff41bfa3e45c39a1fdf0804d3a42d",
+   "sourceQuery": "urn:sqlib:query:13cfb1049fe8463eb20fb28bb3d4eea9",
+   "sourceVersion": "urn:sqlib:query-version:a9774fa135fd4321b614ec618f65af1f",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -1173,11 +1173,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:3a17751fa92d45eab1cdd082384c8ceb",
-   "sourceVersion": "urn:sqlib:query-version:06651f44cb91426aaa6e6aa1d396d979",
+   "sourceQuery": "urn:sqlib:query:697e5f7ab7704e5c80e11c0d206c7973",
+   "sourceVersion": "urn:sqlib:query-version:5ad6a4de062148ee869d35fa8f41d637",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1221,11 +1221,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:721f39962a95430aa55a40dea235ed78",
-   "sourceVersion": "urn:sqlib:query-version:fb7da7133cdc49238755782611bead47",
+   "sourceQuery": "urn:sqlib:query:43b9f442ef9040ce9658c60daf5e16d6",
+   "sourceVersion": "urn:sqlib:query-version:0e2d265e39724a2fa75e62883ba025fb",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1269,11 +1269,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f284f6d77b304f448f1bce7a1ce183f8",
-   "sourceVersion": "urn:sqlib:query-version:4a7f19a394d64928b18bf5a4796967b4",
+   "sourceQuery": "urn:sqlib:query:01c0359ae59b439190c663ac809438dc",
+   "sourceVersion": "urn:sqlib:query-version:80d6098b11a14c659ca18a142dcc026e",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -1317,11 +1317,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:fb3a3c8f51854fc08b8eb5899815a4ff",
-   "sourceVersion": "urn:sqlib:query-version:42261b978a484d78b70972066b26df20",
+   "sourceQuery": "urn:sqlib:query:0caff334f4374f56b5c764f2bf241b72",
+   "sourceVersion": "urn:sqlib:query-version:ce87e262d2b842a8b3f7cd64d011475f",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -1361,11 +1361,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:498fc02ae9e74913aa3eeec4c63a26b8",
-   "sourceVersion": "urn:sqlib:query-version:6156d64b2f044d71b7b07e13986fb5bc",
+   "sourceQuery": "urn:sqlib:query:4e19dead2c7149d6bb3eab7b1bcf25d9",
+   "sourceVersion": "urn:sqlib:query-version:1eeade7882b648e6945f496b126a2103",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -1413,11 +1413,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d5cd890f18e84d0c99d49c876a0cb6d3",
-   "sourceVersion": "urn:sqlib:query-version:02e29b8791ba4c4ba789dd623ea0321f",
+   "sourceQuery": "urn:sqlib:query:eb3ea16c9eca4516830bc2bc0960c199",
+   "sourceVersion": "urn:sqlib:query-version:e7f122c9f75c42ef836dd7e6a8acfdea",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1457,11 +1457,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:b1082ed4edb6431eabbc32ed5dba19a6",
-   "sourceVersion": "urn:sqlib:query-version:de9291e403644e58b2b57cf98af84d90",
+   "sourceQuery": "urn:sqlib:query:74b171c9c21846c58372d59e59a2a04d",
+   "sourceVersion": "urn:sqlib:query-version:2edaa0ecd6ae4887975cb1eb3a2a7984",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1501,11 +1501,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:7ee77d3dc2af4f0898650c3e099d3c02",
-   "sourceVersion": "urn:sqlib:query-version:eeeb8860e4af444bb3b24aca0e9d097c",
+   "sourceQuery": "urn:sqlib:query:0f5bf648cc3348e08e7c7a7999320fca",
+   "sourceVersion": "urn:sqlib:query-version:076aa102170546beb0c80d39ed1bdb83",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1545,11 +1545,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:94be220691264f2fb3bd61f46b723f7a",
-   "sourceVersion": "urn:sqlib:query-version:a3fe762e98aa426c9d4d26e7de6805fe",
+   "sourceQuery": "urn:sqlib:query:7c4de75031bb46aea97dce1dfde2ce0e",
+   "sourceVersion": "urn:sqlib:query-version:c848dc5bb87b481cb748bf7935380255",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -1589,11 +1589,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:92b8f0fb55514e0f85a56ca3523c66d6",
-   "sourceVersion": "urn:sqlib:query-version:4b9454a463d646eb9ad7271195cb6e50",
+   "sourceQuery": "urn:sqlib:query:0b2a53d7dad947808ba62fb38bbe99d4",
+   "sourceVersion": "urn:sqlib:query-version:ff6b0a86a5134544b5499fedb6babaf7",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -1637,11 +1637,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0c2dd93f1c0f44bba6a72a47e43377ad",
-   "sourceVersion": "urn:sqlib:query-version:9cc97d819b3e4188802de4c44985066f",
+   "sourceQuery": "urn:sqlib:query:d454a37fa93b401483c5067eb73c7f44",
+   "sourceVersion": "urn:sqlib:query-version:66a6b7a275344a58869e9f417b2a5ed7",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -1685,11 +1685,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f8bb335128044ce7b0b02b27bd52325e",
-   "sourceVersion": "urn:sqlib:query-version:0df3528969ca447ca2c7219ffb302769",
+   "sourceQuery": "urn:sqlib:query:f54bc026681e4e479925dd71bc951dfd",
+   "sourceVersion": "urn:sqlib:query-version:be602e3d73df4fe3a0ec98adec27c4ea",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -1733,11 +1733,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:e5ed15a468a248a9b1e001fbb50212fa",
-   "sourceVersion": "urn:sqlib:query-version:40930c24091a4761a917c6b38811e45d",
+   "sourceQuery": "urn:sqlib:query:c341557716bf4d93a5427e62beb75778",
+   "sourceVersion": "urn:sqlib:query-version:67922b8d15954445b0a37a7bc50aba47",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -1781,11 +1781,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:e54c4e3019e947408c29b9a050e77403",
-   "sourceVersion": "urn:sqlib:query-version:961669e4fe9743e1b82a84aea2a89659",
+   "sourceQuery": "urn:sqlib:query:f52e466e131749d4b3259083be3561a4",
+   "sourceVersion": "urn:sqlib:query-version:ff48c1cde0ac4c2fa955c9ded0cc8198",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -1829,11 +1829,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6a42d1e735a84ec1bc830d083bab90a2",
-   "sourceVersion": "urn:sqlib:query-version:6f4f996540744945838537e8d9da4644",
+   "sourceQuery": "urn:sqlib:query:8d45986c6120457ba24d3ed212b797d9",
+   "sourceVersion": "urn:sqlib:query-version:468062840e754ccdbcdf75afce20cb67",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -1877,11 +1877,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:812a167b00364277b23d02fceaa72a73",
-   "sourceVersion": "urn:sqlib:query-version:22c80cbeb46543049e7a3156540ebb40",
+   "sourceQuery": "urn:sqlib:query:287c2d21dfc645cdb7438d6032d91f50",
+   "sourceVersion": "urn:sqlib:query-version:62652ac7723f4fc1be305d0efe597c32",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -1925,11 +1925,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:08328a42c6884897b132d315fd15a49f",
-   "sourceVersion": "urn:sqlib:query-version:9ef98ee2046943d8b2f8cfecac1a97d0",
+   "sourceQuery": "urn:sqlib:query:3ba48c8c957046cdadea0d448a1483e9",
+   "sourceVersion": "urn:sqlib:query-version:8c51bbf1cebe49a5a780f444e00cd103",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -1973,11 +1973,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:fe2fc1a637bf42eab072d4511df4269e",
-   "sourceVersion": "urn:sqlib:query-version:2b61757a27484fd3806af8879ff716c8",
+   "sourceQuery": "urn:sqlib:query:58adb5aa97a048be975533ee85301036",
+   "sourceVersion": "urn:sqlib:query-version:1b1ab0f967054a378e0790fc0ef372f2",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -2021,11 +2021,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6e7de86249624219b15e4a5d627d1801",
-   "sourceVersion": "urn:sqlib:query-version:04928c6e2e3143b0bd414fda04b5499f",
+   "sourceQuery": "urn:sqlib:query:0d7e88f8e5514cc3b491b1ae70a6f9a8",
+   "sourceVersion": "urn:sqlib:query-version:20cd17a1e4f6421ba35771a64b5338c2",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -2061,11 +2061,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:69bb12eb57d74ae8b96d7a1e3f057de7",
-   "sourceVersion": "urn:sqlib:query-version:d7bf0f8ec8bb41f6955eb472d5a649ee",
+   "sourceQuery": "urn:sqlib:query:983685857c0849c6a4f8b4af8e7d5375",
+   "sourceVersion": "urn:sqlib:query-version:f082751f47404324b39a6e879a64698f",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -2109,11 +2109,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0f329264ba404078b7b74ac3b5bf7a7c",
-   "sourceVersion": "urn:sqlib:query-version:7ada29f3c64842ed9d671c6c69067c08",
+   "sourceQuery": "urn:sqlib:query:083dda966c8247899e7deaf0139c5172",
+   "sourceVersion": "urn:sqlib:query-version:dfc435bced5e4df7ac2a4eea34a7c2dd",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -2157,11 +2157,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:c441d68e679d436d8371275d770d93f6",
-   "sourceVersion": "urn:sqlib:query-version:fbfc0037a94e449496dcec8d23344346",
+   "sourceQuery": "urn:sqlib:query:caacbe549c2b45d9a1e6d3be2ed95737",
+   "sourceVersion": "urn:sqlib:query-version:d24cb5a8f3844dbdad0557f488fdeae6",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -2205,11 +2205,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:30997310c4584437b91907a008f4e349",
-   "sourceVersion": "urn:sqlib:query-version:fafc1f2b9b164f00b1ae1d0ef2e8702a",
+   "sourceQuery": "urn:sqlib:query:197408217865469998d348ad95dba93e",
+   "sourceVersion": "urn:sqlib:query-version:6ae496a158394d1da524d0bacd0cc76a",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -2245,11 +2245,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:1df849a9a532482f9010208b2551ad83",
-   "sourceVersion": "urn:sqlib:query-version:214395797b6e4913b381592f88e6e994",
+   "sourceQuery": "urn:sqlib:query:0374c26b3bfc4cf1b49e533960cd0ee6",
+   "sourceVersion": "urn:sqlib:query-version:2d3c39adc1c54879b60cad8382b02b1a",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:6d3af4942a9844f1ab502c5ab987d26e"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
    ],
    "template": {
     "prefixes": [
@@ -2285,11 +2285,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f94d2ae5847e4cf890b5812c519a322f",
-   "sourceVersion": "urn:sqlib:query-version:0627512680b94938977b7d541d835917",
+   "sourceQuery": "urn:sqlib:query:c802063ba50840df90eb3a8ae5a7db48",
+   "sourceVersion": "urn:sqlib:query-version:785b322fe5734e06b7ee10af720411fe",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -2333,11 +2333,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:73b641dc1da04b4e9d41a7938034626c",
-   "sourceVersion": "urn:sqlib:query-version:1080cd09bbdd4f5fbb450019c90aeae7",
+   "sourceQuery": "urn:sqlib:query:1af93315a0ad4cb7b871a104a533703c",
+   "sourceVersion": "urn:sqlib:query-version:9f91682244464bfb89e04358770c6ea5",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -2381,11 +2381,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:46c484caf3344cc6b4063c686e2dbe65",
-   "sourceVersion": "urn:sqlib:query-version:da11cc0262114adeae42cfe0682a4171",
+   "sourceQuery": "urn:sqlib:query:015b4e636e4048e19b6d3ae3592d6e4c",
+   "sourceVersion": "urn:sqlib:query-version:c2bd729c8a6e46fb863d9a30454904ae",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:8c904ad84001478480a74121b79524ca"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
    ],
    "template": {
     "prefixes": [
@@ -2429,11 +2429,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f5234eeed1a24589afb584316a050342",
-   "sourceVersion": "urn:sqlib:query-version:7b00ec5b4c87453fa80d73bb49411a3d",
+   "sourceQuery": "urn:sqlib:query:4b1e16e0697747f68718c0b5f4e95035",
+   "sourceVersion": "urn:sqlib:query-version:d47eaada87204446a8308a1bdedf6e25",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:fcf74a02d4314dc49b98788a14cf2038"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
    ],
    "template": {
     "prefixes": [
@@ -2473,11 +2473,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:b54e45c8dd56411183b1a92c2bbdecf6",
-   "sourceVersion": "urn:sqlib:query-version:61fed7fe649c4b16b3628778d23f6200",
+   "sourceQuery": "urn:sqlib:query:11c6beb0cc5e4999959f60db9f2e2bac",
+   "sourceVersion": "urn:sqlib:query-version:b5b055ed812f43768faa0c83aa306669",
    "tags": [
-    "urn:sqlib:tag:8691e5092ab64817a94b63b39b3aa40f",
-    "urn:sqlib:tag:415ad25c1cbe440eb6406d8971e5b0c3"
+    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
+    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
    ],
    "template": {
     "prefixes": [
@@ -2533,8 +2533,8 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "CONSTRUCT",
-   "sourceQuery": "urn:sqlib:query:e497d0ea9a434b608ea8aeaf9254723d",
-   "sourceVersion": "urn:sqlib:query-version:0b930887a8404d76bdd73745132650da",
+   "sourceQuery": "urn:sqlib:query:246d37c909764608afde443717a29deb",
+   "sourceVersion": "urn:sqlib:query-version:b93ecefd4828487b86fa65f2b24d0225",
    "template": {
     "prefixes": [
      [
@@ -2617,8 +2617,8 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "CONSTRUCT",
-   "sourceQuery": "urn:sqlib:query:7a4d620bf20f476b8bccc29d90c58446",
-   "sourceVersion": "urn:sqlib:query-version:39de3f3c0c174fdfa9e9550eaff56271",
+   "sourceQuery": "urn:sqlib:query:b7652b3fe7d6407caeb72a148fe11b4f",
+   "sourceVersion": "urn:sqlib:query-version:7db07b47601347f59877559f61150bd5",
    "template": {
     "prefixes": [
      [
@@ -2653,6 +2653,41 @@
   }
  },
  "updates": {
+  "add-dataset-index": {
+   "description": "Add an index to the text:TextDataset's text:indexes, as a list.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:fff684c26fac43a191f8f3efc9ca0d6b",
+   "sourceVersion": "urn:sqlib:query-version:dfff4998fc6e436589d4a337b8c3ed23",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 416,
+      "start": 359,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?dataset text:indexes ?single .\n  ?last rdf:rest rdf:nil .\n}\nINSERT {\n  ?dataset text:indexes ?head .\n  ?head rdf:first ?single .\n  ?head rdf:rest ?cell .\n  ?last rdf:rest ?cell .\n  ?cell rdf:first ?index .\n  ?cell rdf:rest rdf:nil .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  OPTIONAL {\n    ?dataset <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextDataset .\n    ?dataset text:indexes ?current .\n    BIND( EXISTS {\n      ?current rdf:first ?anyFirst .\n    }\n    AS ?isList )\n    OPTIONAL {\n      ?current (rdf:rest*) ?last .\n      ?last rdf:rest rdf:nil .\n      FILTER ( ?isList )\n    }\n  }\n  BIND( BNODE( ) AS ?cell )\n  BIND( IF( COALESCE( ?isList , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , ?unbound , ?current ) AS ?single )\n  BIND( IF( BOUND( ?single ) , BNODE( ) , ?unbound ) AS ?head )\n  BIND( EXISTS {\n    ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  }\n  AS ?ok_index )\n  BIND( BOUND( ?dataset ) AS ?ok_dataset )\n  BIND( ( ! BOUND( ?dataset ) || NOT EXISTS {\n    ?dataset (text:indexes/(((rdf:rest*)/rdf:first)?)) ?index .\n  }\n  ) AS ?ok_notListed )\n  BIND( ( ( ?ok_index && ?ok_dataset ) && ?ok_notListed ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-92da705fa71cd77a66bc57db5e454b6b510949723cd4433f5791ecea550d63e3"
+  },
   "add-shape": {
    "description": "Create a shape with a target class and append it to an index's text:shapes list.",
    "inferredInputs": [
@@ -2668,8 +2703,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:b4d9de884b154394894f95bd093a1bec",
-   "sourceVersion": "urn:sqlib:query-version:884aa35b4b5c423f934900c4573e4b37",
+   "sourceQuery": "urn:sqlib:query:6f70e423e32c4cbe923851775ed3b62e",
+   "sourceVersion": "urn:sqlib:query-version:652e3edb3e7b4eeeb5fa5cba89cfecbd",
    "template": {
     "prefixes": [
      [
@@ -2724,8 +2759,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:4f5535ee4e444de78bbac526e5a08601",
-   "sourceVersion": "urn:sqlib:query-version:fa04db7996ee4f2eb8018e80aeb4e824",
+   "sourceQuery": "urn:sqlib:query:084d911a34b94891bfaaa266a7dd904b",
+   "sourceVersion": "urn:sqlib:query-version:7fba5cfb531543faa6f4a7ecd22f563d",
    "template": {
     "prefixes": [
      [
@@ -2803,8 +2838,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:d858307a9e084e07af567a334b57dcfb",
-   "sourceVersion": "urn:sqlib:query-version:7d06f9690cff4f5a885c10f118cdad47",
+   "sourceQuery": "urn:sqlib:query:8fe38b42266d41da869ddec86e807163",
+   "sourceVersion": "urn:sqlib:query-version:3c75aec0389946b1b34f625e1241866c",
    "template": {
     "prefixes": [
      [
@@ -2959,8 +2994,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:f9c212d0d76f41dbbb2b655d1bde01cd",
-   "sourceVersion": "urn:sqlib:query-version:4658623589504621baae61b0e588d6fa",
+   "sourceQuery": "urn:sqlib:query:5946e2e217744bd78edb8d887701324f",
+   "sourceVersion": "urn:sqlib:query-version:a10389e8b52347bc9be84c715bacb241",
    "template": {
     "prefixes": [
      [
@@ -3087,8 +3122,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:afd2460fd3f449e4a95e501d4da07f4f",
-   "sourceVersion": "urn:sqlib:query-version:7af0fa1218554d4d8f0ca67cd629661a",
+   "sourceQuery": "urn:sqlib:query:499c1828646b492883df5971f4e78c10",
+   "sourceVersion": "urn:sqlib:query-version:b4e0d4d7b793436bb44c07b502aba9ae",
    "template": {
     "prefixes": [
      [
@@ -3143,8 +3178,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:5f8ac0a83aec4936baa0c4014f0e467e",
-   "sourceVersion": "urn:sqlib:query-version:ea418e407c3147628f95efdb33cc99aa",
+   "sourceQuery": "urn:sqlib:query:94cbb6e4882c4914b02cdbaf4f358ae0",
+   "sourceVersion": "urn:sqlib:query-version:55c00ff94e6b4d619f529beec6efd744",
    "template": {
     "prefixes": [
      [
@@ -3174,8 +3209,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:2911aee9e6494f6c895dd641bae01f91",
-   "sourceVersion": "urn:sqlib:query-version:85ffb1f9b48f4f3baab35e0cb8725788",
+   "sourceQuery": "urn:sqlib:query:d4597bd26d4a4f82976feeadb1770645",
+   "sourceVersion": "urn:sqlib:query-version:b905df386c2c4bae8f470c2a3ad2d7b7",
    "template": {
     "prefixes": [
      [
@@ -3216,8 +3251,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:67d41c6bb37247409a5f2d16af9a5945",
-   "sourceVersion": "urn:sqlib:query-version:bef431ce3f1149d89acc1b4fc591ac38",
+   "sourceQuery": "urn:sqlib:query:972fce53d7fd40e6b695b80d8ddc0057",
+   "sourceVersion": "urn:sqlib:query-version:92376a1d9f3f4845be6ce31ce83f8e8e",
    "template": {
     "prefixes": [
      [
