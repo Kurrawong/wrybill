@@ -5,6 +5,7 @@ import {
 import { html, nothing, render } from 'lit-html';
 import { unsafeHTML } from 'lit-html/directives/unsafe-html.js';
 import type { SavedView } from './views.ts';
+import { currentPath, siteHref } from './base.ts';
 
 /**
  * The Model page: an entity diagram of the classes in the open source, their attributes and the
@@ -95,7 +96,7 @@ export function showModel(page: HTMLElement, h: ModelHooks) {
   const setParam = (k: string, v: string | undefined) => {
     const p = new URLSearchParams(location.search);
     if (v === undefined) p.delete(k); else p.set(k, v);
-    history.replaceState(null, '', `/model${p.size ? `?${p}` : ''}`);
+    history.replaceState(null, '', siteHref(`/model${p.size ? `?${p}` : ''}`));
     showModel(page, h);
   };
 
@@ -188,13 +189,13 @@ export function showModel(page: HTMLElement, h: ModelHooks) {
     mode !== 'data' ? got.declared?.catch(e => { throw new Error(`Ontology: ${errorText(e)}`); }) : undefined,
     mode !== 'declared' ? got.data?.catch(e => { throw new Error(`Data: ${errorText(e)}`); }) : undefined,
   ]).then(async ([declared, data]) => {
-    if (!el.isConnected || location.pathname !== '/model') return;
+    if (!el.isConnected || currentPath() !== '/model') return;
     const m = combineModels(mode, declared, data);
     if (!m || !m.classes.size) { draw(html`<div class="model-canvas"><p class="empty">No classes to draw.</p></div>`, m); return; }
     const lk = `${key}\n${mode}`;
     if (lk !== layoutKey || !layout) { layoutKey = lk; layout = layoutModel(m); }
     const lay = await layout;
-    if (lk !== layoutKey || location.pathname !== '/model') return;
+    if (lk !== layoutKey || currentPath() !== '/model') return;
     const svg = modelSvg(m, lay, { mode, selected, short });
     draw(html`<div class="model-canvas" style=${`--zoom:${zoom}`}><div class="model-svg-wrap" style=${`width:${lay.width * zoom}px;height:${lay.height * zoom}px`}>${unsafeHTML(svg)}</div></div>${panel(m)}`, m);
     const wrap = el.querySelector<HTMLElement>('.model-svg-wrap')!;
@@ -208,7 +209,7 @@ export function showModel(page: HTMLElement, h: ModelHooks) {
       b.closest('details')?.removeAttribute('open');
     });
   }, e => {
-    if (!el.isConnected || location.pathname !== '/model') return;
+    if (!el.isConnected || currentPath() !== '/model') return;
     draw(html`<div class="model-canvas"><p class="error">${errorText(e)}</p></div>`);
   });
 }

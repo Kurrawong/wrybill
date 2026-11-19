@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { appPath, baseOf, siteHref } from '../packages/app/src/base.ts';
+import { parseDeployment, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
+
+/** Serving the app under a path, and the settings a deployment ships beside the build. */
+
+describe('base path', () => {
+  it('reads the base from Vite\'s BASE_URL', () => {
+    expect(baseOf('/')).toBe('');
+    expect(baseOf('/wrybill/')).toBe('/wrybill');
+    expect(baseOf('./')).toBe('');
+    expect(baseOf(undefined)).toBe('');
+  });
+
+  it('maps address-bar paths to app paths', () => {
+    expect(appPath('/wrybill/search', '/wrybill')).toBe('/search');
+    expect(appPath('/wrybill/', '/wrybill')).toBe('/');
+    expect(appPath('/wrybill', '/wrybill')).toBe('/');
+    // A path outside the base, such as one another site on the host serves, is left alone.
+    expect(appPath('/wrybillx/search', '/wrybill')).toBe('/wrybillx/search');
+    expect(appPath('/search', '')).toBe('/search');
+  });
+
+  it('maps app paths to address-bar paths once', () => {
+    expect(siteHref('/search?q=x', '/wrybill')).toBe('/wrybill/search?q=x');
+    expect(siteHref('/', '/wrybill')).toBe('/wrybill/');
+    expect(siteHref('/wrybill/search', '/wrybill')).toBe('/wrybill/search');
+    expect(siteHref('/wrybill?x=1', '/wrybill')).toBe('/wrybill?x=1');
+    expect(siteHref('https://example.org/a', '/wrybill')).toBe('https://example.org/a');
+    expect(siteHref('//example.org/a', '/wrybill')).toBe('//example.org/a');
+    expect(siteHref('#top', '/wrybill')).toBe('#top');
+    expect(siteHref('/search', '')).toBe('/search');
+  });
+
+  it('round-trips every page path', () => {
+    for (const p of ['/', '/open', '/search?scope=lucene&q=gold', '/resource?iri=https%3A%2F%2Fexample.org%2Fx'])
+      expect(appPath(new URL(siteHref(p, '/wrybill'), 'http://h').pathname, '/wrybill') + new URL(p, 'http://h').search).toBe(p);
+  });
+});
+
+describe('wrybill.json', () => {
+  const file = 'http://localhost:8080/wrybill/wrybill.json';
+  const form = { '@context': {}, index: 'instance', property: [] };
+
+  it('resolves URLs against the file', () => {
+    const d = parseDeployment({
+      endpoint: '../mining/query', start: '/search?scope=lucene',
+      lucene: { instance: 'instance', reference: 'reference', form: 'mining.jsonld' },
+    }, file);
+    expect(d).toEqual({
+      endpoint: 'http://localhost:8080/mining/query', start: '/search?scope=lucene',
+      lucene: { instance: 'instance', reference: 'reference', form: 'http://localhost:8080/wrybill/mining.jsonld' },
+    });
+  });
+
+  it('takes a form written into the file', () => {
+    const d = parseDeployment({ endpoint: 'https://example.org/sparql', lucene: { instance: 'default', form } }, file);
+    expect(d.lucene).toEqual({ instance: 'default', form });
+  });
+
+  it('accepts an empty file', () => {
+    expect(parseDeployment({}, file)).toEqual({});
+  });
+
+  it('refuses a file with mistakes, naming each', () => {
+    expect(() => parseDeployment([], file)).toThrow('not a JSON object');
+    expect(() => parseDeployment({ endpoint: 'ftp://x/sparql', start: 'search', extra: 1 }, file))
+      .toThrow('endpoint is not an http(s) URL; start is not a path starting with /; unknown setting extra');
+    expect(() => parseDeployment({ lucene: { instance: 'instance' } }, file)).toThrow('lucene needs endpoint');
+    expect(() => parseDeployment({ endpoint: '/sparql', lucene: { instance: '' } }, file)).toThrow('lucene.instance is not an index name');
+    expect(() => parseDeployment({ endpoint: '/sparql', lucene: { instance: 'i', form: 3 } }, file)).toThrow('lucene.form is neither a URL nor a form');
+    expect(() => parseDeployment({ start: '//evil.example/x' }, file)).toThrow('start is not a path');
+  });
+
+  it('ships index names and a form for its own endpoint only', () => {
+    const d = { endpoint: 'http://localhost:8080/mining/query', lucene: { instance: 'instance', reference: 'reference', form } };
+    expect(shippedRoles('http://localhost:8080/mining/query', d)).toEqual({ instance: 'instance', reference: 'reference' });
+    expect(shippedRoles('https://other.example/sparql', d)).toBeUndefined();
+    expect(shippedForm('http://localhost:8080/mining/query', 'instance', d)).toBe(form);
+    // The form names the index it was designed for; another index starts from its own fields.
+    expect(shippedForm('http://localhost:8080/mining/query', 'default', d)).toBeUndefined();
+    expect(shippedForm('https://other.example/sparql', 'instance', d)).toBeUndefined();
+    expect(shippedRoles('http://localhost:8080/mining/query', undefined)).toBeUndefined();
+  });
+});

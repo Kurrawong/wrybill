@@ -10,6 +10,7 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
+import { shippedForm } from './deployment.ts';
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -24,7 +25,8 @@ import { labelsFor } from './labels.ts';
  * "default". A server without luc:config can be given its configuration file as Turtle instead.
  * The form starts from the instance index's fields (see defaultForm) and is edited in place: order, names, visibility, control,
  * and where each term list gets its values. Forms are kept per endpoint and index in
- * localStorage as JSON-LD (see formToJsonLd), and can be downloaded and opened as files.
+ * localStorage as JSON-LD (see formToJsonLd), and can be downloaded and opened as files. A form a
+ * deployment ships in wrybill.json (deployment.ts) is used until one is saved.
  *
  * Term counts are disjunctive: each list counts as if its own selection were cleared, so other
  * values in it stay selectable. Lists are ordered by count.
@@ -194,8 +196,10 @@ function openIndex() {
   const ix = currentIndex();
   if (!ix) return;
   let form: SearchForm | undefined;
+  // The visitor's saved form, else the one the deployment ships for this endpoint and index.
   const stored = get(formKey());
-  if (stored) { try { form = reconcileForm(formFromJsonLd(JSON.parse(stored)), ix); } catch { form = undefined; } }
+  const shipped = stored ? undefined : shippedForm(page.endpoint, page.index);
+  if (stored || shipped) { try { form = reconcileForm(formFromJsonLd(stored ? JSON.parse(stored) : shipped), ix); } catch { form = undefined; } }
   // The roles come from the endpoint's settings, not from the saved form.
   page.form = { ...(form ?? defaultForm(ix)), index: page.index, refIndex: page.reference };
   page.lookups.clear();

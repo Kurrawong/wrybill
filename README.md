@@ -57,6 +57,31 @@ These paths are handled in the page; a static host must serve `index.html` for t
 
 Labels for predicates, types and other IRIs follow the pattern of [RDF Label Cache](https://github.com/recalcitrantsupplant/rdf-label-cache), using its client, [@rdf-label-cache/client](https://www.npmjs.com/package/@rdf-label-cache/client): one request per IRI, at most six at a time, with its label-property order and language fallback. Each request is answered, in order, from the browser's Cache API; from the current source, by one SPARQL query for that IRI's `skos:prefLabel`, `rdfs:label`, `dcterms:title` and `schema:name`, so labels in the data come first; and from a deployed label cache, which holds labels for common vocabularies such as SKOS, DCTERMS, DCAT and schema.org ([packages/app/src/labels.ts](packages/app/src/labels.ts); the demo deployment at https://label-cache-demo.dhabgood.workers.dev by default). Answers are kept for seven days, and IRIs with no label for one day, so each IRI is looked up once per browser.
 
+## Deploy a build
+
+`pnpm --filter @wrybill/app exec vite build` writes the app to `packages/app/dist/`. The pages are paths handled in the page, so the host must answer every path under the app with its `index.html`.
+
+To serve the app under a path rather than at the root of a host, pass that path as Vite's base: `vite build --base /wrybill/`. The pages then live at `/wrybill/search`, `/wrybill/open` and so on ([packages/app/src/base.ts](packages/app/src/base.ts)).
+
+A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The app reads it at startup; without it the app starts as described above.
+
+```json
+{
+  "endpoint": "../mining/query",
+  "start": "/search?scope=lucene",
+  "lucene": { "instance": "instance", "reference": "reference", "form": "search-form.jsonld" }
+}
+```
+
+| Setting | Effect |
+| --- | --- |
+| `endpoint` | The SPARQL endpoint a first visit connects to, Direct. A relative URL is resolved against `wrybill.json`. |
+| `start` | The page a first visit opens instead of the Open page, as a path within the app. |
+| `lucene.instance`, `lucene.reference` | The Jena-Lucene scope's index names for that endpoint, until the visitor sets their own. |
+| `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form editor writes, as a URL relative to `wrybill.json` or written into the file. |
+
+Each setting applies only where the visitor's browser has nothing of its own, so a returning visitor keeps their source, index names and form. A file with an unknown setting or a value of the wrong kind is reported in the browser console and not used ([packages/app/src/deployment.ts](packages/app/src/deployment.ts)).
+
 ## Write an SVG from the command line
 
 ```bash

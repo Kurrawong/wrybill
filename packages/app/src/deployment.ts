@@ -1,0 +1,114 @@
+/**
+ * Settings a deployment ships beside the build, in `wrybill.json` next to `index.html`. Without
+ * the file, nothing here applies and the app behaves as it does on its own.
+ *
+ * ```json
+ * {
+ *   "endpoint": "../mining/query",
+ *   "start": "/search?scope=lucene",
+ *   "lucene": { "instance": "instance", "reference": "reference", "form": "search-form.jsonld" }
+ * }
+ * ```
+ *
+ * - `endpoint`: the SPARQL endpoint a first visit connects to, Direct. Relative to the file.
+ * - `start`: the app path a first visit opens instead of the Open page.
+ * - `lucene`: for that endpoint, the Jena-Lucene scope's index names, and the search form used
+ *   until the visitor saves their own: a URL relative to the file, or the form itself, as the
+ *   JSON-LD that the form editor's Download button writes.
+ *
+ * Every setting is a default for a browser that has nothing of its own: index names or a form
+ * the visitor saved for the endpoint win, and a returning visitor keeps their source.
+ */
+
+export interface Deployment {
+  endpoint?: string;
+  start?: string;
+  lucene?: { instance: string; reference?: string; form?: unknown };
+}
+
+/** The file's name, beside index.html. */
+export const DEPLOYMENT_FILE = 'wrybill.json';
+
+let current: Deployment | undefined;
+
+/** The deployment's settings, once `loadDeployment` has read them. */
+export const deployment = (): Deployment | undefined => current;
+
+/**
+ * Reads `wrybill.json` from beside the page, and the search form it names. A missing file is no
+ * deployment; a file that cannot be read is reported in the console and ignored.
+ */
+export async function loadDeployment(base = import.meta.env.BASE_URL): Promise<Deployment | undefined> {
+  const url = new URL(`${base.replace(/\/*$/, '/')}${DEPLOYMENT_FILE}`, location.href).href;
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    // A static host that answers every path with index.html sends HTML for a missing file.
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return undefined;
+    const d = parseDeployment(await res.json(), url);
+    if (typeof d.lucene?.form === 'string') d.lucene.form = await fetchJson(d.lucene.form);
+    return (current = d);
+  } catch (e) {
+    console.warn(`${url} not used: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${url}: ${res.status} ${res.statusText}`.trim());
+  return res.json();
+}
+
+/**
+ * Checks a deployment file's content and resolves its URLs against the file's own URL. Throws
+ * with every problem found, so a mistake is reported rather than half applied.
+ */
+export function parseDeployment(json: unknown, fileUrl: string): Deployment {
+  const problems: string[] = [];
+  const out: Deployment = {};
+  if (!json || typeof json !== 'object' || Array.isArray(json)) throw new Error('not a JSON object');
+  const j = json as Record<string, unknown>;
+  const url = (key: string, v: unknown): string | undefined => {
+    if (typeof v !== 'string' || !v.trim()) { problems.push(`${key} is not a URL`); return undefined; }
+    const u = new URL(v.trim(), fileUrl);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') { problems.push(`${key} is not an http(s) URL`); return undefined; }
+    return u.href;
+  };
+  if (j.endpoint !== undefined) out.endpoint = url('endpoint', j.endpoint);
+  if (j.start !== undefined) {
+    if (typeof j.start === 'string' && j.start.startsWith('/') && !j.start.startsWith('//')) out.start = j.start;
+    else problems.push('start is not a path starting with /');
+  }
+  if (j.lucene !== undefined) {
+    const l = j.lucene as Record<string, unknown>;
+    if (!l || typeof l !== 'object' || Array.isArray(l)) problems.push('lucene is not an object');
+    else if (!out.endpoint) problems.push('lucene needs endpoint');
+    else if (typeof l.instance !== 'string' || !l.instance) problems.push('lucene.instance is not an index name');
+    else {
+      if (l.reference !== undefined && typeof l.reference !== 'string') problems.push('lucene.reference is not an index name');
+      out.lucene = { instance: l.instance, ...(typeof l.reference === 'string' && l.reference ? { reference: l.reference } : {}) };
+      if (typeof l.form === 'string') out.lucene.form = url('lucene.form', l.form);
+      else if (l.form && typeof l.form === 'object' && !Array.isArray(l.form)) out.lucene.form = l.form;
+      else if (l.form !== undefined) problems.push('lucene.form is neither a URL nor a form');
+    }
+  }
+  const known = new Set(['endpoint', 'start', 'lucene']);
+  for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
+  if (problems.length) throw new Error(problems.join('; '));
+  return out;
+}
+
+/** The deployment's index names for an endpoint, when it ships them for that endpoint. */
+export function shippedRoles(endpoint: string, d = current): { instance: string; reference?: string } | undefined {
+  if (!d?.lucene || d.endpoint !== endpoint) return undefined;
+  return { instance: d.lucene.instance, ...(d.lucene.reference ? { reference: d.lucene.reference } : {}) };
+}
+
+/** The deployment's search form for an endpoint's instance index, as JSON-LD, when it ships one for both. */
+export function shippedForm(endpoint: string, index: string, d = current): unknown {
+  const form = d?.endpoint === endpoint ? d.lucene?.form : undefined;
+  return form && typeof form === 'object' && (form as { index?: unknown }).index === index ? form : undefined;
+}
+
+/** Sets the settings without reading a file, for tests. */
+export const setDeployment = (d: Deployment | undefined) => { current = d; };
