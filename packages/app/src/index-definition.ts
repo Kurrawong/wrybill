@@ -150,3 +150,18 @@ export function expandIri(text: string, prefixes = DEFINITION_PREFIXES): string 
 export function pathText(occ: Occurrence, compact = compactIri): string {
   return occ.self ? 'the entity itself' : occ.path.map(s => `${s.inverse ? '^' : ''}${compact(s.iri)}`).join(' / ');
 }
+
+/** An index name as the slug its generated IRI and directories use: lower case, other characters as `-`. */
+export const indexSlug = (name: string): string => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+/** The index IRI generated from a name, `urn:index:<slug>`, or "" for a name with no slug. */
+export const generatedIndexIri = (name: string): string => (indexSlug(name) ? `urn:index:${indexSlug(name)}` : '');
+
+/** The databases directory of the Kurrawong/jena fork's Fuseki image (its FUSEKI_BASE is /fuseki/run). */
+export const FUSEKI_DATABASES = '/fuseki/run/databases';
+
+/** The on-disk directories generated from a name: the Lucene index's and the TDB2 dataset's, side by side. */
+export const generatedDirectories = (name: string): { lucene: string; tdb: string } => {
+  const s = indexSlug(name);
+  return s ? { lucene: `${FUSEKI_DATABASES}/${s}/lucene`, tdb: `${FUSEKI_DATABASES}/${s}/tdb2` } : { lucene: '', tdb: '' };
+};

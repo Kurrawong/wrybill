@@ -1034,8 +1034,6 @@
   /* The index-definition form (index-form.ts) */
   .site-doc.ix { max-width: 1080px; }
   .ix .doc-head { gap: var(--wb-space-3); }
-  .ix-key { display: flex; align-items: flex-end; gap: var(--wb-space-2); flex-wrap: wrap; }
-  .ix-key .ix-f { flex: 1 1 320px; }
   .ix-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--wb-space-6); align-items: start; }
   .ix-main { display: flex; flex-direction: column; gap: var(--wb-space-5); }
   .ix-section { display: flex; flex-direction: column; gap: var(--wb-space-2); padding: var(--wb-space-4); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); }
@@ -1045,6 +1043,9 @@
   .ix-f { display: flex; flex-direction: column; gap: var(--wb-space-1); flex: 1 1 200px; min-width: 0; font-size: var(--wb-text-xs); color: var(--wb-muted); }
   /* In a column, a field is as tall as its content; the flex basis above is for rows. */
   .ix-form > .ix-f, .ix-more > .ix-f { flex: none; }
+  .ix-row > .ix-narrow { flex: 0 1 140px; }
+  .ix-sub { margin-top: calc(-1 * var(--wb-space-1)); }
+  .ix-sub input { color: var(--wb-muted); }
   .ix-f input, .ix-f select { width: 100%; min-width: 0; font: var(--wb-text-sm) var(--wb-mono); color: var(--wb-fg); }
   .ix-check { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); font-size: var(--wb-text-sm); }
   .ix-flags { display: flex; flex-wrap: wrap; gap: var(--wb-space-1) var(--wb-space-4); }
