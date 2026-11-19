@@ -21,13 +21,20 @@ import {
  * add-target-class (shape, targetClass), remove-shape (shape), put-field (field, fieldName,
  * fieldType, the idx: flags, analyzer, queryAnalyzer, normalizer), remove-field (field),
  * bind-field (shape, field, path1..3, inverse1..3, self), unbind-field (shape, field),
- * check-definition (index) and export-definition (index).
+ * check-definition (index), export-definition (index) and export-assembler (index, serviceName,
+ * location, dataFile, buildOnStartup).
+ *
+ * The lists are read from export-definition. The Turtle beside the form, and its download, is
+ * export-assembler's: a whole Fuseki configuration to run with `fuseki-server --config`, with the
+ * service, the text dataset over a TDB2 or in-memory dataset, and the definition. Its settings
+ * are kept in the address (`service`, `tdb`, `data`, `build`). A library without
+ * export-assembler shows and downloads the definition alone.
  */
 
 export const TEXT_INDEX_ACTIONS = {
   putIndex: 'put-index', addShape: 'add-shape', addTargetClass: 'add-target-class', removeShape: 'remove-shape',
   putField: 'put-field', removeField: 'remove-field', bindField: 'bind-field', unbindField: 'unbind-field',
-  check: 'check-definition', export: 'export-definition',
+  check: 'check-definition', export: 'export-definition', assembler: 'export-assembler',
 } as const;
 type Action = keyof typeof TEXT_INDEX_ACTIONS;
 
@@ -46,13 +53,22 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
   const details = new Map<Action, QueryDetail>();
   await Promise.all((Object.keys(names) as Action[]).map(async a => { const d = await api.query(page.library, names[a]); if (d) details.set(a, d); }));
   const example = async (a: Action): Promise<Args> => (details.get(a) ? api.exampleArgs(details.get(a)!) : {});
-  const [exIndex, exShape, exField, exBind] = await Promise.all([example('putIndex'), example('addShape'), example('putField'), example('bindField')]);
+  const [exIndex, exShape, exField, exBind, exAsm] = await Promise.all([example('putIndex'), example('addShape'), example('putField'), example('bindField'), example('assembler')]);
   if (!alive()) return;
 
   const first = (a: Args, k: string) => a[k]?.[0] ?? '';
   let indexIri = new URLSearchParams(location.search).get('index') || first(exIndex, 'index') || first(exShape, 'index');
   let def: IndexDefinition = { iri: indexIri, exists: false, shapes: [], fields: [] };
   let turtle = '';
+  // The configuration's settings, from the address, else the library's example.
+  const sp = new URLSearchParams(location.search);
+  const conf = {
+    service: sp.get('service') ?? first(exAsm, 'serviceName'),
+    tdb: sp.get('tdb') ?? first(exAsm, 'location'),
+    data: sp.get('data') ?? first(exAsm, 'dataFile'),
+    build: (sp.get('build') ?? first(exAsm, 'buildOnStartup') ?? 'true') !== 'false',
+  };
+  const whole = () => details.has('assembler');
   // Fields saved during this visit that no binding uses yet: the export leaves them out.
   const unbound = new Map<string, Field>();
 
@@ -178,7 +194,15 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
             <div id="ix-check"></div>
           </section>
           <section data-part="tool-export" aria-labelledby="ix-h-ttl">
-            <div class="tp-head"><h2 id="ix-h-ttl">Turtle</h2><button class="btn sm" type="button" id="ix-download"${!turtle && html` disabled`} title="${tip('export')}">Download</button></div>
+            <div class="tp-head"><h2 id="ix-h-ttl" title="${whole() ? 'A whole Fuseki configuration, to run with fuseki-server --config' : 'The index definition'}">${whole() ? 'Fuseki configuration' : 'Turtle'}</h2><button class="btn sm" type="button" id="ix-download"${!turtle && html` disabled`} title="${tip(whole() ? 'assembler' : 'export')}">Download</button></div>
+            ${whole() && html`<form class="ix-form ix-conf" data-form="conf" novalidate>
+              <div class="ix-row">
+                <label class="ix-f"><span title="fuseki:name: the first segment of the service's URLs, as in /books/query">Service</span><input name="service" value="${conf.service}" required autocomplete="off" spellcheck="false"></label>
+                <label class="ix-f"><span title="tdb2:location: the TDB2 database directory. Empty: an in-memory dataset">TDB2 directory</span><input name="tdb" value="${conf.tdb}" placeholder="In memory" autocomplete="off" spellcheck="false"></label>
+              </div>
+              <label class="ix-f"><span title="ja:data: an RDF file the in-memory dataset loads at start">Data file</span><input name="data" value="${conf.data}" placeholder="file:///data/books.ttl"${conf.tdb && html` disabled`} autocomplete="off" spellcheck="false"></label>
+              <div class="ix-actions"><label class="ix-check" title="text:buildOnStartup"><input type="checkbox" name="build"${conf.build && html` checked`}> Build the index at start</label><button class="btn sm" type="submit" title="${tip('assembler')}">Update</button></div>
+            </form>`}
             ${turtle ? html`<pre class="tf-code">${turtle}</pre>` : html`<p class="muted">None</p>`}
           </section>
         </aside>
@@ -197,6 +221,15 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
       turtle = toReadableTurtle(quads, DEFINITION_PREFIXES);
       for (const f of def.fields) unbound.delete(f.iri);
     }
+    if (def.exists && whole()) await readConfig();
+  };
+  // The whole Fuseki configuration around the definition, for the panel and the download.
+  const readConfig = async () => {
+    const r = await run('assembler', { index: indexIri, serviceName: conf.service, location: conf.tdb || undefined, dataFile: conf.tdb ? undefined : conf.data || undefined, buildOnStartup: conf.build });
+    if (r.kind === 'turtle' && r.text.trim()) {
+      const { parseQuads } = await import('@wrybill/core/n3');
+      turtle = toReadableTurtle(parseQuads(r.text), DEFINITION_PREFIXES);
+    } else turtle = '';
   };
   const readCheck = async () => {
     const box = el.querySelector<HTMLElement>('#ix-check');
@@ -242,7 +275,16 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
     if (button) button.disabled = true;
     const kind = form.dataset.form!;
     try {
-      if (kind === 'key') {
+      if (kind === 'conf') {
+        Object.assign(conf, { service: v('service'), tdb: v('tdb'), data: v('data'), build: on('build') });
+        const u = new URL(location.href);
+        const set = (k: string, val: string) => (val ? u.searchParams.set(k, val) : u.searchParams.delete(k));
+        set('service', conf.service); set('tdb', conf.tdb); set('data', conf.data); set('build', conf.build ? '' : 'false');
+        if (u.href !== location.href) history.replaceState(null, '', u);
+        await readConfig();
+        draw();
+        void readCheck();
+      } else if (kind === 'key') {
         indexIri = expandIri(v('index'));
         const u = new URL(location.href);
         u.searchParams.set('index', indexIri);
@@ -281,7 +323,7 @@ export async function showIndexForm(el: HTMLElement, api: SqlibApi, page: ToolPa
   el.onclick = async e => {
     const b = (e.target as Element).closest<HTMLElement>('button');
     if (!b) return;
-    if (b.id === 'ix-download') { if (turtle) downloadTurtle(turtle, page.file ?? 'index-definition.ttl'); return; }
+    if (b.id === 'ix-download') { if (turtle) downloadTurtle(turtle, page.file ?? (whole() ? 'config.ttl' : 'index-definition.ttl')); return; }
     if (b.dataset.editField) {
       const f = fieldsAll().find(x => x.iri === b.dataset.editField);
       const box = el.querySelector<HTMLElement>('[data-field-form]');
