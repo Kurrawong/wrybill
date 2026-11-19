@@ -1035,7 +1035,13 @@ function renderPage() {
       design: { active: () => activeDesign('search'), use: (id, query) => useDesign('search', id, query) },
     }, params.get('q') ?? '', q => {
       // The browser scope writes its own URL, with its sort and facets, before calling this.
-      if (scope !== 'browser') history.replaceState(null, '', href(scope, q));
+      // Other parameters stay, and the path keeps the base the app is served under.
+      if (scope !== 'browser') {
+        const u = new URL(location.href);
+        u.searchParams.set('scope', scope);
+        if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
+        history.replaceState(null, '', u);
+      }
       lastSearch = location.pathname + location.search;
     });
   }
