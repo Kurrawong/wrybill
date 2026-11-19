@@ -77,6 +77,7 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | --- | --- |
 | `endpoint` | The SPARQL endpoint a first visit connects to, Direct. A relative URL is resolved against `wrybill.json`. |
 | `start` | The page a first visit opens instead of the Open page, as a path within the app. |
+| `labelCache` | The label cache asked for IRIs the source has no label for, instead of the default; `""` asks the source only. |
 | `lucene.instance`, `lucene.reference` | The Jena-Lucene scope's index names for that endpoint, until the visitor sets their own. |
 | `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form editor writes, as a URL relative to `wrybill.json` or written into the file. |
 
