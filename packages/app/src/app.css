@@ -990,8 +990,12 @@
   .ql-table th { width: 34%; white-space: normal; background: transparent; font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); color: var(--wb-fg); }
   .ql-table th a { overflow-wrap: anywhere; }
   .ql-table th .ql-slug { display: block; font-size: var(--wb-text-2xs); font-weight: normal; }
-  .qp-desc { margin: 0; }
-  .qp-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: var(--wb-space-5); align-items: start; }
+  .qp-desc { max-width: 72ch; margin: 0 0 var(--wb-space-4); }
+  .qp-desc p { margin: 0 0 var(--wb-space-2); }
+  .qp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: var(--wb-space-5); align-items: start; }
+  /* Lines wrap only where the panel is too narrow to hold them. */
+  .qp-sparql .tf-code { max-height: 75vh; font-size: var(--wb-text-xs); }
+  @media (min-width: 900px) { .qp-sparql .tf-code { white-space: pre; overflow-wrap: normal; } }
   .tf-code {
     margin: 0; padding: var(--wb-space-3); max-height: 60vh; overflow: auto;
     background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md);
