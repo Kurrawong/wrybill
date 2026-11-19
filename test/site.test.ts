@@ -5,8 +5,9 @@ import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, 
 import { firstSentence, queryHref, queryPath } from '../packages/app/src/query-pages.ts';
 import { irisIn } from '../packages/app/src/tool-page.ts';
 import { parseDev, safeBack, slugsForPart } from '../packages/app/src/dev.ts';
+import { docLink } from '../packages/app/src/docs-links.ts';
 
-/** The app as one site: settings, routes, sqlib tool arguments and dev marks. */
+/** The app as one site: settings, routes, sqlib tool arguments, dev marks and doc links. */
 
 const file = 'http://localhost:8180/wrybill.json';
 
@@ -34,16 +35,18 @@ describe('site settings in wrybill.json', () => {
         pages: { '/': 'home.html' }, libraries: ['luc'],
         tools: [{ path: '/index-config', title: 'Index', library: 'index-config', groups: [{ label: 'Index', tools: ['put-index'] }], check: 'check-definition', export: 'export-definition', file: 'index.ttl', key: 'index' }],
       },
+      docs: { 'lucene.match': 'https://example.org/docs#lucmatch' },
     }, file);
     expect(d.sqlib).toBe('http://localhost:8180/sqlib');
     expect(d.site?.pages).toEqual({ '/': 'http://localhost:8180/home.html' });
     expect(d.site?.nav[1]).toEqual({ label: 'Index', href: '/index-config', library: 'index-config' });
     expect(d.site?.tools[0]).toMatchObject({ check: 'check-definition', export: 'export-definition', file: 'index.ttl', key: 'index' });
+    expect(d.docs).toEqual({ 'lucene.match': 'https://example.org/docs#lucmatch' });
   });
 
   it('reports every problem at once', () => {
-    expect(() => parseDeployment({ site: { nav: [{ label: 'x' }], pages: { docs: 'docs.html' }, libraries: ['luc'] } }, file))
-      .toThrow(/site\.title is not text.*site\.nav\[0\] needs label and href.*site\.pages key docs is not a path.*site libraries and tools need sqlib/);
+    expect(() => parseDeployment({ site: { nav: [{ label: 'x' }], pages: { docs: 'docs.html' }, libraries: ['luc'] }, docs: { a: 'javascript:alert(1)' } }, file))
+      .toThrow(/site\.title is not text.*site\.nav\[0\] needs label and href.*site\.pages key docs is not a path.*docs\.a is not an http\(s\) URL.*site libraries and tools need sqlib/);
   });
 
   it('refuses a tool page without groups of tools', () => {
@@ -168,3 +171,13 @@ describe('dev mode', () => {
   });
 });
 
+describe('doc links', () => {
+  it('draws an icon link for a mapped control and nothing for another', () => {
+    const docs = { 'lucene.match': 'https://example.org/api#lucmatch' };
+    const a = String(docLink('lucene.match', 'luc:match', docs));
+    expect(a).toContain('href="https://example.org/api#lucmatch"');
+    expect(a).toContain('aria-label="luc:match docs"');
+    expect(a).toContain('target="_blank"');
+    expect(docLink('lucene.sort', 'Sort', docs)).toBe('');
+  });
+});

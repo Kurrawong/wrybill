@@ -13,6 +13,7 @@ import { labelsFor } from './labels.ts';
 import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 import { currentPath, siteHref } from './base.ts';
+import { docLink, type DocKey } from './docs-links.ts';
 
 /** The search page with its form designer open. */
 export const DESIGN_PATH = '/search/design';
@@ -928,7 +929,7 @@ function cardEditor(): SafeHtml {
   };
   return html`<section class="card-editor" aria-label="Result card">
     <div class="c-head"><span class="eyebrow">Card</span><span class="spacer"></span>
-      <label class="facet-row"><input type="checkbox" data-card-matches${card.matches && html` checked`}><span title="Fields the search text matched, from luc:match">Matches</span></label>
+      <label class="facet-row"><input type="checkbox" data-card-matches${card.matches && html` checked`}><span title="Fields the search text matched, from luc:match">Matches</span></label>${docLink('lucene.match', 'luc:match')}
     </div>
     ${cov ? html`<ol class="c-props">${card.properties.map(row)}${rest.map(p => row(p, -1))}</ol>` : html`<p class="meta">Loading…</p>`}
   </section>`;
@@ -1042,7 +1043,8 @@ function drawBar(el: HTMLElement) {
       ${page.sort && html`<select aria-label="Direction" data-key="order" data-order>
         <option value="asc"${page.order === 'asc' && html` selected`}>Ascending</option>
         <option value="desc"${page.order === 'desc' && html` selected`}>Descending</option>
-      </select>`}`);
+      </select>`}
+      ${sortable.length > 0 && docLink('lucene.sort', 'Sort specs')}`);
   });
 }
 
@@ -1086,7 +1088,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
         </div>
         ${h.types.size > 0 && html`<div class="hit-path">${[...h.types].map(t => valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')).join(' · ')}</div>`}
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
-        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
+        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><span class="eyebrow" title="luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
     ${page.total > 0 && pager()}`); });
@@ -1107,6 +1109,7 @@ function pager(): SafeHtml {
       <option value=""${page.chosenSize === undefined && html` selected`}>${`Fit (${page.size})`}</option>
       ${SIZES.map(n => html`<option value="${n}"${page.chosenSize === n && html` selected`}>${n}</option>`)}
     </select>
+    ${docLink('lucene.paging', 'Paging')}
   </nav>`;
 }
 
@@ -1325,7 +1328,8 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
     const block = x.f!.nestedIn;
     if (!block) {
       const label = itemLabel(x.it, x.f);
-      parts.push(control(x.it, x.f!, label, x.n, ctx.lang).then(c => html`<fieldset class="facet"><legend class="eyebrow">${label}</legend>${c}</fieldset>`));
+      const doc = facetDoc(x.it, x.f!);
+      parts.push(control(x.it, x.f!, label, x.n, ctx.lang).then(c => html`<fieldset class="facet"><legend class="eyebrow">${label}${doc}</legend>${c}</fieldset>`));
       continue;
     }
     if (done.has(block)) continue;
@@ -1435,16 +1439,25 @@ function nestEditor(it: FormItem, i: number, f: IndexField): SafeHtml | '' {
 let editFilter = '';
 
 /** The choice beside the main search box: its usual fields, or one of the alternatives. */
+/** The docs link for a form control's kind of facet. */
+function facetDoc(it: FormItem, f: IndexField): SafeHtml | '' {
+  const key: DocKey | undefined = it.control === 'range' ? 'lucene.facet.range'
+    : it.control === 'terms' && treeOf(it) ? 'lucene.facet.hierarchy'
+      : it.control === 'terms' && f.facetable ? 'lucene.facet.flat' : undefined;
+  const names: Partial<Record<DocKey, string>> = { 'lucene.facet.range': 'Range facets', 'lucene.facet.hierarchy': 'Hierarchical facets', 'lucene.facet.flat': 'luc:facet' };
+  return key ? docLink(key, names[key]!) : '';
+}
+
 function searchInSelect(): SafeHtml | '' {
   const ix = currentIndex();
   if (!ix || !page.form) return '';
   const alts = searchAlternatives(page.form, ix);
   if (!alts.length) return '';
-  const usual = page.form.searchFields?.length ? 'Chosen fields' : 'Default fields';
+  const usual = page.form.searchFields?.length ? 'Chosen fields' : 'Index defaults';
   return html`<select class="s-in" data-key="searchin" data-search-in aria-label="Search in">
     <option value=""${!page.searchIn && html` selected`}>${usual}</option>
     ${alts.map(f => html`<option value="${f.iri}"${page.searchIn === f.iri && html` selected`}>${itemLabel({ field: f.iri, control: 'text' }, f)}</option>`)}
-  </select>`;
+  </select>${docLink('lucene.defaultFields', 'idx:defaultSearch')}`;
 }
 
 /** Which fields the main search box searches: the default-search fields, or chosen TEXT fields. */
@@ -1454,15 +1467,15 @@ function searchBoxEditor(): SafeHtml {
   const chosen = form.searchFields !== undefined;
   const defaults = text.filter(f => f.defaultSearch).map(f => f.name).join(', ');
   const alts = searchAlternatives(form, currentIndex()!);
-  return html`<fieldset class="facet e-search" data-part="search-box-fields"><legend class="eyebrow">Search box</legend>
+  return html`<fieldset class="facet e-search" data-part="search-box-fields"><legend class="eyebrow">Search box${docLink('lucene.defaultFields', 'idx:defaultSearch')}</legend>
     <select data-key="searchmode" data-search-mode aria-label="Search box fields">
-      <option value="default"${!chosen && html` selected`} title="${defaults}">Default fields</option>
-      <option value="chosen"${chosen && html` selected`}>Chosen fields</option>
+      <option value="default"${!chosen && html` selected`} title="${`idx:defaultSearch: ${defaults || 'none'}`}">Index defaults</option>
+      <option value="chosen"${chosen && html` selected`} title="Sent with each query in place of the index defaults">Chosen at query time</option>
     </select>
-    ${chosen ? html`<div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-field="${f.iri}"${form.searchFields!.includes(f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">default</span>`}</label>`)}</div>`
-      : html`<p class="meta">${defaults || 'None'}</p>`}
+    ${chosen ? html`<div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-field="${f.iri}"${form.searchFields!.includes(f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">index default</span>`}</label>`)}</div>`
+      : html`<div class="e-defaults">${text.filter(f => f.defaultSearch).map(f => html`<span class="tag" title="${`${f.iri} · idx:defaultSearch`}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>`)}${!defaults && html`<span class="meta">None</span>`}</div>`}
     <span class="sub-l" title="Offered beside the search box, each searched on its own">Alternatives</span>
-    <div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-alt="${f.iri}"${alts.some(a => a.iri === f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">default</span>`}</label>`)}</div>
+    <div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-alt="${f.iri}"${alts.some(a => a.iri === f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">index default</span>`}</label>`)}</div>
   </fieldset>`;
 }
 

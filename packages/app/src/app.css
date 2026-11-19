@@ -1030,6 +1030,12 @@
   .tp-verdict.bad { color: var(--wb-danger); }
   .tp-export .tf-code { max-height: 50vh; }
 
+  /* Docs links (docs-links.ts) */
+  .doc-link { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; color: var(--wb-muted); vertical-align: middle; border-radius: var(--wb-radius-sm); }
+  .doc-link:hover, .doc-link:focus-visible { color: var(--wb-accent); }
+  legend .doc-link { margin-left: var(--wb-space-1); }
+  .hit-matches .eyebrow { align-self: center; }
+  .e-defaults { display: flex; flex-wrap: wrap; gap: var(--wb-space-1); }
   .b-scheme { flex: none; max-width: 40%; font-weight: var(--wb-weight-medium); }
 
   /* Dev mode (dev.ts): requirement marks as chips, and the requirements page */

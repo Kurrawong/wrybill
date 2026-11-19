@@ -33,6 +33,8 @@
  *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
  *   saved as `file`), and the parameter that names what is edited (`key`). An app path that is
  *   none of these, and not one of the app's own pages, is Not found.
+ * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
+ *   a small link icon beside it.
  *
  * Every setting is a default for a browser that has nothing of its own: index names or a form
  * the visitor saved for the endpoint win, and a returning visitor keeps their source.
@@ -69,6 +71,7 @@ export interface Site {
 export interface Deployment {
   sqlib?: string;
   site?: Site;
+  docs?: Record<string, string>;
   endpoint?: string;
   start?: string;
   labelCache?: string;
@@ -154,8 +157,16 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
   }
   if (j.sqlib !== undefined) out.sqlib = url('sqlib', j.sqlib)?.replace(/\/+$/, '');
   if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
+  if (j.docs !== undefined) {
+    const d = j.docs as Record<string, unknown>;
+    if (!d || typeof d !== 'object' || Array.isArray(d)) problems.push('docs is not an object');
+    else {
+      out.docs = {};
+      for (const [k, v] of Object.entries(d)) { const u = url(`docs.${k}`, v); if (u) out.docs[k] = u; }
+    }
+  }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site']);
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;

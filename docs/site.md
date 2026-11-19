@@ -24,7 +24,8 @@ A deployment can make wrybill one website of its own: the deployment's title and
       "groups": [{ "label": "Index", "tools": ["put-index"] }, { "label": "Shapes", "tools": ["add-shape"] }],
       "check": "check-definition", "export": "export-definition", "file": "index-definition.ttl", "key": "index"
     }]
-  }
+  },
+  "docs": { "lucene.match": "https://example.org/docs/api.md#lucmatch" }
 }
 ```
 
@@ -36,6 +37,7 @@ A deployment can make wrybill one website of its own: the deployment's title and
 | `site.pages` | An app path for each HTML file, relative to `wrybill.json`. The file is a fragment, drawn as the page at that path. `/` is the home page, and the canvas moves to `/canvas` |
 | `site.libraries` | The sqlib libraries, by slug, that `/queries` lists |
 | `site.tools` | A page for a library whose tools edit something, described below |
+| `docs` | A URL for each documented control, by key, described below |
 
 A link in a page fragment to a path the app draws navigates in place; any other link loads its page. An element with `data-library="<slug>"` in a fragment is hidden unless the sqlib server has that library. A fragment is trusted as the build is, so it must come from the deployment.
 
@@ -69,3 +71,19 @@ Dev mode shows which parts of each screen serve which requirement. The server is
 In dev mode the top bar has a **Marks** toggle. With it on, each part of a screen with a `data-req` attribute is outlined, and a chip with each requirement's title sits above it; the chips are in a layer over the page, so they move nothing. A chip opens the requirement's entry on `/dev/requirements`, which has a Back link to the screen, the requirement's "Met when", and a link to each page that carries its mark. That link, `<path>#req=<slug>&part=<part>`, scrolls to the marked part and outlines it.
 
 The app's components carry `data-part` names, such as `query-page`, `tool-check` and `search-results`; the file's `marks` give each name its requirement slugs. A deployment's own pages carry `data-req` directly.
+
+## Doc links
+
+`docs` maps a control's key to a documentation URL. Each mapped control has a small link icon beside it that opens the URL in a new tab; a control with no URL has none ([packages/app/src/docs-links.ts](../packages/app/src/docs-links.ts)).
+
+| Key | Control |
+| --- | --- |
+| `lucene.match` | **Matches** on each Jena-Lucene hit, and in the card designer |
+| `lucene.defaultFields` | The search box's field choice, on the page and in the designer |
+| `lucene.facet.flat` | A list of terms with counts |
+| `lucene.facet.range` | A range with a histogram |
+| `lucene.facet.hierarchy` | A list of terms under their parents |
+| `lucene.sort` | The sort menu |
+| `lucene.paging` | The pager |
+
+The designer's search box section names the index's `idx:defaultSearch` fields as **Index defaults**, and the alternative, **Chosen at query time**, which sends the chosen fields with each query in place of the index defaults.

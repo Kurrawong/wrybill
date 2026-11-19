@@ -85,6 +85,7 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `nav` | The pages the top bar links to, by route: `canvas`, `browse`, `list`, `resource`, `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button. The other pages stay reachable by address. |
 | `sqlib` | A sqlib server's API, relative to `wrybill.json`, for the site's query and tool pages. |
 | `site` | Makes the app one site: its title and links in the top bar, its own HTML pages, a page for each query of the named sqlib libraries, and pages for libraries whose tools edit something. [docs/site.md](docs/site.md) |
+| `docs` | A documentation URL for each control by key, shown as a link icon beside the control. [docs/site.md](docs/site.md#doc-links) |
 
 A server that serves `dev/requirements.json` beside `index.html` puts the app in dev mode: requirement marks on each screen and a `/dev/requirements` page ([docs/site.md](docs/site.md#dev-mode)).
 
