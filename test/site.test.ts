@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseDeployment, type Site } from '../packages/app/src/deployment.ts';
 import { appRoute, currentLink, inApp, keepsAppPath, siteRoute, withLibraryId, withoutLibraryRef } from '../packages/app/src/site.ts';
 import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, toolQuery, writeArgs, type ToolParam } from '../packages/app/src/sqlib-api.ts';
-import { firstSentence, queryHref, queryPath, queryTitle } from '../packages/app/src/query-pages.ts';
+import { firstSentence, paragraphs, queryHref, queryPath, queryTitle, sqlibQueryHref } from '../packages/app/src/query-pages.ts';
 import { irisIn } from '../packages/app/src/tool-page.ts';
 import { parseDev, safeBack, slugsForPart } from '../packages/app/src/dev.ts';
 import { designerShown, withDesigner } from '../packages/app/src/lucene.ts';
@@ -51,6 +51,18 @@ describe('site settings in wrybill.json', () => {
   it('refuses a tool page without groups of tools', () => {
     expect(() => parseDeployment({ sqlib: '/sqlib', site: { title: 'x', nav: [], tools: [{ path: '/t', title: 'T', library: 'l', groups: [] }] } }, file))
       .toThrow(/site\.tools\[0\] needs path, title, library and groups of tools, or a form/);
+  });
+});
+
+describe('query pages', () => {
+  it('link a query to sqlib\'s web UI by its IRI', () => {
+    expect(sqlibQueryHref('/sqlib-ui/', 'urn:sqlib:query:abc')).toBe('/sqlib-ui/queries/urn%3Asqlib%3Aquery%3Aabc');
+    expect(parseDeployment({ sqlib: '/sqlib', site: { title: 'x', nav: [], sqlibUi: '/sqlib-ui/' } }, file).site?.sqlibUi).toBe('/sqlib-ui');
+  });
+
+  it('show a description as paragraphs', () => {
+    expect(paragraphs('One.\n\nTwo\nlines.\n')).toEqual(['One.', 'Two\nlines.']);
+    expect(paragraphs(undefined)).toEqual([]);
   });
 });
 
