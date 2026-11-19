@@ -1521,6 +1521,206 @@ export const BUNDLE: ExportBundle = {
       ],
       "textHash": "sha256-ff308809776f11b5542edbc1fe7102fc1fef65396fcfe06df1bbb53085dbaa6d"
     },
+    "wrybill-lucene-hits-after": {
+      "template": {
+        "text": "PREFIX luc: <urn:jena:lucene:index#>\nSELECT ?entity ?score ?totalHits ?rank ?cursor ?type WHERE {\n  VALUES ?index { UNDEF }\n  VALUES ?fields { UNDEF }\n  VALUES ?text { UNDEF }\n  VALUES ?filter { UNDEF }\n  VALUES ?sort { UNDEF }\n  VALUES ?limit { UNDEF }\n  VALUES ?offset { UNDEF }\n  VALUES ?after { UNDEF }\n  (?hit ?entity ?score ?totalHits ?rank ?cursor) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset ?after) .\n  OPTIONAL { ?entity a ?type }\n}",
+        "slots": [
+          {
+            "start": 100,
+            "end": 123,
+            "vars": [
+              "index"
+            ]
+          },
+          {
+            "start": 126,
+            "end": 150,
+            "vars": [
+              "fields"
+            ]
+          },
+          {
+            "start": 153,
+            "end": 175,
+            "vars": [
+              "text"
+            ]
+          },
+          {
+            "start": 178,
+            "end": 202,
+            "vars": [
+              "filter"
+            ]
+          },
+          {
+            "start": 205,
+            "end": 227,
+            "vars": [
+              "sort"
+            ]
+          },
+          {
+            "start": 230,
+            "end": 253,
+            "vars": [
+              "limit"
+            ]
+          },
+          {
+            "start": 256,
+            "end": 280,
+            "vars": [
+              "offset"
+            ]
+          },
+          {
+            "start": 283,
+            "end": 306,
+            "vars": [
+              "after"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "luc",
+            "urn:jena:lucene:index#"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "index"
+        ],
+        [
+          "fields"
+        ],
+        [
+          "text"
+        ],
+        [
+          "filter"
+        ],
+        [
+          "sort"
+        ],
+        [
+          "limit"
+        ],
+        [
+          "offset"
+        ],
+        [
+          "after"
+        ]
+      ],
+      "textHash": "sha256-564c2a22c6359f52c6999e53694442620679b9ca982f3bdf4e15d269945598f9"
+    },
+    "wrybill-lucene-hits-matches-after": {
+      "template": {
+        "text": "PREFIX luc: <urn:jena:lucene:index#>\nSELECT ?entity ?score ?totalHits ?rank ?cursor ?type ?matchField ?matchValue WHERE {\n  VALUES ?index { UNDEF }\n  VALUES ?fields { UNDEF }\n  VALUES ?text { UNDEF }\n  VALUES ?filter { UNDEF }\n  VALUES ?sort { UNDEF }\n  VALUES ?limit { UNDEF }\n  VALUES ?offset { UNDEF }\n  VALUES ?after { UNDEF }\n  (?hit ?entity ?score ?totalHits ?rank ?cursor) luc:query (?index ?fields ?text ?filter ?sort ?limit ?offset ?after) .\n  OPTIONAL { ?entity a ?type }\n  OPTIONAL { (?hit ?matchField ?matchValue ?snippet) luc:match () }\n}",
+        "slots": [
+          {
+            "start": 124,
+            "end": 147,
+            "vars": [
+              "index"
+            ]
+          },
+          {
+            "start": 150,
+            "end": 174,
+            "vars": [
+              "fields"
+            ]
+          },
+          {
+            "start": 177,
+            "end": 199,
+            "vars": [
+              "text"
+            ]
+          },
+          {
+            "start": 202,
+            "end": 226,
+            "vars": [
+              "filter"
+            ]
+          },
+          {
+            "start": 229,
+            "end": 251,
+            "vars": [
+              "sort"
+            ]
+          },
+          {
+            "start": 254,
+            "end": 277,
+            "vars": [
+              "limit"
+            ]
+          },
+          {
+            "start": 280,
+            "end": 304,
+            "vars": [
+              "offset"
+            ]
+          },
+          {
+            "start": 307,
+            "end": 330,
+            "vars": [
+              "after"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "luc",
+            "urn:jena:lucene:index#"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "index"
+        ],
+        [
+          "fields"
+        ],
+        [
+          "text"
+        ],
+        [
+          "filter"
+        ],
+        [
+          "sort"
+        ],
+        [
+          "limit"
+        ],
+        [
+          "offset"
+        ],
+        [
+          "after"
+        ]
+      ],
+      "textHash": "sha256-f05fd89a84637c56fd2d22b2b206e48f2e0619b3ead90aa7724504974a6ae819"
+    },
     "wrybill-lucene-facets": {
       "template": {
         "text": "PREFIX luc: <urn:jena:lucene:index#>\nSELECT ?field ?value ?low ?high ?count WHERE {\n  VALUES ?index { UNDEF }\n  VALUES ?fields { UNDEF }\n  VALUES ?text { UNDEF }\n  VALUES ?facets { UNDEF }\n  VALUES ?filter { UNDEF }\n  VALUES ?maxValues { UNDEF }\n  (?field ?value ?low ?high ?count) luc:facet (?index ?fields ?text ?facets ?filter ?maxValues 0) .\n}",

@@ -1,5 +1,5 @@
 import {
-  IDX, SparqlError, callText, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
+  IDX, SparqlError, callText, cursorPlan, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
   cardValuesQuery, childOptions, coverageQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
@@ -140,6 +140,14 @@ const page = {
   suggest: undefined as { field: string; items: { value: string; label?: string }[]; active: number } | undefined,
   /** Histogram bucket edges per range field; null when the field cannot have one. */
   bounds: new Map<string, Bounds | null>(),
+  /**
+   * Cursor paging: the ?cursor of the last hit of each page shown, by page number, for the search
+   * in `cursorKey`. `cursorPaging` is false once the endpoint has refused luc:query's `after`
+   * argument, and the page then pages by offset.
+   */
+  cursors: new Map<number, string>(),
+  cursorKey: '',
+  cursorPaging: true,
   /** Histogram counts per range field, one per bucket. */
   histo: new Map<string, number[]>(),
   /** What each lookup's text resolved to in the reference index, per field IRI. */
@@ -484,16 +492,39 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
     if (ctl.signal.aborted) return;
     if (page.refit && page.chosenSize === undefined) setSize(fitSize(el, estimatedCardHeight()));
     const spec = searchSpec();
-    const hitsCall = hitsQuery({ index: page.index, fields: spec, text: page.text, filter: cqlFilter(criteria()), sort, limit: page.size, offset: page.start, matches: page.form.card?.matches });
+    const filter = cqlFilter(criteria());
+    // A cursor names a place in one search's order, so another search starts from none.
+    const cursorKey = JSON.stringify([page.index, spec, page.text, filter, sort, page.size]);
+    if (cursorKey !== page.cursorKey) { page.cursors.clear(); page.cursorKey = cursorKey; }
+    const pageNo = Math.floor(page.start / page.size);
+    const hitsFor = (cursor: boolean) => {
+      const plan = cursor ? cursorPlan(page.cursors, pageNo, page.size) : undefined;
+      return hitsQuery({ index: page.index, fields: spec, text: page.text, filter, sort, limit: page.size, offset: plan?.offset ?? page.start, after: plan?.after, matches: page.form!.card?.matches });
+    };
+    let hitsCall = hitsFor(page.cursorPaging);
     // Separate requests: luc:facet never shares luc:query's search, and most groups differ in filter.
     const groups = facetGroups();
     const facetCalls = groups.map(g => facetQuery(page.index, page.text, g.filter, g.fields, 0, spec));
     page.queries = [{ label: 'Hits', text: callText(hitsCall) }, ...facetCalls.map((c, i) => ({ ...facetLabel(groups[i]), text: callText(c) }))];
     drawQuery(el);
+    // An endpoint whose luc:query has no `after` refuses the cursor-paged query: page by offset.
+    // A search that fails both ways, such as one with a query-syntax error, keeps cursor paging.
+    const hitsRun = selectCall(r, hitsCall, ctl.signal).catch(async (e: unknown) => {
+      if (!page.cursorPaging || !(e instanceof SparqlError)) throw e;
+      const byOffset = hitsFor(false);
+      const rows = await selectCall(r, byOffset, ctl.signal).catch(() => { throw e; });
+      page.cursorPaging = false;
+      hitsCall = byOffset;
+      page.queries[0] = { label: 'Hits', text: callText(hitsCall) };
+      drawQuery(el);
+      return rows;
+    });
     const [hits, ...facets] = await Promise.all([
-      selectCall(r, hitsCall, ctl.signal),
+      hitsRun,
       ...facetCalls.map(c => selectCall(r, c, ctl.signal)),
     ]);
+    const last = hits.reduce<Row | undefined>((a, h) => (h.cursor && (!a || Number(h.rank?.value) > Number(a.rank?.value)) ? h : a), undefined);
+    if (last?.cursor) page.cursors.set(pageNo, last.cursor.value);
     page.hits = hits;
     page.total = Number(hits[0]?.totalHits?.value ?? 0);
     page.counts.clear();
@@ -1483,6 +1514,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
   if (page.endpoint !== endpoint) {
     Object.assign(page, { endpoint, config: undefined, configError: '', index: '', reference: undefined, form: undefined, editing: false });
     page.stats.clear();
+    page.cursorPaging = true;
     values.clear();
     resolved.clear();
     refFacetCache.clear();
