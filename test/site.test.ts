@@ -5,6 +5,7 @@ import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, 
 import { firstSentence, queryHref, queryPath, queryTitle } from '../packages/app/src/query-pages.ts';
 import { irisIn } from '../packages/app/src/tool-page.ts';
 import { parseDev, safeBack, slugsForPart } from '../packages/app/src/dev.ts';
+import { designerShown, withDesigner } from '../packages/app/src/lucene.ts';
 
 /** The app as one site: settings, routes, sqlib tool arguments and dev marks. */
 
@@ -15,7 +16,6 @@ const site: Site = {
   nav: [
     { label: 'Home', href: '/' },
     { label: 'Search', href: '/search?scope=lucene' },
-    { label: 'Search design', href: '/search/design?scope=lucene' },
     { label: 'Index', href: '/index-config', library: 'index-config' },
     { label: 'Queries', href: '/queries' },
     { label: 'sqlib', href: '/sqlib-ui/' },
@@ -62,7 +62,7 @@ describe('site routes', () => {
     expect(siteRoute(site, '/index-config')).toEqual({ kind: 'tools', index: 0 });
     expect(siteRoute(site, '/dev/requirements')).toEqual({ kind: 'dev' });
     expect(siteRoute(site, '/search')).toBeUndefined();
-    expect(siteRoute(site, '/search/design')).toBeUndefined();
+    expect(siteRoute(site, '/search/design')).toEqual({ kind: 'not-found' });
     expect(siteRoute(site, '/browse')).toBeUndefined();
   });
 
@@ -83,17 +83,16 @@ describe('site routes', () => {
   it('marks the link whose path is the longest prefix of the current path', () => {
     expect(currentLink(site, '/')).toBe(0);
     expect(currentLink(site, '/search')).toBe(1);
-    expect(currentLink(site, '/search/design')).toBe(2);
-    expect(currentLink(site, '/queries/luc/search')).toBe(4);
+    expect(currentLink(site, '/queries/luc/search')).toBe(3);
     expect(currentLink(site, '/browse')).toBe(-1);
   });
 
   it('keeps only the app pages a limited nav names, and every page without one', () => {
     const nav = ['search', 'browse', 'resource'];
-    expect(appRoute('/search/design')).toBe('search');
+    expect(appRoute('/search/')).toBe('search');
     expect(appRoute('/styles')).toBe('styles');
     expect(appRoute('/queries')).toBeUndefined();
-    for (const p of ['/search', '/search/design', '/browse', '/resource', '/queries', '/']) expect(keepsAppPath(nav, p)).toBe(true);
+    for (const p of ['/search', '/browse', '/resource', '/queries', '/']) expect(keepsAppPath(nav, p)).toBe(true);
     for (const p of ['/list', '/model', '/views', '/ontology', '/form', '/open', '/styles', '/canvas']) expect(keepsAppPath(nav, p)).toBe(false);
     expect(keepsAppPath(undefined, '/list')).toBe(true);
   });
@@ -190,3 +189,18 @@ describe('dev mode', () => {
   });
 });
 
+describe('the search form designer in the address', () => {
+  it('reads design=0 or design=1, else the default', () => {
+    expect(designerShown('?scope=lucene', true)).toBe(true);
+    expect(designerShown('?scope=lucene', false)).toBe(false);
+    expect(designerShown('?scope=lucene&design=0', true)).toBe(false);
+    expect(designerShown('?design=1', false)).toBe(true);
+  });
+
+  it('writes design only where it differs from the default', () => {
+    const u = new URL('http://x/search?scope=lucene&q=dune');
+    expect(withDesigner(u, false, true).search).toBe('?scope=lucene&q=dune&design=0');
+    expect(withDesigner(new URL('http://x/search?scope=lucene&design=0'), true, true).search).toBe('?scope=lucene');
+    expect(withDesigner(u, true, false).search).toBe('?scope=lucene&q=dune&design=1');
+  });
+});

@@ -10,13 +10,22 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
-import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
+import { fixedLucene, shippedDesigner, shippedForm, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
-import { currentPath, siteHref } from './base.ts';
 
 /** The search page with its form designer open. */
-export const DESIGN_PATH = '/search/design';
-const isDesignPath = () => currentPath().replace(/\/+$/, '') === DESIGN_PATH;
+/** Whether the form's designer is shown, from `design=0` or `design=1` in a query string, else the default. */
+export const designerShown = (search: string, byDefault: boolean): boolean => {
+  const v = new URLSearchParams(search).get('design');
+  return v === '1' ? true : v === '0' ? false : byDefault;
+};
+
+/** A URL with the designer shown or hidden: `design` is set only where it differs from the default. */
+export function withDesigner(url: URL, shown: boolean, byDefault: boolean): URL {
+  const u = new URL(url);
+  if (shown === byDefault) u.searchParams.delete('design'); else u.searchParams.set('design', shown ? '1' : '0');
+  return u;
+}
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -1509,6 +1518,10 @@ function editor(ctx: LuceneContext): SafeHtml {
     </div>`;
 }
 
+/** The button that shows or hides the search form's designer, named for what it does. */
+const designerToggle = () => html`<button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-expanded="${String(page.editing)}" aria-controls="l-facets"
+  title="${page.editing ? 'Back to the search form' : 'Choose the search form\'s fields, their value sources and the result card'}">${page.editing ? 'Hide designer' : 'Show designer'}</button>`;
+
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
   const fixed = fixedLucene(ctx.endpoint);
   el.innerHTML = String(html`
@@ -1521,7 +1534,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
           <select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
             ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
           </select>`}
-          <button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-pressed="${String(page.editing)}">Edit form</button>
+          ${designerToggle()}
           <button class="link" type="button" data-config>Indexes</button>
         </div>
         ${page.configError && html`<p class="meta error">${page.configError}</p>`}
@@ -1582,8 +1595,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     showingConfig = false;
   }
   page.text = q;
-  // The designer has its own address, so back, reload and a copied link return to it.
-  page.editing = isDesignPath();
+  // Shown or hidden is in the address, so back, reload and a copied link keep it.
+  page.editing = designerShown(location.search, shippedDesigner(endpoint));
   // The visitor's choice, "fit" included, else the deployment's page size, else fit the window.
   const saved = get(SIZE_KEY);
   const savedSize = Number(saved);
@@ -1603,7 +1616,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     void drawForm(el, ctx);
     void loadBlockLabels(el, ctx);
     void search(el, ctx);
-    // Opened at its own address, the designer loads what the Edit form button would.
+    // Shown when the page opens, the designer loads what its toggle would.
     if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
   };
 
@@ -1842,14 +1855,16 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       page.editing = !page.editing;
-      const u = new URL(location.href);
-      u.pathname = siteHref(page.editing ? DESIGN_PATH : '/search');
-      history.pushState(null, '', u);
+      history.pushState(null, '', withDesigner(new URL(location.href), page.editing, shippedDesigner(ctx.endpoint)));
       document.dispatchEvent(new CustomEvent('pathchange'));
       // On a narrow window the editor is in the tray; open it with the editor, close it after.
       if (matchMedia('(max-width: 760px)').matches) setTray(el, page.editing);
-      b.setAttribute('aria-pressed', String(page.editing));
-      b.className = page.editing ? 'btn primary' : 'btn';
+      // Changed in place, so the button keeps focus.
+      const t = document.createElement('template');
+      t.innerHTML = String(designerToggle());
+      const next = t.content.firstElementChild as HTMLButtonElement;
+      b.className = next.className; b.title = next.title; b.textContent = next.textContent;
+      b.setAttribute('aria-expanded', String(page.editing));
       void drawForm(el, ctx);
       drawResults(el, ctx);
       if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
