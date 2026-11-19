@@ -228,9 +228,11 @@
   .lucene .s-results { display: flex; flex-direction: column; }
   .doc.lucene { padding-bottom: var(--wb-space-2); }
   .lucene .pager {
-    position: sticky; bottom: 0; z-index: 2; margin-top: auto;
+    position: sticky; bottom: 0; z-index: 2; margin-top: auto; flex-wrap: wrap; row-gap: var(--wb-space-1-5);
     padding: var(--wb-space-2) 0; background: var(--wb-bg); border-top: 1px solid var(--wb-border);
   }
+  .lucene .pager .range { white-space: nowrap; }
+  .lucene .pager select { flex: none; }
   .pager .range { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); margin-right: auto; font-variant-numeric: tabular-nums; }
   .res-top { display: flex; align-items: center; justify-content: space-between; gap: var(--wb-space-3); margin-bottom: var(--wb-space-3); }
   .res-top .back { font-size: var(--wb-text-sm); }
