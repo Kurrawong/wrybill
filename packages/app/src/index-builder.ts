@@ -282,7 +282,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (def && !newOpen) {
       const one = (p: string) => snap.quads.find(q => q.predicate.value === p)?.object.value;
       const tdb = one('http://jena.apache.org/2016/tdb#location');
-      const service = one('http://jena.apache.org/fuseki#name');
+      // The service's own fuseki:name; its endpoints have names too.
+      const svc = snap.quads.find(q => q.predicate.value === RDF_TYPE && q.object.value === 'http://jena.apache.org/fuseki#Service')?.subject.value;
+      const service = snap.quads.find(q => q.subject.value === svc && q.predicate.value === 'http://jena.apache.org/fuseki#name')?.object.value;
       return html`<section class="ib-new ib-index-panel" aria-label="Index">
         <dl class="ib-settings">
           <div><dt>Name</dt><dd>${def.indexId ?? ''}</dd></div>
