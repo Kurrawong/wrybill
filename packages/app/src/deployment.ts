@@ -12,6 +12,8 @@
  *
  * - `endpoint`: the SPARQL endpoint a first visit connects to, Direct. Relative to the file.
  * - `start`: the app path a first visit opens instead of the Open page.
+ * - `labelCache`: the label cache asked for IRIs the endpoint has no label for (see labels.ts),
+ *   or "" to ask the endpoint only.
  * - `lucene`: for that endpoint, the Jena-Lucene scope's index names, and the search form used
  *   until the visitor saves their own: a URL relative to the file, or the form itself, as the
  *   JSON-LD that the form editor's Download button writes.
@@ -23,6 +25,7 @@
 export interface Deployment {
   endpoint?: string;
   start?: string;
+  labelCache?: string;
   lucene?: { instance: string; reference?: string; form?: unknown };
 }
 
@@ -79,6 +82,10 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     if (typeof j.start === 'string' && j.start.startsWith('/') && !j.start.startsWith('//')) out.start = j.start;
     else problems.push('start is not a path starting with /');
   }
+  if (j.labelCache !== undefined) {
+    if (j.labelCache === '') out.labelCache = '';
+    else out.labelCache = url('labelCache', j.labelCache);
+  }
   if (j.lucene !== undefined) {
     const l = j.lucene as Record<string, unknown>;
     if (!l || typeof l !== 'object' || Array.isArray(l)) problems.push('lucene is not an object');
@@ -92,7 +99,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       else if (l.form !== undefined) problems.push('lucene.form is neither a URL nor a form');
     }
   }
-  const known = new Set(['endpoint', 'start', 'lucene']);
+  const known = new Set(['endpoint', 'start', 'labelCache', 'lucene']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;

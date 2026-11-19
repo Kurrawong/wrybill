@@ -562,9 +562,11 @@ function estimatedCardHeight(): number {
 /**
  * The largest of SIZES whose cards fit between the top of the results and the bottom of the
  * window, leaving room for the pager. Cards are taken as `cardHeight` tall, or else as tall as
- * the drawn ones on average. The smallest size when none fits.
+ * the drawn ones on average. The smallest size when none fits. On a narrow window, 10.
  */
 function fitSize(el: HTMLElement, cardHeight?: number): number {
+  // A phone fits a card or two below the form's header; there, the page scrolls instead.
+  if (matchMedia('(max-width: 760px)').matches) return SIZES[1];
   const results = el.querySelector<HTMLElement>('.s-results');
   const drawn = [...el.querySelectorAll<HTMLElement>('.hits > .hit')];
   const h = cardHeight ?? (drawn.length ? drawn.reduce((a, x) => a + x.getBoundingClientRect().height, 0) / drawn.length : estimatedCardHeight());
@@ -948,6 +950,7 @@ function drawBar(el: HTMLElement) {
     bar.innerHTML = String(html`
       <span class="pill accent" title="${`luc:query on ${page.index}`}">Lucene</span>
       <span class="${page.busy ? 'meta busy' : 'meta'}" aria-live="polite" aria-busy="${String(page.busy)}">${page.busy && !page.ms ? 'Searching…' : `${page.total} ${page.total === 1 ? 'hit' : 'hits'}`}</span>
+      <button class="btn s-filters" type="button" data-tray="open" aria-expanded="${String(trayOpen(el))}" aria-controls="l-facets">${page.editing ? 'Form' : 'Filters'}</button>
       <span class="spacer"></span>
       ${!page.busy && page.ms > 0 && html`<span class="meta">${`${(page.ms / 1000).toFixed(2)} s`}</span>`}
       ${sortable.length > 0 && html`<select aria-label="Sort by" data-key="sort" data-sort>
@@ -1187,10 +1190,30 @@ function blockLabel(id: string): string {
   return (b.joinPredicate && valueLabels.get(b.joinPredicate)) || words(b.name);
 }
 
+// ---------- the form as a tray on narrow windows ----------
+
+/**
+ * Below 760px the form is a tray over the results, as on the browser scope's Search page,
+ * opened from the Filters button in the bar. Wider, the tray head and the button are hidden.
+ */
+const trayOpen = (el: HTMLElement) => !!el.querySelector('.lucene.tray-open');
+
+function trayHead(): SafeHtml {
+  return html`<div class="s-tray-head"><span class="meta">${`${page.total} ${page.total === 1 ? 'hit' : 'hits'}`}</span><button class="btn sm" type="button" data-tray="close">Done</button></div>`;
+}
+
+function setTray(el: HTMLElement, open: boolean) {
+  const doc = el.querySelector<HTMLElement>('.lucene');
+  if (!doc || doc.classList.contains('tray-open') === open) return;
+  doc.classList.toggle('tray-open', open);
+  el.querySelector('[data-tray="open"]')?.setAttribute('aria-expanded', String(open));
+  el.querySelector<HTMLElement>(open ? '.s-facets [data-tray="close"]' : '[data-tray="open"]')?.focus();
+}
+
 async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   const aside = el.querySelector<HTMLElement>('.s-facets');
   if (!aside || !page.form) return;
-  if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(editor(ctx)); }); return; }
+  if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${editor(ctx)}`); }); return; }
   const items = page.form.items.map((it, n) => ({ it, n, f: fieldOf(it.field) })).filter(x => !x.it.hidden && x.f);
   // A nested block's shown fields form one group, where the first of them falls: their
   // clauses share one CQL subtree, so they must match on the same child record.
@@ -1215,7 +1238,7 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   if (!alive(el)) return;
   const filtering = page.typed.size || [...page.ticked.values(), ...page.pairs.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
   keepFocus(el, () => {
-    aside.innerHTML = String(html`${drawn}${filtering && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
+    aside.innerHTML = String(html`${trayHead()}${drawn}${filtering && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
   });
   drawSuggest(el);
 }
@@ -1395,7 +1418,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
       </header>
       <div class="s-bar"></div>
       <div class="s-body">
-        <aside class="s-facets" aria-label="Search form"></aside>
+        <aside class="s-facets" id="l-facets" aria-label="Search form"></aside>
         <section class="s-results"></section>
       </div>
       ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
@@ -1643,6 +1666,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
 
   el.onkeydown = e => {
     const t = e.target as HTMLInputElement;
+    if (e.key === 'Escape' && trayOpen(el) && !page.suggest) { setTray(el, false); return; }
     const s = page.suggest;
     if (!s || t.dataset.typed !== s.field) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1667,6 +1691,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     const b = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!b || b.disabled) return;
     const d = b.dataset;
+    if (d.tray) { setTray(el, d.tray === 'open'); return; }
     if (d.expand) {
       const set = page.expanded.get(d.expand) ?? new Set<string>();
       if (set.has(d.parent!)) set.delete(d.parent!); else set.add(d.parent!);
@@ -1696,6 +1721,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       page.editing = !page.editing;
+      // On a narrow window the editor is in the tray; open it with the editor, close it after.
+      if (matchMedia('(max-width: 760px)').matches) setTray(el, page.editing);
       b.setAttribute('aria-pressed', String(page.editing));
       b.className = page.editing ? 'btn primary' : 'btn';
       void drawForm(el, ctx);

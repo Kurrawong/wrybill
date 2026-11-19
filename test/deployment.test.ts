@@ -58,6 +58,12 @@ describe('wrybill.json', () => {
     expect(d.lucene).toEqual({ instance: 'default', form });
   });
 
+  it('takes a label cache, or none', () => {
+    expect(parseDeployment({ labelCache: '' }, file)).toEqual({ labelCache: '' });
+    expect(parseDeployment({ labelCache: 'https://labels.example.org/' }, file)).toEqual({ labelCache: 'https://labels.example.org/' });
+    expect(() => parseDeployment({ labelCache: 3 }, file)).toThrow('labelCache is not a URL');
+  });
+
   it('accepts an empty file', () => {
     expect(parseDeployment({}, file)).toEqual({});
   });

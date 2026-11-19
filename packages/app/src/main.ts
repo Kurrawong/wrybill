@@ -28,7 +28,7 @@ import './app.css';
 import { currentColors, effectiveTheme } from './palette.ts';
 import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
-import { labelsFor } from './labels.ts';
+import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
 import { loadDeployment } from './deployment.ts';
 
@@ -1279,6 +1279,7 @@ const openHooks: OpenHooks = {
 keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
+if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 if (firstVisit && shipped?.endpoint) Object.assign(state, { mode: 'sparql', via: 'direct', endpoint: shipped.endpoint });
 ttl.value = state.text;
 endpointInput.value = state.endpoint;
