@@ -5,7 +5,7 @@ import { argsFromArgumentSet, argsFromSearch, missingArgs, queryKind, toolBody, 
 import { firstSentence, queryHref, queryPath } from '../packages/app/src/query-pages.ts';
 import { irisIn } from '../packages/app/src/tool-page.ts';
 import { parseDev, safeBack, slugsForPart } from '../packages/app/src/dev.ts';
-import { docLink } from '../packages/app/src/docs-links.ts';
+import { docLink, docUrl } from '../packages/app/src/docs-links.ts';
 
 /** The app as one site: settings, routes, sqlib tool arguments, dev marks and doc links. */
 
@@ -179,5 +179,13 @@ describe('doc links', () => {
     expect(a).toContain('aria-label="luc:match docs"');
     expect(a).toContain('target="_blank"');
     expect(docLink('lucene.sort', 'Sort', docs)).toBe('');
+  });
+
+  it('uses a mapped URL before the app\'s own, and no link for ""', () => {
+    const docs = { 'lucene.source.query': '', 'lucene.source.ref': 'https://example.org/ref' };
+    expect(docUrl('lucene.source.ref', 'https://default', docs)).toBe('https://example.org/ref');
+    expect(docUrl('lucene.source.distinct', 'https://default', docs)).toBe('https://default');
+    expect(docUrl('lucene.source.query', 'https://default', docs)).toBeUndefined();
+    expect(parseDeployment({ docs: { 'lucene.source.query': '' } }, file).docs).toEqual({ 'lucene.source.query': '' });
   });
 });

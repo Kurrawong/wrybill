@@ -85,5 +85,9 @@ The app's components carry `data-part` names, such as `query-page`, `tool-check`
 | `lucene.facet.hierarchy` | A list of terms under their parents |
 | `lucene.sort` | The sort menu |
 | `lucene.paging` | The pager |
+| `lucene.source.distinct`, `lucene.source.ref`, `lucene.source.query`, `lucene.source.schemes` | The **?** beside the designer's value source for a list, by kind. Without a URL here, the app's own link |
+| `lucene.refField` | The **?** beside the designer's reference-index field. Without a URL here, the app's own link |
+
+A key mapped to `""` has no link, the app's own included.
 
 The designer's search box section names the index's `idx:defaultSearch` fields as **Index defaults**, and the alternative, **Chosen at query time**, which sends the chosen fields with each query in place of the index defaults.

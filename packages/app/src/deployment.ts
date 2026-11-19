@@ -162,7 +162,11 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     if (!d || typeof d !== 'object' || Array.isArray(d)) problems.push('docs is not an object');
     else {
       out.docs = {};
-      for (const [k, v] of Object.entries(d)) { const u = url(`docs.${k}`, v); if (u) out.docs[k] = u; }
+      for (const [k, v] of Object.entries(d)) {
+        if (v === '') { out.docs[k] = ''; continue; }
+        const u = url(`docs.${k}`, v);
+        if (u) out.docs[k] = u;
+      }
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');

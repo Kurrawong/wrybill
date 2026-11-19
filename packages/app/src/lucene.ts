@@ -13,7 +13,7 @@ import { labelsFor } from './labels.ts';
 import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 import { currentPath, siteHref } from './base.ts';
-import { docLink, type DocKey } from './docs-links.ts';
+import { docLink, docUrl, type DocKey } from './docs-links.ts';
 
 /** The search page with its form designer open. */
 export const DESIGN_PATH = '/search/design';
@@ -1374,7 +1374,7 @@ function sourceEditor(it: FormItem, i: number, f: IndexField): SafeHtml {
         ${!src && html`<option value="" selected>Values from…</option>`}
         ${menu.map(o => html`<option value="${o.kind}" title="${o.title}"${src?.kind === o.kind && html` selected`}${o.kind === 'distinct' && !f.facetable && html` disabled`}>${o.label}</option>`)}
       </select>
-      ${chosen && html`<a class="e-help" href="${chosen.docs}" target="_blank" rel="noopener" title="${chosen.title}" aria-label="${`About ${chosen.label}`}">?</a>`}
+      ${chosen && docUrl(`lucene.source.${chosen.kind}`, chosen.docs) && html`<a class="e-help" href="${docUrl(`lucene.source.${chosen.kind}`, chosen.docs)}" target="_blank" rel="noopener" title="${chosen.title}" aria-label="${`About ${chosen.label}`}">?</a>`}
     </div>
     ${src?.kind === 'schemes' && html`<div class="e-list">${schemes.length ? schemes.map(s => html`<label class="facet-row"><input type="checkbox" data-scheme="${i}" value="${s.iri}"${src.schemes.includes(s.iri) && html` checked`}><span class="facet-label" title="${s.iri}">${s.label}</span><span class="facet-n">${s.concepts}</span></label>`) : html`<p class="meta">No schemes</p>`}</div>`}
     ${src?.kind === 'query' && html`<textarea class="e-query" data-key="${`q:${i}`}" data-query="${i}" rows="6" spellcheck="false" aria-label="SELECT ?value ?label" placeholder="SELECT ?value ?label WHERE { … }">${src.query}</textarea>`}
@@ -1392,7 +1392,7 @@ function refScope(i: number, src: Extract<ValueSource, { kind: 'ref' }>, typeahe
         <option value=""${!src.field && html` selected`}>${typeahead ? 'Field…' : 'Any entity'}</option>
         ${ref.fields.filter(x => x.type === 'KEYWORD').map(x => html`<option value="${x.iri}" title="${refFieldTitle(ref.id, x, compactIri)}"${src.field === x.iri && html` selected`}>${x.name}</option>`)}
       </select>
-      ${field && html`<a class="e-help" href="${REF_FIELD_DOCS}" target="_blank" rel="noopener" title="${refFieldTitle(ref.id, field, compactIri)}" aria-label="${`About ${field.name}`}">?</a>`}
+      ${field && docUrl('lucene.refField', REF_FIELD_DOCS) && html`<a class="e-help" href="${docUrl('lucene.refField', REF_FIELD_DOCS)}" target="_blank" rel="noopener" title="${refFieldTitle(ref.id, field, compactIri)}" aria-label="${`About ${field.name}`}">?</a>`}
       </div>
       ${src.field && fieldOf(src.field, ref)?.facetable && html`<div class="e-list" data-ref-values="${i}">${refFieldValues(i, src)}</div>`}
       ${typeahead && html`<select data-key="${`rp:${i}`}" data-ref-prefix="${i}" aria-label="Typeahead field">
