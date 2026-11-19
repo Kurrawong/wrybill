@@ -1,6 +1,6 @@
 import { html } from '@wrybill/render';
 import {
-  CONFIG_BASE, DefinitionClient, SKOLEM, configTurtle, fieldNameFor, notEditable, readProfile, suggestField,
+  CONFIG_BASE, DefinitionClient, SKOLEM, SUGGESTION_RULES, configTurtle, fieldNameFor, notEditable, readProfile, suggestField,
   type Breach, type ExportBundle, type FieldSuggestion, type NotEditable, type Quad, type ValueProfile, type Row, type Runner,
 } from '@wrybill/core';
 import { fieldEditor, readFieldEditor } from './index-editors.ts';
@@ -53,8 +53,15 @@ const FILTER_FROM = 8;
 interface ClassRow { iri: string; instances: number; example?: string }
 interface Profile { sampled: number; props: ValueProfile[] }
 
-/** A set of controlled terms in the reference index, keyed by its concept scheme, with the instance fields whose values are in it. */
-export interface TermSet { scheme: string; terms?: number; users: { cls: string; path: string; field: string }[] }
+/** A set of controlled terms in the reference index, keyed by its concept scheme. Which instance fields use it is worked out from the data. */
+export interface TermSet { scheme: string; terms?: number }
+
+/** A concept scheme in the source, with its label and how many concepts name it. */
+interface SourceScheme { iri: string; label: string; concepts: number }
+/** For one class and property: the schemes of its terms, how many, and how many the reference index covers. */
+interface SchemeUse { scheme: string; terms: number; covered: number }
+/** A term-valued instance field whose terms are not all covered by a reference index: a warning, not a check. */
+interface Warning { field: string; cls: string; scheme: string; missing: number }
 
 let builder: Promise<Builder> | undefined;
 let builderUrl: string | undefined;
@@ -66,7 +73,9 @@ let showProblems = false;
 let newOpen = false;
 let status = '';
 let termSets: TermSet[] = [];
-let schemeSizes: Map<string, number> | undefined;
+let sourceSchemes: { source: string; rows?: SourceScheme[] } | undefined;
+const schemeUses = new Map<string, SchemeUse[] | 'loading'>();
+let showWarnings = false;
 /** A form whose typed values the next redraw drops, after it was submitted: `form|key|`. */
 let dropForm: string | undefined;
 /** The store as last read, and what is drawn from it; replaced after each change. */
@@ -99,9 +108,8 @@ async function save(b: Builder) {
 async function refresh(b: Builder) {
   const quads = await b.store.quads();
   const { instance, reference } = indexesOf(quads);
-  // Term sets whose fields are gone, or with no reference index, are dropped.
-  const fields = new Set(quads.filter(q => q.predicate.value === 'urn:jena:lucene:index#field').map(q => q.object.value));
-  termSets = reference ? termSets.map(t => ({ ...t, users: t.users.filter(u => fields.has(u.field)) })).filter(t => t.users.length) : [];
+  // Term sets go with the reference index.
+  termSets = reference ? termSets.map(({ scheme, terms }) => ({ scheme, terms })) : [];
   snap = {
     quads, def: instance, ref: reference, extras: instance || reference ? notEditable(quads) : [],
     ttl: instance || reference ? configTurtle(quads, { ...DEFINITION_PREFIXES, ...registryPrefixes(), ...b.prefixes }) : '',
@@ -203,10 +211,24 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     ? html`the entity itself`
     : html`${o.path.map((s, i) => html`${i > 0 && ' › '}${s.inverse ? '‹ ' : ''}${link(s.iri, label(s.iri))}`)}`);
 
-  // Classes, once per source.
+  // Classes and concept schemes, once per source.
   if (hooks.source && hooks.runner && classes?.source !== hooks.source) {
     classes = { source: hooks.source };
     profiles.clear();
+    schemeUses.clear();
+    sourceSchemes = { source: hooks.source };
+    const srcS = hooks.source;
+    hooks.runner.select('wrybill-schemes').then(rows => {
+      if (sourceSchemes?.source !== srcS) return;
+      const by = new Map<string, SourceScheme>();
+      for (const r of rows) {
+        const iri = r.scheme!.value;
+        if (!by.has(iri)) by.set(iri, { iri, label: r.label?.value ?? '', concepts: Number(r.concepts?.value ?? 0) });
+        if (r.label?.value) labels.set(iri, by.get(iri)!.label || r.label.value);
+      }
+      sourceSchemes.rows = [...by.values()].sort((a, b) => (a.label || a.iri).localeCompare(b.label || b.iri));
+      draw();
+    }, () => { if (sourceSchemes?.source === srcS) { sourceSchemes.rows = []; draw(); } });
     const src = hooks.source;
     hooks.runner.select('wrybill-profile-classes', { limits: { 1: CLASS_LIMIT } }).then(rows => {
       if (classes?.source !== src) return;
@@ -259,6 +281,55 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     }, e => { profiles.set(k, { error: (e as Error).message }); draw(); });
   }
   const profiled = (cls: string, list: string) => { const p = profiles.get(`${cls}|${list}`); return p && p !== 'loading' && !('error' in p) ? p : undefined; };
+
+  /** The classes the reference index's shapes target; a class no resource has when there is no reference index, so nothing counts as covered. */
+  const targets = () => [...new Set(snap.ref?.shapes.flatMap(s => s.targetClasses) ?? [])].sort();
+
+  /** The schemes of the terms a class's property reaches, with how many the reference index covers; loaded once per reference index. */
+  function schemesOf(cls: string, prop: string): SchemeUse[] | undefined {
+    const tg = targets();
+    const k = `${cls}|${prop}|${tg.join(' ')}`;
+    const have = schemeUses.get(k);
+    if (have) return have === 'loading' ? undefined : have;
+    if (!hooks.runner) return undefined;
+    schemeUses.set(k, 'loading');
+    const u = (v: string) => ({ type: 'uri' as const, value: v });
+    hooks.runner.select('wrybill-profile-schemes', {
+      tables: [
+        { vars: ['class'], rows: [{ class: u(cls) }] }, { vars: ['property'], rows: [{ property: u(prop) }] },
+        { vars: ['target'], rows: (tg.length ? tg : ['urn:wrybill:none']).map(x => ({ target: u(x) })) },
+      ],
+      limits: { 1: SAMPLE_SIZE },
+    }).then(rows => {
+      schemeUses.set(k, rows.map(r => ({ scheme: r.scheme!.value, terms: Number(r.terms?.value ?? 0), covered: Number(r.coveredTerms?.value ?? 0) })));
+      draw();
+    }, () => { schemeUses.set(k, []); });
+    return undefined;
+  }
+
+  const isTerms = (x: ValueProfile) => x.terms * 2 >= x.values && x.terms > 0;
+
+  /** The bound instance fields whose values are terms, by class and property, with the schemes they use when known. */
+  function termFields(): { cls: string; prop: string; field: string; uses?: SchemeUse[] }[] {
+    const out: { cls: string; prop: string; field: string; uses?: SchemeUse[] }[] = [];
+    for (const s of snap.def?.shapes ?? []) for (const cls of s.targetClasses) {
+      profile(cls, '');
+      for (const o of s.occurrences) {
+        if (o.self || o.path.length !== 1 || o.path[0].inverse) continue;
+        const x = profiled(cls, '')?.props.find(p => p.property === o.path[0].iri);
+        if (x && isTerms(x)) out.push({ cls, prop: o.path[0].iri, field: o.field, uses: schemesOf(cls, o.path[0].iri) });
+      }
+    }
+    return out;
+  }
+
+  /** Term-valued fields whose schemes' terms no reference index covers. */
+  function warnings(): Warning[] {
+    return termFields().flatMap(f => (f.uses ?? []).filter(u => u.covered < u.terms).map(u => ({ field: f.field, cls: f.cls, scheme: u.scheme, missing: u.terms - u.covered })));
+  }
+
+  /** Whether to show the reference index first: as the address says, else when the source has schemes and there is no reference index yet. */
+  const refFirst = () => (params().get('first') ? params().get('first') === 'ref' : !!sourceSchemes?.rows?.length && !snap.ref);
 
   /** Runs one change: Working… while it runs, then a new snapshot, saved, drawn and checked. */
   async function act(f: () => Promise<unknown>) {
@@ -346,6 +417,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   function bar(def: IndexDefinition | undefined, ttlOn: boolean) {
     const n = breaches?.length;
+    const warnList = warnings();
     const any = !!(def || snap.ref);
     return html`<div class="ib-bar">
       ${busy ? html`<span class="muted ib-checks" role="status">Working…</span>`
@@ -353,15 +425,17 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         : breaches === undefined ? html`<span class="muted ib-checks">Checking…</span>`
         : n === 0 ? html`<span class="ib-checks good" title="${`${b.store.checks.length} check queries`}">✓ Checks pass</span>`
         : html`<button type="button" class="link ib-checks bad" data-problems aria-expanded="${showProblems}">${n} ${n === 1 ? 'problem' : 'problems'}</button>`}
+      ${warnList.length > 0 && html`<button type="button" class="link ib-warn" data-warnings aria-expanded="${showWarnings}">⚠ ${warnList.length} ${warnList.length === 1 ? 'warning' : 'warnings'}</button>`}
       <span class="ib-actions">
         ${!ttlOn && html`<button type="button" class="btn" data-download${!any && html` disabled`}>Download config.ttl</button>`}
         <label class="btn ib-upload">Upload<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
         <button type="button" class="btn" data-prefixes>Prefixes</button>
-        <button type="button" class="link" data-swap aria-pressed="${flag('swap')}">Swap panels</button>
+        <button type="button" class="link" data-swap aria-pressed="${refFirst()}">Swap panels</button>
         <button type="button" class="link" data-ttl aria-pressed="${ttlOn}">${ttlOn ? 'Hide config.ttl' : 'Show config.ttl'}</button>
       </span>
       <span class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></span>
     </div>
+    ${showWarnings && warnList.length ? html`<ul class="ib-problems ib-warnings">${warnList.map(w => html`<li><span class="ib-chip inst">${fieldOf(w.field)?.name ?? c(w.field)} · ${label(w.cls)}</span> ${link(w.scheme, label(w.scheme))} <span class="muted">${w.missing} ${w.missing === 1 ? 'term' : 'terms'} not in a reference index</span></li>`)}</ul>` : ''}
     ${showProblems && n ? html`<ul class="ib-problems">${breaches!.map(x => html`<li><span class="mono">${x.rule}</span> ${x.focus && link(x.focus)} ${x.detail}</li>`)}</ul>` : ''}`;
   }
 
@@ -397,10 +471,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   }
 
   function panels(def: IndexDefinition | undefined, extras: NotEditable[]) {
-    return html`<div class="ib-panels${flag('swap') ? ' swapped' : ''}">
+    return html`<div class="ib-panels${refFirst() ? ' swapped' : ''}">
       <section class="ib-panel ib-inst" aria-labelledby="ib-h-inst">
         <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-inst">Instance index</h2>
           ${def && html`<span class="mono muted">${def.indexId ?? ''}</span>`}
+          <span class="ib-key"><span class="ib-chip sug">Suggested</span> by a <button type="button" class="link" data-rules>rule</button></span>
           <button type="button" class="link ib-ex" data-examples aria-pressed="${flag('ex')}">${flag('ex') ? 'Hide examples' : 'Examples'}</button></header>
         ${classView(def, extras)}
       </section>
@@ -561,8 +636,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   function suggestion(cls: string, key: string, x: ValueProfile, def: IndexDefinition | undefined) {
     const s = suggested(cls, key, x, def);
     const rule = s.existing ? `same path on another class → ${s.existing.name}` : `${s.sug!.reason}, ${x.distinct} distinct → ${typeLabel(s.sug!.type)}`;
-    return html`<span class="ib-sugbox"><span class="ib-chip sug" title="${s.existing ? s.existing.iri : fieldIri(s.spec.name)}">Suggested: ${s.existing ? s.existing.name : `${s.spec.name} · ${suggestionText(s.sug!)}`}</span>
-      <span class="ib-rule">Rule: ${rule}</span></span>
+    // The rule is on hover and focus, so each row carries one chip and no line of text.
+    return html`<span class="ib-chip sug" tabindex="0" title="${`Rule: ${rule}`}" aria-label="${`Suggested: ${s.existing ? s.existing.name : `${s.spec.name}, ${suggestionText(s.sug!)}`}. Rule: ${rule}`}">Suggested: ${s.existing ? s.existing.name : `${s.spec.name} · ${suggestionText(s.sug!)}`}</span>
       <button type="button" class="link" data-rowedit="${`${cls}|${key}`}">Change</button>`;
   }
 
@@ -580,20 +655,31 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** On a bound row whose values are controlled terms: the term sets they are in, or the offer to index them for lookup. */
   function termOffer(cls: string, key: string, x: ValueProfile, field: string) {
     const path = parsePath(key);
-    if (!(x.terms * 2 >= x.values && x.terms > 0) || path.length !== 1 || path[0].inverse) return '';
-    const sets = termSets.filter(t => t.users.some(u => u.cls === cls && u.path === key));
-    if (sets.length) return html`<span class="ib-chip ref">→ ${sets.map(t => label(t.scheme)).join(', ')}</span>`;
-    return html`<button type="button" class="ib-offer" data-terms="${key}" data-cls="${cls}" data-field="${field}">Index these terms for lookup?</button>`;
+    if (!isTerms(x) || path.length !== 1 || path[0].inverse) return '';
+    if (!snap.ref) return html`<button type="button" class="ib-offer" data-terms="${key}" data-cls="${cls}" data-field="${field}">Index these terms for lookup?</button>`;
+    // With a reference index, the schemes it covers; one it does not is a warning in the bar.
+    const covered = (schemesOf(cls, path[0].iri) ?? []).filter(u => u.covered >= u.terms);
+    return covered.length > 0 && html`<span class="ib-chip ref" title="In the reference index">→ ${covered.map(u => label(u.scheme)).join(', ')}</span>`;
   }
 
   function refView() {
     const ref = snap.ref;
-    if (!ref) return html`<p class="ib-none">None</p>`;
+    const schemes = sourceSchemes?.rows ?? [];
+    if (!ref) {
+      if (!schemes.length) return html`<p class="ib-none">None</p>`;
+      // Start with the reference data: one click proposes the standard term shape for every scheme found.
+      return html`<div class="ib-card ib-termset ib-start">
+        <div class="ib-meta">${schemes.map(s => html`<span class="ib-chip ref-soft" title="${s.iri}">${s.label || c(s.iri)} · ${s.concepts}</span>`)}</div>
+        <button type="button" class="btn ib-start-btn" data-startref${!snap.def && html` disabled title="Create the index first"`}>Index ${schemes.length} ${schemes.length === 1 ? 'scheme' : 'schemes'} for lookup</button>
+      </div>`;
+    }
+    const uses = termFields();
+    const usedBy = (scheme: string) => uses.filter(f => f.uses?.some(u => u.scheme === scheme && u.covered > 0));
     return html`${termSets.length ? html`<div class="ib-cards">${termSets.map(t => html`<article class="ib-card ib-termset">
         <header class="ib-card-head"><div class="ib-title"><span class="ib-label">${link(t.scheme, label(t.scheme))}</span></div>
-          <span class="ib-count" title="Terms">${(t.terms ?? schemeSizes?.get(t.scheme))?.toLocaleString() ?? ''}</span>
+          <span class="ib-count" title="Terms">${(t.terms ?? schemes.find(s => s.iri === t.scheme)?.concepts)?.toLocaleString() ?? ''}</span>
           <button type="button" class="link danger" data-unset="${t.scheme}">Remove</button></header>
-        <div class="ib-meta"><span class="muted">Used by</span> ${t.users.map(u => html`<span class="ib-chip inst" title="${u.field}">${fieldOf(u.field)?.name ?? c(u.field)} · ${label(u.cls)}</span>`)}</div>
+        ${usedBy(t.scheme).length > 0 && html`<div class="ib-meta"><span class="muted">Used by</span> ${usedBy(t.scheme).map(u => html`<span class="ib-chip inst" title="${u.field}">${fieldOf(u.field)?.name ?? c(u.field)} · ${label(u.cls)}</span>`)}</div>`}
       </article>`)}</div>` : html`<p class="ib-none">No term sets</p>`}
       <ul class="ib-props ib-reffields">${ref.fields.map(f => html`<li class="ib-prop ib-path-row">
         <span>${ref.shapes.flatMap(s => s.occurrences.filter(o => o.field === f.iri)).map((o, i) => html`${i > 0 && ', '}${pathLinks(o)}`)}</span>
@@ -661,31 +747,37 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  /** Indexes the terms a field's values are: makes the reference index if there is none, and records their schemes as term sets. */
-  async function indexTerms(cls: string, key: string, field: string) {
-    if (!hooks.runner) return;
-    const prop = parsePath(key)[0].iri;
-    const rows = await hooks.runner.select('wrybill-profile-schemes', {
-      tables: [{ vars: ['class'], rows: [{ class: { type: 'uri', value: cls } }] }, { vars: ['property'], rows: [{ property: { type: 'uri', value: prop } }] }],
-      limits: { 1: SAMPLE_SIZE },
-    });
-    if (!rows.length) throw new Error('No schemes');
-    // The label properties the terms have: the reference fields are fed from those.
+  /** Makes the reference index, when there is none, fed from the label properties the source's concepts have. */
+  async function ensureReference() {
+    if (!hooks.runner) throw new Error('No data');
     const termProps = await hooks.runner.select('wrybill-profile-properties', {
       tables: [{ vars: ['class'], rows: [{ class: { type: 'uri', value: SKOS_CONCEPT } }] }], limits: { 1: SAMPLE_SIZE },
     }).catch(() => [] as Row[]);
     await ensureReferenceIndex(b, termProps.map(r => r.p!.value).filter(p => TERM_LABELS.includes(p)));
-    if (!schemeSizes) {
-      const all = await hooks.runner.select('wrybill-schemes').catch(() => [] as Row[]);
-      schemeSizes = new Map(all.map(r => [r.scheme!.value, Number(r.concepts?.value ?? 0)]));
-    }
-    for (const r of rows) {
-      const scheme = r.scheme!.value;
-      let t = termSets.find(x => x.scheme === scheme);
-      if (!t) termSets.push((t = { scheme, terms: schemeSizes.get(scheme), users: [] }));
-      if (!t.users.some(u => u.cls === cls && u.path === key)) t.users.push({ cls, path: key, field });
-    }
+  }
+
+  const addTermSets = (schemes: string[]) => {
+    for (const scheme of schemes) if (!termSets.some(x => x.scheme === scheme)) termSets.push({ scheme, terms: sourceSchemes?.rows?.find(s => s.iri === scheme)?.concepts });
+  };
+
+  /** Indexes the terms a field's values are: makes the reference index if there is none, and lists their schemes as term sets. */
+  async function indexTerms(cls: string, key: string) {
+    if (!hooks.runner) return;
+    const prop = parsePath(key)[0].iri;
+    const rows = await hooks.runner.select('wrybill-profile-schemes', {
+      tables: [{ vars: ['class'], rows: [{ class: { type: 'uri', value: cls } }] }, { vars: ['property'], rows: [{ property: { type: 'uri', value: prop } }] }, { vars: ['target'], rows: [{ target: { type: 'uri', value: SKOS_CONCEPT } }] }],
+      limits: { 1: SAMPLE_SIZE },
+    });
+    if (!rows.length) throw new Error('No schemes');
+    await ensureReference();
+    addTermSets(rows.map(r => r.scheme!.value));
     void fetchLabels(rows.map(r => r.scheme!.value));
+  }
+
+  /** Starts from the reference data: the reference index, with every scheme in the source as a term set. */
+  async function startReference() {
+    await ensureReference();
+    addTermSets((sourceSchemes?.rows ?? []).map(s => s.iri));
   }
 
   el.onclick = e => {
@@ -696,16 +788,19 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!btn) return;
     const d = btn.dataset;
     const def = snap.def;
-    const viewOnly = d.view || d.toggle || d.step || d.inv || d.problems !== undefined || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined;
+    const viewOnly = d.view || d.toggle || d.step || d.inv || d.problems !== undefined || d.warnings !== undefined || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined;
     if (busy && !viewOnly) return;
     if (d.view) { setParams(p => { if (d.view === 'fields') p.set('view', 'fields'); else p.delete('view'); }); draw(); }
     else if (d.toggle) { toggleListed('open', d.toggle); draw(); }
     else if (d.step) { toggleListed('step', d.step); draw(); }
     else if (d.inv) { toggleListed('inv', d.inv); draw(); }
     else if (d.ttl !== undefined) { setParams(p => { if (p.get('ttl') === '0') p.delete('ttl'); else p.set('ttl', '0'); }); draw(); }
-    else if (d.swap !== undefined) { setParams(p => { if (p.get('swap') === '1') p.delete('swap'); else p.set('swap', '1'); }); draw(); }
+    else if (d.swap !== undefined) { const ref = refFirst(); setParams(p => p.set('first', ref ? 'inst' : 'ref')); draw(); }
+    else if (d.warnings !== undefined) { showWarnings = !showWarnings; draw(); }
+    else if (d.startref !== undefined) void act(startReference).then(() => { setParams(p => p.delete('first')); draw(); });
     else if (d.examples !== undefined) { setParams(p => { if (p.get('ex') === '1') p.delete('ex'); else p.set('ex', '1'); }); draw(); }
     else if (d.prefixes !== undefined) showPrefixes();
+    else if (d.rules !== undefined) showRules();
     else if (d.index && def && !shapeFor(def, d.index)) {
       const cls = d.index;
       void act(() => indexClass(b, def.iri, cls)).then(() => { if (!listed('open').has(cls)) { setParams(p => p.append('open', cls)); draw(); } });
@@ -713,7 +808,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const s = shapeFor(def, d.skip);
       if (s && (!s.occurrences.length || confirm(`Remove ${label(d.skip)} and its ${s.occurrences.length} ${s.occurrences.length === 1 ? 'binding' : 'bindings'}?`))) void act(() => skipClass(b, s.iri));
     } else if (d.unbind && d.field) void act(() => unbind(b, d.unbind!, d.field!));
-    else if (d.terms && d.cls && d.field) { const { terms, cls, field } = d; void act(() => indexTerms(cls, terms, field)); }
+    else if (d.terms && d.cls) { const { terms, cls } = d; void act(() => indexTerms(cls, terms)); }
     else if (d.unset) { const scheme = d.unset; void act(async () => { termSets = termSets.filter(x => x.scheme !== scheme); }); }
     else if (d.download !== undefined) download();
     else if (d.editField) { editing = d.editField; draw(); }
@@ -804,8 +899,24 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   draw();
 }
 
+/** The suggestion rules, in the order they are tried, in a dialog. */
+function showRules() {
+  document.querySelector('dialog.rules-dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'prefix-dialog rules-dialog';
+  d.innerHTML = String(html`<form method="dialog">
+    <header class="pd-head"><h2>Suggestion rules</h2><button class="link" value="close">Close</button></header>
+    <table class="pd-table"><thead><tr><th>Values sampled</th><th>Suggested</th></tr></thead><tbody>
+      ${SUGGESTION_RULES.map(r => html`<tr><td>${r.when}</td><td>${r.gives}</td></tr>`)}
+    </tbody></table>
+  </form>`);
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+}
+
 /** For tests: forget the builder, the profiles and the labels. */
 export function resetIndexBuilder() {
   builder = undefined; builderUrl = undefined; classes = undefined; profiles.clear(); labels.clear(); breaches = undefined; status = ''; newOpen = false;
-  snap = { quads: [], extras: [], ttl: '' }; busy = false; editing = undefined; rowEditing = undefined; termSets = [];
+  snap = { quads: [], extras: [], ttl: '' }; busy = false; editing = undefined; rowEditing = undefined; termSets = []; sourceSchemes = undefined; schemeUses.clear();
 }

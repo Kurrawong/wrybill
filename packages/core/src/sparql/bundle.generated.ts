@@ -2260,20 +2260,27 @@ export const BUNDLE: ExportBundle = {
     },
     "wrybill-profile-schemes": {
       "template": {
-        "text": "SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  VALUES ?property { UNDEF }\n  ?s ?property ?o .\n  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .\n} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme",
+        "text": "SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  VALUES ?property { UNDEF }\n  ?s ?property ?o .\n  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .\n  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }\n} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme",
         "slots": [
           {
-            "start": 76,
-            "end": 99,
+            "start": 120,
+            "end": 143,
             "vars": [
               "class"
             ]
           },
           {
-            "start": 129,
-            "end": 155,
+            "start": 173,
+            "end": 199,
             "vars": [
               "property"
+            ]
+          },
+          {
+            "start": 295,
+            "end": 319,
+            "vars": [
+              "target"
             ]
           }
         ],
@@ -2288,8 +2295,8 @@ export const BUNDLE: ExportBundle = {
         {
           "name": "1",
           "kind": "limit",
-          "start": 114,
-          "end": 124
+          "start": 158,
+          "end": 168
         }
       ],
       "inferredInputs": [
@@ -2298,9 +2305,12 @@ export const BUNDLE: ExportBundle = {
         ],
         [
           "property"
+        ],
+        [
+          "target"
         ]
       ],
-      "textHash": "sha256-b9093d721925ce38cc52990dfe8d6aaab1c329551c68a4b65b7f8f163d17ee39"
+      "textHash": "sha256-813edc8210ff8f1a33fd735c91eb62099da3b4468d47ac18f7c3c89fe48344d7"
     }
   }
 };

@@ -659,15 +659,17 @@ ${PROFILE_BINDS}
 } GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
 
   /**
-   * The concept schemes of the terms a property reaches from a sample of a class's instances,
-   * with how many of those terms each holds. Parameters: ?class; ?property; LIMIT 0001
+   * The concept schemes of the terms a property reaches from a sample of a class's instances: how
+   * many of those terms each holds, and how many are instances of one of ?target, the classes a
+   * reference index's shapes target. Parameters: ?class; ?property; ?target; LIMIT 0001
    * (instances sampled).
    */
-  'wrybill-profile-schemes': `SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) WHERE {
+  'wrybill-profile-schemes': `SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {
   { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
   VALUES ?property { UNDEF }
   ?s ?property ?o .
   ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .
+  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }
 } GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme`,
 } as const;
 

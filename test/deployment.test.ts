@@ -49,6 +49,12 @@ describe('wrybill.json', () => {
     expect(parseDeployment({ nav: ['index-builder'] }, 'https://x.test/wrybill.json').nav).toEqual(['index-builder']);
   });
 
+  it('reads the brand logo: a URL against the file, or false for none', () => {
+    expect(parseDeployment({ brand: { logo: false } }, 'https://x.test/wrybill.json').brand).toEqual({ logo: false });
+    expect(parseDeployment({ brand: { logo: 'logo.svg' } }, 'https://x.test/app/wrybill.json').brand).toEqual({ logo: 'https://x.test/app/logo.svg' });
+    expect(() => parseDeployment({ brand: 'none' }, 'https://x.test/wrybill.json')).toThrow(/brand/);
+  });
+
   it('resolves URLs against the file', () => {
     const d = parseDeployment({
       endpoint: '../mining/query', start: '/search?scope=lucene',

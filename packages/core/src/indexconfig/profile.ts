@@ -70,6 +70,24 @@ export interface FieldSuggestion {
   reason: string;
 }
 
+/**
+ * The rules suggestField applies, in order, as the page lists them: what the sampled values are,
+ * and what is suggested. The first that matches wins. Keep in step with suggestType.
+ */
+export const SUGGESTION_RULES: { reason: string; when: string; gives: string }[] = [
+  { reason: 'IRI values', when: 'More IRIs and blank nodes than literals', gives: 'Keyword, facet' },
+  { reason: 'WKT geometry', when: 'All geo:wktLiteral', gives: 'Latitude and longitude' },
+  { reason: 'Dates', when: 'All dates (xsd:date, xsd:dateTime, xsd:gYear …)', gives: 'Date and time, sort, literal metadata' },
+  { reason: 'Integers', when: 'All integers', gives: 'Long, sort' },
+  { reason: 'Decimal numbers', when: 'Integers and decimals', gives: 'Double, sort' },
+  { reason: 'Few distinct values', when: "At most 30 distinct values, some repeated", gives: 'Keyword, facet' },
+  { reason: 'Identifier-like', when: 'Mostly no spaces, a digit in half, 30 characters or fewer, nearly all distinct', gives: 'Text with edge n-grams' },
+  { reason: 'Long text', when: 'Over 40 characters on average', gives: 'Text, default search' },
+  { reason: 'Short text', when: 'Anything else', gives: 'Text, default search' },
+  { reason: 'Several values', when: 'More values than resources, at the last step or one before it', gives: 'Also multi-valued' },
+  { reason: 'Same path', when: 'Another class feeds a field from the same path', gives: 'That field' },
+];
+
 export const EDGE_NGRAM = 'http://jena.apache.org/text#EdgeNGramAnalyzer';
 
 const INTEGERS = ['integer', 'int', 'long', 'short', 'byte', 'nonNegativeInteger', 'positiveInteger', 'negativeInteger', 'nonPositiveInteger',

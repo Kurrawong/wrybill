@@ -40,6 +40,8 @@
  * - `indexBuilder`: `bundle`, the URL, relative to the file, of an export bundle of the
  *   index-config library with its updates, which the index builder (`/index-builder`) runs in the
  *   page to edit and check an index definition (index-builder.ts).
+ * - `brand`: `logo`, the top bar's mark: an image URL relative to the file, or `false` for none,
+ *   so the bar shows the name alone. Absent: wrybill's mark.
  * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
  *   a small link icon beside it.
  *
@@ -92,6 +94,8 @@ export interface Deployment {
   nav?: string[];
   lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
   indexBuilder?: { bundle: string };
+  /** The top bar's mark: a URL of an image, or false for none. Absent: wrybill's own. */
+  brand?: { logo?: string | false };
 }
 
 /** The file's name, beside index.html. */
@@ -172,6 +176,13 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (j.sqlib !== undefined) out.sqlib = url('sqlib', j.sqlib)?.replace(/\/+$/, '');
+  if (j.brand !== undefined) {
+    const br = j.brand as Record<string, unknown>;
+    if (!br || typeof br !== 'object' || Array.isArray(br)) problems.push('brand is not an object');
+    else if (br.logo === false) out.brand = { logo: false };
+    else if (br.logo !== undefined) { const logo = url('brand.logo', br.logo); if (logo) out.brand = { logo }; }
+    else out.brand = {};
+  }
   if (j.indexBuilder !== undefined) {
     const ib = j.indexBuilder as Record<string, unknown>;
     if (!ib || typeof ib !== 'object' || Array.isArray(ib)) problems.push('indexBuilder is not an object');
@@ -191,7 +202,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder']);
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;
@@ -287,3 +298,23 @@ export function shippedForm(endpoint: string, index: string, d = current): unkno
 
 /** Sets the settings without reading a file, for tests. */
 export const setDeployment = (d: Deployment | undefined) => { current = d; };
+
+/**
+ * Sets the top bar's mark from the deployment's `brand.logo`, then shows the brand, which the page
+ * keeps hidden until then so that it does not move when the mark changes.
+ */
+export function applyBrand(d: Deployment | undefined) {
+  const brand = document.querySelector<HTMLElement>('.topbar .brand');
+  if (!brand) return;
+  const logo = d?.brand?.logo;
+  const mark = brand.querySelector('.mark');
+  if (logo === false) { mark?.remove(); brand.classList.add('no-mark'); }
+  else if (typeof logo === 'string' && mark) {
+    const img = document.createElement('img');
+    img.className = 'mark';
+    img.src = logo;
+    img.alt = '';
+    mark.replaceWith(img);
+  }
+  brand.classList.remove('brand-pending');
+}

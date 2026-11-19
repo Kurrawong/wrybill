@@ -30,6 +30,8 @@
   }
   /* The mark (mark.ts): a stacked card whose front sheet becomes the bent bill. */
   .brand .mark { flex: none; width: 24px; height: 24px; margin-top: -3px; }
+  /* Hidden, keeping its space, until the deployment's brand settings are applied (deployment.ts applyBrand). */
+  .brand.brand-pending { visibility: hidden; }
   .mark-back { fill: var(--wb-accent); }
   .mark-front { fill: var(--wb-fg); }
   .topbar .nav { height: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -937,6 +939,7 @@
   @media (max-width: 760px) {
     .topbar { gap: var(--wb-space-2); }
     .brand { font-size: 0; }
+    .brand.no-mark { font-size: var(--wb-text-md); }
     .toolbar .sep, .toolbar .tog, .toolbar .btn-group { display: none; }
     .toolbar .seg { width: 100%; }
     .toolbar .seg button { flex: 1; }
@@ -1088,7 +1091,9 @@
   .ib-ref { border-top: 4px solid var(--ib-ref); }
   .ib-panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--wb-space-2); margin-bottom: var(--wb-space-2); }
   .ib-panel-head h2 { margin: 0; font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-serif); }
-  .ib-panel-head .ib-ex, .ib-ttl .ib-panel-head .btn { margin-left: auto; }
+  .ib-panel-head .ib-key { margin-left: auto; font-size: var(--wb-text-xs); color: var(--wb-muted); }
+  .ib-ttl .ib-panel-head .btn { margin-left: auto; }
+  .ib-chip.sug:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 1px; }
   .ib-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .ib-inst .ib-dot { background: var(--ib-inst); }
   .ib-ref .ib-dot { background: var(--ib-ref); }
@@ -1104,6 +1109,12 @@
   .ib-filter { display: flex; align-items: center; gap: var(--wb-space-2); margin: var(--wb-space-1) 0; font-size: var(--wb-text-xs); color: var(--wb-muted); }
   .ib-filter input { flex: 1; min-width: 0; font-size: var(--wb-text-sm); }
   .ib-termset { border-color: var(--ib-ref); }
+  .ib-chip.ref-soft { background: var(--ib-ref-soft); color: var(--wb-fg); }
+  .ib-start { display: flex; flex-direction: column; gap: var(--wb-space-3); }
+  .ib-start .ib-meta { margin-left: 0; }
+  .ib-start-btn { align-self: flex-start; }
+  .ib-warn { color: var(--wb-warn); }
+  .ib-warnings { color: var(--wb-fg); }
   .ib-reffields { margin-top: var(--wb-space-2); }
   .ib-field.ref { border-left: 4px solid var(--ib-ref); }
   .ib-field.inst { border-left: 4px solid var(--ib-inst); }

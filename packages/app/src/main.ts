@@ -31,7 +31,7 @@ import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
-import { canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
+import { applyBrand, canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
 import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 import { DEV_PAGE, devData, devRouted, loadDev, showDevPage } from './dev.ts';
 
@@ -1348,6 +1348,7 @@ keepLinksUnderBase(document.body);
 // A deployment's wrybill.json gives a first visit its source and its first page.
 const shipped = await loadDeployment();
 if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(shipped.nav); }
+applyBrand(shipped);
 // Dev mode: the server serves the requirements copy only when it runs in dev mode (dev.ts).
 await loadDev();
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);

@@ -84,6 +84,7 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `lucene.pageSize` | The hits per page, 5, 10, 15 or 20, until the visitor chooses another size or **Fit**, which fits the window. |
 | `lucene.fixed` | `true` makes the Search page that scope on those indexes only: no Browser or SPARQL scope, and no controls that change the indexes. Names saved in the browser are not used. |
 | `lucene.designer` | `true` opens the Search page with the search form's designer shown. `design=0` or `design=1` in the address overrides it, and **Hide designer** / **Show designer** set it. |
+| `brand.logo` | The top bar's mark: an image URL relative to `wrybill.json`, or `false` for none, so the bar shows the name alone. |
 | `indexBuilder.bundle` | The index-config library as a sqlib export bundle with its updates, as a URL relative to `wrybill.json`, for the Index page. |
 | `nav` | The pages the top bar links to, by route: `canvas`, `browse`, `list`, `resource`, `ontology`, `model`, `search`, `form`, `index-builder`, `views`, and `open` for the Data button. The other pages stay reachable by address. |
 | `sqlib` | A sqlib server's API, relative to `wrybill.json`, for the site's query and tool pages. |
