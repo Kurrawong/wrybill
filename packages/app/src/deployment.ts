@@ -23,6 +23,8 @@
  *   is that scope on those indexes only: it offers no other scope and no way to change the
  *   indexes, and names saved in the browser are not used. `pageSize` (5, 10, 15 or 20) is
  *   the hits per page until the visitor chooses another size or Fit, which fits the window.
+ *   With `designer: true` the page opens with the search form's designer shown; `design=0` or
+ *   `design=1` in the address overrides that.
  * - `sqlib`: a sqlib server's API, relative to the file. The site's query and tool pages read
  *   its libraries and run their queries by name through it (sqlib-api.ts).
  * - `site`: makes the app one site of its own (site.ts): `title` names it in the top bar, and
@@ -82,7 +84,7 @@ export interface Deployment {
   start?: string;
   labelCache?: string;
   nav?: string[];
-  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number };
+  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
 }
 
 /** The file's name, beside index.html. */
@@ -156,6 +158,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       out.lucene = { instance: l.instance, ...(typeof l.reference === 'string' && l.reference ? { reference: l.reference } : {}) };
       if (l.pageSize !== undefined) { if (PAGE_SIZES.includes(l.pageSize as number)) out.lucene.pageSize = l.pageSize as number; else problems.push(`lucene.pageSize is not one of ${PAGE_SIZES.join(', ')}`); }
       if (l.fixed !== undefined) { if (typeof l.fixed === 'boolean') out.lucene.fixed = l.fixed; else problems.push('lucene.fixed is not true or false'); }
+      if (l.designer !== undefined) { if (typeof l.designer === 'boolean') out.lucene.designer = l.designer; else problems.push('lucene.designer is not true or false'); }
       if (typeof l.form === 'string') out.lucene.form = url('lucene.form', l.form);
       else if (l.form && typeof l.form === 'object' && !Array.isArray(l.form)) out.lucene.form = l.form;
       else if (l.form !== undefined) problems.push('lucene.form is neither a URL nor a form');
@@ -247,6 +250,9 @@ export const PAGE_SIZES = [5, 10, 15, 20];
 
 /** The deployment's hits per page for an endpoint's Lucene page, when it ships one. */
 export const shippedPageSize = (endpoint: string, d = current): number | undefined => (d?.endpoint === endpoint ? d.lucene?.pageSize : undefined);
+
+/** Whether the deployment opens an endpoint's Lucene page with the form's designer shown. */
+export const shippedDesigner = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.designer === true;
 
 /** The routes `nav` may name. */
 export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'views', 'open', 'styles'];
