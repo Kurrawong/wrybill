@@ -708,6 +708,7 @@ function refitAfterLayout(el: HTMLElement, ctx: LuceneContext) {
 
 /** Puts the SPARQL drawers or pane in place for the chosen layout, or removes them. */
 function placeQuery(el: HTMLElement) {
+  el.querySelector('.lucene')?.classList.toggle('q-room', queryLayout() === 'sides');
   el.querySelector('.l-query')?.remove();
   if (queryLayout() !== 'off') el.querySelector('.s-body')?.insertAdjacentHTML('afterend', '<div class="l-query" aria-label="SPARQL"></div>');
   drawQuery(el);
@@ -931,14 +932,27 @@ const valueLabel = (v: Value) => v.label ?? valueLabels.get(v.value) ?? (v.kind 
 /** Redraws part of the page, keeping focus and caret in whichever input had them. */
 function keepFocus(el: HTMLElement, draw: () => void) {
   const a = document.activeElement as HTMLInputElement | null;
-  const key = a && el.contains(a) ? a.dataset.key : undefined;
-  const sel = key && 'selectionStart' in a! ? [a!.selectionStart, a!.selectionEnd] : undefined;
+  const target = a && a !== document.body && el.contains(a) ? focusSelector(a) : undefined;
+  const sel = target && 'selectionStart' in a! ? [a!.selectionStart, a!.selectionEnd] : undefined;
   draw();
-  if (!key) return;
-  const b = el.querySelector<HTMLInputElement>(`[data-key="${CSS.escape(key)}"]`);
-  if (!b) return;
+  if (!target) return;
+  const b = el.querySelector<HTMLInputElement>(target);
+  if (!b || b === document.activeElement) return;
   b.focus();
   if (sel && b.setSelectionRange && sel[0] !== null) try { b.setSelectionRange(sel[0], sel[1]); } catch { /* not a text input */ }
+}
+
+/**
+ * A selector that finds the same control after a redraw: by its data-key, else by its tag, its
+ * data attributes, and for a checkbox its value, which is how a term's checkbox or a parent's
+ * expand button is told from the others.
+ */
+function focusSelector(a: HTMLElement): string | undefined {
+  if (a.dataset.key) return `[data-key="${CSS.escape(a.dataset.key)}"]`;
+  const choice = a instanceof HTMLInputElement && (a.type === 'checkbox' || a.type === 'radio');
+  const attrs = [...a.attributes].filter(x => x.name.startsWith('data-') || (x.name === 'value' && choice));
+  if (!attrs.some(x => x.name.startsWith('data-'))) return undefined;
+  return a.tagName.toLowerCase() + attrs.map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
 }
 
 function drawBar(el: HTMLElement) {
@@ -1202,10 +1216,19 @@ function trayHead(): SafeHtml {
   return html`<div class="s-tray-head"><span class="meta">${`${page.total} ${page.total === 1 ? 'hit' : 'hits'}`}</span><button class="btn sm" type="button" data-tray="close">Done</button></div>`;
 }
 
+/** Closes the tray on Escape wherever the focus is, since redrawing the form can move it to the body. */
+let trayKeys: ((e: KeyboardEvent) => void) | undefined;
+
 function setTray(el: HTMLElement, open: boolean) {
   const doc = el.querySelector<HTMLElement>('.lucene');
   if (!doc || doc.classList.contains('tray-open') === open) return;
   doc.classList.toggle('tray-open', open);
+  if (trayKeys) document.removeEventListener('keydown', trayKeys);
+  trayKeys = undefined;
+  if (open) {
+    trayKeys = e => { if (e.key === 'Escape' && !page.suggest) { e.preventDefault(); setTray(el, false); } };
+    document.addEventListener('keydown', trayKeys);
+  }
   el.querySelector('[data-tray="open"]')?.setAttribute('aria-expanded', String(open));
   el.querySelector<HTMLElement>(open ? '.s-facets [data-tray="close"]' : '[data-tray="open"]')?.focus();
 }
@@ -1398,7 +1421,7 @@ function editor(ctx: LuceneContext): SafeHtml {
 
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
   el.innerHTML = String(html`
-    <div class="doc wide search lucene">
+    <div class="${`doc wide search lucene${queryLayout() === 'sides' ? ' q-room' : ''}`}">
       <header class="doc-head">
         <div class="l-head">
           <span class="spacer"></span>
@@ -1666,7 +1689,6 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
 
   el.onkeydown = e => {
     const t = e.target as HTMLInputElement;
-    if (e.key === 'Escape' && trayOpen(el) && !page.suggest) { setTray(el, false); return; }
     const s = page.suggest;
     if (!s || t.dataset.typed !== s.field) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

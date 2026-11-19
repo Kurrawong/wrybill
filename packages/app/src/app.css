@@ -657,9 +657,12 @@
   /* The open drawer's tab sits on its inner edge, so the page also gives up the tab's width. */
   .page:has(.q-facets.open) { margin-left: calc(var(--q-w) + 24px); }
   .page:has(.q-hits.open) { margin-right: calc(var(--q-w) + 24px); }
-  /* A closed drawer's tab sits on the window's edge; the page keeps clear of it. */
-  .page:has(.q-sides):not(:has(.q-facets.open)) { margin-left: 24px; }
-  .page:has(.q-sides):not(:has(.q-hits.open)) { margin-right: 24px; }
+  /* A closed drawer's tab sits on the window's edge. The page keeps clear of it from its first
+     render, set with the layout (q-room in lucene.ts), so the drawers' arrival moves nothing. */
+  .doc.lucene.q-room { padding-left: calc(var(--wb-space-5) + 24px); padding-right: calc(var(--wb-space-5) + 24px); }
+  .page:has(.q-facets.open) .doc.lucene.q-room { padding-left: var(--wb-space-5); }
+  .page:has(.q-hits.open) .doc.lucene.q-room { padding-right: var(--wb-space-5); }
+  @media (max-width: 760px) { .doc.lucene.q-room { padding-left: var(--wb-space-5); padding-right: var(--wb-space-5); } }
   .l-query pre.sq { margin: 0; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); white-space: pre; overflow: auto; }
   .sq-keyword { color: var(--wb-accent); }
   .sq-var { color: var(--wb-fg); font-weight: var(--wb-weight-medium); }
