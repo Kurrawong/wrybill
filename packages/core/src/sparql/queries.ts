@@ -499,6 +499,24 @@ SELECT ?field ?value ?low ?high ?count WHERE {
 }`,
 
   /**
+   * As wrybill-lucene-facets, with ?countMode, luc:facet's eighth argument: "sideways" counts
+   * each field the filter selects on without its own selection, where jena-facet can (see
+   * countedSideways), and "drilldown" counts every field under the whole filter. Needs a
+   * luc:facet that takes the argument.
+   */
+  'wrybill-lucene-facets-mode': `${LUC}
+SELECT ?field ?value ?low ?high ?count WHERE {
+  VALUES ?index { UNDEF }
+  VALUES ?fields { UNDEF }
+  VALUES ?text { UNDEF }
+  VALUES ?facets { UNDEF }
+  VALUES ?filter { UNDEF }
+  VALUES ?maxValues { UNDEF }
+  VALUES ?countMode { UNDEF }
+  (?field ?value ?low ?high ?count) luc:facet (?index ?fields ?text ?facets ?filter ?maxValues 0 ?countMode) .
+}`,
+
+  /**
    * Entities of an index whose default-search fields match ?text, under ?filter, ranked.
    * Parameters: ?index; ?text, "" for every entity; ?filter, CQL2-JSON or ""; ?limit.
    */
