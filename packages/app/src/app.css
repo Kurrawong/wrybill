@@ -973,3 +973,13 @@
 
 /* Pages a deployment leaves out of the top bar (wrybill.json `nav`). */
 [data-nav-off] { display: none !important; }
+
+/* The form designer's value source and reference field, each beside a link to its docs. */
+.e-pick { display: flex; align-items: center; gap: var(--wb-space-1-5); align-self: stretch; }
+.e-pick select { flex: 1; min-width: 0; height: 28px; font-size: var(--wb-text-sm); }
+.e-help {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid var(--wb-border-strong); color: var(--wb-muted); font-size: var(--wb-text-2xs); text-decoration: none;
+}
+.e-help:hover { color: var(--wb-fg); border-color: var(--wb-fg); }
+.e-help:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }

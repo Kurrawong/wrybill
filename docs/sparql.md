@@ -129,3 +129,15 @@ Two queries depend on the index configuration and have no fixed text. The bounds
 A term list whose source is a query the user wrote runs that query as written.
 
 None of these queries reads labels. The page asks the label cache for the label of each IRI it shows, as described in [packages/app/src/labels.ts](../packages/app/src/labels.ts).
+
+## Search form value sources
+
+In the Jena-Lucene form designer, a term list or lookup takes its values from one of three sources. The designer assumes an instance index, which holds the records searched, beside a reference index, which holds the controlled terms the records use.
+
+| Source | Values | Query |
+| --- | --- | --- |
+| Instance data | The field's values in the instance index, with their counts. Suited to values too many or too varied to be reference data, such as identifiers typed ahead with an edge-n-gram field | `luc:facet` on the instance index |
+| Reference data | Entities of the reference index whose chosen field has the ticked values, such as the terms whose `scheme` is a given scheme. The fields offered are the reference index's KEYWORD fields, read with `luc:config`; each one's tooltip names the SHACL path that feeds it, such as `skos:inScheme` for a scheme field or `rdf:type` for a term type | `wrybill-lucene-entities` on the reference index |
+| SPARQL query | The `?value` and `?label` rows of a SELECT written in the designer, run as written on the endpoint. It also covers a setup without a reference index | The text written |
+
+Concept schemes read with `skos:inScheme` over SPARQL were a fourth source. A scheme is reference data, so when a form opens, each list that used it moves to Reference data, on the reference index's KEYWORD field fed by `skos:inScheme`, with the same schemes (`migrateSchemeSources` in core). The two differ only where the reference index does not index every concept of a scheme. A list stays on concept schemes, and keeps working, when the reference index has no such field.

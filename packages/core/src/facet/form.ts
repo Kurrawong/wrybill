@@ -165,6 +165,32 @@ export function defaultForm(index: TextIndexConfig, refIndex?: string): SearchFo
 }
 
 /** Keeps a saved form in step with the index: drops items whose field is gone, appends new fields hidden. */
+const SKOS_IN_SCHEME = 'http://www.w3.org/2004/02/skos/core#inScheme';
+
+/** The reference index's KEYWORD field fed by skos:inScheme, which holds each term's scheme. */
+export function schemeField(ref: TextIndexConfig | undefined): string | undefined {
+  return ref?.fields.find(f => f.type === 'KEYWORD' && f.predicates.includes(SKOS_IN_SCHEME))?.iri;
+}
+
+/**
+ * Moves each list whose values come from concept schemes (read with SPARQL, `schemes`) to the
+ * reference index (`ref`), on its skos:inScheme field with the same schemes: a scheme is
+ * reference data. A list stays as it was when the reference index has no such field, and its
+ * item's field is returned in `unmoved`. The two can differ where the reference index does not
+ * index every concept of a scheme: `ref` lists only what it indexes.
+ */
+export function migrateSchemeSources(form: SearchForm, ref: TextIndexConfig | undefined): { form: SearchForm; moved: string[]; unmoved: string[] } {
+  const field = schemeField(ref);
+  const moved: string[] = [], unmoved: string[] = [];
+  const items = form.items.map(it => {
+    if (it.source?.kind !== 'schemes') return it;
+    if (!field) { unmoved.push(it.field); return it; }
+    moved.push(it.field);
+    return { ...it, source: { kind: 'ref' as const, field, values: [...it.source.schemes] } };
+  });
+  return { form: moved.length ? { ...form, items } : form, moved, unmoved };
+}
+
 export function reconcileForm(form: SearchForm, index: TextIndexConfig): SearchForm {
   const known = new Set(index.fields.map(f => f.iri));
   const items = form.items.filter(i => known.has(i.field));
