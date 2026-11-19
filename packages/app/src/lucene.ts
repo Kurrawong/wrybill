@@ -950,7 +950,8 @@ function keepFocus(el: HTMLElement, draw: () => void) {
 function focusSelector(a: HTMLElement): string | undefined {
   if (a.dataset.key) return `[data-key="${CSS.escape(a.dataset.key)}"]`;
   const choice = a instanceof HTMLInputElement && (a.type === 'checkbox' || a.type === 'radio');
-  const attrs = [...a.attributes].filter(x => x.name.startsWith('data-') || (x.name === 'value' && choice));
+  // data-goto changes with the page shown; the pager's buttons are found by data-pg instead.
+  const attrs = [...a.attributes].filter(x => (x.name.startsWith('data-') && x.name !== 'data-goto') || (x.name === 'value' && choice));
   if (!attrs.some(x => x.name.startsWith('data-'))) return undefined;
   return a.tagName.toLowerCase() + attrs.map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
 }
@@ -997,7 +998,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
   const card = page.form?.card;
   const fieldName = (iri: string) => { const f = fieldOf(iri); return f ? itemLabel({ field: iri, control: 'text' }, f) : shortIri(iri); };
   const top = Math.max(1e-9, ...[...by.values()].map(h => h.score));
-  results.innerHTML = String(html`
+  keepFocus(el, () => { results.innerHTML = String(html`
     ${page.editing && cardEditor()}
     ${by.size ? html`<ol class="hits" start="${page.start + 1}">${[...by].map(([id, h]) => {
       const label = valueLabels.get(id);
@@ -1011,7 +1012,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
         ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].join(' · ')}</span>`}</span>`)}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
-    ${page.total > 0 && pager()}`);
+    ${page.total > 0 && pager()}`); });
   anchorPager(el);
 }
 
@@ -1021,10 +1022,10 @@ function pager(): SafeHtml {
   return html`<nav class="pager" aria-label="Pages">
     <span class="range">${`${page.start + 1}–${Math.min(page.start + page.size, page.total)} of ${page.total}`}</span>
     ${count > 1 && html`
-      <button class="btn sm" type="button" data-goto="${current - 1}"${current === 0 && html` disabled`}>Previous</button>
+      <button class="btn sm" type="button" data-goto="${current - 1}" data-pg="prev"${current === 0 && html` disabled`}>Previous</button>
       ${pageNumbers(current, count).map(p => (p === null ? html`<span class="gap" aria-hidden="true">…</span>`
-        : html`<button class="${p === current ? 'btn sm primary' : 'btn sm'}" type="button" data-goto="${p}"${p === current && html` aria-current="page"`}>${p + 1}</button>`))}
-      <button class="btn sm" type="button" data-goto="${current + 1}"${current === count - 1 && html` disabled`}>Next</button>`}
+        : html`<button class="${p === current ? 'btn sm primary' : 'btn sm'}" type="button" data-goto="${p}" data-pg="${p}"${p === current && html` aria-current="page"`}>${p + 1}</button>`))}
+      <button class="btn sm" type="button" data-goto="${current + 1}" data-pg="next"${current === count - 1 && html` disabled`}>Next</button>`}
     <select class="p-size" aria-label="Hits per page" title="Hits per page" data-key="size" data-size>
       <option value=""${page.chosenSize === undefined && html` selected`}>${`Fit (${page.size})`}</option>
       ${SIZES.map(n => html`<option value="${n}"${page.chosenSize === n && html` selected`}>${n}</option>`)}
