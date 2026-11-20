@@ -21,7 +21,7 @@ The page needs the index-config library as a sqlib export bundle that carries th
 { "indexBuilder": { "bundle": "index-config.bundle.json" } }
 ```
 
-jena-lucene-demo builds that bundle with `just -f index-config/justfile bundle`. Exporting updates, and running them with `@sparql-query-lib/runtime`, needs [recalcitrantsupplant/sqlib#232](https://github.com/recalcitrantsupplant/sqlib/pull/232). Until it merges, the sqlib checkout that `pnpm-workspace.yaml` links (`../sqlib`) must be on that branch with its runtime packages built. Without the setting, the page shows "No index library".
+jena-lucene-demo builds that bundle with `just -f index-config/justfile bundle`. Exporting updates, and running them with `@sparql-query-lib/runtime`, needs sqlib at or after [recalcitrantsupplant/sqlib#232](https://github.com/recalcitrantsupplant/sqlib/pull/232); the sqlib checkout that `pnpm-workspace.yaml` links (`../sqlib`) must have its runtime packages built. Without the setting, the page shows "No index library".
 
 ## Profiling
 

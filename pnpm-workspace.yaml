@@ -5,8 +5,6 @@ packages:
 # yet. Until they are, they resolve to a sqlib checkout beside this one, built with
 # `pnpm --filter @sparql-query-lib/runtime --filter @sparql-query-lib/runtime-oxigraph build`.
 # Delete these overrides once the packages are published.
-# The index builder (docs/index-builder.md) runs updates from a bundle, which needs the runtime from
-# recalcitrantsupplant/sqlib#232 until that merges: the checkout must be on that branch.
 overrides:
   '@sparql-query-lib/runtime': 'link:../sqlib/packages/runtime'
   '@sparql-query-lib/runtime-oxigraph': 'link:../sqlib/packages/runtime-oxigraph'
