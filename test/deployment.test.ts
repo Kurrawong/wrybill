@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appPath, baseOf, siteHref } from '../packages/app/src/base.ts';
-import { fixedLucene, parseDeployment, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
+import { fixedLucene, parseDeployment, shippedDesigner, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
 
 /** Serving the app under a path, and the settings a deployment ships beside the build. */
 
@@ -42,6 +42,19 @@ describe('wrybill.json', () => {
   const file = 'http://localhost:8080/wrybill/wrybill.json';
   const form = { '@context': {}, index: 'instance', property: [] };
 
+  it('reads the index builder\'s bundle URL, and refuses a setting that is not an object', () => {
+    expect(parseDeployment({ indexBuilder: { bundle: 'index-config.bundle.json' } }, 'https://x.test/app/wrybill.json').indexBuilder)
+      .toEqual({ bundle: 'https://x.test/app/index-config.bundle.json' });
+    expect(() => parseDeployment({ indexBuilder: 'x' }, 'https://x.test/wrybill.json')).toThrow(/indexBuilder/);
+    expect(parseDeployment({ nav: ['index-builder'] }, 'https://x.test/wrybill.json').nav).toEqual(['index-builder']);
+  });
+
+  it('reads the brand logo: a URL against the file, or false for none', () => {
+    expect(parseDeployment({ brand: { logo: false } }, 'https://x.test/wrybill.json').brand).toEqual({ logo: false });
+    expect(parseDeployment({ brand: { logo: 'logo.svg' } }, 'https://x.test/app/wrybill.json').brand).toEqual({ logo: 'https://x.test/app/logo.svg' });
+    expect(() => parseDeployment({ brand: 'none' }, 'https://x.test/wrybill.json')).toThrow(/brand/);
+  });
+
   it('resolves URLs against the file', () => {
     const d = parseDeployment({
       endpoint: '../mining/query', start: '/search?scope=lucene',
@@ -77,6 +90,14 @@ describe('wrybill.json', () => {
     expect(fixedLucene(undefined, d)).toBe(false);
     expect(fixedLucene('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
     expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', fixed: 'yes' } }, file)).toThrow('lucene.fixed is not true or false');
+  });
+
+  it('opens the search form designer for its own endpoint when told to', () => {
+    const d = parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'instance', designer: true } }, file);
+    expect(shippedDesigner('http://localhost:8080/mining/query', d)).toBe(true);
+    expect(shippedDesigner('https://other.example/sparql', d)).toBe(false);
+    expect(shippedDesigner('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
+    expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', designer: 'open' } }, file)).toThrow('lucene.designer is not true or false');
   });
 
   it('takes a page size for its own endpoint, one the page offers', () => {

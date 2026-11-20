@@ -16,23 +16,86 @@
  *   or "" to ask the endpoint only.
  * - `nav`: the pages the top bar links to, by route (`canvas`, `browse`, `list`, `resource`,
  *   `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button). Absent: all.
+ *   With `site`, the app's pages the site keeps: any other goes to Home, and links to it are hidden.
  * - `lucene`: for that endpoint, the Jena-Lucene scope's index names, and the search form used
  *   until the visitor saves their own: a URL relative to the file, or the form itself, as the
  *   JSON-LD that the form editor's Download button writes. With `fixed: true` the Search page
  *   is that scope on those indexes only: it offers no other scope and no way to change the
  *   indexes, and names saved in the browser are not used. `pageSize` (5, 10, 15 or 20) is
  *   the hits per page until the visitor chooses another size or Fit, which fits the window.
+ *   With `designer: true` the page opens with the search form's designer shown; `design=0` or
+ *   `design=1` in the address overrides that.
+ * - `sqlib`: a sqlib server's API, relative to the file. The site's query and tool pages read
+ *   its libraries and run their queries by name through it (sqlib-api.ts).
+ * - `site`: makes the app one site of its own (site.ts): `title` names it in the top bar, and
+ *   `nav` replaces the top bar's links. Each link has a `label` and an `href`; with `library`, it
+ *   shows only when the sqlib server has that library. `pages` maps an app path to an HTML file,
+ *   relative to the file, drawn as that page; `/` is the home page. `sqlibUi` is the path of sqlib's
+ *   own web UI, which each query page links to. `libraries` lists the sqlib
+ *   libraries, by slug or as `{ slug, label }`, that `/queries` lists and runs. `tools` adds a page for a library whose
+ *   tools edit something: its `path`, `title`, `library`, the tool forms in `groups`, the tool
+ *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
+ *   saved as `file`), and the parameter that names what is edited (`key`). An app path that is
+ *   none of these, and not one of the app's own pages, is Not found.
+ * - `indexBuilder`: `bundle`, the URL, relative to the file, of an export bundle of the
+ *   index-config library with its updates, which the index builder (`/index-builder`) runs in the
+ *   page to edit and check an index definition (index-builder.ts).
+ * - `brand`: `logo`, the top bar's mark: an image URL relative to the file, or `false` for none,
+ *   so the bar shows the name alone. Absent: wrybill's mark.
+ * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
+ *   a small link icon beside it.
  *
  * Every setting is a default for a browser that has nothing of its own: index names or a form
  * the visitor saved for the endpoint win, and a returning visitor keeps their source.
  */
 
+export interface SiteLink {
+  label: string;
+  href: string;
+  /** Shown only when the sqlib server has this library. */
+  library?: string;
+}
+
+export interface ToolGroup { label: string; tools: string[] }
+
+export interface ToolPage {
+  path: string;
+  title: string;
+  library: string;
+  groups: ToolGroup[];
+  /** `text-index`: the index-definition form (index-form.ts) in place of a form per tool. */
+  form?: 'text-index';
+  /** For a form, the library's tool names where they differ from the form's own (index-form.ts). */
+  actions?: Record<string, string>;
+  check?: string;
+  export?: string;
+  file?: string;
+  key?: string;
+}
+
+export interface Site {
+  title: string;
+  nav: SiteLink[];
+  pages: Record<string, string>;
+  /** The sqlib libraries `/queries` lists, by slug, each with an optional short label. */
+  libraries: { slug: string; label?: string }[];
+  tools: ToolPage[];
+  /** sqlib's own web UI, as a path or URL; each query page links to its query there. */
+  sqlibUi?: string;
+}
+
 export interface Deployment {
+  sqlib?: string;
+  site?: Site;
+  docs?: Record<string, string>;
   endpoint?: string;
   start?: string;
   labelCache?: string;
   nav?: string[];
-  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number };
+  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
+  indexBuilder?: { bundle: string };
+  /** The top bar's mark: a URL of an image, or false for none. Absent: wrybill's own. */
+  brand?: { logo?: string | false };
 }
 
 /** The file's name, beside index.html. */
@@ -106,16 +169,105 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       out.lucene = { instance: l.instance, ...(typeof l.reference === 'string' && l.reference ? { reference: l.reference } : {}) };
       if (l.pageSize !== undefined) { if (PAGE_SIZES.includes(l.pageSize as number)) out.lucene.pageSize = l.pageSize as number; else problems.push(`lucene.pageSize is not one of ${PAGE_SIZES.join(', ')}`); }
       if (l.fixed !== undefined) { if (typeof l.fixed === 'boolean') out.lucene.fixed = l.fixed; else problems.push('lucene.fixed is not true or false'); }
+      if (l.designer !== undefined) { if (typeof l.designer === 'boolean') out.lucene.designer = l.designer; else problems.push('lucene.designer is not true or false'); }
       if (typeof l.form === 'string') out.lucene.form = url('lucene.form', l.form);
       else if (l.form && typeof l.form === 'object' && !Array.isArray(l.form)) out.lucene.form = l.form;
       else if (l.form !== undefined) problems.push('lucene.form is neither a URL nor a form');
     }
   }
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene']);
+  if (j.sqlib !== undefined) out.sqlib = url('sqlib', j.sqlib)?.replace(/\/+$/, '');
+  if (j.brand !== undefined) {
+    const br = j.brand as Record<string, unknown>;
+    if (!br || typeof br !== 'object' || Array.isArray(br)) problems.push('brand is not an object');
+    else if (br.logo === false) out.brand = { logo: false };
+    else if (br.logo !== undefined) { const logo = url('brand.logo', br.logo); if (logo) out.brand = { logo }; }
+    else out.brand = {};
+  }
+  if (j.indexBuilder !== undefined) {
+    const ib = j.indexBuilder as Record<string, unknown>;
+    if (!ib || typeof ib !== 'object' || Array.isArray(ib)) problems.push('indexBuilder is not an object');
+    else { const bundle = url('indexBuilder.bundle', ib.bundle); if (bundle) out.indexBuilder = { bundle }; }
+  }
+  if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
+  if (j.docs !== undefined) {
+    const d = j.docs as Record<string, unknown>;
+    if (!d || typeof d !== 'object' || Array.isArray(d)) problems.push('docs is not an object');
+    else {
+      out.docs = {};
+      for (const [k, v] of Object.entries(d)) {
+        if (v === '') { out.docs[k] = ''; continue; }
+        const u = url(`docs.${k}`, v);
+        if (u) out.docs[k] = u;
+      }
+    }
+  }
+  if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;
 }
+
+const isPath = (v: unknown): v is string => typeof v === 'string' && v.startsWith('/') && !v.startsWith('//');
+const isText = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
+
+function parseSite(v: unknown, fileUrl: string, problems: string[]): Site | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) { problems.push('site is not an object'); return undefined; }
+  const s = v as Record<string, unknown>;
+  const site: Site = { title: '', nav: [], pages: {}, libraries: [], tools: [] };
+  if (isText(s.title)) site.title = s.title; else problems.push('site.title is not text');
+  if (s.sqlibUi !== undefined) { if (isText(s.sqlibUi)) site.sqlibUi = s.sqlibUi.replace(/\/+$/, ''); else problems.push('site.sqlibUi is not a path'); }
+  if (Array.isArray(s.nav)) {
+    s.nav.forEach((n, i) => {
+      const l = n as Record<string, unknown>;
+      if (!l || !isText(l.label) || !isText(l.href)) { problems.push(`site.nav[${i}] needs label and href`); return; }
+      if (l.library !== undefined && !isText(l.library)) problems.push(`site.nav[${i}].library is not a slug`);
+      site.nav.push({ label: l.label, href: l.href, ...(isText(l.library) ? { library: l.library } : {}) });
+    });
+  } else if (s.nav !== undefined) problems.push('site.nav is not a list');
+  if (s.pages !== undefined) {
+    const p = s.pages as Record<string, unknown>;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) problems.push('site.pages is not an object');
+    else for (const [path, file] of Object.entries(p)) {
+      if (!isPath(path)) problems.push(`site.pages key ${path} is not a path starting with /`);
+      else if (!isText(file)) problems.push(`site.pages ${path} is not a file`);
+      else site.pages[path] = new URL(file, fileUrl).href;
+    }
+  }
+  if (s.libraries !== undefined) {
+    const libs = Array.isArray(s.libraries) ? s.libraries.map(l => (isText(l) ? { slug: l } : l && typeof l === 'object' && isText((l as Record<string, unknown>).slug)
+      ? { slug: (l as Record<string, string>).slug, ...(isText((l as Record<string, unknown>).label) ? { label: (l as Record<string, string>).label } : {}) } : undefined)) : [];
+    if (Array.isArray(s.libraries) && libs.every(Boolean)) site.libraries = libs as Site['libraries'];
+    else problems.push('site.libraries is not a list of slugs, or of { slug, label }');
+  }
+  if (s.tools !== undefined) {
+    if (!Array.isArray(s.tools)) problems.push('site.tools is not a list');
+    else s.tools.forEach((t, i) => {
+      const o = t as Record<string, unknown>;
+      const groups = Array.isArray(o?.groups) ? o.groups as Record<string, unknown>[] : [];
+      const form = o?.form === 'text-index' ? 'text-index' as const : undefined;
+      if (o?.form !== undefined && !form) { problems.push(`site.tools[${i}].form is not text-index`); return; }
+      if (!o || !isPath(o.path) || !isText(o.title) || !isText(o.library) || (!form && !groups.length)
+        || !groups.every(g => g && isText(g.label) && Array.isArray(g.tools) && g.tools.every(isText))) {
+        problems.push(`site.tools[${i}] needs path, title, library and groups of tools, or a form`);
+        return;
+      }
+      const actions = o.actions && typeof o.actions === 'object' && !Array.isArray(o.actions)
+        ? Object.fromEntries(Object.entries(o.actions as Record<string, unknown>).filter((e): e is [string, string] => isText(e[1]))) : undefined;
+      const opt = (k: string) => (isText(o[k]) ? { [k]: o[k] as string } : {});
+      site.tools.push({
+        path: o.path, title: o.title, library: o.library,
+        groups: groups.map(g => ({ label: g.label as string, tools: g.tools as string[] })),
+        ...opt('check'), ...opt('export'), ...opt('file'), ...opt('key'),
+        ...(form ? { form } : {}), ...(actions ? { actions } : {}),
+      });
+    });
+  }
+  return site;
+}
+
+/** The canvas page's path: `/`, or `/canvas` when a site's home page has `/`. */
+export const canvasPath = (d = current): string => (d?.site?.pages['/'] ? '/canvas' : '/');
 
 /** The page sizes the Lucene page offers. */
 export const PAGE_SIZES = [5, 10, 15, 20];
@@ -123,8 +275,11 @@ export const PAGE_SIZES = [5, 10, 15, 20];
 /** The deployment's hits per page for an endpoint's Lucene page, when it ships one. */
 export const shippedPageSize = (endpoint: string, d = current): number | undefined => (d?.endpoint === endpoint ? d.lucene?.pageSize : undefined);
 
+/** Whether the deployment opens an endpoint's Lucene page with the form's designer shown. */
+export const shippedDesigner = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.designer === true;
+
 /** The routes `nav` may name. */
-export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'views', 'open'];
+export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'index-builder', 'views', 'open', 'styles'];
 
 /** True when the deployment fixes the Jena-Lucene scope and indexes for this endpoint. */
 export const fixedLucene = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.fixed === true;
@@ -143,3 +298,23 @@ export function shippedForm(endpoint: string, index: string, d = current): unkno
 
 /** Sets the settings without reading a file, for tests. */
 export const setDeployment = (d: Deployment | undefined) => { current = d; };
+
+/**
+ * Sets the top bar's mark from the deployment's `brand.logo`, then shows the brand, which the page
+ * keeps hidden until then so that it does not move when the mark changes.
+ */
+export function applyBrand(d: Deployment | undefined) {
+  const brand = document.querySelector<HTMLElement>('.topbar .brand');
+  if (!brand) return;
+  const logo = d?.brand?.logo;
+  const mark = brand.querySelector('.mark');
+  if (logo === false) { mark?.remove(); brand.classList.add('no-mark'); }
+  else if (typeof logo === 'string' && mark) {
+    const img = document.createElement('img');
+    img.className = 'mark';
+    img.src = logo;
+    img.alt = '';
+    mark.replaceWith(img);
+  }
+  brand.classList.remove('brand-pending');
+}

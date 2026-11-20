@@ -2,6 +2,7 @@ import {
   MAPPING_PROPERTIES, NO_DOMAIN, ancestorsOf, compact, conceptParent, conceptsOf, narrowerOf, ontologyEntry, ontologyOf, otherStatements, triplesAbout,
   turtleFor, valuesOf, type Concept, type Entry, type Quad, type RdfTerm, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
+import { canvasPath } from './deployment.ts';
 import { renderEntryFields, resourceHref, url as safeUrl, type TermLink } from '@wrybill/render';
 import { OWL, SKOS, fieldName, members, noteUnlabelled, term } from './terms.ts';
 import { anchor } from './ontology.ts';
@@ -72,7 +73,7 @@ function head(h: Head): string {
     `</div>`;
 }
 
-const canvasHref = (id: string) => `/?at=${encodeURIComponent(id)}`;
+const canvasHref = (id: string) => `${canvasPath()}?at=${encodeURIComponent(id)}`;
 const browseHref = (id: string) => `/browse?at=${encodeURIComponent(id)}`;
 
 /** What is under a blank node, as "property value" pairs, one level at a time. A raw blank node label is never shown. */

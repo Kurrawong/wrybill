@@ -1,4 +1,5 @@
 import { ConceptSearch, ancestorsOf, conceptParent, narrowerOf, type Tree } from '@wrybill/core';
+import { canvasPath } from './deployment.ts';
 import { html, type SafeHtml } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { renderPanel } from './panel.ts';
@@ -16,7 +17,7 @@ import { members } from './terms.ts';
  */
 
 export const browseHref = (iri?: string) => (iri ? `/browse?at=${encodeURIComponent(iri)}` : '/browse');
-const canvasHref = (iri: string) => `/?at=${encodeURIComponent(iri)}`;
+const canvasHref = (iri: string) => `${canvasPath()}?at=${encodeURIComponent(iri)}`;
 
 /** Filter text per column, keyed by the column's parent, kept while moving through the hierarchy. */
 const filters = new Map<string, string>();
@@ -148,7 +149,10 @@ function jumpList(t: Tree, q: string): SafeHtml {
 const seg = (label: string, choices: [string, string][], current: string, attr: string) =>
   html`<div class="seg" role="group" aria-label="${label}">${choices.map(([v, text]) => html`<button type="button" data-set="${attr}" data-value="${v}" aria-pressed="${v === current}">${text}</button>`)}</div>`;
 
-export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string | null, navigate: (path: string) => void) {
+/** The source's schemes, for a choice of scheme above the columns, and the way to open one. */
+export interface SchemeChoice { schemes: { iri: string; label: string }[]; current: string; choose: (iri: string) => void }
+
+export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string | null, navigate: (path: string) => void, choice?: SchemeChoice) {
   if (!d) {
     el.innerHTML = String(html`<div class="doc"><p class="empty">Nothing loaded</p><a class="btn" href="/open" data-nav>Open data</a></div>`);
     return;
@@ -164,13 +168,21 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   const current = target ?? t.root;
   const href = (p: string | null) => browseHref(p && p !== t.root ? p : undefined);
 
+  // With more than one scheme, the first step of the path is a choice of scheme, and the address names the scheme.
+  const schemeMenu = !!choice && choice.schemes.length > 1 && choice.schemes.some(s => s.iri === t.root);
+  if (schemeMenu) {
+    const u = new URL(location.href);
+    if (u.searchParams.get('scheme') !== t.root) { u.searchParams.set('scheme', t.root); history.replaceState(null, '', u); }
+  }
   for (const col of el.querySelectorAll<HTMLElement>('.col[data-parent]')) scrolls.set(col.dataset.parent!, col.querySelector('.col-list')!.scrollTop);
   el.innerHTML = String(html`
     <div class="${d.density === 'comfortable' ? 'browse comfortable' : 'browse'}">
       <div class="b-bar">
+        ${schemeMenu && html`<select class="b-scheme" aria-label="Scheme" data-scheme>${choice!.schemes.map(s => html`<option value="${s.iri}"${s.iri === choice!.current && html` selected`}>${s.label}</option>`)}</select>`}
         <nav class="crumbs" aria-label="Path">${path.map((p, i) => {
+          if (i === 0 && schemeMenu) return '';
           const near = i === path.length - 2 ? ' near' : '';
-          return html`${i > 0 && html`<span class="${`sep${near}`}">›</span>`}${i === path.length - 1 ? html`<b>${t.nodes.get(p)!.label}</b>` : html`<a class="${near.trim()}" href="${href(p)}" data-nav>${t.nodes.get(p)!.label}</a>`}`;
+          return html`${i > 1 || (i === 1 && !schemeMenu) ? html`<span class="${`sep${near}`}">›</span>` : ''}${i === path.length - 1 ? html`<b>${t.nodes.get(p)!.label}</b>` : html`<a class="${near.trim()}" href="${href(p)}" data-nav>${t.nodes.get(p)!.label}</a>`}`;
         })}</nav>
         <span class="spacer"></span>
         ${seg('Order', [['notation', 'Notation'], ['label', 'Label']], d.order, 'order')}
@@ -225,6 +237,10 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   let timer = 0;
   const jump = el.querySelector<HTMLInputElement>('[data-jump]')!;
   const jumpList_ = el.querySelector<HTMLElement>('.jump-list')!;
+  el.onchange = e => {
+    const sel = (e.target as Element).closest<HTMLSelectElement>('[data-scheme]');
+    if (sel && choice) choice.choose(sel.value);
+  };
   el.oninput = e => {
     const input = e.target as HTMLInputElement;
     if (input === jump) {

@@ -1,0 +1,81 @@
+# A Fuseki configuration written by hand from the examples in the Kurrawong/jena fork's
+# docs/03-configuration.md: the service and dataset wrapper ("Dataset Wrapper"), the index,
+# fields and shape of the "Example" section, the nested identifier block of "Pattern 1", an
+# edge-n-gram analyzer with settings ("Edge-n-gram modes"), and two things written as blank
+# nodes that the builder must name: a shape in the text:shapes list and a field.
+@prefix :      <#> .
+@prefix fuseki: <http://jena.apache.org/fuseki#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ja:    <http://jena.hpl.hp.com/2005/11/Assembler#> .
+@prefix tdb2:  <http://jena.apache.org/2016/tdb#> .
+@prefix text:  <http://jena.apache.org/text#> .
+@prefix idx:   <urn:jena:lucene:index#> .
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix field: <urn:jena:lucene:field#> .
+@prefix ex:    <http://example.org/> .
+@prefix schema: <https://schema.org/> .
+
+[] rdf:type fuseki:Server ;
+   fuseki:services ( :service ) .
+
+:service rdf:type fuseki:Service ;
+    fuseki:name "books" ;
+    fuseki:endpoint [ fuseki:operation fuseki:query ; fuseki:name "query" ] ;
+    fuseki:dataset :dataset .
+
+:dataset a text:TextDataset ;
+    text:dataset :baseDs ;
+    text:indexes :index .
+
+:baseDs a tdb2:DatasetTDB2 ;
+    tdb2:location "/fuseki/run/databases/books/tdb2" .
+
+:index a text:TextIndexShacl ;
+    text:indexId "default" ;
+    text:directory "mem" ;
+    text:storeValues true ;
+    text:maxFacetHits 50000 ;
+    text:shapes ( :BookShape :BoreholeShape [ sh:targetClass ex:Report ;
+                                              sh:property [ idx:field [ idx:fieldName "reportTitle" ; idx:fieldType idx:TextField ] ;
+                                                            sh:path rdfs:label ] ] ) .
+
+field:title
+    idx:fieldName "title" ;
+    idx:fieldType idx:TextField ;
+    idx:defaultSearch true .
+
+field:category
+    idx:fieldName "category" ;
+    idx:fieldType idx:KeywordField ;
+    idx:facetable true .
+
+field:identifierType
+    idx:fieldName "identifierType" ;
+    idx:fieldType idx:KeywordField ;
+    idx:facetable true .
+
+field:identifierValueExact
+    idx:fieldName "identifierValueExact" ;
+    idx:fieldType idx:KeywordField ;
+    idx:facetable true .
+
+field:identifierValueText
+    idx:fieldName "identifierValueText" ;
+    idx:fieldType idx:TextField ;
+    idx:analyzer [ a text:EdgeNGramAnalyzer ; text:tokenized true ; text:maxGram 12 ] .
+
+:BookShape
+    sh:targetClass ex:Book ;
+    sh:property [ idx:field field:title ; sh:path rdfs:label ] ;
+    sh:property [ idx:field field:category ; sh:path ex:category ] ;
+    sh:property [ idx:field field:identifierValueText ; sh:path ( ex:identifier [ sh:inversePath ex:about ] ) ] .
+
+:BoreholeShape
+    sh:targetClass ex:Borehole ;
+    idx:nested [
+        idx:joinPath schema:identifier ;
+        idx:property [ idx:field field:identifierType ; sh:path schema:propertyID ] ;
+        idx:property [ idx:field field:identifierValueExact ; sh:path schema:value ] ;
+        idx:facetHierarchy ( field:identifierType field:identifierValueExact ) ;
+    ] .

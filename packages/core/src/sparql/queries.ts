@@ -20,6 +20,23 @@ const LUC = 'PREFIX luc: <urn:jena:lucene:index#>';
 /** The parameters of a luc:query that pages through hits. */
 const HIT_PARAMS = ['index', 'fields', 'text', 'filter', 'sort', 'limit', 'offset'].map(v => `  VALUES ?${v} { UNDEF }`).join('\n');
 
+/** The aggregates of the profile queries, over ?s ?p ?o and the bindings in PROFILE_BINDS. */
+const PROFILE_COLUMNS = `(COUNT(DISTINCT ?s) AS ?subjects) (COUNT(?o) AS ?values) (COUNT(DISTINCT ?o) AS ?distinct)
+  (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (SUM(IF(?lit, 1, 0)) AS ?literals) (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks)
+  (SUM(?length) AS ?totalLength) (MAX(?length) AS ?maxLength)
+  (SUM(IF(?spaced, 1, 0)) AS ?withSpaces) (SUM(IF(?digit, 1, 0)) AS ?withDigits)
+  (GROUP_CONCAT(DISTINCT ?datatype; separator=" ") AS ?datatypes)
+  (SUM(IF(?term, 1, 0)) AS ?terms)
+  (SAMPLE(?o) AS ?sample1) (MIN(?o) AS ?sample2) (MAX(?o) AS ?sample3)`;
+
+const PROFILE_BINDS = `  BIND(isLiteral(?o) AS ?lit)
+  BIND(IF(?lit, STRLEN(STR(?o)), 0) AS ?length)
+  BIND(?lit && CONTAINS(STR(?o), " ") AS ?spaced)
+  BIND(?lit && REGEX(STR(?o), "[0-9]") AS ?digit)
+  BIND(IF(?lit, STR(DATATYPE(?o)), "") AS ?datatype)
+  # A controlled term: a SKOS concept, or anything in a concept scheme.
+  BIND(!?lit && (EXISTS { ?o a <http://www.w3.org/2004/02/skos/core#Concept> } || EXISTS { ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?anyScheme }) AS ?term)`;
+
 export const QUERIES = {
   /** Every concept scheme, one row per label, with how many concepts name it with skos:inScheme. */
   'wrybill-schemes': `${PREFIXES}
@@ -551,6 +568,109 @@ SELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total) WHERE {
   VALUES ?p { UNDEF }
   ?entity ?p ?o .
 }`,
+
+  /**
+   * The classes that have instances, most instances first, with one instance of each.
+   * Parameters: LIMIT 0001 (classes).
+   */
+  'wrybill-profile-classes': `SELECT ?class (COUNT(DISTINCT ?s) AS ?instances) (SAMPLE(?s) AS ?example) WHERE {
+  ?s a ?class .
+  FILTER(isIRI(?class))
+} GROUP BY ?class ORDER BY DESC(?instances) ?class LIMIT 0001`,
+
+  /**
+   * The properties of a sample of a class's instances: how many sampled instances have each, how
+   * many values it has and of which kind, the literals' datatypes and lengths, and three of its
+   * values. The sample is the first instances the source returns. Parameters: ?class;
+   * LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-properties': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The properties of the resources reached through ?property from a sample of a class's
+   * instances, profiled as wrybill-profile-properties profiles a class: the second step of a path.
+   * ?subjects counts the resources reached. Parameters: ?class; ?property; LIMIT 0001 (instances
+   * sampled).
+   */
+  'wrybill-profile-next': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+      VALUES ?property { UNDEF }
+      ?focus ?property ?s .
+      FILTER(!isLiteral(?s))
+    }
+  }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The third step of a path: the properties of the resources reached through ?property1 and then
+   * ?property2 from a sample of a class's instances, profiled as wrybill-profile-properties
+   * profiles a class. Parameters: ?class; ?property1; ?property2; LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-next2': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+      VALUES ?property1 { UNDEF }
+      VALUES ?property2 { UNDEF }
+      ?focus ?property1 ?middle .
+      ?middle ?property2 ?s .
+      FILTER(!isLiteral(?s))
+    }
+  }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The properties that point at a sample of a class's instances, for an inverse first step:
+   * ?subjects counts the sampled instances reached, ?values the resources that point at them.
+   * Parameters: ?class; LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-inverse': `SELECT ?p (COUNT(DISTINCT ?focus) AS ?subjects) (COUNT(DISTINCT ?x) AS ?values) (COUNT(DISTINCT ?x) AS ?distinct)
+  (COUNT(DISTINCT ?x) AS ?iris) (SAMPLE(?x) AS ?sample1) WHERE {
+  { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+  ?x ?p ?focus .
+  FILTER(isIRI(?x))
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The second step of an inverse path: the properties of the resources that point at a sample
+   * of a class's instances through ?property, profiled as wrybill-profile-properties profiles a
+   * class. Parameters: ?class; ?property; LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-inverse-next': `SELECT ?p ${PROFILE_COLUMNS} WHERE {
+  {
+    SELECT DISTINCT ?s WHERE {
+      { SELECT ?focus WHERE { VALUES ?class { UNDEF } ?focus a ?class } LIMIT 0001 }
+      VALUES ?property { UNDEF }
+      ?s ?property ?focus .
+    }
+  }
+  ?s ?p ?o .
+${PROFILE_BINDS}
+} GROUP BY ?p ORDER BY DESC(?subjects) ?p`,
+
+  /**
+   * The concept schemes of the terms a property reaches from a sample of a class's instances: how
+   * many of those terms each holds, and how many are instances of one of ?target, the classes a
+   * reference index's shapes target. Parameters: ?class; ?property; ?target; LIMIT 0001
+   * (instances sampled).
+   */
+  'wrybill-profile-schemes': `SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {
+  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
+  VALUES ?property { UNDEF }
+  ?s ?property ?o .
+  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .
+  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }
+} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme`,
 } as const;
 
 export type QueryName = keyof typeof QUERIES;

@@ -65,7 +65,7 @@ type Oxigraph = typeof import('oxigraph');
 let oxigraph: Promise<Oxigraph> | undefined;
 
 /** Oxigraph, with its WebAssembly initialised in a browser. Its Node build has no initialiser and is ready on import. */
-function loadOxigraph(): Promise<Oxigraph> {
+export function loadOxigraph(): Promise<Oxigraph> {
   return oxigraph ??= import('oxigraph').then(async ox => {
     const init = (ox as { default?: unknown }).default;
     if (typeof init === 'function') await (init as () => Promise<unknown>)();

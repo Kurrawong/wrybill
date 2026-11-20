@@ -1,0 +1,73 @@
+import { html } from '@wrybill/render';
+import { FIELD_FLAGS, FIELD_TYPES, IDX, compactIri, expandIri, type Field } from './index-definition.ts';
+
+/**
+ * Editors shared by the Index configuration pages: the index-config form (index-form.ts), which
+ * runs the library's tools on a sqlib server, and the index builder (index-builder.ts), which runs
+ * them in the page. Each editor is HTML for a form; the page that shows it reads the form back
+ * with the matching `read…` function and runs `put-field` its own way.
+ */
+
+export interface FieldEditorOptions {
+  /** Values for a new field, by put-field parameter, such as a library example's arguments. */
+  example?: Record<string, string[]>;
+  /** How IRIs are shown. */
+  compact?: (iri: string) => string;
+  /** The class of an analyzer node; `Field.analyzer` and the like hold the node. */
+  analyzerClass?: (node: string) => string | undefined;
+  /** The submit button's tooltip. */
+  tip?: string;
+}
+
+/** The field editor: name, type, the idx: flags, and under More the field's IRI and analyzers. */
+export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
+  const ex = o.example ?? {};
+  const first = (k: string) => ex[k]?.[0] ?? '';
+  const c = o.compact ?? ((iri: string) => compactIri(iri));
+  const analyzer = (node: string | undefined) => (node ? c(o.analyzerClass?.(node) ?? node) : '');
+  return html`
+    <form class="ix-form" data-form="field" novalidate>
+      <div class="ix-row">
+        <label class="ix-f"><span>Name</span><input name="fieldName" value="${f?.name ?? first('fieldName')}" required autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span>Type</span><select name="fieldType">${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${(f?.type ?? (first('fieldType').replace(IDX, '') || 'TextField')) === k && html` selected`}>${l}</option>`)}</select></label>
+      </div>
+      <div class="ix-flags">${FIELD_FLAGS.map(([k, l, dflt]) => {
+        const on = f ? f.flags[k] ?? dflt : (ex[k]?.[0] ? ex[k][0] === 'true' : dflt);
+        return html`<label class="ix-check" title="${`idx:${k}`}"><input type="checkbox" name="${k}"${on && html` checked`}> ${l}</label>`;
+      })}</div>
+      <details class="ix-more"><summary>More</summary>
+        <label class="ix-f"><span title="The field's IRI. Empty: field: and the name">IRI</span><input name="field" value="${f?.iri ?? ''}" placeholder="field:name" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="idx:analyzer">Analyzer</span><input name="analyzer" value="${analyzer(f?.analyzer)}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer</span><input name="queryAnalyzer" value="${analyzer(f?.queryAnalyzer)}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="idx:normalizer">Normalizer</span><input name="normalizer" value="${analyzer(f?.normalizer)}" autocomplete="off" spellcheck="false"></label>
+      </details>
+      <div class="ix-actions"><button class="btn" type="submit"${o.tip && html` title="${o.tip}"`}>${f ? 'Save field' : 'Add field'}</button>${f && html`<button class="link" type="button" data-cancel-field>Cancel</button>`}<span class="ix-status" role="status"></span></div>
+    </form>`;
+}
+
+export interface FieldEdit {
+  /** The IRI typed under More, expanded; undefined when left empty. */
+  iri?: string;
+  name: string;
+  type: string;
+  /** Every flag as ticked. */
+  flags: Record<string, boolean>;
+  /** The flags that differ from the fork's default, which put-field is sent so the definition states only those. */
+  differing: Record<string, boolean>;
+  analyzer?: string;
+  queryAnalyzer?: string;
+  normalizer?: string;
+}
+
+/** Reads a form drawn by `fieldEditor`, expanding prefixed names with `prefixes` when given. */
+export function readFieldEditor(form: HTMLFormElement, prefixes?: Record<string, string>): FieldEdit {
+  const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() ?? '';
+  const on = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.checked ?? false;
+  const x = (s: string) => (s ? (prefixes ? expandIri(s, prefixes) : expandIri(s)) : undefined);
+  const flags = Object.fromEntries(FIELD_FLAGS.map(([k]) => [k, on(k)]));
+  return {
+    iri: x(v('field')), name: v('fieldName'), type: v('fieldType'), flags,
+    differing: Object.fromEntries(FIELD_FLAGS.filter(([k, , d]) => flags[k] !== d).map(([k]) => [k, flags[k]])),
+    analyzer: x(v('analyzer')), queryAnalyzer: x(v('queryAnalyzer')), normalizer: x(v('normalizer')),
+  };
+}

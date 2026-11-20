@@ -56,5 +56,8 @@ export function refFieldTitle(index: string, f: Pick<IndexField, 'name' | 'paths
   return paths.length ? `Field ${f.name} of ${index}: ${paths.join(', ')}` : `Field ${f.name} of ${index}`;
 }
 
+/** Docs for a typeahead field: the edge-n-gram analyzer that indexes prefixes. */
+export const TYPEAHEAD_DOCS = `${FORK_DOCS}/03-configuration.md#edge-n-gram-modes`;
+
 /** Docs for a reference-index field: how a field is fed from a shape's paths. */
 export const REF_FIELD_DOCS = `${FORK_DOCS}/03-configuration.md#paths`;

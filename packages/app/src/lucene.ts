@@ -10,8 +10,22 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
-import { fixedLucene, shippedForm, shippedPageSize } from './deployment.ts';
-import { REF_FIELD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
+import { fixedLucene, shippedDesigner, shippedForm, shippedPageSize } from './deployment.ts';
+import { REF_FIELD_DOCS, TYPEAHEAD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
+import { docLink, docUrl, type DocKey } from './docs-links.ts';
+
+/** Whether the form's designer is shown, from `design=0` or `design=1` in a query string, else the default. */
+export const designerShown = (search: string, byDefault: boolean): boolean => {
+  const v = new URLSearchParams(search).get('design');
+  return v === '1' ? true : v === '0' ? false : byDefault;
+};
+
+/** A URL with the designer shown or hidden: `design` is set only where it differs from the default. */
+export function withDesigner(url: URL, shown: boolean, byDefault: boolean): URL {
+  const u = new URL(url);
+  if (shown === byDefault) u.searchParams.delete('design'); else u.searchParams.set('design', shown ? '1' : '0');
+  return u;
+}
 
 /**
  * Lucene search: a search form over jena-facet (fuseki-lucene-shacl) indexes, built from their
@@ -923,7 +937,7 @@ function cardEditor(): SafeHtml {
   };
   return html`<section class="card-editor" aria-label="Result card">
     <div class="c-head"><span class="eyebrow">Card</span><span class="spacer"></span>
-      <label class="facet-row"><input type="checkbox" data-card-matches${card.matches && html` checked`}><span title="Fields the search text matched, from luc:match">Matches</span></label>
+      <label class="facet-row"><input type="checkbox" data-card-matches${card.matches && html` checked`}><span title="Fields the search text matched, from luc:match">Matches</span></label>${docLink('lucene.match', 'luc:match')}
     </div>
     ${cov ? html`<ol class="c-props">${card.properties.map(row)}${rest.map(p => row(p, -1))}</ol>` : html`<p class="meta">Loading…</p>`}
   </section>`;
@@ -1037,7 +1051,8 @@ function drawBar(el: HTMLElement) {
       ${page.sort && html`<select aria-label="Direction" data-key="order" data-order>
         <option value="asc"${page.order === 'asc' && html` selected`}>Ascending</option>
         <option value="desc"${page.order === 'desc' && html` selected`}>Descending</option>
-      </select>`}`);
+      </select>`}
+      ${sortable.length > 0 && docLink('lucene.sort', 'Sort specs')}`);
   });
 }
 
@@ -1081,7 +1096,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
         </div>
         ${h.types.size > 0 && html`<div class="hit-path">${[...h.types].map(t => valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')).join(' · ')}</div>`}
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
-        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches">${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
+        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><span class="eyebrow" title="luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
     ${page.total > 0 && pager()}`); });
@@ -1102,6 +1117,7 @@ function pager(): SafeHtml {
       <option value=""${page.chosenSize === undefined && html` selected`}>${`Fit (${page.size})`}</option>
       ${SIZES.map(n => html`<option value="${n}"${page.chosenSize === n && html` selected`}>${n}</option>`)}
     </select>
+    ${docLink('lucene.paging', 'Paging')}
   </nav>`;
 }
 
@@ -1310,6 +1326,8 @@ function setTray(el: HTMLElement, open: boolean) {
 async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   const aside = el.querySelector<HTMLElement>('.s-facets');
   if (!aside || !page.form) return;
+  // The same panel holds the facets or, in the designer, the form editor: two parts of the screen.
+  aside.dataset.part = page.editing ? 'search-designer' : 'search-form';
   if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${editor(ctx)}`); }); return; }
   const items = page.form.items.map((it, n) => ({ it, n, f: fieldOf(it.field) })).filter(x => !x.it.hidden && x.f);
   // A nested block's shown fields form one group, where the first of them falls: their
@@ -1320,7 +1338,8 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
     const block = x.f!.nestedIn;
     if (!block) {
       const label = itemLabel(x.it, x.f);
-      parts.push(control(x.it, x.f!, label, x.n, ctx.lang).then(c => html`<fieldset class="facet"><legend class="eyebrow">${label}</legend>${c}</fieldset>`));
+      const doc = facetDoc(x.it, x.f!);
+      parts.push(control(x.it, x.f!, label, x.n, ctx.lang).then(c => html`<fieldset class="facet"><legend class="eyebrow">${label}${doc}</legend>${c}</fieldset>`));
       continue;
     }
     if (done.has(block)) continue;
@@ -1365,7 +1384,7 @@ function sourceEditor(it: FormItem, i: number, f: IndexField): SafeHtml {
         ${!src && html`<option value="" selected>Values from…</option>`}
         ${menu.map(o => html`<option value="${o.kind}" title="${o.title}"${src?.kind === o.kind && html` selected`}${o.kind === 'distinct' && !f.facetable && html` disabled`}>${o.label}</option>`)}
       </select>
-      ${chosen && html`<a class="e-help" href="${chosen.docs}" target="_blank" rel="noopener" title="${chosen.title}" aria-label="${`About ${chosen.label}`}">?</a>`}
+      ${chosen && docUrl(`lucene.source.${chosen.kind}`, chosen.docs) && html`<a class="e-help" href="${docUrl(`lucene.source.${chosen.kind}`, chosen.docs)}" target="_blank" rel="noopener" title="${chosen.title}" aria-label="${`About ${chosen.label}`}">?</a>`}
     </div>
     ${src?.kind === 'schemes' && html`<div class="e-list">${schemes.length ? schemes.map(s => html`<label class="facet-row"><input type="checkbox" data-scheme="${i}" value="${s.iri}"${src.schemes.includes(s.iri) && html` checked`}><span class="facet-label" title="${s.iri}">${s.label}</span><span class="facet-n">${s.concepts}</span></label>`) : html`<p class="meta">No schemes</p>`}</div>`}
     ${src?.kind === 'query' && html`<textarea class="e-query" data-key="${`q:${i}`}" data-query="${i}" rows="6" spellcheck="false" aria-label="SELECT ?value ?label" placeholder="SELECT ?value ?label WHERE { … }">${src.query}</textarea>`}
@@ -1383,13 +1402,24 @@ function refScope(i: number, src: Extract<ValueSource, { kind: 'ref' }>, typeahe
         <option value=""${!src.field && html` selected`}>${typeahead ? 'Field…' : 'Any entity'}</option>
         ${ref.fields.filter(x => x.type === 'KEYWORD').map(x => html`<option value="${x.iri}" title="${refFieldTitle(ref.id, x, compactIri)}"${src.field === x.iri && html` selected`}>${x.name}</option>`)}
       </select>
-      ${field && html`<a class="e-help" href="${REF_FIELD_DOCS}" target="_blank" rel="noopener" title="${refFieldTitle(ref.id, field, compactIri)}" aria-label="${`About ${field.name}`}">?</a>`}
+      ${field && docUrl('lucene.refField', REF_FIELD_DOCS) && html`<a class="e-help" href="${docUrl('lucene.refField', REF_FIELD_DOCS)}" target="_blank" rel="noopener" title="${refFieldTitle(ref.id, field, compactIri)}" aria-label="${`About ${field.name}`}">?</a>`}
       </div>
       ${src.field && fieldOf(src.field, ref)?.facetable && html`<div class="e-list" data-ref-values="${i}">${refFieldValues(i, src)}</div>`}
-      ${typeahead && html`<select data-key="${`rp:${i}`}" data-ref-prefix="${i}" aria-label="Typeahead field">
-        <option value=""${!src.prefixField && html` selected`}>No typeahead</option>
-        ${ref.fields.filter(x => x.prefix).map(x => html`<option value="${x.iri}"${src.prefixField === x.iri && html` selected`}>${x.name}</option>`)}
-      </select>`}`;
+      ${typeahead && typeaheadPick(i, src, ref)}`;
+}
+
+/** The field a lookup's typed text is matched against as a prefix, with its tooltip and docs link. */
+function typeaheadPick(i: number, src: Extract<ValueSource, { kind: 'ref' }>, ref: TextIndexConfig): SafeHtml {
+  const chosen = src.prefixField ? fieldOf(src.prefixField, ref) : undefined;
+  const title = (x: IndexField) => `${refFieldTitle(ref.id, x, compactIri)} · ${x.prefix === 'word' ? 'prefix of each word' : 'prefix of the whole value'}`;
+  const docs = docUrl('lucene.typeahead', TYPEAHEAD_DOCS);
+  return html`<div class="e-pick">
+      <select data-key="${`rp:${i}`}" data-ref-prefix="${i}" aria-label="Typeahead field" title="${chosen ? title(chosen) : 'Typed text matched as a prefix of an edge-n-gram field of the reference index'}">
+        <option value=""${!src.prefixField && html` selected`} title="The list shows every value, with no typing">No typeahead</option>
+        ${ref.fields.filter(x => x.prefix).map(x => html`<option value="${x.iri}" title="${title(x)}"${src.prefixField === x.iri && html` selected`}>${x.name}</option>`)}
+      </select>
+      ${docs && html`<a class="e-help" href="${docs}" target="_blank" rel="noopener" title="Edge-n-gram fields" aria-label="About typeahead fields">?</a>`}
+    </div>`;
 }
 
 /** Ticked values of a reference-index field, filled in after the facet query returns. */
@@ -1430,16 +1460,25 @@ function nestEditor(it: FormItem, i: number, f: IndexField): SafeHtml | '' {
 let editFilter = '';
 
 /** The choice beside the main search box: its usual fields, or one of the alternatives. */
+/** The docs link for a form control's kind of facet. */
+function facetDoc(it: FormItem, f: IndexField): SafeHtml | '' {
+  const key: DocKey | undefined = it.control === 'range' ? 'lucene.facet.range'
+    : it.control === 'terms' && treeOf(it) ? 'lucene.facet.hierarchy'
+      : it.control === 'terms' && f.facetable ? 'lucene.facet.flat' : undefined;
+  const names: Partial<Record<DocKey, string>> = { 'lucene.facet.range': 'Range facets', 'lucene.facet.hierarchy': 'Hierarchical facets', 'lucene.facet.flat': 'luc:facet' };
+  return key ? docLink(key, names[key]!) : '';
+}
+
 function searchInSelect(): SafeHtml | '' {
   const ix = currentIndex();
   if (!ix || !page.form) return '';
   const alts = searchAlternatives(page.form, ix);
   if (!alts.length) return '';
-  const usual = page.form.searchFields?.length ? 'Chosen fields' : 'Default fields';
+  const usual = page.form.searchFields?.length ? 'Chosen fields' : 'Index defaults';
   return html`<select class="s-in" data-key="searchin" data-search-in aria-label="Search in">
     <option value=""${!page.searchIn && html` selected`}>${usual}</option>
     ${alts.map(f => html`<option value="${f.iri}"${page.searchIn === f.iri && html` selected`}>${itemLabel({ field: f.iri, control: 'text' }, f)}</option>`)}
-  </select>`;
+  </select>${docLink('lucene.defaultFields', 'idx:defaultSearch')}`;
 }
 
 /** Which fields the main search box searches: the default-search fields, or chosen TEXT fields. */
@@ -1449,15 +1488,15 @@ function searchBoxEditor(): SafeHtml {
   const chosen = form.searchFields !== undefined;
   const defaults = text.filter(f => f.defaultSearch).map(f => f.name).join(', ');
   const alts = searchAlternatives(form, currentIndex()!);
-  return html`<fieldset class="facet e-search"><legend class="eyebrow">Search box</legend>
+  return html`<fieldset class="facet e-search" data-part="search-box-fields"><legend class="eyebrow">Search box${docLink('lucene.defaultFields', 'idx:defaultSearch')}</legend>
     <select data-key="searchmode" data-search-mode aria-label="Search box fields">
-      <option value="default"${!chosen && html` selected`} title="${defaults}">Default fields</option>
-      <option value="chosen"${chosen && html` selected`}>Chosen fields</option>
+      <option value="default"${!chosen && html` selected`} title="${`idx:defaultSearch: ${defaults || 'none'}`}">Index defaults</option>
+      <option value="chosen"${chosen && html` selected`} title="Sent with each query in place of the index defaults">Chosen at query time</option>
     </select>
-    ${chosen ? html`<div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-field="${f.iri}"${form.searchFields!.includes(f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">default</span>`}</label>`)}</div>`
-      : html`<p class="meta">${defaults || 'None'}</p>`}
+    ${chosen ? html`<div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-field="${f.iri}"${form.searchFields!.includes(f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">index default</span>`}</label>`)}</div>`
+      : html`<div class="e-defaults">${text.filter(f => f.defaultSearch).map(f => html`<span class="tag" title="${`${f.iri} · idx:defaultSearch`}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>`)}${!defaults && html`<span class="meta">None</span>`}</div>`}
     <span class="sub-l" title="Offered beside the search box, each searched on its own">Alternatives</span>
-    <div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-alt="${f.iri}"${alts.some(a => a.iri === f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">default</span>`}</label>`)}</div>
+    <div class="e-list">${text.map(f => html`<label class="facet-row"><input type="checkbox" data-search-alt="${f.iri}"${alts.some(a => a.iri === f.iri) && html` checked`}><span class="facet-label" title="${f.iri}">${itemLabel({ field: f.iri, control: 'text' }, f)}</span>${f.defaultSearch && html`<span class="tag" title="idx:defaultSearch">index default</span>`}</label>`)}</div>
   </fieldset>`;
 }
 
@@ -1502,6 +1541,10 @@ function editor(ctx: LuceneContext): SafeHtml {
     </div>`;
 }
 
+/** The button that shows or hides the search form's designer, named for what it does. */
+const designerToggle = () => html`<button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-expanded="${String(page.editing)}" aria-controls="l-facets"
+  title="${page.editing ? 'Back to the search form' : 'Choose the search form\'s fields, their value sources and the result card'}">${page.editing ? 'Hide designer' : 'Show designer'}</button>`;
+
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
   const fixed = fixedLucene(ctx.endpoint);
   el.innerHTML = String(html`
@@ -1514,7 +1557,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
           <select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
             ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
           </select>`}
-          <button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-pressed="${String(page.editing)}">Edit form</button>
+          ${designerToggle()}
           <button class="link" type="button" data-config>Indexes</button>
         </div>
         ${page.configError && html`<p class="meta error">${page.configError}</p>`}
@@ -1523,10 +1566,10 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
           <input class="s-input" type="search" placeholder="Search" aria-label="Search the index" data-key="q" value="${page.text}" autocomplete="off" spellcheck="false">
         </div>
       </header>
-      <div class="s-bar"></div>
+      <div class="s-bar" data-part="search-bar"></div>
       <div class="s-body">
-        <aside class="s-facets" id="l-facets" aria-label="Search form"></aside>
-        <section class="s-results"></section>
+        <aside class="s-facets" id="l-facets" aria-label="Search form" data-part="search-form"></aside>
+        <section class="s-results" data-part="search-results"></section>
       </div>
       ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
     </div>`);
@@ -1575,6 +1618,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     showingConfig = false;
   }
   page.text = q;
+  // Shown or hidden is in the address, so back, reload and a copied link keep it.
+  page.editing = designerShown(location.search, shippedDesigner(endpoint));
   // The visitor's choice, "fit" included, else the deployment's page size, else fit the window.
   const saved = get(SIZE_KEY);
   const savedSize = Number(saved);
@@ -1594,6 +1639,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     void drawForm(el, ctx);
     void loadBlockLabels(el, ctx);
     void search(el, ctx);
+    // Shown when the page opens, the designer loads what its toggle would.
+    if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
   };
 
   const start = async () => {
@@ -1831,10 +1878,18 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       page.editing = !page.editing;
+      history.pushState(null, '', withDesigner(new URL(location.href), page.editing, shippedDesigner(ctx.endpoint)));
+      document.dispatchEvent(new CustomEvent('pathchange'));
       // On a narrow window the editor is in the tray; open it with the editor, close it after.
       if (matchMedia('(max-width: 760px)').matches) setTray(el, page.editing);
-      b.setAttribute('aria-pressed', String(page.editing));
-      b.className = page.editing ? 'btn primary' : 'btn';
+      // Changed in place, so the button keeps focus.
+      const t = document.createElement('template');
+      t.innerHTML = String(designerToggle());
+      const next = t.content.firstElementChild as HTMLButtonElement;
+      b.className = next.className; b.title = next.title; b.textContent = next.textContent;
+      b.setAttribute('aria-expanded', String(page.editing));
+      const tray = el.querySelector<HTMLButtonElement>('[data-tray="open"]');
+      if (tray) tray.textContent = page.editing ? 'Form' : 'Filters';
       void drawForm(el, ctx);
       drawResults(el, ctx);
       if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
