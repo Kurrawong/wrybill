@@ -25,7 +25,7 @@ export async function buildBundle(queries: Record<string, string>, library = { i
       textHash: await hashTemplateText(text),
     };
   }
-  return { version: 1, library, queries: out };
+  return { version: 2, library, queries: out };
 }
 
 function prefixesOf(text: string): [string, string][] {

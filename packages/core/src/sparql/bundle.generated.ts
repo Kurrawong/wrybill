@@ -2,7 +2,7 @@
 import type { ExportBundle } from '@sparql-query-lib/runtime';
 
 export const BUNDLE: ExportBundle = {
-  "version": 1,
+  "version": 2,
   "library": {
     "id": "urn:wrybill:queries",
     "name": "wrybill"
