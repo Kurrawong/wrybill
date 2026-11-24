@@ -6,9 +6,9 @@ import { DARK, LIGHT, branchColor, mix, tint, type Palette } from './theme.ts';
 export type Measure = (text: string, size: number, weight: number, mono: boolean) => number;
 
 /**
- * Width estimate for environments without font metrics (Node). IBM Plex Sans averages about 0.55em
- * per character in mixed-case text; IBM Plex Mono is 0.6em. Labels are truncated against this
- * estimate, so a long label may be cut slightly early or late.
+ * Width estimate for environments without font metrics (Node), about 0.55em per character for
+ * mixed-case sans text and 0.6em for mono. Labels are truncated against this estimate, so a long
+ * label may be cut slightly early or late.
  */
 export const estimate: Measure = (text, size, weight, mono) =>
   text.length * size * (mono ? .6 : weight >= 600 ? .58 : .55);

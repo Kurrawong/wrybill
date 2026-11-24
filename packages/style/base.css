@@ -103,7 +103,7 @@
   details > summary {
     display: inline-flex; align-items: center; gap: var(--wb-space-1-5);
     list-style: none; cursor: pointer; user-select: none;
-    font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted);
+    font: var(--wb-weight-medium) var(--wb-text-xs) var(--wb-sans); color: var(--wb-muted);
     &::-webkit-details-marker { display: none; }
     &::before {
       content: ''; width: 5px; height: 5px; margin: 0 2px 0 1px;

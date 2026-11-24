@@ -111,13 +111,15 @@ export const ELEVATION = {
 export const SHADOW = ELEVATION.md;
 
 /**
- * Sans for the interface, serif for the names and definitions people read (page titles, the
- * details panel, definitions), mono for IRIs, notations, counts and small labels.
+ * Sans for the interface, including headings and field labels; mono for data: IRIs, notations,
+ * counts, property names and code. `serif` is the face for names and definitions people read
+ * (page titles, the details panel, definitions). The default palette has no serif face and sets
+ * it to the sans; other palettes give it a display face.
  */
 export const FONT = {
-  sans: '"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif',
-  serif: '"Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif',
-  mono: '"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace',
+  sans: '"Geist", system-ui, -apple-system, "Segoe UI", sans-serif',
+  serif: '"Geist", system-ui, -apple-system, "Segoe UI", sans-serif',
+  mono: '"Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace',
 };
 
 /** Type sizes in px. 2xs and xs are for dense canvas text and monospace metadata; 3xl for page titles. */
@@ -143,7 +145,7 @@ export const DURATION = { fast: 120, base: 200, slow: 380 } as const;
 export const EASE = 'cubic-bezier(.2, .7, .2, 1)';
 
 /** Google Fonts css2 query for the default palette; index.html loads it. */
-export const GOOGLE_FONTS = 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400';
+export const GOOGLE_FONTS = 'family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600';
 
 type Elevation = Record<'sm' | 'md' | 'lg', { light: string; dark: string }>;
 
@@ -175,7 +177,7 @@ const FLAT = '0 0 #0000';
 export const PALETTES: Palette[] = [
   {
     id: 'ink', name: 'Ink', mood: 'Clean · cool',
-    description: 'Cool greys, an ultramarine accent, Plex Sans with Source Serif names.',
+    description: 'Cool greys, an ultramarine accent, Geist throughout.',
     light: LIGHT, dark: DARK, font: FONT, googleFonts: GOOGLE_FONTS, radius: RADIUS, elevation: ELEVATION, headingWeight: HEADING_WEIGHT,
   },
   {

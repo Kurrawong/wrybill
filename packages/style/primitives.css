@@ -156,7 +156,7 @@
     & tr:last-child td:last-child { border-bottom-right-radius: calc(var(--wb-radius-lg) - 1px); }
   }
 
-  .eyebrow { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); letter-spacing: .04em; color: var(--wb-muted); }
+  .eyebrow { font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); color: var(--wb-fg); }
   .meta { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); overflow-wrap: anywhere; }
   .empty { font: italic var(--wb-text-lg) var(--wb-serif); color: var(--wb-muted); }
   /* An empty state with a way out: the sentence, then a row of actions. */
@@ -222,6 +222,6 @@
   /* A label above its control. */
   .field-stack {
     display: flex; flex-direction: column; gap: var(--wb-space-1-5);
-    & > span { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); }
+    & > span { font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); color: var(--wb-fg); }
   }
 }

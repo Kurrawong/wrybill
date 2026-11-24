@@ -5,7 +5,7 @@ import {
 } from '@wrybill/core';
 import { renderSVG, type Measure, type SvgOptions } from '@wrybill/render';
 import tokens from '@wrybill/style/tokens.css?inline';
-import { TEXT } from '@wrybill/style';
+import { FONT, TEXT } from '@wrybill/style';
 import css from './wrybill-canvas.css?inline';
 
 type Anim = Omit<Box, 'shape'> & { o: number };
@@ -77,7 +77,7 @@ let canvasCtx: CanvasRenderingContext2D | null = null;
 const canvasMeasure: Measure = (text, size, weight, mono) => {
   canvasCtx ??= document.createElement('canvas').getContext('2d');
   if (!canvasCtx) return text.length * size * .56;
-  canvasCtx.font = `${weight} ${size}px ${mono ? '"IBM Plex Mono", monospace' : '"IBM Plex Sans", sans-serif'}`;
+  canvasCtx.font = `${weight} ${size}px ${mono ? FONT.mono : FONT.sans}`;
   return canvasCtx.measureText(text).width;
 };
 

@@ -3,9 +3,9 @@
 
 @layer wb.tokens {
   :root, :host, [data-theme="light"] {
-    --wb-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --wb-serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
-    --wb-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --wb-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --wb-serif: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --wb-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
     --wb-radius-xs: 3px;
     --wb-radius-sm: 6px;
     --wb-radius-md: 8px;
