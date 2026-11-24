@@ -9,3 +9,4 @@ dist-static/
 Claude outputs/
 test/usability/results/
 test-results/
+*.tsbuildinfo
