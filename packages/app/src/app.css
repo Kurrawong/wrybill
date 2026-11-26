@@ -1033,7 +1033,7 @@
   .tp-side { display: flex; flex-direction: column; gap: var(--wb-space-5); position: sticky; top: var(--wb-space-4); }
   .tp-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--wb-space-3); }
   .tp-head .section-h { margin: 0; }
-  .tp-verdict { font: var(--wb-weight-medium) var(--wb-text-xs) var(--wb-mono); }
+  .tp-verdict { font: var(--wb-weight-medium) var(--wb-text-xs) var(--wb-sans); }
   .tp-verdict.good { color: var(--wb-fg); }
   .tp-verdict.bad { color: var(--wb-danger); }
   .tp-export .tf-code { max-height: 50vh; }
