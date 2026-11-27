@@ -482,14 +482,14 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   function panels(def: IndexDefinition | undefined, extras: NotEditable[]) {
     return html`<div class="ib-panels${refFirst() ? ' swapped' : ''}">
       <section class="ib-panel ib-inst" aria-labelledby="ib-h-inst">
-        <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-inst">Instance index</h2>
+        <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-inst" title="The classes of things people search for. Each instance becomes one document, with a field for each property you index">Instance index</h2>
           ${def && html`<span class="mono muted">${def.indexId ?? ''}</span>`}
           <span class="ib-key"><span class="ib-chip sug">Suggested</span> by a <button type="button" class="link" data-rules>rule</button></span>
           <button type="button" class="link ib-ex" data-examples aria-pressed="${flag('ex')}">${flag('ex') ? 'Hide examples' : 'Examples'}</button></header>
         ${classView(def, extras)}
       </section>
       <section class="ib-panel ib-ref" aria-labelledby="ib-h-ref">
-        <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-ref">Reference index</h2>
+        <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-ref" title="Vocabulary terms, indexed for labels and look-ups in a search form">Reference index</h2>
           ${snap.ref && html`<span class="mono muted" title="${snap.ref.directory ?? ''}">${snap.ref.indexId ?? ''}</span>`}</header>
         ${refView()}
       </section>
@@ -559,7 +559,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const others = (shape?.occurrences ?? []).filter(o => !shown(o) && !o.self && o.path.length > 0 && !rowShown(r.iri, o.path));
     return html`<div class="ib-body">
       <div class="ib-sub muted"><span title="${`The first ${SAMPLE_SIZE.toLocaleString()} instances at most`}">${p.sampled.toLocaleString()} sampled</span>
-        <button type="button" class="link" data-inv="${r.iri}" aria-expanded="${invOpen}">Linked from ‹</button></div>
+        <button type="button" class="link" data-inv="${r.iri}" aria-expanded="${invOpen}" title="Properties of other resources that point at these instances">Linked from ‹</button></div>
+      <div class="ib-props-head muted"><span>Properties</span><span title="Share of instances that have it · kind of value · distinct values">Share · kind · distinct</span><span>Field</span></div>
       ${stepList(r.iri, [], p, def, shape)}
       ${invOpen && html`<div class="ib-next ib-inverse">${listOf(r.iri, 'inv', [], def, shape, true)}</div>`}
       ${others.length > 0 && html`<ul class="ib-props ib-others">${others.map(o => html`<li class="ib-prop ib-path-row">
@@ -607,8 +608,12 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const last = path[path.length - 1];
     // A blank node has nothing to show but its properties, so they are listed at once.
     const blank = kind === 'blank node';
-    // Terms go to the reference index rather than to their own properties.
-    const canStep = kind !== 'term' && x.iris + x.blanks > 0 && path.length < 3 && !(path[0].inverse && path.length >= 2);
+    // A path can continue through any resource value, terms included, except a class.
+    const canStep = last.iri !== RDF_TYPE && x.iris + x.blanks > 0 && path.length < 3 && !(path[0].inverse && path.length >= 2);
+    // A class's instances that all carry the same types: a type field filters by class only across shapes.
+    const sameTypes = path.length === 1 && last.iri === RDF_TYPE && x.subjects === sampled && x.values === x.distinct * x.subjects;
+    const field = occ ? fieldOf(occ.field) : undefined;
+    const rowKey = `${cls}|${key}`;
     const stepOpen = canStep && (blank || listed('step').has(`${cls}|${key}`));
     if (stepOpen) profile(cls, key);
     const examples = flag('ex') && x.samples.length > 0;
@@ -617,7 +622,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     return html`<li class="ib-prop${occ ? ' bound' : ''}" data-path="${key}" data-name="${name}">
       <label class="ib-tick" title="${shape ? (occ ? 'Unbind' : 'Bind') : 'Index the class first'}"><input type="checkbox" aria-label="${`Index ${name}`}" data-bind="${key}" data-cls="${cls}"${occ && html` checked`}${!shape && html` disabled`}></label>
       <div class="ib-pmain">
-        <div class="ib-pname">${path.length > 1 && html`<span class="muted">${path.slice(0, -1).map(stepName).join(' › ')} › </span>`}${last.inverse ? '‹ ' : ''}${link(last.iri, label(last.iri))}</div>
+        <div class="ib-pname">${path.length > 1 && html`<span class="muted">${path.slice(0, -1).map(stepName).join(' › ')} › </span>`}${last.inverse ? '‹ ' : ''}${shape ? html`<button type="button" class="link ib-pbtn" data-rowedit="${rowKey}" title="${last.iri}">${label(last.iri)}</button>` : html`<span title="${last.iri}">${label(last.iri)}</span>`}${sameTypes && html` <span class="tag" title="Every instance has the same classes. Index rdf:type to filter or count by class across several classes.">same on all</span>`}</div>
         <div class="ib-pstats" title="${`${x.subjects} of ${sampled} have it · ${x.values} values · ${x.distinct} distinct${x.literals ? ` · about ${Math.round(x.meanLength)} characters` : ''}`}">
           <span class="ib-share"><span class="ib-bar-fill" style="${`width:${Math.min(100, (100 * x.subjects) / Math.max(1, sampled))}%`}"></span></span>
           <span>${pct(x.subjects, sampled)} · ${kind} · ${x.distinct.toLocaleString()}</span>
@@ -625,11 +630,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         ${examples && html`<div class="ib-samples muted">${x.samples.map(s => (s.startsWith('http') ? label(s) : s)).map(s => (s.length > 40 ? `${s.slice(0, 39)}…` : s)).join(' · ')}</div>`}
       </div>
       <div class="ib-pfield">
-        ${occ ? html`${fieldChip(def, occ.field)}<button type="button" class="link" data-change="${occ.field}">Change</button>${termOffer(cls, key, x, occ.field)}`
-          : shape ? suggestion(cls, key, x, def) : ''}
-        ${canStep && !blank && html`<button type="button" class="link ib-step" data-step="${`${cls}|${key}`}" aria-expanded="${stepOpen}" title="Properties of the values">${stepOpen ? 'Hide' : 'Next'} ›</button>`}
+        ${occ ? html`${fieldChip(def, occ.field)}<button type="button" class="link" data-rowedit="${rowKey}">Change</button>${termOffer(cls, key, x, occ.field)}`
+          : shape && !sameTypes ? suggestion(cls, key, x, def) : ''}
+        ${canStep && !blank && html`<button type="button" class="link ib-step" data-step="${rowKey}" aria-expanded="${stepOpen}" title="Index a property of the values: a path of several steps">${stepOpen ? 'Hide' : 'Follow'} ›</button>`}
       </div>
-      ${rowEditing === `${cls}|${key}` && html`<div class="ib-feditor ib-row-editor" data-key="${`${cls}|${key}`}">${fieldEditor(undefined, { compact: c, example: exampleOf(cls, key, x, def) })}</div>`}
+      ${rowEditing === rowKey && (occ && field
+        ? html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}" data-field="${field.iri}">${fieldEditor(field, { compact: c, analyzerClass })}${indexedOn(field)}</div>`
+        : html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}">${fieldEditor(undefined, { compact: c, example: exampleOf(cls, key, x, def), submit: 'Index', cancel: true })}</div>`)}
       ${stepOpen && html`<div class="ib-next">${listOf(cls, key, path, def, shape, false)}</div>`}
     </li>`;
   }
@@ -724,11 +731,20 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         ${!locked && editing !== f.iri && html`<button type="button" class="link ib-edit" data-edit-field="${f.iri}">Edit</button>`}
       </div>
       ${editing === f.iri && html`<div class="ib-feditor">${fieldEditor(f, { compact: c, analyzerClass })}</div>`}
+      <div class="ib-fed-head muted">Indexed on</div>
       <ul class="ib-fed">${fedBy(f).map(({ s, o }) => html`<li>
         <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${pathLinks(o)}</span>
         <button type="button" class="link danger" data-unbind="${s.iri}" data-field="${f.iri}">Remove</button>
       </li>`)}</ul>
     </li>`; })}</ul>`;
+  }
+
+  /** The classes and paths that feed a field, under the field's inline editor. */
+  function indexedOn(f: Field) {
+    const shapes = [...(snap.def?.shapes ?? []), ...(snap.ref?.shapes ?? [])];
+    const fed = shapes.flatMap(s => s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o })));
+    return html`<div class="ib-fed-head muted">Indexed on</div><ul class="ib-fed">${fed.map(({ s, o }) => html`<li>
+      <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${pathLinks(o)}</span></li>`)}</ul>`;
   }
 
   /** config.ttl as built, each block marked with the colour of the index it belongs to. */
@@ -822,7 +838,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.terms && d.cls) { const { terms, cls } = d; void act(() => indexTerms(cls, terms)); }
     else if (d.download !== undefined) download();
     else if (d.editField) { editing = d.editField; draw(); }
-    else if (d.change) { editing = d.change; setParams(p => p.set('view', 'fields')); draw(); }
     else if (d.rowedit) { rowEditing = rowEditing === d.rowedit ? undefined : d.rowedit; draw(); }
     else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; rowEditing = undefined; draw(); }
     else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
@@ -884,8 +899,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         storeLiteralMetadata: fe.flags.storeLiteralMetadata || fe.type === 'TemporalField' || undefined,
         analyzer: fe.analyzer, queryAnalyzer: fe.queryAnalyzer, normalizer: fe.normalizer,
       };
-      const row = form.closest<HTMLElement>('.ib-row-editor')?.dataset.key;
-      if (row) {
+      const rowEl = form.closest<HTMLElement>('.ib-row-editor');
+      const row = rowEl?.dataset.key;
+      if (row && rowEl?.dataset.field) {
+        const iri = rowEl.dataset.field;
+        rowEditing = undefined;
+        void act(() => putField(b, iri, spec));
+      } else if (row) {
         // Before binding: bind the row to the field as edited, or to the field of that name.
         const cls = row.slice(0, row.indexOf('|')), key = row.slice(row.indexOf('|') + 1);
         const shape = shapeFor(snap.def, cls);

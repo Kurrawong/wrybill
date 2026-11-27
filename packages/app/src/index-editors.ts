@@ -17,6 +17,10 @@ export interface FieldEditorOptions {
   analyzerClass?: (node: string) => string | undefined;
   /** The submit button's tooltip. */
   tip?: string;
+  /** The submit button's label. Default: Save field for a field, else Add field. */
+  submit?: string;
+  /** Offers Cancel on a new field too. */
+  cancel?: boolean;
 }
 
 /** The field editor: name, type, the idx: flags, and under More the field's IRI and analyzers. */
@@ -41,7 +45,7 @@ export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
         <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer</span><input name="queryAnalyzer" value="${analyzer(f?.queryAnalyzer)}" autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span title="idx:normalizer">Normalizer</span><input name="normalizer" value="${analyzer(f?.normalizer)}" autocomplete="off" spellcheck="false"></label>
       </details>
-      <div class="ix-actions"><button class="btn" type="submit"${o.tip && html` title="${o.tip}"`}>${f ? 'Save field' : 'Add field'}</button>${f && html`<button class="link" type="button" data-cancel-field>Cancel</button>`}<span class="ix-status" role="status"></span></div>
+      <div class="ix-actions"><button class="btn" type="submit"${o.tip && html` title="${o.tip}"`}>${o.submit ?? (f ? 'Save field' : 'Add field')}</button>${(f || o.cancel) && html`<button class="link" type="button" data-cancel-field>Cancel</button>`}<span class="ix-status" role="status"></span></div>
     </form>`;
 }
 

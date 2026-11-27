@@ -1182,7 +1182,13 @@
   .ib-props { list-style: none; margin: 0; padding: 0; }
   .ib-prop { display: grid; grid-template-columns: auto minmax(9rem, 1fr) minmax(0, auto); gap: var(--wb-space-1) var(--wb-space-3); align-items: start; padding: var(--wb-space-2) 0; border-bottom: 1px solid var(--wb-border); }
   .ib-prop:last-child { border-bottom: 0; }
-  .ib-prop.bound .ib-pname > span:not(.muted) { font-weight: var(--wb-weight-medium); }
+  .ib-prop.bound .ib-pname > span:not(.muted), .ib-prop.bound .ib-pbtn { font-weight: var(--wb-weight-medium); }
+  .ib-pbtn { color: var(--wb-fg); text-align: left; }
+  .ib-pbtn:hover { text-decoration: underline; }
+  .ib-props-head { display: flex; gap: var(--wb-space-3); padding: var(--wb-space-1) 0; border-bottom: 1px solid var(--wb-border); font-size: var(--wb-text-xs); }
+  .ib-props-head > :first-child { font-weight: var(--wb-weight-medium); color: var(--wb-fg); }
+  .ib-props-head > :nth-child(2) { flex: 1; }
+  .ib-fed-head { margin-top: var(--wb-space-2); font-size: var(--wb-text-xs); }
   .ib-tick { padding-top: 2px; }
   .ib-tick input { width: 16px; height: 16px; }
   .ib-pmain { min-width: 0; display: flex; flex-direction: column; gap: var(--wb-space-0-5); font-size: var(--wb-text-sm); }
