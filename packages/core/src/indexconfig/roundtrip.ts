@@ -109,7 +109,7 @@ export function configTurtle(quads: Quad[], prefixes: Record<string, string>): s
 /** What the builder reads, by role; anything else said about a resource of that role is not editable in the builder. */
 const KNOWN: Record<keyof Omit<Roles, 'paths' | 'cells'>, string[]> = {
   indexes: [RDF + 'type', TEXT + 'directory', TEXT + 'indexId', TEXT + 'storeValues', TEXT + 'shapes'],
-  shapes: [SH + 'targetClass', SH + 'property'],
+  shapes: [RDF + 'type', SH + 'targetClass', SH + 'property'],
   occurrences: [IDX + 'field', SH + 'path', IDX + 'self', SH + 'class', SH + 'datatype', SH + 'nodeKind'],
   fields: [IDX + 'fieldName', IDX + 'fieldType', ...['stored', 'indexed', 'facetable', 'sortable', 'multiValued', 'defaultSearch', 'storeLiteralMetadata', 'analyzer', 'queryAnalyzer', 'normalizer'].map(p => IDX + p)],
   analyzers: [RDF + 'type'],

@@ -69,6 +69,12 @@ describe('index builder round trip', () => {
     ]);
   });
 
+  it('reads a shape declared a sh:NodeShape as editable', () => {
+    const birds = readFileSync(new URL('./fixtures/birds-config.ttl', import.meta.url), 'utf8');
+    const ne = notEditable(skolemize(parseQuads(birds, CONFIG_BASE))).map(n => `${n.owner.replace(/^.*[#/]/, '')} ${n.predicate.replace(/^.*[#/]/, '')}`);
+    expect(ne.filter(n => n.endsWith(' type'))).toEqual([]);
+  });
+
   it('reads an imported definition with its blank shape and field named', async () => {
     const b = await newBuilder(bundle);
     await importConfig(b, forkConfig);
