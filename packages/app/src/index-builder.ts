@@ -992,7 +992,10 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       if (levels.length < 2) return;
       const name = val('name').replace(/[^A-Za-z0-9_-]/g, '');
       hierForm = undefined;
-      void act(() => putHierarchy(b, owner, levels, name ? DIMENSION_NS + name : undefined));
+      // A new name joins the namespace of the hierarchies the configuration already names.
+      const named = snap.def?.shapes.flatMap(sh => [...sh.hierarchies, ...sh.nested.flatMap(nb => nb.hierarchies)]).find(h => h.dimension)?.dimension;
+      const ns = named ? named.replace(/[^#/]+$/, '') : DIMENSION_NS;
+      void act(() => putHierarchy(b, owner, levels, name ? ns + name : undefined));
     } else if (form.dataset.form === 'field') {
       const fe = readFieldEditor(form, registryPrefixes());
       if (!fe.name) return;
