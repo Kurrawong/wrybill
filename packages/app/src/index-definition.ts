@@ -14,7 +14,7 @@ const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 
 /** Prefixes for writing and reading the definition's IRIs. */
 export const DEFINITION_PREFIXES: Record<string, string> = {
-  text: TEXT, idx: IDX, field: 'urn:jena:lucene:field#', sh: SH, rdf: RDF,
+  text: TEXT, idx: IDX, field: 'urn:jena:lucene:field#', dim: 'urn:jena:lucene:dimension#', sh: SH, rdf: RDF,
   rdfs: 'http://www.w3.org/2000/01/rdf-schema#', xsd: 'http://www.w3.org/2001/XMLSchema#',
   owl: 'http://www.w3.org/2002/07/owl#', skos: 'http://www.w3.org/2004/02/skos/core#',
   dcterms: 'http://purl.org/dc/terms/', schema: 'https://schema.org/', prov: 'http://www.w3.org/ns/prov#',
