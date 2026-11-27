@@ -45,6 +45,8 @@ describe('wrybill.json', () => {
   it('reads the index builder\'s bundle URL, and refuses a setting that is not an object', () => {
     expect(parseDeployment({ indexBuilder: { bundle: 'index-config.bundle.json' } }, 'https://x.test/app/wrybill.json').indexBuilder)
       .toEqual({ bundle: 'https://x.test/app/index-config.bundle.json' });
+    expect(parseDeployment({ indexBuilder: { bundle: 'b.json', config: 'birds/config.ttl' } }, 'https://x.test/app/wrybill.json').indexBuilder)
+      .toEqual({ bundle: 'https://x.test/app/b.json', config: 'https://x.test/app/birds/config.ttl' });
     expect(() => parseDeployment({ indexBuilder: 'x' }, 'https://x.test/wrybill.json')).toThrow(/indexBuilder/);
     expect(parseDeployment({ nav: ['index-builder'] }, 'https://x.test/wrybill.json').nav).toEqual(['index-builder']);
   });

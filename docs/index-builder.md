@@ -23,6 +23,14 @@ The page needs the index-config library as a sqlib export bundle that carries th
 
 jena-lucene-demo builds that bundle with `just -f index-config/justfile bundle`. Exporting updates, and running them with `@sparql-query-lib/runtime`, needs sqlib at or after [recalcitrantsupplant/sqlib#232](https://github.com/recalcitrantsupplant/sqlib/pull/232); the sqlib checkout that `pnpm-workspace.yaml` links (`../sqlib`) must have its runtime packages built. Without the setting, the page shows "No index library".
 
+`indexBuilder.config`, also relative to `wrybill.json`, names a Fuseki `config.ttl` for the page to start from:
+
+```json
+{ "indexBuilder": { "bundle": "index-config.bundle.json", "config": "birds-config.ttl" } }
+```
+
+A browser that has no definition of its own imports it on first open, as **Upload** would, and keeps the visitor's edits from then on. **Reset**, beside **New index**, imports it again. Nothing is written to the server either way: the definition lives in the page's store and in this browser's local storage.
+
 ## Profiling
 
 The page profiles the current source with wrybill's named queries. Each value is a sqlib parameter.

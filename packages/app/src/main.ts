@@ -1097,6 +1097,7 @@ function renderPage() {
   else if (page === 'index-builder') void showIndexBuilder(pageEl, {
     source: key, sourceName: key ? sourceInfo(key, sourceName()).name : '', runner: key ? runnerFor(key) : undefined, lang: state.lang,
     bundleUrl: deployment()?.indexBuilder?.bundle,
+    configUrl: deployment()?.indexBuilder?.config,
     prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...(key ? declaredFor(key) : {}) }),
     navigate: path => navigate(path),
   });

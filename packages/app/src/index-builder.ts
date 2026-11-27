@@ -38,6 +38,8 @@ export interface BuilderHooks {
   lang: string;
   /** The index-config library as an export bundle with updates (wrybill.json `indexBuilder.bundle`). */
   bundleUrl: string | undefined;
+  /** The site's config.ttl (wrybill.json `indexBuilder.config`): the definition a browser with none of its own starts from, and the one Reset returns to. */
+  configUrl?: string;
   /** Prefixes the source declares; they join the prefix registry. */
   prefixes: () => Record<string, string>;
   navigate: (path: string) => void;
@@ -128,13 +130,28 @@ async function makeBuilder(bundle: ExportBundle): Promise<Builder> {
   }
 }
 
-async function getBuilder(url: string): Promise<Builder> {
+/** Replaces the definition with the site's config.ttl. */
+async function importShipped(b: Builder, url: string) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  await importConfig(b, await r.text());
+  registerFrom(b.prefixes, url.split('/').pop() || 'config.ttl');
+}
+
+async function getBuilder(url: string, configUrl?: string): Promise<Builder> {
   if (!builder || builderUrl !== url) {
     builderUrl = url;
+    const fresh = !load();
     builder = fetch(url, { cache: 'no-cache' }).then(r => {
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return r.json() as Promise<ExportBundle>;
-    }).then(makeBuilder).then(async b => { registerFrom(b.prefixes, 'config.ttl'); await refresh(b); return b; });
+    }).then(makeBuilder).then(async b => {
+      // A browser with no definition of its own starts from the site's, and keeps it once edited.
+      if (fresh && configUrl) { await importShipped(b, configUrl); await save(b); }
+      registerFrom(b.prefixes, 'config.ttl');
+      await refresh(b);
+      return b;
+    });
     builder.catch(() => { builder = undefined; });
   }
   return builder;
@@ -190,7 +207,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   if (!hooks.bundleUrl) { shell('No index library'); return; }
   shell('Loading…');
   let b: Builder;
-  try { b = await getBuilder(hooks.bundleUrl); } catch (e) { shell((e as Error).message); return; }
+  try { b = await getBuilder(hooks.bundleUrl, hooks.configUrl); } catch (e) { shell((e as Error).message); return; }
   if (!alive()) return;
   registerFrom(hooks.prefixes(), hooks.sourceName || 'source');
 
@@ -445,7 +462,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
           <div><dt title="tdb2:location">TDB2</dt><dd class="mono">${tdb ?? 'In memory'}</dd></div>
           <div><dt title="fuseki:name">Service</dt><dd class="mono">${service ? `/${service}` : ''}</dd></div>
         </dl>
-        <div class="ix-actions"><button type="button" class="link" data-new>New index</button></div>
+        <div class="ix-actions"><button type="button" class="link" data-new>New index</button>${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="This site's configuration">Reset</button>`}</div>
       </section>`;
     }
     const gen = (k: 'lucene' | 'tdb') => generatedDirectories('name')[k].replace('/name/', '/<name>/');
@@ -810,6 +827,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; rowEditing = undefined; draw(); }
     else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
+    else if (d.resetConfig !== undefined && hooks.configUrl) { const u = hooks.configUrl; newOpen = false; void act(() => importShipped(b, u)); }
     else if (d.cancelNew !== undefined) { newOpen = false; draw(); }
   };
 

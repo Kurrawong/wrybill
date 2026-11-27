@@ -86,6 +86,7 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `lucene.designer` | `true` opens the Search page with the search form's designer shown. `design=0` or `design=1` in the address overrides it, and **Hide designer** / **Show designer** set it. |
 | `brand.logo` | The top bar's mark: an image URL relative to `wrybill.json`, or `false` for none, so the bar shows the name alone. |
 | `indexBuilder.bundle` | The index-config library as a sqlib export bundle with its updates, as a URL relative to `wrybill.json`, for the Index page. |
+| `indexBuilder.config` | Optional. A Fuseki `config.ttl`, as a URL relative to `wrybill.json`. A browser with no index definition of its own starts from it, and the page's **Reset** returns to it. |
 | `nav` | The pages the top bar links to, by route: `canvas`, `browse`, `list`, `resource`, `ontology`, `model`, `search`, `form`, `index-builder`, `views`, and `open` for the Data button. The other pages stay reachable by address. |
 | `sqlib` | A sqlib server's API, relative to `wrybill.json`, for the site's query and tool pages. |
 | `site` | Makes the app one site: its title and links in the top bar, its own HTML pages, a page for each query of the named sqlib libraries, and pages for libraries whose tools edit something. [docs/site.md](docs/site.md) |

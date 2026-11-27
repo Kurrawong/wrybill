@@ -39,7 +39,9 @@
  *   none of these, and not one of the app's own pages, is Not found.
  * - `indexBuilder`: `bundle`, the URL, relative to the file, of an export bundle of the
  *   index-config library with its updates, which the index builder (`/index-builder`) runs in the
- *   page to edit and check an index definition (index-builder.ts).
+ *   page to edit and check an index definition (index-builder.ts); `config`, optional, the URL,
+ *   relative to the file, of a Fuseki config.ttl that a browser with no definition of its own
+ *   starts from, and that the builder's Reset returns to.
  * - `brand`: `logo`, the top bar's mark: an image URL relative to the file, or `false` for none,
  *   so the bar shows the name alone. Absent: wrybill's mark.
  * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
@@ -93,7 +95,7 @@ export interface Deployment {
   labelCache?: string;
   nav?: string[];
   lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
-  indexBuilder?: { bundle: string };
+  indexBuilder?: { bundle: string; config?: string };
   /** The top bar's mark: a URL of an image, or false for none. Absent: wrybill's own. */
   brand?: { logo?: string | false };
 }
@@ -186,7 +188,11 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
   if (j.indexBuilder !== undefined) {
     const ib = j.indexBuilder as Record<string, unknown>;
     if (!ib || typeof ib !== 'object' || Array.isArray(ib)) problems.push('indexBuilder is not an object');
-    else { const bundle = url('indexBuilder.bundle', ib.bundle); if (bundle) out.indexBuilder = { bundle }; }
+    else {
+      const bundle = url('indexBuilder.bundle', ib.bundle);
+      const config = ib.config === undefined ? undefined : url('indexBuilder.config', ib.config);
+      if (bundle) out.indexBuilder = { bundle, ...(config ? { config } : {}) };
+    }
   }
   if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
   if (j.docs !== undefined) {
