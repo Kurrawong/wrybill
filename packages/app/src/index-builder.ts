@@ -8,10 +8,11 @@ import { labelsFor } from './labels.ts';
 import { compact, iriLink, prefixes as registryPrefixes, registerFrom, showPrefixes } from './prefix-registry.ts';
 import {
   DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, generatedDirectories, indexSlug,
-  type Field, type IndexDefinition, type Shape, type Step,
+  type Field, type Hierarchy, type IndexDefinition, type Nested, type Occurrence, type Shape, type Step,
 } from './index-definition.ts';
 import {
-  SKOS_CONCEPT, TERM_LABELS, bind, createIndex, ensureReferenceIndex, fieldIri, importConfig, indexClass, indexesOf, newBuilder, putField, skipClass, specFrom, unbind,
+  SKOS_CONCEPT, TERM_LABELS, addNested, bind, bindNested, createIndex, ensureReferenceIndex, fieldIri, importConfig, indexClass, indexesOf, newBuilder, putField,
+  putHierarchy, removeHierarchy, removeNested, skipClass, specFrom, unbind, unbindNested,
   type Builder, type FieldSpec,
 } from './index-builder-model.ts';
 
@@ -86,6 +87,10 @@ let busy = false;
 let editing: string | undefined;
 /** The row whose field editor is open before binding: `class|path`. */
 let rowEditing: string | undefined;
+/** The shape or nested block whose Add hierarchy form is open. */
+let hierForm: string | undefined;
+/** Hierarchies named in the form are IRIs in this namespace, as fields are under field:. */
+const DIMENSION_NS = 'urn:jena:lucene:dimension#';
 let prefixListener = false;
 /** The current page's redraw, for the registry's change event. */
 let redraw: (() => void) | undefined;
@@ -218,9 +223,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   const analyzerClass = (node: string) => snap.quads.find(q => q.subject.value === node && q.predicate.value === RDF_TYPE)?.object.value;
   const label = (iri: string) => labels.get(iri) ?? c(iri);
   /** A path as linked steps: each step's label, linked to its IRI; ‹ before an inverse step. */
-  const pathLinks = (o: { path: Step[]; self: boolean }) => (o.self
+  const pathLinks = (o: { path: Step[]; self: boolean; alternatives?: string[] }) => (o.self
     ? html`the entity itself`
-    : html`${o.path.map((s, i) => html`${i > 0 && ' › '}${s.inverse ? '‹ ' : ''}${link(s.iri, label(s.iri))}`)}`);
+    : o.alternatives
+      ? html`${o.alternatives.map((a, i) => html`${i > 0 && html` <span class="muted" title="sh:alternativePath">|</span> `}${link(a, label(a))}`)}`
+      : html`${o.path.map((s, i) => html`${i > 0 && ' › '}${s.inverse ? '‹ ' : ''}${link(s.iri, label(s.iri))}`)}`);
 
   // Classes and concept schemes, once per source.
   if (hooks.source && hooks.runner && classes?.source !== hooks.source) {
@@ -556,7 +563,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (invOpen) profile(r.iri, 'inv');
     // Bindings the rows do not show, such as paths from an uploaded file.
     const shown = (o: { path: Step[] }) => o.path.length === 1 && !o.path[0].inverse && p.props.some(x => x.property === o.path[0].iri);
-    const others = (shape?.occurrences ?? []).filter(o => !shown(o) && !o.self && o.path.length > 0 && !rowShown(r.iri, o.path));
+    const others = (shape?.occurrences ?? []).filter(o => !shown(o) && !o.self && (o.alternatives || (o.path.length > 0 && !rowShown(r.iri, o.path))));
     return html`<div class="ib-body">
       <div class="ib-sub muted"><span title="${`The first ${SAMPLE_SIZE.toLocaleString()} instances at most`}">${p.sampled.toLocaleString()} sampled</span>
         <button type="button" class="link" data-inv="${r.iri}" aria-expanded="${invOpen}" title="Properties of other resources that point at these instances">Linked from ‹</button></div>
@@ -567,6 +574,64 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <span>${pathLinks(o)}</span>${fieldChip(def, o.field)}
         <button type="button" class="link danger" data-unbind="${shape!.iri}" data-field="${o.field}">Remove</button>
       </li>`)}</ul>`}
+      ${shape && structures(r.iri, shape, def)}
+    </div>`;
+  }
+
+  /** A shape's hierarchies and nested blocks. */
+  function structures(cls: string, shape: Shape, def: IndexDefinition | undefined) {
+    const own = [...new Set(shape.occurrences.map(o => o.field))];
+    return html`<div class="ib-props-head muted"><span>Hierarchies</span><span></span>
+        <button type="button" class="link" data-hadd="${shape.iri}" title="A facet whose values nest, such as order › family › genus">Add</button></div>
+      ${shape.hierarchies.map(h => hierRow(shape.iri, h))}
+      ${hierForm === shape.iri && hierEditor(shape.iri, own)}
+      ${shape.nested.length > 0 && html`<div class="ib-props-head muted"><span>Nested records</span>
+        <span title="Records reached from each instance by a path. A filter's clauses on one block's fields must hold on the same record"></span></div>`}
+      ${shape.nested.map(n => nestedBlock(cls, n, def))}`;
+  }
+
+  function hierRow(owner: string, h: Hierarchy) {
+    return html`<div class="ib-hier">
+      <span class="muted" title="${h.dimension ?? 'Unnamed: luc:facet names it by its levels'}">${h.dimension ? label(h.dimension) : 'unnamed'}</span>
+      <span>${h.levels.map((l, i) => html`${i > 0 && html` <span class="muted">›</span> `}${fieldChip(snap.def, l)}`)}</span>
+      <button type="button" class="link danger" data-hrm="${owner}" data-dim="${h.dimension ?? ''}">Remove</button>
+    </div>`;
+  }
+
+  function hierEditor(owner: string, fields: string[]) {
+    const opts = (req: boolean) => html`<select name="level"${req && html` required`}><option value="">${req ? '' : '—'}</option>${fields.map(f => html`<option value="${f}">${fieldOf(f)?.name ?? c(f)}</option>`)}</select>`;
+    return html`<form class="ix-form ib-hier-form" data-form="hierarchy" data-owner="${owner}" novalidate>
+      <label class="ix-f"><span title="Names the hierarchy in luc:facet; empty leaves it unnamed">Name</span><input name="name" autocomplete="off" spellcheck="false"></label>
+      <div class="ix-row"><span class="muted" title="Broadest first">Levels</span>${opts(true)}${opts(true)}${opts(false)}${opts(false)}${opts(false)}</div>
+      <div class="ix-actions"><button class="btn" type="submit">Add</button><button class="link" type="button" data-hcancel>Cancel</button></div>
+    </form>`;
+  }
+
+  /** A nested block: its join path, its fields with their paths from the record, its hierarchies, and the record's properties to tick. */
+  function nestedBlock(cls: string, n: Nested, def: IndexDefinition | undefined) {
+    const jkey = pathKey(n.joinPath);
+    profile(cls, jkey);
+    const p = profiles.get(`${cls}|${jkey}`);
+    const one = (prop: string) => n.occurrences.find(o => o.path.length === 1 && !o.path[0].inverse && o.path[0].iri === prop);
+    const deeper = n.occurrences.filter(o => !(o.path.length === 1 && !o.path[0].inverse));
+    return html`<div class="ib-nested">
+      <div class="ib-hier"><span class="muted">Linked by</span> <span>${pathLinks({ path: n.joinPath, self: false })}</span>
+        <button type="button" class="link" data-hadd="${n.iri}">Add hierarchy</button>
+        <button type="button" class="link danger" data-nrm="${n.iri}">Remove</button></div>
+      ${deeper.length > 0 && html`<ul class="ib-props ib-others">${deeper.map(o => html`<li class="ib-prop ib-path-row">
+        <span>${pathLinks(o)}</span>${fieldChip(def, o.field)}
+        <button type="button" class="link danger" data-nunbind="${n.iri}" data-field="${o.field}">Remove</button></li>`)}</ul>`}
+      ${n.hierarchies.map(h => hierRow(n.iri, h))}
+      ${hierForm === n.iri && hierEditor(n.iri, [...new Set(n.occurrences.map(o => o.field))])}
+      ${!p || p === 'loading' ? html`<p class="empty">Profiling…</p>` : 'error' in p ? html`<p class="empty">${p.error}</p>` : html`<ul class="ib-props">${p.props.map(x => {
+        const occ = one(x.property);
+        return html`<li class="ib-prop${occ ? ' bound' : ''}">
+          <label class="ib-tick"><input type="checkbox" aria-label="${`Index ${label(x.property)} of each record`}" data-nbind="${n.iri}" data-prop="${x.property}" data-cls="${cls}" data-jkey="${jkey}"${occ && html` checked`}></label>
+          <div class="ib-pmain"><div class="ib-pname"><span title="${x.property}">${label(x.property)}</span></div>
+            <div class="ib-pstats muted"><span>${pct(x.subjects, p.sampled)} · ${kindOf(x)} · ${x.distinct.toLocaleString()}</span></div></div>
+          <div class="ib-pfield">${occ && fieldChip(def, occ.field)}</div>
+        </li>`;
+      })}</ul>`}
     </div>`;
   }
 
@@ -633,6 +698,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         ${occ ? html`${fieldChip(def, occ.field)}<button type="button" class="link" data-rowedit="${rowKey}">Change</button>${termOffer(cls, key, x, occ.field)}`
           : shape && !sameTypes ? suggestion(cls, key, x, def) : ''}
         ${canStep && !blank && html`<button type="button" class="link ib-step" data-step="${rowKey}" aria-expanded="${stepOpen}" title="Index a property of the values: a path of several steps">${stepOpen ? 'Hide' : 'Follow'} ›</button>`}
+        ${canStep && shape && path.length === 1 && !shape.nested.some(nb => samePath(nb.joinPath, path)) && html`<button type="button" class="link" data-nest="${rowKey}" title="Index the linked resources as nested records, so a filter's clauses hold on the same record">Nest</button>`}
       </div>
       ${rowEditing === rowKey && (occ && field
         ? html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}" data-field="${field.iri}">${fieldEditor(field, { compact: c, analyzerClass })}${indexedOn(field)}</div>`
@@ -716,7 +782,10 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const fields = [...(snap.def?.fields ?? []).map(f => ({ f, ref: false })), ...(snap.ref?.fields ?? []).map(f => ({ f, ref: true }))];
     if (!fields.length) return html`<p class="empty">No fields</p>`;
     const shapes = [...(snap.def?.shapes ?? []), ...(snap.ref?.shapes ?? [])];
-    const fedBy = (f: Field) => shapes.flatMap(s => s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o })));
+    const fedBy = (f: Field) => shapes.flatMap(s => [
+      ...s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o, n: undefined as Nested | undefined })),
+      ...s.nested.flatMap(n => n.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o, n }))),
+    ]);
     return html`<ul class="ib-fields">${fields.map(({ f, ref }) => {
       const locked = extras.some(x => x.owner === f.iri);
       const flags = FIELD_FLAGS.filter(([k, , d]) => (f.flags[k] ?? d) !== d || (k === 'facetable' && f.flags[k]));
@@ -732,9 +801,10 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       </div>
       ${editing === f.iri && html`<div class="ib-feditor">${fieldEditor(f, { compact: c, analyzerClass })}</div>`}
       <div class="ib-fed-head muted">Indexed on</div>
-      <ul class="ib-fed">${fedBy(f).map(({ s, o }) => html`<li>
-        <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${pathLinks(o)}</span>
-        <button type="button" class="link danger" data-unbind="${s.iri}" data-field="${f.iri}">Remove</button>
+      <ul class="ib-fed">${fedBy(f).map(({ s, o, n }) => html`<li>
+        <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${n && html`${pathLinks({ path: n.joinPath, self: false })} <span class="muted" title="Nested records">{ }</span> `}${pathLinks(o)}</span>
+        ${n ? html`<button type="button" class="link danger" data-nunbind="${n.iri}" data-field="${f.iri}">Remove</button>`
+          : html`<button type="button" class="link danger" data-unbind="${s.iri}" data-field="${f.iri}">Remove</button>`}
       </li>`)}</ul>
     </li>`; })}</ul>`;
   }
@@ -742,9 +812,12 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** The classes and paths that feed a field, under the field's inline editor. */
   function indexedOn(f: Field) {
     const shapes = [...(snap.def?.shapes ?? []), ...(snap.ref?.shapes ?? [])];
-    const fed = shapes.flatMap(s => s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o })));
-    return html`<div class="ib-fed-head muted">Indexed on</div><ul class="ib-fed">${fed.map(({ s, o }) => html`<li>
-      <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${pathLinks(o)}</span></li>`)}</ul>`;
+    const fed = shapes.flatMap(s => [
+      ...s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o, n: undefined as Nested | undefined })),
+      ...s.nested.flatMap(n => n.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o, n }))),
+    ]);
+    return html`<div class="ib-fed-head muted">Indexed on</div><ul class="ib-fed">${fed.map(({ s, o, n }) => html`<li>
+      <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${n && html`${pathLinks({ path: n.joinPath, self: false })} <span class="muted" title="Nested records">{ }</span> `}${pathLinks(o)}</span></li>`)}</ul>`;
   }
 
   /** config.ttl as built, each block marked with the colour of the index it belongs to. */
@@ -839,6 +912,16 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.download !== undefined) download();
     else if (d.editField) { editing = d.editField; draw(); }
     else if (d.rowedit) { rowEditing = rowEditing === d.rowedit ? undefined : d.rowedit; draw(); }
+    else if (d.hadd) { hierForm = hierForm === d.hadd ? undefined : d.hadd; draw(); }
+    else if (btn.hasAttribute('data-hcancel')) { hierForm = undefined; draw(); }
+    else if (d.hrm) { const owner = d.hrm, dim = d.dim || undefined; void act(() => removeHierarchy(b, owner, dim)); }
+    else if (d.nunbind && d.field) { const n = d.nunbind, f = d.field; void act(() => unbindNested(b, n, f)); }
+    else if (d.nrm) { const n = d.nrm; if (confirm('Remove these nested records and their fields?')) void act(() => removeNested(b, n)); }
+    else if (d.nest && def) {
+      const cls = d.nest.slice(0, d.nest.indexOf('|')), path = parsePath(d.nest.slice(d.nest.indexOf('|') + 1));
+      const shape = shapeFor(def, cls);
+      if (shape) void act(() => addNested(b, shape.iri, path));
+    }
     else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; rowEditing = undefined; draw(); }
     else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
@@ -860,6 +943,19 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const file = t.files[0];
       if ((def || snap.ref) && !confirm('Replace the current index?')) return;
       void file.text().then(text => act(async () => { await importConfig(b, text); registerFrom(b.prefixes, file.name); }));
+    } else if (d.nbind && d.prop && d.cls && d.jkey !== undefined && def) {
+      const nested = def.shapes.flatMap(sh => sh.nested).find(nb => nb.iri === d.nbind);
+      if (!nested) return;
+      const prop = d.prop;
+      if (!t.checked) {
+        const occ = nested.occurrences.find(o => o.path.length === 1 && o.path[0].iri === prop);
+        if (occ) void act(() => unbindNested(b, nested.iri, occ.field));
+        return;
+      }
+      const x = profiled(d.cls, d.jkey)?.props.find(pp => pp.property === prop);
+      if (!x) return;
+      const spec = specFrom(fieldNameFor([prop], def.fields.map(f => f.name)), suggestField(x));
+      void act(() => bindNested(b, nested.iri, [{ iri: prop, inverse: false }], fieldIri(spec.name), spec));
     } else if (d.bind && def && d.cls) {
       const shape = shapeFor(def, d.cls);
       if (!shape) return;
@@ -890,6 +986,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       newOpen = false;
       dropForm = 'new||';
       void act(() => createIndex(b, { name, directory: val('directory') || undefined, tdb: tdb === 'mem' ? '' : tdb || undefined, service: val('service') || undefined }));
+    } else if (form.dataset.form === 'hierarchy') {
+      const owner = form.dataset.owner!;
+      const levels = fd.getAll('level').map(String).filter(Boolean);
+      if (levels.length < 2) return;
+      const name = val('name').replace(/[^A-Za-z0-9_-]/g, '');
+      hierForm = undefined;
+      void act(() => putHierarchy(b, owner, levels, name ? DIMENSION_NS + name : undefined));
     } else if (form.dataset.form === 'field') {
       const fe = readFieldEditor(form, registryPrefixes());
       if (!fe.name) return;

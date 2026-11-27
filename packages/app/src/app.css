@@ -1189,6 +1189,11 @@
   .ib-props-head > :first-child { font-weight: var(--wb-weight-medium); color: var(--wb-fg); }
   .ib-props-head > :nth-child(2) { flex: 1; }
   .ib-fed-head { margin-top: var(--wb-space-2); font-size: var(--wb-text-xs); }
+  .ib-hier { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wb-space-1) var(--wb-space-2); padding: var(--wb-space-1-5) 0; border-bottom: 1px solid var(--wb-border); font-size: var(--wb-text-sm); }
+  .ib-hier > .link:first-of-type { margin-left: auto; }
+  .ib-hier-form { padding: var(--wb-space-2) 0; }
+  .ib-hier-form select { min-width: 0; flex: 1; }
+  .ib-nested { margin: var(--wb-space-1) 0 var(--wb-space-2); padding-left: var(--wb-space-3); border-left: 2px solid var(--wb-border); }
   .ib-tick { padding-top: 2px; }
   .ib-tick input { width: 16px; height: 16px; }
   .ib-pmain { min-width: 0; display: flex; flex-direction: column; gap: var(--wb-space-0-5); font-size: var(--wb-text-sm); }
