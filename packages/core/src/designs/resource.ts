@@ -23,8 +23,12 @@ export interface ResourceDesign {
   inbound: boolean;
 }
 
-/** The design that reads what 'wrybill-resource' reads. */
-export const DEFAULT_RESOURCE_DESIGN: ResourceDesign = { form: 'triples', props: 'all', list: [], depth: 2, inbound: true };
+/**
+ * The design a resource page uses when no design is saved for its source: DESCRIBE, with inbound
+ * references. Its property and depth settings are the ones the Triples form starts from, which read
+ * what 'wrybill-resource' reads.
+ */
+export const DEFAULT_RESOURCE_DESIGN: ResourceDesign = { form: 'describe', props: 'all', list: [], depth: 2, inbound: true };
 
 const MAX_DEPTH = 3;
 

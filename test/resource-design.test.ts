@@ -31,8 +31,19 @@ describe('saved resource designs', () => {
     expect(designsFor('page:dairy', 'search')).toEqual([]);
   });
 
+  it('start from Describe by default', () => {
+    expect(DEFAULT_RESOURCE_DESIGN.form).toBe('describe');
+    expect(resourceDesignOf(undefined).design.form).toBe('describe');
+  });
+
+  it('keep a saved Triples design as Triples', () => {
+    const q = resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, form: 'triples' });
+    expect(resourceDesignOf(q).design.form).toBe('triples');
+    expect(resourceRunPlan(q).describe).toBe(false);
+  });
+
   it('start the designer from the default when edited outside wrybill', () => {
-    const q = resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, depth: 0 }).replace('?o .', '?o . # edited');
+    const q = resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, form: 'triples', depth: 0 }).replace('?o .', '?o . # edited');
     expect(resourceDesignOf(q)).toEqual({ design: DEFAULT_RESOURCE_DESIGN, edited: true });
     expect(resourceDesignOf(undefined).edited).toBe(false);
   });
@@ -40,8 +51,8 @@ describe('saved resource designs', () => {
 
 describe('how the resource page runs a design', () => {
   it('reads the form and inbound references from the settings', () => {
-    expect(resourceRunPlan(resourceQuery(DEFAULT_RESOURCE_DESIGN))).toEqual({ describe: false, inbound: true });
-    expect(resourceRunPlan(resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, form: 'describe', inbound: false }))).toEqual({ describe: true, inbound: false });
+    expect(resourceRunPlan(resourceQuery(DEFAULT_RESOURCE_DESIGN))).toEqual({ describe: true, inbound: true });
+    expect(resourceRunPlan(resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, form: 'triples', inbound: false }))).toEqual({ describe: false, inbound: false });
   });
 
   it('reads the form from the text of a query without settings', () => {

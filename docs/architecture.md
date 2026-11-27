@@ -105,7 +105,7 @@ A saved view shows the override mechanism: it is a query with the scheme closure
 
 Core has its own `Quad` and `Term` types in [packages/core/src/term.ts](../packages/core/src/term.ts), shaped like RDF/JS so that n3 and Oxigraph quads satisfy them, with a factory and `quadsFromRows`, which builds triples from `?s ?p ?o` rows. Blank node labels from one response are prefixed per response, so two pages cannot share a blank node.
 
-Turtle is written by `toTurtle` in [turtle.ts](../packages/core/src/turtle.ts), which declares only the prefixes it uses. The resource page reads `wrybill-resource`, the resource's triples and the blank nodes under it two deep, or the resource design in use ([sparql.md](sparql.md#designed-resource-queries)), and writes its Turtle snippet from those rows. The Views page's Turtle download runs the view's SELECT and writes the triples its rows describe, which are the triples the view's CONSTRUCT form returns.
+Turtle is written by `toTurtle` in [turtle.ts](../packages/core/src/turtle.ts), which declares only the prefixes it uses. The resource page reads the resource design in use, which is `DESCRIBE ?resource` when no design is saved for the source ([sparql.md](sparql.md#designed-resource-queries)), and writes its Turtle snippet from those rows. The Views page's Turtle download runs the view's SELECT and writes the triples its rows describe, which are the triples the view's CONSTRUCT form returns.
 
 n3 is used in three places, all loaded on demand from `@wrybill/core/n3`, which core's index does not export:
 

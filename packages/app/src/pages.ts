@@ -1,6 +1,6 @@
 import {
-  ConceptSearch, MAPPING_PROPERTIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, exportView, loadResource, prefixesFor, pickLiterals,
-  saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan,
+  ConceptSearch, MAPPING_PROPERTIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, exportView, prefixesFor, pickLiterals,
+  saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan, resourceQuery, DEFAULT_RESOURCE_DESIGN,
   type Quad, type RdfTerm, type ShownValue, type SiblingOrder, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import { SQLIB, kindOf, runnerFor, sourceInfo } from './runner.ts';
@@ -241,14 +241,13 @@ async function designedRead(endpoint: string, iri: string, query: string): Promi
 
 /**
  * A resource as the design in use reads it: its triples and the blank nodes under it, plus what
- * refers to it, cached for the session. Without a query, the named queries.
+ * refers to it, cached for the session. Without a query, the default design (DESCRIBE).
  */
-function describe(endpoint: string, iri: string, query?: string) {
-  const key = `${endpoint} ${iri} ${query ?? ''}`;
+function describe(endpoint: string, iri: string, query = resourceQuery(DEFAULT_RESOURCE_DESIGN)) {
+  const key = `${endpoint} ${iri} ${query}`;
   let p = described.get(key);
   if (!p) {
-    p = query ? designedRead(endpoint, iri, query)
-      : Promise.all([loadResource(runnerFor(endpoint), iri), referrersPage(endpoint, iri, 0)]).then(([quads, page]) => ({ quads, ...page, inbound: true }));
+    p = designedRead(endpoint, iri, query);
     p.catch(() => described.delete(key));
     described.set(key, p);
     if (described.size > DESCRIBED_MAX) described.delete(described.keys().next().value!);
@@ -256,7 +255,7 @@ function describe(endpoint: string, iri: string, query?: string) {
   return p;
 }
 
-/** The resource's own properties as the default query reads them, in the order the source returns them. */
+/** The resource's own properties as the default design reads them, in the order the source returns them. */
 const defaultPredicates = (endpoint: string, iri: string) =>
   describe(endpoint, iri).then(r => [...new Set(r.quads.filter(q => q.subject.value === iri).map(q => q.predicate.value))]);
 

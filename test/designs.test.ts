@@ -15,7 +15,7 @@ const lit = (value: string) => ({ type: 'literal' as const, value });
 
 describe('designed queries carry their settings', () => {
   it('reads settings back and knows a hand-edited query from a pristine one', () => {
-    const q = resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, depth: 1 });
+    const q = resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, form: 'triples', depth: 1 });
     expect(readDesign<ResourceDesign>(q, 'resource')!.depth).toBe(1);
     expect(readDesign(q, 'search')).toBeUndefined();
     expect(isPristineResource(q)).toBe(true);
@@ -101,30 +101,31 @@ describe('resource designs, run against a store', async () => {
   const run = async (d: ResourceDesign, iri = `${DY}cream`) =>
     quadsFromRows(await runner.selectText(resourceQuery(d), { tables: [table('resource', [iri])] }));
   const preds = (qs: { predicate: { value: string } }[]) => [...new Set(qs.map(q => q.predicate.value))].sort();
+  const TRIPLES: ResourceDesign = { ...DEFAULT_RESOURCE_DESIGN, form: 'triples' };
 
-  it('reads every property by default, as wrybill-resource does', async () => {
-    expect(preds(await run(DEFAULT_RESOURCE_DESIGN))).toContain(SKOS + 'exactMatch');
+  it('reads every property in the Triples form by default, as wrybill-resource does', async () => {
+    expect(preds(await run(TRIPLES))).toContain(SKOS + 'exactMatch');
   });
 
   it('reads only the listed properties, or all but them', async () => {
-    const only = await run({ ...DEFAULT_RESOURCE_DESIGN, props: 'only', list: [SKOS + 'prefLabel', SKOS + 'definition'] });
+    const only = await run({ ...TRIPLES, props: 'only', list: [SKOS + 'prefLabel', SKOS + 'definition'] });
     expect(preds(only)).toEqual([SKOS + 'definition', SKOS + 'prefLabel']);
-    const except = await run({ ...DEFAULT_RESOURCE_DESIGN, props: 'except', list: [SKOS + 'hiddenLabel', SKOS + 'related'] });
+    const except = await run({ ...TRIPLES, props: 'except', list: [SKOS + 'hiddenLabel', SKOS + 'related'] });
     expect(preds(except)).not.toContain(SKOS + 'hiddenLabel');
     expect(preds(except)).toContain(SKOS + 'prefLabel');
   });
 
   it('follows blank nodes to the chosen depth', async () => {
     // The ordered collection's member list is a chain of blank nodes.
-    const at = (depth: number) => run({ ...DEFAULT_RESOURCE_DESIGN, depth }, `${DY}by-fat`);
+    const at = (depth: number) => run({ ...TRIPLES, depth }, `${DY}by-fat`);
     const blanks = async (depth: number) => new Set((await at(depth)).filter(q => q.subject.termType === 'BlankNode').map(q => q.subject.value)).size;
     expect(await blanks(0)).toBe(0);
     expect(await blanks(1)).toBe(1);
     expect(await blanks(3)).toBe(3);
   });
 
-  it('describes a resource', async () => {
-    const quads = await runner.constructText(resourceQuery({ ...DEFAULT_RESOURCE_DESIGN, form: 'describe' }), { tables: [table('resource', [`${DY}cream`])] });
+  it('describes a resource with the default design', async () => {
+    const quads = await runner.constructText(resourceQuery(DEFAULT_RESOURCE_DESIGN), { tables: [table('resource', [`${DY}cream`])] });
     expect(quads.some(q => q.predicate.value === SKOS + 'prefLabel')).toBe(true);
   });
 });

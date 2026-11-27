@@ -195,13 +195,9 @@ function makeSpec(): DesignerSpec {
     get subject() { return ctx?.subject; },
     controls,
     queries() {
-      // Until a control changes, the pane shows what the page runs: the named queries for the
-      // default, or the saved text, which may have been edited outside wrybill.
+      // Until a control changes, the pane shows what the page runs: the default design when none
+      // is saved, or the saved text, which may have been edited outside wrybill.
       const active = ctx?.active();
-      if (!touched && !active) return [
-        { label: 'Resource', text: QUERIES['wrybill-resource'], title: 'The named query wrybill-resource. Parameter: ?resource' },
-        { label: 'Inbound', text: QUERIES['wrybill-referrers'], title: 'The named query wrybill-referrers' },
-      ];
       if (!touched && active && editedId === active.id) {
         const plan = resourceRunPlan(active.query);
         return [
