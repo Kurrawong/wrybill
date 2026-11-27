@@ -32,7 +32,11 @@ export interface Roles {
   occurrences: Set<string>;
   fields: Set<string>;
   analyzers: Set<string>;
-  /** Path nodes: list cells and inverse steps under an occurrence's sh:path. */
+  /** idx:nested blocks of the shapes. */
+  nested: Set<string>;
+  /** Facet hierarchies: named dimensions with idx:levels, and the cells of their level lists. */
+  hierarchies: Set<string>;
+  /** Path nodes: list cells, inverse steps and alternative paths under an occurrence's sh:path or a block's idx:joinPath. */
   paths: Set<string>;
   /** Cells of the text:shapes lists. */
   cells: Set<string>;
@@ -48,7 +52,7 @@ export function roles(quads: Quad[]): Roles {
     if (l) l.push(q.object); else m.set(q.predicate.value, [q.object]);
   }
   const objs = (k: string, p: string) => out.get(k)?.get(p) ?? [];
-  const r: Roles = { indexes: new Set(), shapes: new Set(), occurrences: new Set(), fields: new Set(), analyzers: new Set(), paths: new Set(), cells: new Set() };
+  const r: Roles = { indexes: new Set(), shapes: new Set(), occurrences: new Set(), fields: new Set(), analyzers: new Set(), nested: new Set(), hierarchies: new Set(), paths: new Set(), cells: new Set() };
   for (const q of quads) if (q.predicate.value === RDF + 'type' && q.object.value === TEXT + 'TextIndexShacl') r.indexes.add(key(q.subject));
   for (const i of r.indexes) {
     for (let cell = objs(i, TEXT + 'shapes')[0]; cell && cell.value !== RDF + 'nil' && !r.cells.has(key(cell)); cell = objs(key(cell), RDF + 'rest')[0]) {
@@ -57,14 +61,30 @@ export function roles(quads: Quad[]): Roles {
       if (s) r.shapes.add(key(s));
     }
   }
-  for (const s of r.shapes) for (const o of objs(s, SH + 'property')) r.occurrences.add(key(o));
+  const walk = (t: Term) => {
+    if (t.termType !== 'BlankNode' || r.paths.has(key(t))) return;
+    r.paths.add(key(t));
+    for (const p of [RDF + 'first', RDF + 'rest', SH + 'inversePath', SH + 'alternativePath']) for (const x of objs(key(t), p)) walk(x);
+  };
+  const list = (t: Term | undefined) => {
+    for (let cell = t; cell && cell.value !== RDF + 'nil' && !r.hierarchies.has(key(cell)); cell = objs(key(cell), RDF + 'rest')[0]) r.hierarchies.add(key(cell));
+  };
+  const hierarchy = (h: Term) => {
+    if (h.termType === 'BlankNode') list(h);
+    else { r.hierarchies.add(key(h)); list(objs(key(h), IDX + 'levels')[0]); }
+  };
+  for (const s of r.shapes) {
+    for (const o of objs(s, SH + 'property')) r.occurrences.add(key(o));
+    for (const h of objs(s, IDX + 'facetHierarchy')) hierarchy(h);
+    for (const n of objs(s, IDX + 'nested')) {
+      r.nested.add(key(n));
+      for (const o of objs(key(n), IDX + 'property')) r.occurrences.add(key(o));
+      for (const p of objs(key(n), IDX + 'joinPath')) walk(p);
+      for (const h of objs(key(n), IDX + 'facetHierarchy')) hierarchy(h);
+    }
+  }
   for (const o of r.occurrences) {
     for (const f of objs(o, IDX + 'field')) r.fields.add(key(f));
-    const walk = (t: Term) => {
-      if (t.termType !== 'BlankNode' || r.paths.has(key(t))) return;
-      r.paths.add(key(t));
-      for (const p of [RDF + 'first', RDF + 'rest', SH + 'inversePath']) for (const x of objs(key(t), p)) walk(x);
-    };
     for (const p of objs(o, SH + 'path')) walk(p);
   }
   for (const q of quads) if (q.predicate.value === IDX + 'fieldName') r.fields.add(key(q.subject));
@@ -78,7 +98,7 @@ export function roles(quads: Quad[]): Roles {
  */
 export function skolemize(quads: Quad[]): Quad[] {
   const r = roles(quads);
-  const named = new Set([...r.indexes, ...r.shapes, ...r.fields].filter(k => k.startsWith('BlankNode:')));
+  const named = new Set([...r.indexes, ...r.shapes, ...r.fields, ...r.nested].filter(k => k.startsWith('BlankNode:')));
   let n = 0;
   for (const q of quads) for (const t of [q.subject, q.object]) if (t.termType === 'NamedNode' && t.value.startsWith(SKOLEM)) n = Math.max(n, Number(t.value.slice(SKOLEM.length)) || 0);
   const iris = new Map<string, NamedNode>();
@@ -109,10 +129,12 @@ export function configTurtle(quads: Quad[], prefixes: Record<string, string>): s
 /** What the builder reads, by role; anything else said about a resource of that role is not editable in the builder. */
 const KNOWN: Record<keyof Omit<Roles, 'paths' | 'cells'>, string[]> = {
   indexes: [RDF + 'type', TEXT + 'directory', TEXT + 'indexId', TEXT + 'storeValues', TEXT + 'shapes'],
-  shapes: [RDF + 'type', SH + 'targetClass', SH + 'property'],
+  shapes: [RDF + 'type', SH + 'targetClass', SH + 'property', IDX + 'facetHierarchy', IDX + 'nested'],
   occurrences: [IDX + 'field', SH + 'path', IDX + 'self', SH + 'class', SH + 'datatype', SH + 'nodeKind'],
   fields: [IDX + 'fieldName', IDX + 'fieldType', ...['stored', 'indexed', 'facetable', 'sortable', 'multiValued', 'defaultSearch', 'storeLiteralMetadata', 'analyzer', 'queryAnalyzer', 'normalizer'].map(p => IDX + p)],
   analyzers: [RDF + 'type'],
+  nested: [IDX + 'joinPath', IDX + 'property', IDX + 'facetHierarchy'],
+  hierarchies: [IDX + 'levels', RDF + 'first', RDF + 'rest'],
 };
 
 export interface NotEditable {
@@ -130,9 +152,12 @@ export function notEditable(quads: Quad[]): NotEditable[] {
   const r = roles(quads);
   const owner = new Map<string, string>();
   for (const q of quads) {
-    if (q.predicate.value === SH + 'property' && r.shapes.has(key(q.subject))) owner.set(key(q.object), q.subject.value);
+    if ((q.predicate.value === SH + 'property' || q.predicate.value === IDX + 'nested') && r.shapes.has(key(q.subject))) owner.set(key(q.object), q.subject.value);
     if (['analyzer', 'queryAnalyzer', 'normalizer'].some(p => q.predicate.value === IDX + p) && r.fields.has(key(q.subject))) owner.set(key(q.object), q.subject.value);
   }
+  // A nested block's occurrences belong to the block's shape.
+  for (const q of quads) if (q.predicate.value === IDX + 'property' && r.nested.has(key(q.subject))) owner.set(key(q.object), owner.get(key(q.subject)) ?? q.subject.value);
+  const ownerOf = (k: string) => owner.get(k) ?? k.slice(k.indexOf(':') + 1);
   const out: NotEditable[] = [];
   const seen = new Set<string>();
   const add = (o: string, p: string) => { if (!seen.has(`${o} ${p}`)) { seen.add(`${o} ${p}`); out.push({ owner: o, predicate: p }); } };
@@ -140,9 +165,9 @@ export function notEditable(quads: Quad[]): NotEditable[] {
     const k = key(q.subject);
     for (const role of Object.keys(KNOWN) as (keyof typeof KNOWN)[]) {
       if (!r[role].has(k) || KNOWN[role].includes(q.predicate.value)) continue;
-      add(role === 'occurrences' || role === 'analyzers' ? owner.get(k) ?? q.subject.value : q.subject.value, q.predicate.value);
+      add(role === 'occurrences' || role === 'analyzers' || role === 'nested' ? ownerOf(k) : q.subject.value, q.predicate.value);
     }
-    if (r.paths.has(k) && ![RDF + 'first', RDF + 'rest', SH + 'inversePath'].includes(q.predicate.value)) {
+    if (r.paths.has(k) && ![RDF + 'first', RDF + 'rest', SH + 'inversePath', SH + 'alternativePath'].includes(q.predicate.value)) {
       const occ = quads.find(o => o.predicate.value === SH + 'path' && r.occurrences.has(key(o.subject)) && reaches(quads, o.object, q.subject));
       if (occ) add(owner.get(key(occ.subject)) ?? occ.subject.value, SH + 'path');
     }
@@ -166,7 +191,7 @@ function reaches(quads: Quad[], from: Term, to: Term): boolean {
 /** The resources that are none of index, shape, occurrence, field, analyzer or path: the server, service, dataset and the rest, kept as read. */
 export function wrapperSubjects(quads: Quad[]): Set<string> {
   const r = roles(quads);
-  const inside = new Set([...r.indexes, ...r.shapes, ...r.occurrences, ...r.fields, ...r.analyzers, ...r.paths, ...r.cells]);
+  const inside = new Set([...r.indexes, ...r.shapes, ...r.occurrences, ...r.fields, ...r.analyzers, ...r.nested, ...r.hierarchies, ...r.paths, ...r.cells]);
   return new Set(quads.map(q => key(q.subject)).filter(k => !inside.has(k)));
 }
 

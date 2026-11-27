@@ -1,11 +1,11 @@
 {
  "library": {
-  "id": "urn:sqlib:library:52a0c325fcbe44418092b540e8de0dd0",
+  "id": "urn:sqlib:library:b02c9ac0087644afb011f64be82bd06f",
   "name": "Index definition builder"
  },
  "queries": {
   "check-analyzer-type-unknown": {
-   "description": "idx:analyzer, idx:queryAnalyzer or idx:normalizer names a resource with no analyzer class.",
+   "description": "idx:analyzer, idx:queryAnalyzer or idx:normalizer names a resource with no analyzer class. Enforced at load by the Jena assembler, opening the analyzer in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -14,11 +14,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:36e1310faa364bf297a94d18a553b72e",
-   "sourceVersion": "urn:sqlib:query-version:9a9663a9e63849299b21005f22f6df36",
+   "sourceQuery": "urn:sqlib:query:3da777a94680495ca82051f1259bbe22",
+   "sourceVersion": "urn:sqlib:query-version:b62c5dd010bb45d1be9703c158f1b5e0",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -53,7 +53,7 @@
    "textHash": "sha256-2f178f7cb30d4dd79e994054da211aba73dcc1cd80e235a4c7226dff91321690"
   },
   "check-column-field-missing": {
-   "description": "An idx:column has no idx:field.",
+   "description": "An idx:column has no idx:field. Enforced at load by ShaclIndexAssembler.parseColumnBinding in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -62,11 +62,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:e2cbcc168d69411ab36cf09de6b926ac",
-   "sourceVersion": "urn:sqlib:query-version:234377aac66d4e369bac940498cf0b8e",
+   "sourceQuery": "urn:sqlib:query:1f03d615ade1452f949eb10e3e89759b",
+   "sourceVersion": "urn:sqlib:query-version:88a74effba624d19befd74ace46bf878",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -97,7 +97,7 @@
    "textHash": "sha256-c92d411b712ed23b9935a5d07e9c268e6f0cde607190f5f74602cb4997711853"
   },
   "check-column-field-type": {
-   "description": "An idx:column binds an idx:TemporalField or idx:LatLonField.",
+   "description": "An idx:column binds an idx:TemporalField or idx:LatLonField. Enforced at load by ShaclIndexMapping (ExternalSourceDef.validate) in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -106,11 +106,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:15cca9055fd04918bc42431b93763d80",
-   "sourceVersion": "urn:sqlib:query-version:895433a4ea714828a751885815327af0",
+   "sourceQuery": "urn:sqlib:query:572b79d2e3ef4b288e2ea32a17d7f768",
+   "sourceVersion": "urn:sqlib:query-version:a95556a0b6bc4fbaa2c4ba7ddaa18fcc",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -141,7 +141,7 @@
    "textHash": "sha256-db14af552da24184e8fde20b9be6b1f59b62fec96dfc370f190b721fa1d27475"
   },
   "check-column-name-or-index": {
-   "description": "An idx:column has both or neither of idx:columnName and idx:columnIndex.",
+   "description": "An idx:column has both or neither of idx:columnName and idx:columnIndex. Enforced at load by ShaclIndexAssembler.parseColumnBinding in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -150,11 +150,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d65a9a168b9a4c14be61b715234f90ab",
-   "sourceVersion": "urn:sqlib:query-version:448d9bde95944b52a558e9d749357b0e",
+   "sourceQuery": "urn:sqlib:query:afd6dbbaa7f046dc81e670fe4ff5d816",
+   "sourceVersion": "urn:sqlib:query-version:ffd9abbf46364833ab8a319f7464bbb6",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -185,7 +185,7 @@
    "textHash": "sha256-61ef76f58ca44524f831590028bcaa60fa5b1571aa48389679bc03312abc26b0"
   },
   "check-column-path-or-self": {
-   "description": "An idx:column carries sh:path, idx:path or idx:self.",
+   "description": "An idx:column carries sh:path, idx:path or idx:self. Enforced at load by ShaclIndexAssembler.parseColumnBinding in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -194,11 +194,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6c0c82fe2ff04bbf84d79ffe26a71e9e",
-   "sourceVersion": "urn:sqlib:query-version:67e4b4a57e554d8e98b61c4779aaed5b",
+   "sourceQuery": "urn:sqlib:query:0514870ca69043a6a29d170075496107",
+   "sourceVersion": "urn:sqlib:query-version:d7c29f39bfec425997fbfb43a96e77b1",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -242,10 +242,10 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:026b1e3f6d6548d0a44ec230e29212db",
-   "sourceVersion": "urn:sqlib:query-version:f50243f9b1b54aa28211ebec411a08ff",
+   "sourceQuery": "urn:sqlib:query:410a5760e7e0427d8dc5d16e057615f4",
+   "sourceVersion": "urn:sqlib:query-version:c072816d2fc64c2682c4fcbe5898bfbb",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18"
    ],
    "template": {
     "prefixes": [
@@ -284,7 +284,7 @@
    "textHash": "sha256-7501de7c055404da0a6a9650365cfd1db18d1e03a3220c68e9fc3229b94fd2a6"
   },
   "check-directory-missing": {
-   "description": "The index has no text:directory.",
+   "description": "The index has no text:directory. Enforced at load by ShaclTextIndexAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -293,11 +293,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:838f88c546b54985bec896e628e3c48c",
-   "sourceVersion": "urn:sqlib:query-version:2150eed903694eb3bf68cfc65ccd91cf",
+   "sourceQuery": "urn:sqlib:query:6f697b77ebb941ff8012be28c7b8b65a",
+   "sourceVersion": "urn:sqlib:query-version:7dae54c2b6e340b3a7d30673a03d1bf4",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -324,7 +324,7 @@
    "textHash": "sha256-6b5bf7047d29d4e4113bfc3d86c33813f6480b0b56f5772de86039f5a9d5c8c3"
   },
   "check-directory-repeated": {
-   "description": "The index has more than one text:directory.",
+   "description": "The index has more than one text:directory. Enforced at load by ShaclTextIndexAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -333,11 +333,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:62372b865ea5410ebae413efe2716b77",
-   "sourceVersion": "urn:sqlib:query-version:8861c3e0c40b40e2acac0b4a7c9d0445",
+   "sourceQuery": "urn:sqlib:query:fb59b40d1c4042dd821e6faef6063c9c",
+   "sourceVersion": "urn:sqlib:query-version:9e2a2bbcc46e4ff6a4bf1ffbc988923b",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -364,7 +364,7 @@
    "textHash": "sha256-644b9f5fe61f7efb62f9935e1b695ad766441d933e96c8c35431e593f74e7faf"
   },
   "check-doc-id-field-differs": {
-   "description": "Two shapes of one index have different idx:docIdField values (default \"uri\").",
+   "description": "Two shapes of one index have different idx:docIdField values (default \"uri\"). Enforced at load by ShaclIndexMapping.validateDocIdFieldUniformity in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -373,11 +373,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:b70542b9fa684614b938b74a6a967255",
-   "sourceVersion": "urn:sqlib:query-version:edcfce5e043a4ae591541c24e16d9d13",
+   "sourceQuery": "urn:sqlib:query:759959944f81411799cfdd91e15245cf",
+   "sourceVersion": "urn:sqlib:query-version:cd136b6bba66494785a32ea38a7de4b4",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -408,7 +408,7 @@
    "textHash": "sha256-4fcfeef68e96d5103af3f7314137b074696a67c0f67b0d0cca646934d43c650a"
   },
   "check-external-columns-missing": {
-   "description": "idx:externalSource has no idx:column.",
+   "description": "idx:externalSource has no idx:column. Enforced at load by ShaclIndexMapping (ExternalSourceDef.validate) in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -417,11 +417,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:c5938e197fe2472c91bea37ad626e78e",
-   "sourceVersion": "urn:sqlib:query-version:a85a7371000b4c33986e5b483aea1704",
+   "sourceQuery": "urn:sqlib:query:2a9a686e833e42bea569937fdf7cbe52",
+   "sourceVersion": "urn:sqlib:query-version:c9905f2229f6485380dbaad78a4a0724",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -452,7 +452,7 @@
    "textHash": "sha256-2e2032a327dcc1906b44c748cac002622e68e9ee531bd26924a07993f8ee83d8"
   },
   "check-external-format-invalid": {
-   "description": "idx:externalSource has no idx:format, or one other than idx:CsvFile and idx:TsvFile.",
+   "description": "idx:externalSource has no idx:format, or one other than idx:CsvFile and idx:TsvFile. Enforced at load by ShaclIndexAssembler.parseExternalFormat in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -461,11 +461,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:81f4a16350684fa3a19cceb3d8d4c545",
-   "sourceVersion": "urn:sqlib:query-version:e3ef1d049b19483283453846dcf19a4b",
+   "sourceQuery": "urn:sqlib:query:dfc3a43dc43d4810a214fe20f4cc4d36",
+   "sourceVersion": "urn:sqlib:query-version:bdad17dbc6e840f5871b2e0bdd4bfc1b",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -496,7 +496,7 @@
    "textHash": "sha256-61f57d09cf0f125df9409b50f2ac67857ed57bfd28981564c3d28790f98ca3d7"
   },
   "check-external-location-missing": {
-   "description": "idx:externalSource has no idx:location.",
+   "description": "idx:externalSource has no idx:location. Enforced at load by ShaclIndexAssembler.parseExternalSource in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -505,11 +505,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:1c2ae491f3414329a367708e4fc22f13",
-   "sourceVersion": "urn:sqlib:query-version:720a0ae516d04d80a4bf784a7b873f3c",
+   "sourceQuery": "urn:sqlib:query:f329c98217d6419fb1a4995e90351ca6",
+   "sourceVersion": "urn:sqlib:query-version:4506372a2e19483c8af0eb5b3c5a0ffa",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -540,7 +540,7 @@
    "textHash": "sha256-d24224bd4c4b00e05a571e9956ae6a6099da346f36fc55d964c26073111a05a4"
   },
   "check-external-nested-name-missing": {
-   "description": "An idx:nested block with idx:externalSource has no idx:nestedName.",
+   "description": "An idx:nested block with idx:externalSource has no idx:nestedName. Enforced at load by ShaclIndexAssembler.parseExternalNestedDef in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -549,11 +549,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:9163ff232ea2448eb6409eeb6b9588e2",
-   "sourceVersion": "urn:sqlib:query-version:6e7a74ce37714dcfb0016cd1b6bc9ff0",
+   "sourceQuery": "urn:sqlib:query:f31ee10211474f659809486914b5b68b",
+   "sourceVersion": "urn:sqlib:query-version:1747e5603db14c8f9210d82bf8b3b641",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -584,7 +584,7 @@
    "textHash": "sha256-94df6bd32efab694626e6a328cb721a456f3e19f56f88784160af42babc76d91"
   },
   "check-external-subject-column-missing": {
-   "description": "idx:externalSource has no idx:subjectColumn, or with idx:headerless true no idx:subjectColumnIndex.",
+   "description": "idx:externalSource has no idx:subjectColumn, or with idx:headerless true no idx:subjectColumnIndex. Enforced at load by ShaclIndexMapping (ExternalSourceDef.validate) in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -593,11 +593,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:a679471cdf1c41588554a2c1a2155aa9",
-   "sourceVersion": "urn:sqlib:query-version:c7bbdd204ed446e38237b1badf502bc8",
+   "sourceQuery": "urn:sqlib:query:ed3bf3703ac64b0db61c6dc7aeb68955",
+   "sourceVersion": "urn:sqlib:query-version:fd5d8d6aedb64f3cbb94a200a6590dbc",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -628,7 +628,7 @@
    "textHash": "sha256-b9099254ad2503451ecf101239378c99ba15f9bd35a7532d54a3dafe6891e996"
   },
   "check-external-with-property": {
-   "description": "An idx:nested block has both idx:externalSource and idx:property.",
+   "description": "An idx:nested block has both idx:externalSource and idx:property. Enforced at load by ShaclIndexAssembler.parseExternalNestedDef in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -637,11 +637,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:c6573fb948f942ac9b880759b3901223",
-   "sourceVersion": "urn:sqlib:query-version:27b618dfb8cd4b3f840aaea78e2cba3c",
+   "sourceQuery": "urn:sqlib:query:2979b778760f4541b3bc7f7838d77a81",
+   "sourceVersion": "urn:sqlib:query-version:a574b4c0ad3743f29c2fb85cb9f462b6",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -672,7 +672,7 @@
    "textHash": "sha256-0305ada78b5fbb31a513c694b75277118ed22b1a64300d5af637d71a8d83531a"
   },
   "check-field-has-occurrence-data": {
-   "description": "A field carries sh:path, idx:path, sh:class, sh:nodeKind, sh:datatype or idx:field.",
+   "description": "A field carries sh:path, idx:path, sh:class, sh:nodeKind, sh:datatype or idx:field. Enforced at load by ShaclIndexAssembler.rejectOccurrencePropertiesOnCanonicalField in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -681,11 +681,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f194c49c839a4e7ebe29a8da9db70416",
-   "sourceVersion": "urn:sqlib:query-version:6af939e6941041a69e0944196c4334bb",
+   "sourceQuery": "urn:sqlib:query:acc2aa0bcb574116b6c8f3bd8384dbee",
+   "sourceVersion": "urn:sqlib:query-version:5a1e4b5ca3bd47c0ba7f99631103262f",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -720,7 +720,7 @@
    "textHash": "sha256-20941530da2758780a978247402834b0ee59e4c757d82c6d43689e1a859a6489"
   },
   "check-field-name-missing": {
-   "description": "A bound field has no idx:fieldName.",
+   "description": "A bound field has no idx:fieldName. Enforced at load by ShaclIndexAssembler.parseCanonicalField in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -729,11 +729,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:51f0972bb8034446aa434e373b4be7d4",
-   "sourceVersion": "urn:sqlib:query-version:ac87c5450b694247bfb56a05aa394d9a",
+   "sourceQuery": "urn:sqlib:query:68fddd35b5a54ac0843f2fa11e09b456",
+   "sourceVersion": "urn:sqlib:query-version:e626d4b752ca4c7190f3f414ba8c8948",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -768,7 +768,7 @@
    "textHash": "sha256-113348d91ec21c8a3dc0db2d183565e22f824d3e5b5bd67e0568036e480070f2"
   },
   "check-field-name-shared": {
-   "description": "One idx:fieldName is claimed by two field IRIs in one index.",
+   "description": "One idx:fieldName is claimed by two field IRIs in one index. Enforced at load by ShaclIndexMapping.validateFieldNameUniqueness in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -777,11 +777,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:916551adaf2642af938970f3a74cf8fb",
-   "sourceVersion": "urn:sqlib:query-version:c03edaf64c4544709385c5b59aff0096",
+   "sourceQuery": "urn:sqlib:query:a9cdc44150c449b8ac5ac682a342d56b",
+   "sourceVersion": "urn:sqlib:query-version:7b9b9b2e22c84d42a41d4123666d4ec0",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -816,7 +816,7 @@
    "textHash": "sha256-0653b394dcd867799067c06ce56968133378ee84da430b9ab6c0af377bc4bd1f"
   },
   "check-field-type-unknown": {
-   "description": "idx:fieldType is not one of the field types.",
+   "description": "idx:fieldType is not one of the field types. Enforced at load by ShaclIndexAssembler.parseFieldType in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -825,11 +825,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d8bc9a36b60c40e59651875d39ed333b",
-   "sourceVersion": "urn:sqlib:query-version:3be71266dc814b6a9d4be75b348943c5",
+   "sourceQuery": "urn:sqlib:query:56cf3344ee5d45b8902a1ce7050d3c18",
+   "sourceVersion": "urn:sqlib:query-version:88f50699314943ec86f66333463efbc3",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -864,7 +864,7 @@
    "textHash": "sha256-b2ff403bbfc869f1999b47a725513a2c466637aac8b535fa0ef69e2aad96b5eb"
   },
   "check-hierarchy-level-unknown": {
-   "description": "A facet hierarchy level is not the IRI of a field bound in the same scope: the shape for a shape's hierarchy, the block for an idx:nested hierarchy. A field reached only through a sh:node step is reported too.",
+   "description": "A facet hierarchy level is not the IRI of a field bound in the same scope: the shape for a shape's hierarchy, the block for an idx:nested hierarchy. A field reached only through a sh:node step is reported too. Enforced at load by ShaclIndexAssembler.parseHierarchies, ShaclIndexMapping.validateHierarchyScope in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -873,11 +873,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d3680d2114e24e148fd3bdf7789abe3d",
-   "sourceVersion": "urn:sqlib:query-version:971be93c143143b4bd88900c504f756a",
+   "sourceQuery": "urn:sqlib:query:21294ff119084900874a07f4c80548d1",
+   "sourceVersion": "urn:sqlib:query-version:78f1641597314e94a49b656f2cd00dec",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -912,7 +912,7 @@
    "textHash": "sha256-504c2b63df842fdaf4eb33c7ea59d413397c364f37efba3df81cac9a1db34c6e"
   },
   "check-hierarchy-not-list": {
-   "description": "idx:facetHierarchy, or the idx:levels it names, is a literal.",
+   "description": "idx:facetHierarchy, or the idx:levels it names, is a literal. Enforced at load by ShaclIndexAssembler.parseHierarchies in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -921,11 +921,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:341f925785ca4fc894ac1f6a9a4b4027",
-   "sourceVersion": "urn:sqlib:query-version:b1c33d6d5a7d484fbc5d01732232c211",
+   "sourceQuery": "urn:sqlib:query:669a971af89d4712b7304cfced2fb0bf",
+   "sourceVersion": "urn:sqlib:query-version:fb771f428058497db53459e819f13577",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -956,7 +956,7 @@
    "textHash": "sha256-aa117cc4be36518769ca0f62ae3908a98ca2ae76e9ce270aad85516fcf9e1da7"
   },
   "check-hierarchy-too-short": {
-   "description": "A facet hierarchy has fewer than two levels.",
+   "description": "A facet hierarchy has fewer than two levels. Enforced at load by ShaclIndexAssembler.parseHierarchies in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -965,11 +965,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:a9f683a8cf964ed88e19bb794aa1b5e3",
-   "sourceVersion": "urn:sqlib:query-version:5c6d4e4a10d341ff8642d5c16cbbdc46",
+   "sourceQuery": "urn:sqlib:query:3812be3f909745ddb0aa1011e31284b6",
+   "sourceVersion": "urn:sqlib:query-version:240acf46380d432886045c499da65ae2",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1000,7 +1000,7 @@
    "textHash": "sha256-96e007c26bcf514feaff922df8ee06e4e67ff3dbd837d100a11256995f5ae4fb"
   },
   "check-index-analyzer-not-resource": {
-   "description": "text:analyzer or text:queryAnalyzer on the index is a literal.",
+   "description": "text:analyzer or text:queryAnalyzer on the index is a literal. Enforced at load by ShaclTextIndexAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1009,11 +1009,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f338847c2a2c4694af6b6eaedef05e50",
-   "sourceVersion": "urn:sqlib:query-version:f38eaf18cb8940948051523c918c8b98",
+   "sourceQuery": "urn:sqlib:query:5fc5858097444a25b530c7d7f708565d",
+   "sourceVersion": "urn:sqlib:query-version:deb0f8ec07114a23aed4acb7481c9c18",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -1040,7 +1040,7 @@
    "textHash": "sha256-aeef84435cba5c2f5c1af2fc656d1645e4d7c735f19b164fc19507b600e11d29"
   },
   "check-index-analyzer-type-unknown": {
-   "description": "text:analyzer or text:queryAnalyzer on the index has no analyzer class.",
+   "description": "text:analyzer or text:queryAnalyzer on the index has no analyzer class. Enforced at load by the Jena assembler, opening the analyzer in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1049,11 +1049,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f2c3e05cd19d4c40afd860fd8cd24695",
-   "sourceVersion": "urn:sqlib:query-version:a383562f0d6d4208bdd49466b05c1849",
+   "sourceQuery": "urn:sqlib:query:f68c6ce0536344d18d1bf650f2d789ba",
+   "sourceVersion": "urn:sqlib:query-version:ca60d7f23e114fffb2b70f185358c793",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -1080,7 +1080,7 @@
    "textHash": "sha256-13ec47297971bf1f870bef5426c5e08b783b09d3b941c02f4af2bb4adcdca90b"
   },
   "check-index-id-repeated": {
-   "description": "Two indexes have the same text:indexId. One dataset cannot hold both.",
+   "description": "Two indexes have the same text:indexId. One dataset cannot hold both. Enforced at load by TextDatasetAssembler in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1089,11 +1089,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:bd60d8047f23470bb4e8d0b6adb6a48b",
-   "sourceVersion": "urn:sqlib:query-version:f033fa36cc364e8e83c477de8675092d",
+   "sourceQuery": "urn:sqlib:query:d18f6ada8afd4da29995a2749b8c3500",
+   "sourceVersion": "urn:sqlib:query-version:e4a7f4f4313b44b280d21e1a609c7fc1",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -1120,7 +1120,7 @@
    "textHash": "sha256-7174b9d4cbebc8a215db8785f56398710c5fb17f2a3a76cd2ae26ceb48286d78"
   },
   "check-index-setting-not-boolean": {
-   "description": "text:splitOnWhitespace, text:autoGeneratePhraseQueries or text:exposeConfig is not an xsd:boolean, or text:storeValues is not a literal.",
+   "description": "text:splitOnWhitespace, text:autoGeneratePhraseQueries or text:exposeConfig is not an xsd:boolean, or text:storeValues is not a literal. Enforced at load by ShaclTextIndexAssembler.booleanSetting in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1129,11 +1129,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:13cfb1049fe8463eb20fb28bb3d4eea9",
-   "sourceVersion": "urn:sqlib:query-version:a9774fa135fd4321b614ec618f65af1f",
+   "sourceQuery": "urn:sqlib:query:23f35496b95a4b87a3df180f7fadf531",
+   "sourceVersion": "urn:sqlib:query-version:86c107f1f48747b39326aaf16462da46",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -1164,7 +1164,7 @@
    "textHash": "sha256-5528edce2c615cea8625ea5184c567a5ee80b4054be7e47e5d314951144e6eeb"
   },
   "check-join-path-unsupported": {
-   "description": "idx:joinPath uses an alternative, a repeated path, or an inverse of something other than a predicate.",
+   "description": "idx:joinPath uses an alternative, a repeated path, or an inverse of something other than a predicate. Enforced at load by ShaclIndexAssembler.collectJoinSteps in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1173,11 +1173,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:697e5f7ab7704e5c80e11c0d206c7973",
-   "sourceVersion": "urn:sqlib:query-version:5ad6a4de062148ee869d35fa8f41d637",
+   "sourceQuery": "urn:sqlib:query:84006f609d0648b99a8838def5230046",
+   "sourceVersion": "urn:sqlib:query-version:702b374289b140f4a95968669cc3dab9",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1212,7 +1212,7 @@
    "textHash": "sha256-c8ab329b45f26fa6c5ed8e2376d973b45cc11f24c29089230afb4e80ee307546"
   },
   "check-legacy-shape-field": {
-   "description": "The shape carries idx:field, the old form of binding a field.",
+   "description": "The shape carries idx:field, the old form of binding a field. Enforced at load by ShaclIndexAssembler.rejectLegacyShapeFieldList in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1221,11 +1221,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:43b9f442ef9040ce9658c60daf5e16d6",
-   "sourceVersion": "urn:sqlib:query-version:0e2d265e39724a2fa75e62883ba025fb",
+   "sourceQuery": "urn:sqlib:query:9d8a780d6b954bd2b648b16c570cde6e",
+   "sourceVersion": "urn:sqlib:query-version:3c3d94b9ff9241b0b7fc6a2c6c40f6df",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1260,7 +1260,7 @@
    "textHash": "sha256-5f24899b79575484ac149a5d5c619723820a7eed06f192cf10848a455e89fe23"
   },
   "check-localized-language-not-string": {
-   "description": "text:language on a field's analyzer is not a literal.",
+   "description": "text:language on a field's analyzer is not a literal. Enforced at load by LocalizedAnalyzerAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1269,11 +1269,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:01c0359ae59b439190c663ac809438dc",
-   "sourceVersion": "urn:sqlib:query-version:80d6098b11a14c659ca18a142dcc026e",
+   "sourceQuery": "urn:sqlib:query:82dcfa31292b4d9c8fb43736413c7e63",
+   "sourceVersion": "urn:sqlib:query-version:49c8903bbd6c4f96b80f3f83346ad278",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -1308,7 +1308,7 @@
    "textHash": "sha256-7adeeb2c4bbe01a07b33624c6116c4dd51797521253dcf2f42012a9dea1f976a"
   },
   "check-max-facet-hits-not-integer": {
-   "description": "text:maxFacetHits is not an integer literal.",
+   "description": "text:maxFacetHits is not an integer literal. Enforced at load by ShaclTextIndexAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1317,11 +1317,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0caff334f4374f56b5c764f2bf241b72",
-   "sourceVersion": "urn:sqlib:query-version:ce87e262d2b842a8b3f7cd64d011475f",
+   "sourceQuery": "urn:sqlib:query:4460ac6c0f944c5f8f1e55b1719a7ed7",
+   "sourceVersion": "urn:sqlib:query-version:70de50c680cb4be68e008c683d82c183",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -1352,7 +1352,7 @@
    "textHash": "sha256-a3dd4dfb81642c500e14be8d54c7a1d728cadcac974833c09d275f5cfafd04a0"
   },
   "check-n-gram-setting-not-integer": {
-   "description": "text:minGram or text:maxGram on a field's analyzer is not an integer literal.",
+   "description": "text:minGram or text:maxGram on a field's analyzer is not an integer literal. Enforced at load by EdgeNGramAnalyzerAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1361,11 +1361,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:4e19dead2c7149d6bb3eab7b1bcf25d9",
-   "sourceVersion": "urn:sqlib:query-version:1eeade7882b648e6945f496b126a2103",
+   "sourceQuery": "urn:sqlib:query:5a1d7128a02949ca945648e5c016a016",
+   "sourceVersion": "urn:sqlib:query-version:af61fb1ccefd46b8bf01ea4de73cd814",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -1404,7 +1404,7 @@
    "textHash": "sha256-2e9bbc8666d63367548a36dd65eea8d80acf3322ccd08706664c402c0f8e809f"
   },
   "check-nested-not-resource": {
-   "description": "idx:nested is a literal.",
+   "description": "idx:nested is a literal. Enforced at load by ShaclIndexAssembler.parseNestedDefs in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1413,11 +1413,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:eb3ea16c9eca4516830bc2bc0960c199",
-   "sourceVersion": "urn:sqlib:query-version:e7f122c9f75c42ef836dd7e6a8acfdea",
+   "sourceQuery": "urn:sqlib:query:7c7a696656ac4835a62e2c1f7a02ab25",
+   "sourceVersion": "urn:sqlib:query-version:9d84294b89f44fc596d3aeaef7067c57",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1448,7 +1448,7 @@
    "textHash": "sha256-571366831b14e3a747696500e0d208621aafb61bed2ead96ce835ecd53fb7315"
   },
   "check-nested-property-missing": {
-   "description": "An idx:nested block with idx:joinPath has no idx:property.",
+   "description": "An idx:nested block with idx:joinPath has no idx:property. Enforced at load by ShaclIndexAssembler.parseNestedDefs in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1457,11 +1457,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:74b171c9c21846c58372d59e59a2a04d",
-   "sourceVersion": "urn:sqlib:query-version:2edaa0ecd6ae4887975cb1eb3a2a7984",
+   "sourceQuery": "urn:sqlib:query:a9f188d670154d4dba15eb0809dba0ef",
+   "sourceVersion": "urn:sqlib:query-version:859f7c802b66416b9ba83634a43f1d8d",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1492,7 +1492,7 @@
    "textHash": "sha256-e7ff945963453f8e7a65124e98121286c33e03bed1ddadc7b2f5dec6752f797d"
   },
   "check-nested-source-missing": {
-   "description": "An idx:nested block has neither idx:joinPath nor idx:externalSource.",
+   "description": "An idx:nested block has neither idx:joinPath nor idx:externalSource. Enforced at load by ShaclIndexAssembler.parseNestedDefs in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1501,11 +1501,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0f5bf648cc3348e08e7c7a7999320fca",
-   "sourceVersion": "urn:sqlib:query-version:076aa102170546beb0c80d39ed1bdb83",
+   "sourceQuery": "urn:sqlib:query:9329df0389144c799632f8f41732a553",
+   "sourceVersion": "urn:sqlib:query-version:6e170e888c9744fe90d4e403ee01d8d2",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1536,7 +1536,7 @@
    "textHash": "sha256-ccadf706167db7507c7dcc11df1ad243aaa7831d0fe522c24b8029606dad21e8"
   },
   "check-nested-source-repeated": {
-   "description": "An idx:nested block has both idx:joinPath and idx:externalSource.",
+   "description": "An idx:nested block has both idx:joinPath and idx:externalSource. Enforced at load by ShaclIndexAssembler.parseExternalNestedDef in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1545,11 +1545,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:7c4de75031bb46aea97dce1dfde2ce0e",
-   "sourceVersion": "urn:sqlib:query-version:c848dc5bb87b481cb748bf7935380255",
+   "sourceQuery": "urn:sqlib:query:390066e9cc1a4e6297b1cb234dbda2a9",
+   "sourceVersion": "urn:sqlib:query-version:ffe25c9d850d4617b38541ce441ded91",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -1580,7 +1580,7 @@
    "textHash": "sha256-5abe4b377224a1e2db2d4841339a167a573effbcb8674f24141d84b34941652c"
   },
   "check-normalizer-not-keyword": {
-   "description": "idx:normalizer is set on a field that is not idx:KeywordField.",
+   "description": "idx:normalizer is set on a field that is not idx:KeywordField. Enforced at load by ShaclIndexAssembler.parseCanonicalField in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1589,11 +1589,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0b2a53d7dad947808ba62fb38bbe99d4",
-   "sourceVersion": "urn:sqlib:query-version:ff6b0a86a5134544b5499fedb6babaf7",
+   "sourceQuery": "urn:sqlib:query:2ba319f5ab604d99aa1e65aa5745e324",
+   "sourceVersion": "urn:sqlib:query-version:6d334528d57f47d2add9149efa310576",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -1628,7 +1628,7 @@
    "textHash": "sha256-f414bd264e654000b2a56e3f7e4a6b0f894818cda44d94c8a0863fd03aff2165"
   },
   "check-normalizer-not-resource": {
-   "description": "idx:normalizer on a keyword field is a literal.",
+   "description": "idx:normalizer on a keyword field is a literal. Enforced at load by ShaclIndexAssembler.parseCanonicalField in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1637,11 +1637,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d454a37fa93b401483c5067eb73c7f44",
-   "sourceVersion": "urn:sqlib:query-version:66a6b7a275344a58869e9f417b2a5ed7",
+   "sourceQuery": "urn:sqlib:query:4a28c9aee8384fc283ac4ee8bd9b374a",
+   "sourceVersion": "urn:sqlib:query-version:f757d32a2c4d4884a8ba8643649501eb",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -1676,7 +1676,7 @@
    "textHash": "sha256-976964b4af1f79f2bfc4546cd78f8f4c1a39e926b15454a6e0a21c79f4182726"
   },
   "check-occurrence-constraint-rejected": {
-   "description": "An occurrence carries a SHACL constraint that has no meaning for one value.",
+   "description": "An occurrence carries a SHACL constraint that has no meaning for one value. Enforced at load by ShaclConstraints.valueCondition in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1685,11 +1685,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f54bc026681e4e479925dd71bc951dfd",
-   "sourceVersion": "urn:sqlib:query-version:be602e3d73df4fe3a0ec98adec27c4ea",
+   "sourceQuery": "urn:sqlib:query:6fd05e2965744e14901af6467e33a748",
+   "sourceVersion": "urn:sqlib:query-version:878116e8a25a47be8ffffff2b3a8faeb",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -1724,7 +1724,7 @@
    "textHash": "sha256-86e2a46ea2aa3a8ec88bf11cec3d426c22a1e25a3d7ce9e535fceb70360f1506"
   },
   "check-occurrence-field-missing": {
-   "description": "An occurrence has no idx:field and is not a sh:node step.",
+   "description": "An occurrence has no idx:field and is not a sh:node step. Enforced at load by ShaclIndexAssembler.parseOccurrence in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1733,11 +1733,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:c341557716bf4d93a5427e62beb75778",
-   "sourceVersion": "urn:sqlib:query-version:67922b8d15954445b0a37a7bc50aba47",
+   "sourceQuery": "urn:sqlib:query:3b728d1eee63462294fe4735170f8d48",
+   "sourceVersion": "urn:sqlib:query-version:f17765ee3b0648aea72ac45402a4f603",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -1772,7 +1772,7 @@
    "textHash": "sha256-4e12ecf2b2a5c3e20c258e78d705d0637a9586833e972bbcfdfad23a5b0831cb"
   },
   "check-occurrence-has-field-data": {
-   "description": "An occurrence carries a property that belongs on the field, or idx:path.",
+   "description": "An occurrence carries a property that belongs on the field, or idx:path. Enforced at load by ShaclIndexAssembler.rejectCanonicalFieldPropertiesOnOccurrence in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1781,11 +1781,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f52e466e131749d4b3259083be3561a4",
-   "sourceVersion": "urn:sqlib:query-version:ff48c1cde0ac4c2fa955c9ded0cc8198",
+   "sourceQuery": "urn:sqlib:query:4db71ecfe2e842b2bd9d659b3761528f",
+   "sourceVersion": "urn:sqlib:query-version:9f00c701cd1d4a7c819d096f4cb73ba3",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -1820,7 +1820,7 @@
    "textHash": "sha256-955cc6ed08d0d73bb683cd672409f9a5acf767cca25277fed1b2de16088e1dd0"
   },
   "check-occurrence-not-resource": {
-   "description": "sh:property or idx:property is a literal.",
+   "description": "sh:property or idx:property is a literal. Enforced at load by ShaclIndexAssembler.parseRootOccurrences, parseNestedDefs in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1829,11 +1829,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:8d45986c6120457ba24d3ed212b797d9",
-   "sourceVersion": "urn:sqlib:query-version:468062840e754ccdbcdf75afce20cb67",
+   "sourceQuery": "urn:sqlib:query:d1e786da637540fc94d45c2223fd2ee1",
+   "sourceVersion": "urn:sqlib:query-version:fffbcfc86fbf443381b69e1854ccb017",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -1868,7 +1868,7 @@
    "textHash": "sha256-18610a9b905ceec994d642960ff821bc8045f9ba00bd7f8a8a731ba63417a682"
   },
   "check-path-and-self": {
-   "description": "An occurrence has both sh:path and idx:self.",
+   "description": "An occurrence has both sh:path and idx:self. Enforced at load by ShaclIndexAssembler.parseOccurrence in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1877,11 +1877,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:287c2d21dfc645cdb7438d6032d91f50",
-   "sourceVersion": "urn:sqlib:query-version:62652ac7723f4fc1be305d0efe597c32",
+   "sourceQuery": "urn:sqlib:query:848f06a36ce04e3db3c56dac048ca1c4",
+   "sourceVersion": "urn:sqlib:query-version:436bb41c42a446658b2a668662a23bec",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -1916,7 +1916,7 @@
    "textHash": "sha256-9ab8a28524d43f03a6529ff4623546cedcad053a888301918afde65c3e625b7d"
   },
   "check-path-missing": {
-   "description": "An occurrence has neither sh:path nor idx:self.",
+   "description": "An occurrence has neither sh:path nor idx:self. Enforced at load by ShaclIndexAssembler.parseOccurrence in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1925,11 +1925,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:3ba48c8c957046cdadea0d448a1483e9",
-   "sourceVersion": "urn:sqlib:query-version:8c51bbf1cebe49a5a780f444e00cd103",
+   "sourceQuery": "urn:sqlib:query:c5f6b078b36841cb8fbc3cd1eb044c1d",
+   "sourceVersion": "urn:sqlib:query-version:d256b02d507d4be28a2a5c394f5d6193",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -1964,7 +1964,7 @@
    "textHash": "sha256-6b7d00e7963ebd0fb3a7573f7c76abcd66b82c34273f05163a042698745dcd4d"
   },
   "check-path-unsupported": {
-   "description": "sh:path uses sh:zeroOrMorePath, sh:oneOrMorePath or sh:zeroOrOnePath.",
+   "description": "sh:path uses sh:zeroOrMorePath, sh:oneOrMorePath or sh:zeroOrOnePath. Enforced at load by ShaclIndexAssembler.parseShaclPath in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -1973,11 +1973,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:58adb5aa97a048be975533ee85301036",
-   "sourceVersion": "urn:sqlib:query-version:1b1ab0f967054a378e0790fc0ef372f2",
+   "sourceQuery": "urn:sqlib:query:6716a99ff78643e29f3d8c5c4e10dbaa",
+   "sourceVersion": "urn:sqlib:query-version:daf3855879014689b6041af891e95dbb",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -2012,7 +2012,7 @@
    "textHash": "sha256-3791110259b101c28906c000d6ec7db99f9a019a66aa1573ec0465244cca31fa"
   },
   "check-phrase-queries-need-whitespace-split": {
-   "description": "text:splitOnWhitespace is false while text:autoGeneratePhraseQueries is true, its default.",
+   "description": "text:splitOnWhitespace is false while text:autoGeneratePhraseQueries is true, its default. Enforced at load by ShaclTextIndexAssembler.open in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2021,11 +2021,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0d7e88f8e5514cc3b491b1ae70a6f9a8",
-   "sourceVersion": "urn:sqlib:query-version:20cd17a1e4f6421ba35771a64b5338c2",
+   "sourceQuery": "urn:sqlib:query:85e36177405544ca854ef017fd950716",
+   "sourceVersion": "urn:sqlib:query-version:f58d8b106c5244d99f9b922aace8f5c9",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -2052,7 +2052,7 @@
    "textHash": "sha256-b585c057d76071b9d387cf37065a8f0bead64f8259ab9f4d1f3d33126381924f"
   },
   "check-self-field-type": {
-   "description": "A field fed by idx:self is not idx:TextField or idx:KeywordField.",
+   "description": "A field fed by idx:self is not idx:TextField or idx:KeywordField. Enforced at load by ShaclIndexAssembler.parseOccurrence in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2061,11 +2061,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:983685857c0849c6a4f8b4af8e7d5375",
-   "sourceVersion": "urn:sqlib:query-version:f082751f47404324b39a6e879a64698f",
+   "sourceQuery": "urn:sqlib:query:9a036ecef62d4bbfb6620d9b082244d2",
+   "sourceVersion": "urn:sqlib:query-version:a3a4dd5bb4184ff6a84870f100d4b6f9",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -2100,7 +2100,7 @@
    "textHash": "sha256-3abb202876d348486446920bd1d9df97ee5f4256391852fed39626175b9093a7"
   },
   "check-self-not-true": {
-   "description": "idx:self is anything other than true.",
+   "description": "idx:self is anything other than true. Enforced at load by ShaclIndexAssembler.isSelfBound in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2109,11 +2109,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:083dda966c8247899e7deaf0139c5172",
-   "sourceVersion": "urn:sqlib:query-version:dfc435bced5e4df7ac2a4eea34a7c2dd",
+   "sourceQuery": "urn:sqlib:query:36d2260af27c42099a6e156b39be284a",
+   "sourceVersion": "urn:sqlib:query-version:28ba3d88f25b4067884d7140d220d8a1",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -2148,7 +2148,7 @@
    "textHash": "sha256-7ab68c22048d698f5961dc188c40ed3884a9d53e087be1c01e5e57c55ab98946"
   },
   "check-shape-empty": {
-   "description": "The shape has no sh:property and no idx:nested.",
+   "description": "The shape has no sh:property and no idx:nested. Enforced at load by ShaclIndexAssembler.parseProfile in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2157,11 +2157,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:caacbe549c2b45d9a1e6d3be2ed95737",
-   "sourceVersion": "urn:sqlib:query-version:d24cb5a8f3844dbdad0557f488fdeae6",
+   "sourceQuery": "urn:sqlib:query:29e0a28cd8b24f3182bfc649478f00e7",
+   "sourceVersion": "urn:sqlib:query-version:4412ef11ccf34783a4ce22513a94ce22",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -2196,7 +2196,7 @@
    "textHash": "sha256-1304217124b90f8808b205f6d0c058b0c6cb6ff4909458feee3c4e727940f808"
   },
   "check-shape-not-resource": {
-   "description": "A text:shapes item is a literal.",
+   "description": "A text:shapes item is a literal. Enforced at load by ShaclIndexAssembler.parseShapes in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2205,11 +2205,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:197408217865469998d348ad95dba93e",
-   "sourceVersion": "urn:sqlib:query-version:6ae496a158394d1da524d0bacd0cc76a",
+   "sourceQuery": "urn:sqlib:query:d84a0916c1d64e2784aa27836b62424e",
+   "sourceVersion": "urn:sqlib:query-version:d42f5ca1f0ac49e48180a898c83cac96",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -2236,7 +2236,7 @@
    "textHash": "sha256-64dd38fd109503647782f53c473df827af1a726ee86468d5c6af9fea509ebadc"
   },
   "check-shapes-empty": {
-   "description": "text:shapes is missing or an empty list.",
+   "description": "text:shapes is missing or an empty list. Enforced at load by ShaclTextIndexAssembler.open, ShaclIndexAssembler.parseShapes in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2245,11 +2245,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0374c26b3bfc4cf1b49e533960cd0ee6",
-   "sourceVersion": "urn:sqlib:query-version:2d3c39adc1c54879b60cad8382b02b1a",
+   "sourceQuery": "urn:sqlib:query:bb2c19b4216e4853923513ba4e890c91",
+   "sourceVersion": "urn:sqlib:query-version:6a549b3f18334cfd80fdeeeafbb86ec7",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:3b999f2ca802474ebae3b1833a8ac316"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
    ],
    "template": {
     "prefixes": [
@@ -2276,7 +2276,7 @@
    "textHash": "sha256-4edfd31872cac1348901f01dd794e8823df113365bf65dbbb610b65e50a72eda"
   },
   "check-step-constraint": {
-   "description": "A sh:node step carries a SHACL constraint other than sh:node.",
+   "description": "A sh:node step carries a SHACL constraint other than sh:node. Enforced at load by ShaclIndexAssembler.parseStep in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2285,11 +2285,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:c802063ba50840df90eb3a8ae5a7db48",
-   "sourceVersion": "urn:sqlib:query-version:785b322fe5734e06b7ee10af720411fe",
+   "sourceQuery": "urn:sqlib:query:494538bd19434f8c8e05ec6404de97cd",
+   "sourceVersion": "urn:sqlib:query-version:de210a63eab149aaabea6c32886ad6f9",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -2324,7 +2324,7 @@
    "textHash": "sha256-f71f72975e60c40f83d3d89222e37437186bd464106c32bceaaf45e459fbfed1"
   },
   "check-step-has-self": {
-   "description": "A sh:node step carries idx:self.",
+   "description": "A sh:node step carries idx:self. Enforced at load by ShaclIndexAssembler.parseStep in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2333,11 +2333,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:1af93315a0ad4cb7b871a104a533703c",
-   "sourceVersion": "urn:sqlib:query-version:9f91682244464bfb89e04358770c6ea5",
+   "sourceQuery": "urn:sqlib:query:7b8731d669f44fbc8ebc9f2972c6cb9e",
+   "sourceVersion": "urn:sqlib:query-version:be729da7da704d558e5d422ece99e656",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -2372,7 +2372,7 @@
    "textHash": "sha256-92e89f8093a8a02070b75f31a7961c370549668a7fb1b00ed10612314ecdf425"
   },
   "check-step-node-not-single": {
-   "description": "A sh:node step has more than one sh:node.",
+   "description": "A sh:node step has more than one sh:node. Enforced at load by ShaclIndexAssembler.parseStep in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2381,11 +2381,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:015b4e636e4048e19b6d3ae3592d6e4c",
-   "sourceVersion": "urn:sqlib:query-version:c2bd729c8a6e46fb863d9a30454904ae",
+   "sourceQuery": "urn:sqlib:query:0334dcaa1fa740d182e0bcdf918ed958",
+   "sourceVersion": "urn:sqlib:query-version:c97805824016473996701011591777f2",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:47d8c87d78934a24861fea7982a3cf1c"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
    ],
    "template": {
     "prefixes": [
@@ -2420,7 +2420,7 @@
    "textHash": "sha256-7d2d4e6f13bf266f7460658caaac3d66ac0999349850f355cd75ec2ff8b03795"
   },
   "check-target-class-missing": {
-   "description": "The shape has no sh:targetClass.",
+   "description": "The shape has no sh:targetClass. Enforced at load by ShaclIndexAssembler.parseProfile in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2429,11 +2429,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:4b1e16e0697747f68718c0b5f4e95035",
-   "sourceVersion": "urn:sqlib:query-version:d47eaada87204446a8308a1bdedf6e25",
+   "sourceQuery": "urn:sqlib:query:cd5a88baaaba4c9badd56c1299cb3221",
+   "sourceVersion": "urn:sqlib:query-version:be266b18462b42e2ba7fb5a121ad9242",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ca8847dbe17a43cebb08dd6dd3fab0f5"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
    ],
    "template": {
     "prefixes": [
@@ -2464,7 +2464,7 @@
    "textHash": "sha256-dc1cd60700a982f41320ceda31eaab2ceda7afbe238fe43b5c75441069269d38"
   },
   "check-temporal-metadata-missing": {
-   "description": "A temporal field lacks idx:storeLiteralMetadata true.",
+   "description": "A temporal field lacks idx:storeLiteralMetadata true. Enforced at load by ShaclIndexMapping.validateLiteralMetadataRequirements in the Kurrawong/jena fork.",
    "inferredInputs": [
     [
      "index"
@@ -2473,11 +2473,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:11c6beb0cc5e4999959f60db9f2e2bac",
-   "sourceVersion": "urn:sqlib:query-version:b5b055ed812f43768faa0c83aa306669",
+   "sourceQuery": "urn:sqlib:query:f0668f99570f428fabe6ab81bca6a5d6",
+   "sourceVersion": "urn:sqlib:query-version:30283973be9a448faa007adc4b3a2ae4",
    "tags": [
-    "urn:sqlib:tag:333d9394bec2410ebe001d533de0f469",
-    "urn:sqlib:tag:ed55b952bb5a42f58db239bdf7851426"
+    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
+    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
    ],
    "template": {
     "prefixes": [
@@ -2533,8 +2533,8 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "CONSTRUCT",
-   "sourceQuery": "urn:sqlib:query:246d37c909764608afde443717a29deb",
-   "sourceVersion": "urn:sqlib:query-version:b93ecefd4828487b86fa65f2b24d0225",
+   "sourceQuery": "urn:sqlib:query:c39c2ea7661b4829bd0d90fe665e9fd6",
+   "sourceVersion": "urn:sqlib:query-version:68fdacc70c704d25a8bd88a2820b3dd9",
    "template": {
     "prefixes": [
      [
@@ -2608,7 +2608,7 @@
    "textHash": "sha256-322fd05fd7f0a4f9d7ca0eb4c92a95ce61c5d20d920096e83419289e4803f7eb"
   },
   "export-definition": {
-   "description": "The index definition as assembler RDF.",
+   "description": "The index, its text:shapes list, the shapes, their occurrences and paths, and the fields they bind, as assembler RDF. Add a text:TextDataset that names the index to get a Fuseki configuration. The rows are DISTINCT because a field bound on several shapes is reached once for each binding.",
    "inferredInputs": [
     [
      "index"
@@ -2617,8 +2617,8 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "CONSTRUCT",
-   "sourceQuery": "urn:sqlib:query:b7652b3fe7d6407caeb72a148fe11b4f",
-   "sourceVersion": "urn:sqlib:query-version:7db07b47601347f59877559f61150bd5",
+   "sourceQuery": "urn:sqlib:query:cc35701698e147478c922a6b8b97ea91",
+   "sourceVersion": "urn:sqlib:query-version:3c973032a2cb469db97a68d2a548f284",
    "template": {
     "prefixes": [
      [
@@ -2647,9 +2647,9 @@
       ]
      }
     ],
-    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nCONSTRUCT {\n  ?subject ?property ?value .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  {\n    SELECT DISTINCT ?index ?subject ?property ?value WHERE {\n      {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index ?property ?value .\n        BIND( ?index AS ?subject )\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/sh:path) ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field/(idx:analyzer|idx:queryAnalyzer|idx:normalizer)) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n    }\n  }\n}"
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nCONSTRUCT {\n  ?subject ?property ?value .\n}\nWHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  {\n    SELECT DISTINCT ?index ?subject ?property ?value WHERE {\n      {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index ?property ?value .\n        BIND( ?index AS ?subject )\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/sh:path) ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/sh:property/idx:field) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/(idx:nested|(idx:nested/idx:property))) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/((idx:nested/idx:joinPath)|(idx:nested/idx:property/sh:path))) ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:property/idx:field) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/(idx:facetHierarchy|(idx:nested/idx:facetHierarchy))) ?hierarchy .\n        ?hierarchy (idx:levels?) ?list .\n        ?list (rdf:rest*) ?subject .\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/(idx:facetHierarchy|(idx:nested/idx:facetHierarchy))) ?subject .\n        FILTER ( ! ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n      UNION {\n        ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n        ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))/idx:field/(idx:analyzer|idx:queryAnalyzer|idx:normalizer)) ?subject .\n        FILTER ( ISBLANK( ?subject ) )\n        ?subject ?property ?value .\n      }\n    }\n  }\n}"
    },
-   "textHash": "sha256-52c38737c83c608f5fc581139cb6fad08b9094b43c1f90b22ae4c2ad36bb8bff"
+   "textHash": "sha256-7f91047336c69437abad22d968394ed74f04876208189df0803ea2120a30a14c"
   }
  },
  "updates": {
@@ -2662,8 +2662,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:fff684c26fac43a191f8f3efc9ca0d6b",
-   "sourceVersion": "urn:sqlib:query-version:dfff4998fc6e436589d4a337b8c3ed23",
+   "sourceQuery": "urn:sqlib:query:178ac3e0431f417589ac4fa8a2ab1134",
+   "sourceVersion": "urn:sqlib:query-version:3cf7dea61d5d449995941e5079abf030",
    "template": {
     "prefixes": [
      [
@@ -2688,8 +2688,121 @@
    },
    "textHash": "sha256-92da705fa71cd77a66bc57db5e454b6b510949723cd4433f5791ecea550d63e3"
   },
+  "add-nested": {
+   "description": "Add an idx:nested block to a shape, reaching child records by idx:joinPath: one to three steps, each of which may be inverse.",
+   "inferredInputs": [
+    [
+     "shape"
+    ],
+    [
+     "nested"
+    ],
+    [
+     "path1"
+    ],
+    [
+     "inverse1"
+    ],
+    [
+     "path2"
+    ],
+    [
+     "inverse2"
+    ],
+    [
+     "path3"
+    ],
+    [
+     "inverse3"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:db65e7cb4fd74f389dc599525067929a",
+   "sourceVersion": "urn:sqlib:query-version:cfb5f2789257422c99dec4a6e05d2b7c",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 623,
+      "start": 566,
+      "vars": [
+       "shape"
+      ]
+     },
+     {
+      "end": 685,
+      "start": 626,
+      "vars": [
+       "nested"
+      ]
+     },
+     {
+      "end": 745,
+      "start": 688,
+      "vars": [
+       "path1"
+      ]
+     },
+     {
+      "end": 811,
+      "start": 748,
+      "vars": [
+       "inverse1"
+      ]
+     },
+     {
+      "end": 871,
+      "start": 814,
+      "vars": [
+       "path2"
+      ]
+     },
+     {
+      "end": 937,
+      "start": 874,
+      "vars": [
+       "inverse2"
+      ]
+     },
+     {
+      "end": 997,
+      "start": 940,
+      "vars": [
+       "path3"
+      ]
+     },
+     {
+      "end": 1063,
+      "start": 1000,
+      "vars": [
+       "inverse3"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nINSERT {\n  ?shape idx:nested ?nested .\n  ?nested idx:joinPath ?pathHead .\n  ?step1 sh:inversePath ?inversePredicate1 .\n  ?step2 sh:inversePath ?inversePredicate2 .\n  ?step3 sh:inversePath ?inversePredicate3 .\n  ?cell1 rdf:first ?step1 .\n  ?cell1 rdf:rest ?cell2 .\n  ?cell2 rdf:first ?step2 .\n  ?cell2 rdf:rest ?rest2 .\n  ?cell3 rdf:first ?step3 .\n  ?cell3 rdf:rest ?rest3 .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?nested {\n    <urn:sqlib:template-slot:1:nested>\n  }\n  VALUES ?path1 {\n    <urn:sqlib:template-slot:2:path1>\n  }\n  VALUES ?inverse1 {\n    <urn:sqlib:template-slot:3:inverse1>\n  }\n  VALUES ?path2 {\n    <urn:sqlib:template-slot:4:path2>\n  }\n  VALUES ?inverse2 {\n    <urn:sqlib:template-slot:5:inverse2>\n  }\n  VALUES ?path3 {\n    <urn:sqlib:template-slot:6:path3>\n  }\n  VALUES ?inverse3 {\n    <urn:sqlib:template-slot:7:inverse3>\n  }\n  BIND( COALESCE( ?inverse1 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse1 )\n  BIND( COALESCE( ?inverse2 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse2 )\n  BIND( COALESCE( ?inverse3 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse3 )\n  BIND( IF( ( ?isInverse1 && BOUND( ?path1 ) ) , BNODE( ) , ?path1 ) AS ?step1 )\n  BIND( IF( ?isInverse1 , ?path1 , ?unbound ) AS ?inversePredicate1 )\n  BIND( IF( ( ?isInverse2 && BOUND( ?path2 ) ) , BNODE( ) , ?path2 ) AS ?step2 )\n  BIND( IF( ?isInverse2 , ?path2 , ?unbound ) AS ?inversePredicate2 )\n  BIND( IF( ( ?isInverse3 && BOUND( ?path3 ) ) , BNODE( ) , ?path3 ) AS ?step3 )\n  BIND( IF( ?isInverse3 , ?path3 , ?unbound ) AS ?inversePredicate3 )\n  BIND( IF( BOUND( ?path2 ) , BNODE( ) , ?step1 ) AS ?pathHead )\n  BIND( IF( BOUND( ?path2 ) , ?pathHead , ?unbound ) AS ?cell1 )\n  BIND( IF( BOUND( ?path2 ) , BNODE( ) , ?unbound ) AS ?cell2 )\n  BIND( IF( BOUND( ?path3 ) , BNODE( ) , IF( BOUND( ?path2 ) , rdf:nil , ?unbound ) ) AS ?rest2 )\n  BIND( IF( BOUND( ?path3 ) , ?rest2 , ?unbound ) AS ?cell3 )\n  BIND( IF( BOUND( ?path3 ) , rdf:nil , ?unbound ) AS ?rest3 )\n  BIND( EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  }\n  AS ?ok_shape )\n  BIND( ( ( ISIRI( ?nested ) && NOT EXISTS {\n    ?nested ?anyProperty ?anyValue .\n  }\n  ) && NOT EXISTS {\n    ?anySubject ?anyLink ?nested .\n  }\n  ) AS ?ok_nestedNew )\n  BIND( BOUND( ?path1 ) AS ?ok_path )\n  BIND( ( ( BOUND( ?path2 ) || ! BOUND( ?path3 ) ) && ( BOUND( ?path1 ) || ! BOUND( ?path2 ) ) ) AS ?ok_pathOrder )\n  BIND( ( ( ( ! ?isInverse1 || BOUND( ?path1 ) ) && ( ! ?isInverse2 || BOUND( ?path2 ) ) ) && ( ! ?isInverse3 || BOUND( ?path3 ) ) ) AS ?ok_inverseHasStep )\n  BIND( ( ( ( ( ?ok_shape && ?ok_nestedNew ) && ?ok_path ) && ?ok_pathOrder ) && ?ok_inverseHasStep ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-98f464515c635173670084d14dc11374f67a0253bad242edbee43cb840392441"
+  },
   "add-shape": {
-   "description": "Create a shape with a target class and append it to an index's text:shapes list.",
+   "description": "Create a shape with one sh:targetClass and append it to the index's text:shapes list. add-target-class adds further classes.",
    "inferredInputs": [
     [
      "index"
@@ -2703,8 +2816,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:6f70e423e32c4cbe923851775ed3b62e",
-   "sourceVersion": "urn:sqlib:query-version:652e3edb3e7b4eeeb5fa5cba89cfecbd",
+   "sourceQuery": "urn:sqlib:query:ce6702a43813426cb014ed4ad71ae8aa",
+   "sourceVersion": "urn:sqlib:query-version:e2ff7cfaf4794e58a0bdf83c14a5a21a",
    "template": {
     "prefixes": [
      [
@@ -2759,8 +2872,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:084d911a34b94891bfaaa266a7dd904b",
-   "sourceVersion": "urn:sqlib:query-version:7fba5cfb531543faa6f4a7ecd22f563d",
+   "sourceQuery": "urn:sqlib:query:4d50dd4bbeb54dc09d9c728e6d93747c",
+   "sourceVersion": "urn:sqlib:query-version:f315deaedb1e4fe1989d7f03ed9b47c1",
    "template": {
     "prefixes": [
      [
@@ -2797,7 +2910,7 @@
    "textHash": "sha256-6890c4e2d154c01af988777d54de3c77c37336e1e78242affcb417d34521e6fe"
   },
   "bind-field": {
-   "description": "Add an occurrence to a shape that feeds a field from a path of one to three steps, or from the focus node.",
+   "description": "Add an occurrence to a shape that feeds a field from a path, or from the focus node itself with self true. The path is one to three predicate steps, path1 to path3; an inverse step is written as a fresh [ sh:inversePath predicate ]. One step is the path itself; two or three are a sequence path, an RDF list ending in rdf:nil. sh:alternativePath is not offered: bind the field once for each alternative, which feeds the field from every path.",
    "inferredInputs": [
     [
      "shape"
@@ -2838,8 +2951,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:8fe38b42266d41da869ddec86e807163",
-   "sourceVersion": "urn:sqlib:query-version:3c75aec0389946b1b34f625e1241866c",
+   "sourceQuery": "urn:sqlib:query:8a4f4d1d40f848498be1f5de128c6248",
+   "sourceVersion": "urn:sqlib:query-version:de6143c779af4fbc8c934df7fff1c81c",
    "template": {
     "prefixes": [
      [
@@ -2949,8 +3062,214 @@
    },
    "textHash": "sha256-eaa9e5fb64ca9a769e58030d190a2bf34b25a61d7927d1bd0af3ca43318306bc"
   },
+  "bind-field-alternatives": {
+   "description": "Add an occurrence whose path is sh:alternativePath over two to four predicates, so the field takes the values of each.",
+   "inferredInputs": [
+    [
+     "shape"
+    ],
+    [
+     "field"
+    ],
+    [
+     "alternative1"
+    ],
+    [
+     "alternative2"
+    ],
+    [
+     "alternative3"
+    ],
+    [
+     "alternative4"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:fd421366d84d447ea55faf0bb9defe79",
+   "sourceVersion": "urn:sqlib:query-version:12422de666a844dd98140809417a8b70",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 649,
+      "start": 592,
+      "vars": [
+       "shape"
+      ]
+     },
+     {
+      "end": 709,
+      "start": 652,
+      "vars": [
+       "field"
+      ]
+     },
+     {
+      "end": 783,
+      "start": 712,
+      "vars": [
+       "alternative1"
+      ]
+     },
+     {
+      "end": 857,
+      "start": 786,
+      "vars": [
+       "alternative2"
+      ]
+     },
+     {
+      "end": 931,
+      "start": 860,
+      "vars": [
+       "alternative3"
+      ]
+     },
+     {
+      "end": 1005,
+      "start": 934,
+      "vars": [
+       "alternative4"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nINSERT {\n  ?shape sh:property ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence sh:path ?pathNode .\n  ?pathNode sh:alternativePath ?cell1 .\n  ?cell1 rdf:first ?alternative1 .\n  ?cell1 rdf:rest ?cell2 .\n  ?cell2 rdf:first ?alternative2 .\n  ?cell2 rdf:rest ?rest2 .\n  ?cell3 rdf:first ?alternative3 .\n  ?cell3 rdf:rest ?rest3 .\n  ?cell4 rdf:first ?alternative4 .\n  ?cell4 rdf:rest rdf:nil .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  VALUES ?alternative1 {\n    <urn:sqlib:template-slot:2:alternative1>\n  }\n  VALUES ?alternative2 {\n    <urn:sqlib:template-slot:3:alternative2>\n  }\n  VALUES ?alternative3 {\n    <urn:sqlib:template-slot:4:alternative3>\n  }\n  VALUES ?alternative4 {\n    <urn:sqlib:template-slot:5:alternative4>\n  }\n  BIND( BNODE( ) AS ?occurrence )\n  BIND( BNODE( ) AS ?pathNode )\n  BIND( BNODE( ) AS ?cell1 )\n  BIND( BNODE( ) AS ?cell2 )\n  BIND( IF( BOUND( ?alternative3 ) , BNODE( ) , rdf:nil ) AS ?rest2 )\n  BIND( IF( BOUND( ?alternative3 ) , ?rest2 , ?unbound ) AS ?cell3 )\n  BIND( IF( BOUND( ?alternative4 ) , BNODE( ) , IF( BOUND( ?alternative3 ) , rdf:nil , ?unbound ) ) AS ?rest3 )\n  BIND( IF( BOUND( ?alternative4 ) , ?rest3 , ?unbound ) AS ?cell4 )\n  BIND( EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  }\n  AS ?ok_shape )\n  BIND( EXISTS {\n    ?field idx:fieldName ?fieldName .\n  }\n  AS ?ok_field )\n  BIND( ( BOUND( ?alternative1 ) && BOUND( ?alternative2 ) ) AS ?ok_two )\n  BIND( ( BOUND( ?alternative3 ) || ! BOUND( ?alternative4 ) ) AS ?ok_order )\n  BIND( ( ( ( ISIRI( ?alternative1 ) && ISIRI( ?alternative2 ) ) && ( ! BOUND( ?alternative3 ) || ISIRI( ?alternative3 ) ) ) && ( ! BOUND( ?alternative4 ) || ISIRI( ?alternative4 ) ) ) AS ?ok_iris )\n  BIND( ( ( ( ( ?ok_shape && ?ok_field ) && ?ok_two ) && ?ok_order ) && ?ok_iris ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-d5581e4474f3fc03fa80a2ac1d19417ae0351adbb0b41da3da96dc910aa5be8d"
+  },
+  "bind-nested-field": {
+   "description": "Add an idx:property occurrence to a nested block: the field fed from a path of one to three steps from the child record.",
+   "inferredInputs": [
+    [
+     "nested"
+    ],
+    [
+     "field"
+    ],
+    [
+     "path1"
+    ],
+    [
+     "inverse1"
+    ],
+    [
+     "path2"
+    ],
+    [
+     "inverse2"
+    ],
+    [
+     "path3"
+    ],
+    [
+     "inverse3"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:e057ad0f14374016b061eb4caf70a11a",
+   "sourceVersion": "urn:sqlib:query-version:8ecfbaf84e2044d086a674c73fc2f887",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 664,
+      "start": 605,
+      "vars": [
+       "nested"
+      ]
+     },
+     {
+      "end": 724,
+      "start": 667,
+      "vars": [
+       "field"
+      ]
+     },
+     {
+      "end": 784,
+      "start": 727,
+      "vars": [
+       "path1"
+      ]
+     },
+     {
+      "end": 850,
+      "start": 787,
+      "vars": [
+       "inverse1"
+      ]
+     },
+     {
+      "end": 910,
+      "start": 853,
+      "vars": [
+       "path2"
+      ]
+     },
+     {
+      "end": 976,
+      "start": 913,
+      "vars": [
+       "inverse2"
+      ]
+     },
+     {
+      "end": 1036,
+      "start": 979,
+      "vars": [
+       "path3"
+      ]
+     },
+     {
+      "end": 1102,
+      "start": 1039,
+      "vars": [
+       "inverse3"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nINSERT {\n  ?nested idx:property ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence sh:path ?pathHead .\n  ?step1 sh:inversePath ?inversePredicate1 .\n  ?step2 sh:inversePath ?inversePredicate2 .\n  ?step3 sh:inversePath ?inversePredicate3 .\n  ?cell1 rdf:first ?step1 .\n  ?cell1 rdf:rest ?cell2 .\n  ?cell2 rdf:first ?step2 .\n  ?cell2 rdf:rest ?rest2 .\n  ?cell3 rdf:first ?step3 .\n  ?cell3 rdf:rest ?rest3 .\n}\nWHERE {\n  VALUES ?nested {\n    <urn:sqlib:template-slot:0:nested>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  VALUES ?path1 {\n    <urn:sqlib:template-slot:2:path1>\n  }\n  VALUES ?inverse1 {\n    <urn:sqlib:template-slot:3:inverse1>\n  }\n  VALUES ?path2 {\n    <urn:sqlib:template-slot:4:path2>\n  }\n  VALUES ?inverse2 {\n    <urn:sqlib:template-slot:5:inverse2>\n  }\n  VALUES ?path3 {\n    <urn:sqlib:template-slot:6:path3>\n  }\n  VALUES ?inverse3 {\n    <urn:sqlib:template-slot:7:inverse3>\n  }\n  BIND( COALESCE( ?inverse1 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse1 )\n  BIND( COALESCE( ?inverse2 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse2 )\n  BIND( COALESCE( ?inverse3 , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isInverse3 )\n  BIND( IF( ( ?isInverse1 && BOUND( ?path1 ) ) , BNODE( ) , ?path1 ) AS ?step1 )\n  BIND( IF( ?isInverse1 , ?path1 , ?unbound ) AS ?inversePredicate1 )\n  BIND( IF( ( ?isInverse2 && BOUND( ?path2 ) ) , BNODE( ) , ?path2 ) AS ?step2 )\n  BIND( IF( ?isInverse2 , ?path2 , ?unbound ) AS ?inversePredicate2 )\n  BIND( IF( ( ?isInverse3 && BOUND( ?path3 ) ) , BNODE( ) , ?path3 ) AS ?step3 )\n  BIND( IF( ?isInverse3 , ?path3 , ?unbound ) AS ?inversePredicate3 )\n  BIND( IF( BOUND( ?path2 ) , BNODE( ) , ?step1 ) AS ?pathHead )\n  BIND( IF( BOUND( ?path2 ) , ?pathHead , ?unbound ) AS ?cell1 )\n  BIND( IF( BOUND( ?path2 ) , BNODE( ) , ?unbound ) AS ?cell2 )\n  BIND( IF( BOUND( ?path3 ) , BNODE( ) , IF( BOUND( ?path2 ) , rdf:nil , ?unbound ) ) AS ?rest2 )\n  BIND( IF( BOUND( ?path3 ) , ?rest2 , ?unbound ) AS ?cell3 )\n  BIND( IF( BOUND( ?path3 ) , rdf:nil , ?unbound ) AS ?rest3 )\n  BIND( BNODE( ) AS ?occurrence )\n  BIND( EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n  }\n  AS ?ok_nested )\n  BIND( EXISTS {\n    ?field idx:fieldName ?fieldName .\n  }\n  AS ?ok_field )\n  BIND( BOUND( ?path1 ) AS ?ok_path )\n  BIND( ( ( BOUND( ?path2 ) || ! BOUND( ?path3 ) ) && ( BOUND( ?path1 ) || ! BOUND( ?path2 ) ) ) AS ?ok_pathOrder )\n  BIND( ( ( ( ! ?isInverse1 || BOUND( ?path1 ) ) && ( ! ?isInverse2 || BOUND( ?path2 ) ) ) && ( ! ?isInverse3 || BOUND( ?path3 ) ) ) AS ?ok_inverseHasStep )\n  BIND( ( ( ( ( ?ok_nested && ?ok_field ) && ?ok_path ) && ?ok_pathOrder ) && ?ok_inverseHasStep ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-b62f9fd29835694c26597289698417170b056144ee42d9f6f438ea78869d3c38"
+  },
   "put-field": {
-   "description": "Create a canonical field, or replace all its properties.",
+   "description": "Create a canonical field, or replace every property of an existing one with the values given. A property left out is removed, so the assembler's default applies to it; with no idx:fieldType the field is checked as idx:TextField. An analyzer, query analyzer or normalizer is written as a resource typed with the given analyzer class, with no settings.",
    "inferredInputs": [
     [
      "field"
@@ -2994,8 +3313,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:5946e2e217744bd78edb8d887701324f",
-   "sourceVersion": "urn:sqlib:query-version:a10389e8b52347bc9be84c715bacb241",
+   "sourceQuery": "urn:sqlib:query:124f1437f7a34d83a218548550026285",
+   "sourceVersion": "urn:sqlib:query-version:feee5f0d03994bf485812e1b43197471",
    "template": {
     "prefixes": [
      [
@@ -3104,8 +3423,111 @@
    },
    "textHash": "sha256-5e4a2d238dce43464e548b4a64cbd40535cc70e6f9e8a0186d48f50e85d70390"
   },
+  "put-hierarchy": {
+   "description": "Give a shape or nested block a facet hierarchy of two to five level fields, broadest first. With a dimension, the hierarchy is that IRI with idx:levels, replacing the dimension's levels; without, it is a bare list.",
+   "inferredInputs": [
+    [
+     "owner"
+    ],
+    [
+     "dimension"
+    ],
+    [
+     "level1"
+    ],
+    [
+     "level2"
+    ],
+    [
+     "level3"
+    ],
+    [
+     "level4"
+    ],
+    [
+     "level5"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:351cb1c9a483453db010860fff1e45e2",
+   "sourceVersion": "urn:sqlib:query-version:f9d5d89f2f18460887299e530337077f",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 726,
+      "start": 669,
+      "vars": [
+       "owner"
+      ]
+     },
+     {
+      "end": 794,
+      "start": 729,
+      "vars": [
+       "dimension"
+      ]
+     },
+     {
+      "end": 856,
+      "start": 797,
+      "vars": [
+       "level1"
+      ]
+     },
+     {
+      "end": 918,
+      "start": 859,
+      "vars": [
+       "level2"
+      ]
+     },
+     {
+      "end": 980,
+      "start": 921,
+      "vars": [
+       "level3"
+      ]
+     },
+     {
+      "end": 1042,
+      "start": 983,
+      "vars": [
+       "level4"
+      ]
+     },
+     {
+      "end": 1104,
+      "start": 1045,
+      "vars": [
+       "level5"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?oldDimension idx:levels ?oldHead .\n  ?oldCell rdf:first ?oldLevel .\n  ?oldCell rdf:rest ?oldRest .\n}\nINSERT {\n  ?owner idx:facetHierarchy ?hierarchy .\n  ?dimension idx:levels ?cell1 .\n  ?cell1 rdf:first ?level1 .\n  ?cell1 rdf:rest ?cell2 .\n  ?cell2 rdf:first ?level2 .\n  ?cell2 rdf:rest ?rest2 .\n  ?cell3 rdf:first ?level3 .\n  ?cell3 rdf:rest ?rest3 .\n  ?cell4 rdf:first ?level4 .\n  ?cell4 rdf:rest ?rest4 .\n  ?cell5 rdf:first ?level5 .\n  ?cell5 rdf:rest rdf:nil .\n}\nWHERE {\n  VALUES ?owner {\n    <urn:sqlib:template-slot:0:owner>\n  }\n  VALUES ?dimension {\n    <urn:sqlib:template-slot:1:dimension>\n  }\n  VALUES ?level1 {\n    <urn:sqlib:template-slot:2:level1>\n  }\n  VALUES ?level2 {\n    <urn:sqlib:template-slot:3:level2>\n  }\n  VALUES ?level3 {\n    <urn:sqlib:template-slot:4:level3>\n  }\n  VALUES ?level4 {\n    <urn:sqlib:template-slot:5:level4>\n  }\n  VALUES ?level5 {\n    <urn:sqlib:template-slot:6:level5>\n  }\n  {\n    SELECT ( BNODE( ) AS ?cell1 ) ( BNODE( ) AS ?cell2 ) ( BNODE( ) AS ?new3 ) ( BNODE( ) AS ?new4 ) ( BNODE( ) AS ?new5 ) WHERE {\n    }\n  }\n  OPTIONAL {\n    ?oldDimension idx:levels ?oldHead .\n    ?oldHead (rdf:rest*) ?oldCell .\n    ?oldCell rdf:first ?oldLevel .\n    ?oldCell rdf:rest ?oldRest .\n    FILTER ( ( ?oldDimension = ?dimension ) )\n  }\n  BIND( IF( BOUND( ?level3 ) , ?new3 , rdf:nil ) AS ?rest2 )\n  BIND( IF( BOUND( ?level3 ) , ?new3 , ?unbound ) AS ?cell3 )\n  BIND( IF( BOUND( ?level4 ) , ?new4 , IF( BOUND( ?level3 ) , rdf:nil , ?unbound ) ) AS ?rest3 )\n  BIND( IF( BOUND( ?level4 ) , ?new4 , ?unbound ) AS ?cell4 )\n  BIND( IF( BOUND( ?level5 ) , ?new5 , IF( BOUND( ?level4 ) , rdf:nil , ?unbound ) ) AS ?rest4 )\n  BIND( IF( BOUND( ?level5 ) , ?new5 , ?unbound ) AS ?cell5 )\n  BIND( COALESCE( ?dimension , ?cell1 ) AS ?hierarchy )\n  BIND( ( EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first) ?owner .\n  }\n  || EXISTS {\n    ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?owner .\n  }\n  ) AS ?ok_owner )\n  BIND( ( ! BOUND( ?dimension ) || ISIRI( ?dimension ) ) AS ?ok_dimension )\n  BIND( ( BOUND( ?level1 ) && BOUND( ?level2 ) ) AS ?ok_two )\n  BIND( ( ( BOUND( ?level3 ) || ! BOUND( ?level4 ) ) && ( BOUND( ?level4 ) || ! BOUND( ?level5 ) ) ) AS ?ok_order )\n  BIND( ( ( ( ( EXISTS {\n    ?level1 idx:fieldName ?n1 .\n  }\n  && EXISTS {\n    ?level2 idx:fieldName ?n2 .\n  }\n  ) && ( ! BOUND( ?level3 ) || EXISTS {\n    ?level3 idx:fieldName ?n3 .\n  }\n  ) ) && ( ! BOUND( ?level4 ) || EXISTS {\n    ?level4 idx:fieldName ?n4 .\n  }\n  ) ) && ( ! BOUND( ?level5 ) || EXISTS {\n    ?level5 idx:fieldName ?n5 .\n  }\n  ) ) AS ?ok_fields )\n  BIND( ( ( ( ( ?ok_owner && ?ok_dimension ) && ?ok_two ) && ?ok_order ) && ?ok_fields ) AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-1c69f8de60278e7ec590716539109b10dbfc1171be4b60e1e97a40a0bd482037"
+  },
   "put-index": {
-   "description": "Create a text:TextIndexShacl index, or replace its directory, indexId and storeValues.",
+   "description": "Create a SHACL-mode index, or replace its text:directory, text:indexId and text:storeValues. A new index starts with an empty text:shapes list; add-shape fills it.",
    "inferredInputs": [
     [
      "index"
@@ -3122,8 +3544,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:499c1828646b492883df5971f4e78c10",
-   "sourceVersion": "urn:sqlib:query-version:b4e0d4d7b793436bb44c07b502aba9ae",
+   "sourceQuery": "urn:sqlib:query:7ef8b87283964d249ade06585ef44532",
+   "sourceVersion": "urn:sqlib:query-version:f214712df3954877abffb4d159f2a883",
    "template": {
     "prefixes": [
      [
@@ -3178,8 +3600,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:94cbb6e4882c4914b02cdbaf4f358ae0",
-   "sourceVersion": "urn:sqlib:query-version:55c00ff94e6b4d619f529beec6efd744",
+   "sourceQuery": "urn:sqlib:query:e760c64c72f34920b4aec042021dd3b8",
+   "sourceVersion": "urn:sqlib:query-version:9b825bf2234241af9406cd96b3b5333c",
    "template": {
     "prefixes": [
      [
@@ -3200,8 +3622,92 @@
    },
    "textHash": "sha256-499ddd7f9133e09a94fdc912e25de8986c7825e8ca99f4e85cd40547f3e4506b"
   },
+  "remove-hierarchy": {
+   "description": "Remove a facet hierarchy from a shape or nested block: the one named dimension, or with no dimension every bare-list hierarchy. A dimension's levels go when no other owner uses it.",
+   "inferredInputs": [
+    [
+     "owner"
+    ],
+    [
+     "dimension"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:832882ae3a1a45d2860bfdf137d9af8a",
+   "sourceVersion": "urn:sqlib:query-version:7414dfcbace349efa73b572051ec758b",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 396,
+      "start": 339,
+      "vars": [
+       "owner"
+      ]
+     },
+     {
+      "end": 464,
+      "start": 399,
+      "vars": [
+       "dimension"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?owner idx:facetHierarchy ?hierarchy .\n  ?listCell rdf:first ?listLevel .\n  ?listCell rdf:rest ?listRest .\n  ?hierarchy idx:levels ?levelsHead .\n  ?levelsCell rdf:first ?levelsLevel .\n  ?levelsCell rdf:rest ?levelsRest .\n}\nWHERE {\n  VALUES ?owner {\n    <urn:sqlib:template-slot:0:owner>\n  }\n  VALUES ?dimension {\n    <urn:sqlib:template-slot:1:dimension>\n  }\n  OPTIONAL {\n    ?owner idx:facetHierarchy ?hierarchy .\n    FILTER ( IF( BOUND( ?dimension ) , ( ?hierarchy = ?dimension ) , ISBLANK( ?hierarchy ) ) )\n    OPTIONAL {\n      FILTER ( ISBLANK( ?hierarchy ) )\n      ?hierarchy (rdf:rest*) ?listCell .\n      ?listCell rdf:first ?listLevel .\n      ?listCell rdf:rest ?listRest .\n    }\n    OPTIONAL {\n      FILTER ( ! ISBLANK( ?hierarchy ) )\n      FILTER ( NOT EXISTS {\n        ?other idx:facetHierarchy ?hierarchy .\n        FILTER ( ( ?other != ?owner ) )\n      }\n      )\n      ?hierarchy idx:levels ?levelsHead .\n      ?levelsHead (rdf:rest*) ?levelsCell .\n      ?levelsCell rdf:first ?levelsLevel .\n      ?levelsCell rdf:rest ?levelsRest .\n    }\n  }\n  BIND( BOUND( ?hierarchy ) AS ?ok_attached )\n  BIND( ?ok_attached AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-9dd59b3a7bbeec97603612d6bc119b4697a10480ce60cba38b501c59db417431"
+  },
+  "remove-nested": {
+   "description": "Remove a nested block from its shape with its join path, occurrences and unnamed hierarchies. Field definitions stay.",
+   "inferredInputs": [
+    [
+     "nested"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:b3768985a51b4435b0adcfb6e0f5226e",
+   "sourceVersion": "urn:sqlib:query-version:0053dea4e03d4ae9a8aeb017425d40de",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 375,
+      "start": 316,
+      "vars": [
+       "nested"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?shape idx:nested ?nested .\n  ?nested ?nestedProperty ?nestedValue .\n  ?occurrence ?occurrenceProperty ?occurrenceValue .\n  ?node ?nodeProperty ?nodeValue .\n}\nWHERE {\n  VALUES ?nested {\n    <urn:sqlib:template-slot:0:nested>\n  }\n  OPTIONAL {\n    ?shape idx:nested ?nested .\n    ?nested ?nestedProperty ?nestedValue .\n    OPTIONAL {\n      ?nested idx:property ?occurrence .\n      ?occurrence ?occurrenceProperty ?occurrenceValue .\n    }\n    OPTIONAL {\n      ?nested (idx:joinPath|(idx:property/sh:path)|idx:facetHierarchy) ?start .\n      ?start ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?node .\n      FILTER ( ISBLANK( ?node ) )\n      ?node ?nodeProperty ?nodeValue .\n    }\n  }\n  BIND( BOUND( ?shape ) AS ?ok_nested )\n  BIND( ?ok_nested AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-66b242f3b4afe8c3e83e79d915fcfeb2d42cd4832de908d3fca7d1743c5a30ee"
+  },
   "remove-shape": {
-   "description": "Take a shape out of its index and delete it with its occurrences.",
+   "description": "Take a shape out of its index's text:shapes list and delete it with its occurrences and their paths. Field definitions stay.",
    "inferredInputs": [
     [
      "shape"
@@ -3209,8 +3715,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:d4597bd26d4a4f82976feeadb1770645",
-   "sourceVersion": "urn:sqlib:query-version:b905df386c2c4bae8f470c2a3ad2d7b7",
+   "sourceQuery": "urn:sqlib:query:f6a07bdc52704c53a1bfaa4d3938c689",
+   "sourceVersion": "urn:sqlib:query-version:8e3d2cec8cb44a1184f3d5a79cfaa5fb",
    "template": {
     "prefixes": [
      [
@@ -3224,23 +3730,27 @@
      [
       "sh",
       "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
      ]
     ],
     "slots": [
      {
-      "end": 484,
-      "start": 427,
+      "end": 601,
+      "start": 544,
       "vars": [
        "shape"
       ]
      }
     ],
-    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?listOwner ?listProperty ?cell .\n  ?cell rdf:first ?shape .\n  ?cell rdf:rest ?next .\n  ?shape ?shapeProperty ?shapeValue .\n  ?shapeValue ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n}\nINSERT {\n  ?listOwner ?listProperty ?next .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  OPTIONAL {\n    ?cell rdf:first ?shape .\n    ?cell rdf:rest ?next .\n    ?listOwner ?listProperty ?cell .\n    FILTER ( ( ?listProperty IN ( text:shapes , rdf:rest ) ) )\n  }\n  OPTIONAL {\n    ?shape ?shapeProperty ?shapeValue .\n    OPTIONAL {\n      ?shapeValue ?occurrenceProperty ?occurrenceValue .\n      FILTER ( ( ( ?shapeProperty = sh:property ) && ISBLANK( ?shapeValue ) ) )\n      OPTIONAL {\n        ?shapeValue sh:path ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n        FILTER ( ISBLANK( ?pathNode ) )\n        ?pathNode ?pathProperty ?pathValue .\n      }\n    }\n  }\n  BIND( BOUND( ?cell ) AS ?ok_listed )\n  BIND( ?ok_listed AS ?ok )\n  FILTER ( ?ok )\n}"
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?listOwner ?listProperty ?cell .\n  ?cell rdf:first ?shape .\n  ?cell rdf:rest ?next .\n  ?shape ?shapeProperty ?shapeValue .\n  ?shapeValue ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n  ?nestedNode ?nestedProperty ?nestedValue .\n  ?node ?nodeProperty ?nodeValue .\n}\nINSERT {\n  ?listOwner ?listProperty ?next .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  OPTIONAL {\n    ?cell rdf:first ?shape .\n    ?cell rdf:rest ?next .\n    ?listOwner ?listProperty ?cell .\n    FILTER ( ( ?listProperty IN ( text:shapes , rdf:rest ) ) )\n  }\n  OPTIONAL {\n    ?shape ?shapeProperty ?shapeValue .\n    OPTIONAL {\n      ?shapeValue ?occurrenceProperty ?occurrenceValue .\n      FILTER ( ( ( ?shapeProperty = sh:property ) && ISBLANK( ?shapeValue ) ) )\n      OPTIONAL {\n        ?shapeValue sh:path ?path .\n        ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n        FILTER ( ISBLANK( ?pathNode ) )\n        ?pathNode ?pathProperty ?pathValue .\n      }\n    }\n  }\n  OPTIONAL {\n    ?shape (idx:nested|(idx:nested/idx:property)) ?nestedNode .\n    ?nestedNode ?nestedProperty ?nestedValue .\n  }\n  OPTIONAL {\n    ?shape (idx:facetHierarchy|(idx:nested/idx:joinPath)|(idx:nested/idx:property/sh:path)|(idx:nested/idx:facetHierarchy)) ?start .\n    ?start ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?node .\n    FILTER ( ISBLANK( ?node ) )\n    ?node ?nodeProperty ?nodeValue .\n  }\n  BIND( BOUND( ?cell ) AS ?ok_listed )\n  BIND( ?ok_listed AS ?ok )\n  FILTER ( ?ok )\n}"
    },
-   "textHash": "sha256-f46b1e4e5a709d62926a65b9e09d50f387ce131ceb04dfde5bead410ba35bfde"
+   "textHash": "sha256-abfcd2e65ae86cfb2566983c7e1f3cc27f469f0f6257000bdfeb7f1517931644"
   },
   "unbind-field": {
-   "description": "Remove every occurrence on a shape that feeds a field.",
+   "description": "Remove every occurrence on a shape that feeds the given field, with its path. The field definition stays.",
    "inferredInputs": [
     [
      "shape"
@@ -3251,8 +3761,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:972fce53d7fd40e6b695b80d8ddc0057",
-   "sourceVersion": "urn:sqlib:query-version:92376a1d9f3f4845be6ce31ce83f8e8e",
+   "sourceQuery": "urn:sqlib:query:2766cc41779248a78d7771f4732f43cb",
+   "sourceVersion": "urn:sqlib:query-version:80fc161500c944dda36df99e14471b53",
    "template": {
     "prefixes": [
      [
@@ -3284,10 +3794,59 @@
       ]
      }
     ],
-    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?shape sh:property ?occurrence .\n  ?occurrence ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  OPTIONAL {\n    ?shape sh:property ?occurrence .\n    ?occurrence idx:field ?field .\n    ?occurrence ?occurrenceProperty ?occurrenceValue .\n    OPTIONAL {\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n      FILTER ( ISBLANK( ?pathNode ) )\n      ?pathNode ?pathProperty ?pathValue .\n    }\n  }\n  BIND( BOUND( ?occurrence ) AS ?ok_bound )\n  BIND( ?ok_bound AS ?ok )\n  FILTER ( ?ok )\n}"
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?shape sh:property ?occurrence .\n  ?occurrence ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n}\nWHERE {\n  VALUES ?shape {\n    <urn:sqlib:template-slot:0:shape>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  OPTIONAL {\n    ?shape sh:property ?occurrence .\n    ?occurrence idx:field ?field .\n    ?occurrence ?occurrenceProperty ?occurrenceValue .\n    OPTIONAL {\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n      FILTER ( ISBLANK( ?pathNode ) )\n      ?pathNode ?pathProperty ?pathValue .\n    }\n  }\n  BIND( BOUND( ?occurrence ) AS ?ok_bound )\n  BIND( ?ok_bound AS ?ok )\n  FILTER ( ?ok )\n}"
    },
-   "textHash": "sha256-11b88778be163009092d65f9e286fd4724a1b45b792adb0b33aeb364cd91e248"
+   "textHash": "sha256-ebc594597f3671837743c7f9677b14147190f555ce5d0714dd6495d7cffc3501"
+  },
+  "unbind-nested-field": {
+   "description": "Remove every occurrence in a nested block that feeds the given field, with its path. The field definition stays.",
+   "inferredInputs": [
+    [
+     "nested"
+    ],
+    [
+     "field"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "sourceQuery": "urn:sqlib:query:c21559aa249b41058f7d6a8361346815",
+   "sourceVersion": "urn:sqlib:query-version:0b08f93648704c9881145b7539632557",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 345,
+      "start": 286,
+      "vars": [
+       "nested"
+      ]
+     },
+     {
+      "end": 405,
+      "start": 348,
+      "vars": [
+       "field"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nDELETE {\n  ?nested idx:property ?occurrence .\n  ?occurrence ?occurrenceProperty ?occurrenceValue .\n  ?pathNode ?pathProperty ?pathValue .\n}\nWHERE {\n  VALUES ?nested {\n    <urn:sqlib:template-slot:0:nested>\n  }\n  VALUES ?field {\n    <urn:sqlib:template-slot:1:field>\n  }\n  OPTIONAL {\n    ?nested idx:property ?occurrence .\n    ?occurrence idx:field ?field .\n    ?occurrence ?occurrenceProperty ?occurrenceValue .\n    OPTIONAL {\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n      FILTER ( ISBLANK( ?pathNode ) )\n      ?pathNode ?pathProperty ?pathValue .\n    }\n  }\n  BIND( BOUND( ?occurrence ) AS ?ok_bound )\n  BIND( ?ok_bound AS ?ok )\n  FILTER ( ?ok )\n}"
+   },
+   "textHash": "sha256-c16173bd9217f8f59d0bfbba8db76a61f0ee7065ea2cc587fde0458fdb4e1ac2"
   }
  },
- "version": 1
+ "version": 2
 }

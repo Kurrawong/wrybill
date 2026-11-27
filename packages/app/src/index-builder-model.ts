@@ -135,11 +135,74 @@ export async function bind(b: Builder, shape: string, path: Step[], field: strin
   if (!await b.store.update('bind-field', a)) throw new Error('Not applied');
 }
 
-/** Removes every occurrence of the field on the shape (`unbind-field`), and the field too when no shape uses it any more. */
+/** Removes every occurrence of the field on the shape (`unbind-field`), and the field too when nothing uses it any more. */
 export async function unbind(b: Builder, shape: string, field: string): Promise<void> {
   await b.store.update('unbind-field', { shape: { iri: shape }, field: { iri: field } });
+  await dropUnused(b, field);
+}
+
+/** Deletes a field that no occurrence and no hierarchy uses. */
+async function dropUnused(b: Builder, field: string): Promise<void> {
   const d = await definition(b);
-  if (d && !d.shapes.some(s => s.occurrences.some(o => o.field === field))) await b.store.update('remove-field', { field: { iri: field } });
+  if (!d) return;
+  const used = d.shapes.some(s => s.occurrences.some(o => o.field === field) || s.nested.some(n => n.occurrences.some(o => o.field === field))
+    || [...s.hierarchies, ...s.nested.flatMap(n => n.hierarchies)].some(h => h.levels.includes(field)));
+  if (!used) await b.store.update('remove-field', { field: { iri: field } });
+}
+
+const pathArgs = (path: Step[]) => {
+  if (!path.length || path.length > 3) throw new Error('A path has one to three steps');
+  const a: Record<string, { iri: string } | boolean> = {};
+  path.forEach((s, i) => { a[`path${i + 1}`] = { iri: s.iri }; if (s.inverse) a[`inverse${i + 1}`] = true; });
+  return a;
+};
+
+async function apply(b: Builder, tool: string, args: Record<string, unknown>): Promise<void> {
+  if (!await b.store.update(tool, args as Parameters<typeof b.store.update>[1])) throw new Error('Not applied');
+}
+
+/** Feeds a field on a shape from any of two to four predicates, as one `sh:alternativePath` (`bind-field-alternatives`). */
+export async function bindAlternatives(b: Builder, shape: string, field: string, predicates: string[], create?: FieldSpec): Promise<void> {
+  if (predicates.length < 2 || predicates.length > 4) throw new Error('An alternative path has two to four predicates');
+  if (create) await putField(b, field, create);
+  await apply(b, 'bind-field-alternatives', { shape: { iri: shape }, field: { iri: field }, ...Object.fromEntries(predicates.map((p, i) => [`alternative${i + 1}`, { iri: p }])) });
+}
+
+/** Gives a shape or nested block a facet hierarchy of two to five level fields, named by `dimension` or unnamed (`put-hierarchy`). */
+export async function putHierarchy(b: Builder, owner: string, levels: string[], dimension?: string): Promise<void> {
+  if (levels.length < 2 || levels.length > 5) throw new Error('A hierarchy has two to five levels');
+  await apply(b, 'put-hierarchy', { owner: { iri: owner }, dimension: dimension ? { iri: dimension } : undefined, ...Object.fromEntries(levels.map((l, i) => [`level${i + 1}`, { iri: l }])) });
+}
+
+/** Removes the hierarchy named `dimension` from a shape or block, or with no dimension its unnamed ones (`remove-hierarchy`). */
+export async function removeHierarchy(b: Builder, owner: string, dimension?: string): Promise<void> {
+  await apply(b, 'remove-hierarchy', { owner: { iri: owner }, dimension: dimension ? { iri: dimension } : undefined });
+}
+
+/** Adds a nested block to a shape, reaching child records by `joinPath` (`add-nested`). Returns the block's IRI. */
+export async function addNested(b: Builder, shape: string, joinPath: Step[]): Promise<string> {
+  const taken = new Set((await b.store.quads()).flatMap(q => [q.subject.value, q.object.value]));
+  let iri = `${shape}:nested`;
+  for (let i = 2; taken.has(iri); i++) iri = `${shape}:nested${i}`;
+  await apply(b, 'add-nested', { shape: { iri: shape }, nested: { iri }, ...pathArgs(joinPath) });
+  return iri;
+}
+
+/** Feeds a field from each child record of a nested block, by a path from the child (`bind-nested-field`). */
+export async function bindNested(b: Builder, nested: string, path: Step[], field: string, create?: FieldSpec): Promise<void> {
+  if (create) await putField(b, field, create);
+  await apply(b, 'bind-nested-field', { nested: { iri: nested }, field: { iri: field }, ...pathArgs(path) });
+}
+
+/** Removes a field's occurrences from a nested block (`unbind-nested-field`), and the field when nothing uses it. */
+export async function unbindNested(b: Builder, nested: string, field: string): Promise<void> {
+  await apply(b, 'unbind-nested-field', { nested: { iri: nested }, field: { iri: field } });
+  await dropUnused(b, field);
+}
+
+/** Removes a nested block with its join path, occurrences and unnamed hierarchies (`remove-nested`). */
+export async function removeNested(b: Builder, nested: string): Promise<void> {
+  await apply(b, 'remove-nested', { nested: { iri: nested } });
 }
 
 /** The reference index's IRI, name and fields: a lookup over controlled terms, as in the fork's demo configuration. */

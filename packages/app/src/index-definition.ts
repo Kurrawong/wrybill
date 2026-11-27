@@ -37,12 +37,20 @@ export interface Step { iri: string; inverse: boolean }
 
 export interface Occurrence {
   field: string;
-  /** The path's steps; empty for the entity itself (`idx:self`). */
+  /** The path's steps; empty for the entity itself (`idx:self`) and for alternatives. */
   path: Step[];
   self: boolean;
+  /** The predicates of an `sh:alternativePath`, when the path is one. */
+  alternatives?: string[];
 }
 
-export interface Shape { iri: string; targetClasses: string[]; occurrences: Occurrence[] }
+/** A facet hierarchy: its level fields, broadest first, and the dimension IRI that names it, if any. */
+export interface Hierarchy { dimension?: string; levels: string[] }
+
+/** An `idx:nested` block: child records reached by `joinPath`, with their own occurrences and hierarchies. */
+export interface Nested { iri: string; joinPath: Step[]; occurrences: Occurrence[]; hierarchies: Hierarchy[] }
+
+export interface Shape { iri: string; targetClasses: string[]; occurrences: Occurrence[]; hierarchies: Hierarchy[]; nested: Nested[] }
 
 export interface Field {
   iri: string;
@@ -102,14 +110,29 @@ export function readDefinition(quads: Quad[], indexIri: string): IndexDefinition
 
   const index: Term = { termType: 'NamedNode', value: indexIri };
   const fieldIris = new Set<string>();
-  const shapes: Shape[] = list(one(index, TEXT + 'shapes')).map(s => {
-    const occurrences = objs(s, SH + 'property').map(o => {
-      const field = one(o, IDX + 'field')?.value ?? '';
-      if (field) fieldIris.add(field);
-      return { field, path: path(one(o, SH + 'path')), self: bool(one(o, IDX + 'self')) === true };
-    }).filter(o => o.field);
-    return { iri: s.value, targetClasses: objs(s, SH + 'targetClass').map(c => c.value), occurrences };
-  });
+  const occurrence = (o: Term): Occurrence => {
+    const field = one(o, IDX + 'field')?.value ?? '';
+    if (field) fieldIris.add(field);
+    const p = one(o, SH + 'path');
+    const alt = p?.termType === 'BlankNode' ? one(p, SH + 'alternativePath') : undefined;
+    if (alt) return { field, path: [], self: false, alternatives: list(alt).map(t => t.value) };
+    return { field, path: path(p), self: bool(one(o, IDX + 'self')) === true };
+  };
+  const hierarchies = (t: Term): Hierarchy[] => objs(t, IDX + 'facetHierarchy').map(h => (h.termType === 'BlankNode'
+    ? { levels: list(h).map(x => x.value) }
+    : { dimension: h.value, levels: list(one(h, IDX + 'levels')).map(x => x.value) }));
+  const shapes: Shape[] = list(one(index, TEXT + 'shapes')).map(s => ({
+    iri: s.value,
+    targetClasses: objs(s, SH + 'targetClass').map(c => c.value),
+    occurrences: objs(s, SH + 'property').map(occurrence).filter(o => o.field),
+    hierarchies: hierarchies(s),
+    nested: objs(s, IDX + 'nested').map(n => ({
+      iri: n.value,
+      joinPath: path(one(n, IDX + 'joinPath')),
+      occurrences: objs(n, IDX + 'property').map(occurrence).filter(o => o.field),
+      hierarchies: hierarchies(n),
+    })),
+  }));
   // Fields an occurrence uses, and any other subject with an idx:fieldName.
   for (const [k, m] of out) if (m.has(IDX + 'fieldName') && k.startsWith('NamedNode:')) fieldIris.add(k.slice('NamedNode:'.length));
   const fields: Field[] = [...fieldIris].map(iri => {

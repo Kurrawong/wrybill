@@ -6,6 +6,7 @@ import { CONFIG_BASE, SKOLEM, notEditable, skolemize } from '../packages/core/sr
 import { readProfile, suggestField, fieldNameFor, EDGE_NGRAM } from '../packages/core/src/indexconfig/profile.ts';
 import type { Quad, Term } from '../packages/core/src/term.ts';
 import {
+  addNested, bindAlternatives, bindNested, putHierarchy, removeHierarchy, removeNested, unbindNested,
   bind, createIndex, definition, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
 } from '../packages/app/src/index-builder-model.ts';
 
@@ -50,19 +51,19 @@ describe('index builder round trip', () => {
     expect(isomorphic(parseQuads(out, CONFIG_BASE), parseQuads(forkConfig, CONFIG_BASE))).toBe(true);
   });
 
-  it('names the blank shape and field and nothing else', () => {
+  it('names the blank shape, field and nested block and nothing else', () => {
     const quads = parseQuads(forkConfig, CONFIG_BASE);
     const sk = skolemize(quads);
     const named = new Set(sk.flatMap(q => [q.subject, q.object]).filter(t => t.value.startsWith(SKOLEM)).map(t => t.value));
-    expect(named.size).toBe(2);
-    expect(sk.filter(q => q.subject.termType === 'BlankNode').length).toBe(quads.filter(q => q.subject.termType === 'BlankNode').length - 4);
+    // The shape, the field and the nested block.
+    expect(named.size).toBe(3);
+    expect(sk.filter(q => q.subject.termType === 'BlankNode').length).toBe(quads.filter(q => q.subject.termType === 'BlankNode').length - 8);
   });
 
   it('lists what the builder does not edit, by the resource it belongs to', () => {
     const quads = skolemize(parseQuads(forkConfig, CONFIG_BASE));
     const ne = notEditable(quads).map(n => `${n.owner.replace(CONFIG_BASE, '').replace('urn:jena:lucene:field#', 'field:')} ${n.predicate.replace(/^.*[#/]/, '')}`).sort();
     expect(ne).toEqual([
-      '#BoreholeShape nested',
       '#index maxFacetHits',
       'field:identifierValueText maxGram',
       'field:identifierValueText tokenized',
@@ -73,6 +74,63 @@ describe('index builder round trip', () => {
     const birds = readFileSync(new URL('./fixtures/birds-config.ttl', import.meta.url), 'utf8');
     const ne = notEditable(skolemize(parseQuads(birds, CONFIG_BASE))).map(n => `${n.owner.replace(/^.*[#/]/, '')} ${n.predicate.replace(/^.*[#/]/, '')}`);
     expect(ne.filter(n => n.endsWith(' type'))).toEqual([]);
+  });
+
+  it('reads the birds configuration as editable: alternative paths, hierarchies and a nested block', () => {
+    const birds = readFileSync(new URL('./fixtures/birds-config.ttl', import.meta.url), 'utf8');
+    const ne = notEditable(skolemize(parseQuads(birds, CONFIG_BASE))).map(n => `${n.owner.replace(/^.*[#/]/, '')} ${n.predicate.replace(/^.*[#/]/, '')}`);
+    // Only index and analyzer settings remain; every shape is editable.
+    expect(ne.sort()).toEqual(['birds exposeConfig', 'labelPrefix tokenized', 'sightingNotePrefix tokenized', 'vocab exposeConfig']);
+  });
+
+  it('reads alternative paths, hierarchies and nested blocks into the definition', async () => {
+    const birds = readFileSync(new URL('./fixtures/birds-config.ttl', import.meta.url), 'utf8');
+    const b = await newBuilder(bundle);
+    await importConfig(b, birds);
+    const d = (await definition(b))!;
+    const B = 'https://example.org/birds/def/', F = 'https://example.org/birds/index/field#', SK = 'http://www.w3.org/2004/02/skos/core#';
+    const species = d.shapes.find(s => s.targetClasses.includes(`${B}Species`))!;
+    expect(species.occurrences.find(o => o.field === `${F}label`)?.alternatives).toEqual([`${SK}prefLabel`, `${SK}altLabel`, `${SK}hiddenLabel`]);
+    expect(species.hierarchies).toEqual([{ dimension: 'https://example.org/birds/index/dimension#taxonomy', levels: [`${F}order`, `${F}family`, `${F}genus`] }]);
+    const banded = d.shapes.find(s => s.targetClasses.includes(`${B}BandedBird`))!;
+    expect(banded.nested).toHaveLength(1);
+    const n = banded.nested[0];
+    expect(n.iri.startsWith(SKOLEM)).toBe(true);
+    expect(n.joinPath).toEqual([{ iri: `${B}bird`, inverse: true }]);
+    expect(n.occurrences.map(o => o.field)).toContain(`${F}sightingCountry`);
+    expect(n.occurrences.find(o => o.field === `${F}sightingCountry`)?.path.map(s => s.iri)).toEqual([`${B}site`, `${B}country`]);
+    expect(n.hierarchies).toEqual([{ levels: [`${F}sightingRegion`, `${F}sightingSubregion`, `${F}sightingCountry`] }]);
+    expect(d.fields.some(f => f.iri === `${F}sightingNote`)).toBe(true);
+  });
+
+  it('edits alternative paths, hierarchies and nested blocks through the library', async () => {
+    const birds = readFileSync(new URL('./fixtures/birds-config.ttl', import.meta.url), 'utf8');
+    const b = await newBuilder(bundle);
+    await importConfig(b, birds);
+    const B = 'https://example.org/birds/def/', F = 'https://example.org/birds/index/field#', SK = 'http://www.w3.org/2004/02/skos/core#';
+    let d = (await definition(b))!;
+    const genus = d.shapes.find(s => s.targetClasses.includes(`${B}Species`))!.iri;
+    const banded = d.shapes.find(s => s.targetClasses.includes(`${B}BandedBird`))!;
+    // A hierarchy is removed and put back unnamed; an alternative path is added.
+    await removeHierarchy(b, genus, 'https://example.org/birds/index/dimension#taxonomy');
+    await putHierarchy(b, genus, [`${F}family`, `${F}genus`]);
+    await bindAlternatives(b, genus, `${F}text`, [`${SK}definition`, `${SK}scopeNote`]);
+    // The nested block loses a field, then goes; a new one is added with a field.
+    await unbindNested(b, banded.nested[0].iri, `${F}sightingNote`);
+    d = (await definition(b))!;
+    expect(d.shapes.find(s => s.iri === genus)!.hierarchies).toEqual([{ levels: [`${F}family`, `${F}genus`] }]);
+    expect(d.shapes.find(s => s.iri === genus)!.occurrences.some(o => o.alternatives?.includes(`${SK}scopeNote`))).toBe(true);
+    expect(d.shapes.find(s => s.iri === banded.iri)!.nested[0].occurrences.some(o => o.field === `${F}sightingNote`)).toBe(false);
+    await removeNested(b, banded.nested[0].iri);
+    const added = await addNested(b, banded.iri, [{ iri: `${B}bird`, inverse: true }]);
+    await bindNested(b, added, [{ iri: `${B}date`, inverse: false }], `${F}sightingDate`);
+    d = (await definition(b))!;
+    const nested = d.shapes.find(s => s.iri === banded.iri)!.nested;
+    expect(nested).toHaveLength(1);
+    expect(nested[0].occurrences).toEqual([{ field: `${F}sightingDate`, path: [{ iri: `${B}date`, inverse: false }], self: false }]);
+    const out = await exportConfig(b);
+    expect(out).toContain('idx:nested');
+    expect(out).toContain('sh:alternativePath');
   });
 
   it('reads an imported definition with its blank shape and field named', async () => {
