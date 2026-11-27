@@ -15,6 +15,7 @@ import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { leaveForm, showForm } from './form.ts';
 import { showIndexBuilder } from './index-builder.ts';
+import { tourRouted } from './tour.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
 import { closeResourceDesigner } from './resource-designer.ts';
@@ -1241,6 +1242,7 @@ function route() {
   if (page !== 'form') leaveForm();
   if (page !== 'canvas') { renderPage(); window.scrollTo(0, 0); }
   if (wantDesign && (page === 'canvas' || page === 'browse' || page === 'list')) openDesign();
+  tourRouted(deployment()?.tours, path);
   devRouted();
 }
 

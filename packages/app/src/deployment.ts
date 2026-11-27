@@ -42,6 +42,10 @@
  *   page to edit and check an index definition (index-builder.ts); `config`, optional, the URL,
  *   relative to the file, of a Fuseki config.ttl that a browser with no definition of its own
  *   starts from, and that the builder's Reset returns to.
+ * - `tours`: a page tour per app path, each a list of steps (tour.ts). A step has a `title` and
+ *   `text`, and optionally `target`, a CSS selector of the element it points at (absent: a
+ *   centred card), `side` (`left`, `right`, `top`, `bottom`) and `doc`, a URL relative to the file.
+ *   A tour starts on a visitor's first visit to its page and again from the help menu.
  * - `brand`: `logo`, the top bar's mark: an image URL relative to the file, or `false` for none,
  *   so the bar shows the name alone. Absent: wrybill's mark.
  * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
@@ -96,6 +100,8 @@ export interface Deployment {
   nav?: string[];
   lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
   indexBuilder?: { bundle: string; config?: string };
+  /** A page tour per app path (tour.ts). */
+  tours?: Record<string, TourStep[]>;
   /** The top bar's mark: a URL of an image, or false for none. Absent: wrybill's own. */
   brand?: { logo?: string | false };
 }
@@ -195,6 +201,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
+  if (j.tours !== undefined) out.tours = parseTours(j.tours, url, problems);
   if (j.docs !== undefined) {
     const d = j.docs as Record<string, unknown>;
     if (!d || typeof d !== 'object' || Array.isArray(d)) problems.push('docs is not an object');
@@ -208,9 +215,42 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand']);
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand', 'tours']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
+  return out;
+}
+
+export interface TourStep {
+  title: string;
+  text: string;
+  /** A CSS selector of the element the step points at. Absent: a centred card. */
+  target?: string;
+  side?: 'left' | 'right' | 'top' | 'bottom';
+  /** A link to read more. */
+  doc?: string;
+}
+
+const SIDES = ['left', 'right', 'top', 'bottom'];
+
+function parseTours(v: unknown, url: (key: string, v: unknown) => string | undefined, problems: string[]): Record<string, TourStep[]> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) { problems.push('tours is not an object'); return undefined; }
+  const out: Record<string, TourStep[]> = {};
+  for (const [path, steps] of Object.entries(v as Record<string, unknown>)) {
+    if (!isPath(path)) { problems.push(`tours key ${path} is not a path starting with /`); continue; }
+    if (!Array.isArray(steps)) { problems.push(`tours${path} is not a list of steps`); continue; }
+    out[path] = [];
+    steps.forEach((raw, i) => {
+      const at = `tours${path}[${i}]`;
+      const s = raw as Record<string, unknown>;
+      if (!s || typeof s !== 'object' || !isText(s.title) || !isText(s.text)) { problems.push(`${at} needs title and text`); return; }
+      const step: TourStep = { title: s.title, text: s.text };
+      if (s.target !== undefined) { if (isText(s.target)) step.target = s.target; else problems.push(`${at}.target is not a selector`); }
+      if (s.side !== undefined) { if (SIDES.includes(s.side as string)) step.side = s.side as TourStep['side']; else problems.push(`${at}.side is not one of ${SIDES.join(', ')}`); }
+      if (s.doc !== undefined) { const d = url(`${at}.doc`, s.doc); if (d) step.doc = d; }
+      out[path].push(step);
+    });
+  }
   return out;
 }
 

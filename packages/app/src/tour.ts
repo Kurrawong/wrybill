@@ -1,0 +1,223 @@
+/**
+ * Page tours: a short walkthrough of a page, one step at a time. Each step points at an element
+ * with a spotlight and a card beside it, with Back, Next and Skip. A site lists the steps per
+ * page in wrybill.json (`tours`, deployment.ts).
+ *
+ * A tour starts on a visitor's first visit to its page, and again from the help menu's "Tour of
+ * this page". Skip or Done marks it seen in localStorage, under a key that includes a hash of the
+ * steps, so a site that changes its tour shows it again. A step whose element is not on the page,
+ * or has no size, is passed over. The highlighted element stays usable while its step shows.
+ */
+import type { TourStep } from './deployment.ts';
+
+export type { TourStep };
+export type Side = 'left' | 'right' | 'top' | 'bottom' | 'center';
+export interface Rect { x: number; y: number; w: number; h: number }
+
+/** Space between the element and the card. */
+const GAP = 14;
+/** Space kept between the card and the window's edge. */
+const MARGIN = 10;
+/** Space around the element inside the spotlight. */
+const PAD = 6;
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
+
+/** The tour of an app path, if the site has one. */
+export function tourFor(tours: Record<string, TourStep[]> | undefined, path: string): TourStep[] | undefined {
+  if (!tours) return undefined;
+  const p = path.replace(/\/+$/, '') || '/';
+  return tours[p]?.length ? tours[p] : undefined;
+}
+
+/** The localStorage key that records a tour as seen: its path and a hash of its steps. */
+export function tourKey(path: string, steps: TourStep[]): string {
+  let h = 0x811c9dc5;
+  for (const c of JSON.stringify(steps)) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; }
+  return `wrybill:tour:${path}:${h.toString(16)}`;
+}
+
+/**
+ * Where a card of size bw × bh goes beside `target` in a vw × vh window. A step's own side wins
+ * when the card fits there. Otherwise the card opens towards the middle of the window: right of
+ * an element on the left half, left of one on the right half, then below, then above. When no
+ * side has room, or there is no element, the card is centred.
+ */
+export function bubblePlacement(target: Rect | null, vw: number, vh: number, bw: number, bh: number, preferred?: TourStep['side']): { x: number; y: number; side: Side } {
+  const centre = { x: Math.round((vw - bw) / 2), y: Math.round((vh - bh) / 2), side: 'center' as Side };
+  if (!target) return centre;
+  const cx = target.x + target.w / 2, cy = target.y + target.h / 2;
+  const at = (side: Side) => {
+    switch (side) {
+      case 'right': return { x: target.x + target.w + GAP, y: clamp(cy - bh / 2, MARGIN, vh - MARGIN - bh), side };
+      case 'left': return { x: target.x - GAP - bw, y: clamp(cy - bh / 2, MARGIN, vh - MARGIN - bh), side };
+      case 'bottom': return { x: clamp(cx - bw / 2, MARGIN, vw - MARGIN - bw), y: target.y + target.h + GAP, side };
+      default: return { x: clamp(cx - bw / 2, MARGIN, vw - MARGIN - bw), y: target.y - GAP - bh, side };
+    }
+  };
+  const fits = (p: { x: number; y: number }) => p.x >= MARGIN && p.x + bw <= vw - MARGIN && p.y >= MARGIN && p.y + bh <= vh - MARGIN;
+  const order: Side[] = cx < vw / 2 ? ['right', 'left', 'bottom', 'top'] : ['left', 'right', 'bottom', 'top'];
+  if (preferred) order.unshift(preferred);
+  for (const side of order) {
+    const p = at(side);
+    if (fits(p)) return { x: Math.round(p.x), y: Math.round(p.y), side };
+  }
+  return centre;
+}
+
+// ---------- the overlay ----------
+
+let run: { steps: TourStep[]; key: string; i: number; dir: 1 | -1; els: { wrap: HTMLElement; shade: HTMLElement; spot: HTMLElement; card: HTMLElement } } | undefined;
+let routeSeq = 0;
+
+const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return true; } };
+const markSeen = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* storage unavailable: the tour may show again */ } };
+
+function element(step: TourStep): Element | null {
+  if (!step.target) return null;
+  try { return document.querySelector(step.target); } catch { return null; }
+}
+
+/** The element a step points at, when it is on the page with a size. */
+function present(step: TourStep): Element | null {
+  const el = element(step);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? el : null;
+}
+
+const html = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+function draw() {
+  if (!run) return;
+  const { steps, els } = run;
+  // Pass over steps whose element is missing, in the direction of travel.
+  while (run.i >= 0 && run.i < steps.length && steps[run.i].target && !present(steps[run.i])) run.i += run.dir;
+  if (run.i < 0) { run.i = 0; run.dir = 1; return draw(); }
+  if (run.i >= steps.length) return endTour(true);
+  const step = steps[run.i];
+  const el = present(step);
+  if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const shown = steps.filter(s => !s.target || present(s));
+  const n = shown.indexOf(step) + 1;
+  const last = !steps.slice(run.i + 1).some(s => !s.target || present(s));
+  els.card.innerHTML = `
+    <div class="tour-count">${n} / ${shown.length}</div>
+    <h2 class="tour-title" id="tour-title">${html(step.title)}</h2>
+    <p class="tour-text">${html(step.text)}</p>
+    <div class="tour-acts">
+      ${step.doc ? `<a class="link tour-doc" href="${html(step.doc)}" target="_blank" rel="noopener">Docs</a>` : ''}
+      <button type="button" class="link tour-skip" data-tour="skip">${last ? 'Close' : 'Skip'}</button>
+      <span class="spacer"></span>
+      ${n > 1 ? '<button type="button" class="btn sm" data-tour="back">Back</button>' : ''}
+      <button type="button" class="btn sm primary" data-tour="next">${last ? 'Done' : 'Next'}</button>
+    </div>`;
+  place();
+  els.card.querySelector<HTMLButtonElement>('[data-tour="next"]')?.focus({ preventScroll: true });
+}
+
+/** Moves the spotlight and the card to the current step's element. */
+function place() {
+  if (!run) return;
+  const { els, steps } = run;
+  const el = present(steps[run.i]);
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  let rect: Rect | null = null;
+  if (el) {
+    const r = el.getBoundingClientRect();
+    rect = { x: Math.max(0, r.left - PAD), y: Math.max(0, r.top - PAD), w: Math.min(vw, r.width + 2 * PAD), h: Math.min(vh, r.height + 2 * PAD) };
+  }
+  // The shade dims the window with the element's rectangle cut out, so the element shows and
+  // takes clicks; the spot draws a ring round the cut.
+  els.shade.style.clipPath = rect ? `path(evenodd, 'M0 0H${vw}V${vh}H0Z M${rect.x} ${rect.y}h${rect.w}v${rect.h}h${-rect.w}Z')` : '';
+  els.spot.hidden = !rect;
+  if (rect) Object.assign(els.spot.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
+  const b = els.card.getBoundingClientRect();
+  const p = bubblePlacement(rect, vw, vh, b.width, b.height, steps[run.i].side);
+  Object.assign(els.card.style, { left: `${p.x}px`, top: `${p.y}px` });
+  els.card.dataset.side = p.side;
+}
+
+function onKey(e: KeyboardEvent) {
+  if (!run) return;
+  if (e.key === 'Escape') { e.preventDefault(); endTour(true); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+}
+
+function move(dir: 1 | -1) {
+  if (!run) return;
+  run.dir = dir;
+  run.i += dir;
+  if (dir < 0 && run.i < 0) run.i = 0;
+  draw();
+}
+
+const onResize = () => place();
+
+/** Starts a tour of `steps`; `key` records it as seen when it ends. */
+export function startTour(steps: TourStep[], key: string) {
+  endTour(false);
+  const wrap = document.createElement('div');
+  wrap.className = 'tour';
+  const shade = document.createElement('div');
+  shade.className = 'tour-shade';
+  const spot = document.createElement('div');
+  spot.className = 'tour-spot';
+  const card = document.createElement('div');
+  card.className = 'tour-card';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.setAttribute('aria-labelledby', 'tour-title');
+  wrap.append(shade, spot, card);
+  document.body.append(wrap);
+  card.addEventListener('click', e => {
+    const act = (e.target as Element).closest<HTMLElement>('[data-tour]')?.dataset.tour;
+    if (act === 'next') move(1);
+    else if (act === 'back') move(-1);
+    else if (act === 'skip') endTour(true);
+  });
+  run = { steps, key, i: 0, dir: 1, els: { wrap, shade, spot, card } };
+  document.addEventListener('keydown', onKey, true);
+  addEventListener('resize', onResize);
+  addEventListener('scroll', onResize, true);
+  draw();
+}
+
+/** Ends the running tour, if any; `done` records it as seen. */
+export function endTour(done: boolean) {
+  if (!run) return;
+  if (done) markSeen(run.key);
+  run.els.wrap.remove();
+  run = undefined;
+  document.removeEventListener('keydown', onKey, true);
+  removeEventListener('resize', onResize);
+  removeEventListener('scroll', onResize, true);
+}
+
+/**
+ * Called after each route change. Shows the help menu's "Tour of this page" when the page has a
+ * tour, and starts the tour on a first visit once its first element is drawn. Pages draw after
+ * they fetch data, so it waits up to `wait` ms for one, and starts anyway after that.
+ */
+export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: string, wait = 4000) {
+  const seq = ++routeSeq;
+  endTour(false);
+  const steps = tourFor(tours, path);
+  const btn = document.getElementById('tour-btn');
+  if (btn) {
+    btn.hidden = !steps;
+    btn.onclick = steps ? () => { btn.closest('details')?.removeAttribute('open'); startTour(steps, tourKey(path, steps)); } : null;
+  }
+  if (!steps) return;
+  const key = tourKey(path, steps);
+  if (seen(key)) return;
+  const first = steps.find(s => s.target);
+  const t0 = performance.now();
+  const tick = () => {
+    if (seq !== routeSeq) return;
+    if (!first || present(first) || performance.now() - t0 > wait) startTour(steps, key);
+    else setTimeout(tick, 150);
+  };
+  setTimeout(tick, 300);
+}
