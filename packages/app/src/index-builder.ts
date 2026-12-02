@@ -412,6 +412,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         if (focused && id(x) === focused) x.focus();
       }
       for (const d of el.querySelectorAll<HTMLDetailsElement>('details')) if (open.has(id(d))) d.open = true;
+      // The class filter's value is the page's own, which a tutorial can set.
+      const cf = el.querySelector<HTMLInputElement>('input[data-cfilter]');
+      if (cf) cf.value = classFilter;
     };
   }
 
