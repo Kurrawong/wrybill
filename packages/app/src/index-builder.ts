@@ -96,6 +96,8 @@ let rowEditing: string | undefined;
 let hierForm: string | undefined;
 /** Hierarchies named in the form are IRIs in this namespace, as fields are under field:. */
 const DIMENSION_NS = 'urn:jena:lucene:dimension#';
+/** Namespaces of the classes that describe data rather than hold it: OWL, RDF, RDFS, SHACL, DCAT and VoID. */
+const META_NS = ['http://www.w3.org/2002/07/owl#', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'http://www.w3.org/2000/01/rdf-schema#', 'http://www.w3.org/ns/shacl#', 'http://www.w3.org/ns/dcat#', 'http://rdfs.org/ns/void#'];
 let prefixListener = false;
 /** The current page's redraw, for the registry's change event. */
 let redraw: (() => void) | undefined;
@@ -481,24 +483,29 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     </div>`;
   }
 
-  /** The instance index: its settings once it exists, the form for a new one before that or after New. Both fill the same box, so the panels below do not move. */
+  /** The form for a new index, after New index. */
   function indexPanel(def: IndexDefinition | undefined) {
-    if (!def && !newOpen) return '';
-    if (def && !newOpen) {
-      const svc = snap.quads.find(q => q.predicate.value === RDF_TYPE && q.object.value === 'http://jena.apache.org/fuseki#Service')?.subject.value;
-      const service = snap.quads.find(q => q.subject.value === svc && q.predicate.value === 'http://jena.apache.org/fuseki#name')?.object.value;
-      const tdb = snap.quads.find(q => q.predicate.value === 'http://jena.apache.org/2016/tdb#location')?.object.value;
-      return html`<section class="ib-new ib-index-panel" aria-label="Index">
-        <dl class="ib-settings">
-          <div><dt>Name</dt><dd>${def.indexId ?? ''}</dd></div>
-          <div><dt>IRI</dt><dd class="mono">${link(def.iri)}</dd></div>
-          <div><dt title="text:directory">Lucene index</dt><dd class="mono">${def.directory === 'mem' ? 'In memory' : def.directory ?? ''}</dd></div>
-          <div><dt title="tdb2:location">TDB2</dt><dd class="mono">${tdb ?? 'In memory'}</dd></div>
-          <div><dt title="fuseki:name">Service</dt><dd class="mono">${service ? `/${service}` : ''}</dd></div>
-        </dl>
-        <div class="ix-actions"><button type="button" class="link" data-new>New index</button></div>
-      </section>`;
-    }
+    return newOpen ? newIndexForm(def) : '';
+  }
+
+  /** The instance index's settings, which matter only for the downloaded file: shown in the config.ttl panel. */
+  function indexSettings(def: IndexDefinition) {
+    const svc = snap.quads.find(q => q.predicate.value === RDF_TYPE && q.object.value === 'http://jena.apache.org/fuseki#Service')?.subject.value;
+    const service = snap.quads.find(q => q.subject.value === svc && q.predicate.value === 'http://jena.apache.org/fuseki#name')?.object.value;
+    const tdb = snap.quads.find(q => q.predicate.value === 'http://jena.apache.org/2016/tdb#location')?.object.value;
+    return html`<section class="ib-new ib-index-panel" aria-label="Index">
+      <dl class="ib-settings">
+        <div><dt>Name</dt><dd>${def.indexId ?? ''}</dd></div>
+        <div><dt>IRI</dt><dd class="mono">${link(def.iri)}</dd></div>
+        <div><dt title="text:directory">Lucene index</dt><dd class="mono">${def.directory === 'mem' ? 'In memory' : def.directory ?? ''}</dd></div>
+        <div><dt title="tdb2:location">TDB2</dt><dd class="mono">${tdb ?? 'In memory'}</dd></div>
+        <div><dt title="fuseki:name">Service</dt><dd class="mono">${service ? `/${service}` : ''}</dd></div>
+      </dl>
+      <div class="ix-actions"><button type="button" class="link" data-new>New index</button></div>
+    </section>`;
+  }
+
+  function newIndexForm(def: IndexDefinition | undefined) {
     const gen = (k: 'lucene' | 'tdb') => generatedDirectories('name')[k].replace('/name/', '/<name>/');
     return html`<form class="ib-new ix-form" data-form="new" novalidate>
       <div class="ix-row">
@@ -543,10 +550,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!hooks.source) return html`<p class="empty"><a href="/open" data-nav>Open data</a></p>`;
     if (classes?.error) return html`<p class="empty">${classes.error}</p>`;
     if (!classes?.rows) return html`<p class="empty">Loading…</p>`;
+    // Classes that describe the data, such as owl:Class or sh:NodeShape, are left out unless indexed.
+    const rows: ClassRow[] = classes.rows.filter(r => !META_NS.some(ns => r.iri.startsWith(ns)) || shapeFor(def, r.iri));
     // Shapes for classes the source does not have stay visible, so they can be skipped.
-    const rows: ClassRow[] = [...classes.rows];
     for (const s of def?.shapes ?? []) for (const t of s.targetClasses) if (!rows.some(r => r.iri === t)) rows.push({ iri: t, instances: 0 });
     if (!rows.length) return html`<p class="empty">No classes</p>`;
+    // Indexed classes first, each group by instance count as the source lists them.
+    rows.sort((a, z) => Number(!!shapeFor(def, z.iri)) - Number(!!shapeFor(def, a.iri)));
     const open = listed('open');
     return html`<div class="ib-cards">${rows.map(r => card(r, def, open.has(r.iri), extras))}</div>`;
   }
@@ -875,6 +885,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       <header class="ib-panel-head"><h2 id="ib-h-ttl">config.ttl</h2>
         <button type="button" class="btn" data-download${!snap.ttl && html` disabled`}>Download</button>
         <button type="button" class="link" data-ttl aria-pressed="true">Hide</button></header>
+      ${snap.def && indexSettings(snap.def)}
       ${snap.ttl ? html`<pre class="ib-ttl-text">${blocks.map(bl => {
         const subject = bl.split(/\s/)[0];
         const cls = refNames.has(subject) ? 'ref' : instNames.has(subject) ? 'inst' : '';

@@ -27,12 +27,19 @@ export interface FieldEditorOptions {
   chosen?: string;
 }
 
-/** The field editor: name, type, the idx: flags, and under More the field's IRI and analyzers. */
+/** The flags most fields set; the others (stored, indexed, multi-valued, literal metadata) are defaults or inferred, and sit under More. */
+const MAIN_FLAGS = ['facetable', 'sortable', 'defaultSearch'];
+
+/** The field editor: name, type, the main idx: flags, and under More the other flags, the field's IRI and analyzers. */
 export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
   const ex = o.example ?? {};
   const first = (k: string) => ex[k]?.[0] ?? '';
   const c = o.compact ?? ((iri: string) => compactIri(iri));
   const analyzer = (node: string | undefined) => (node ? c(o.analyzerClass?.(node) ?? node) : '');
+  const flag = ([k, l, dflt]: [string, string, boolean]) => {
+    const on = f ? f.flags[k] ?? dflt : (ex[k]?.[0] ? ex[k][0] === 'true' : dflt);
+    return html`<label class="ix-check" title="${`idx:${k}`}"><input type="checkbox" name="${k}"${on && html` checked`}> ${l}</label>`;
+  };
   return html`
     <form class="ix-form" data-form="field" novalidate>
       ${!f && !!o.existing?.length && html`<label class="ix-f"><span>Field</span><select name="existingField">
@@ -44,11 +51,9 @@ export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
         <label class="ix-f"><span>Name</span><input name="fieldName" value="${f?.name ?? first('fieldName')}" required autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span>Type</span><select name="fieldType">${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${(f?.type ?? (first('fieldType').replace(IDX, '') || 'TextField')) === k && html` selected`}>${l}</option>`)}</select></label>
       </div>
-      <div class="ix-flags">${FIELD_FLAGS.map(([k, l, dflt]) => {
-        const on = f ? f.flags[k] ?? dflt : (ex[k]?.[0] ? ex[k][0] === 'true' : dflt);
-        return html`<label class="ix-check" title="${`idx:${k}`}"><input type="checkbox" name="${k}"${on && html` checked`}> ${l}</label>`;
-      })}</div>
+      <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => MAIN_FLAGS.includes(k)).map(flag)}</div>
       <details class="ix-more"><summary>More</summary>
+        <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => !MAIN_FLAGS.includes(k)).map(flag)}</div>
         <label class="ix-f"><span title="The field's IRI. Empty: field: and the name">IRI</span><input name="field" value="${f?.iri ?? ''}" placeholder="field:name" autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span title="idx:analyzer">Analyzer</span><input name="analyzer" value="${analyzer(f?.analyzer)}" autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer</span><input name="queryAnalyzer" value="${analyzer(f?.queryAnalyzer)}" autocomplete="off" spellcheck="false"></label>
