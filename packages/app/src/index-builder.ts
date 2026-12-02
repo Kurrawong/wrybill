@@ -1244,6 +1244,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.resetConfig !== undefined && hooks.configUrl) {
       const u = hooks.configUrl;
       newOpen = false;
+      // The full example starts clean: no filter, nothing selected or open from a tutorial.
+      classFilter = '';
+      editClass = undefined;
+      editing = undefined;
+      unselect();
       void act(() => importShipped(b, u), 'shipped');
     }
     else if (d.tutorial !== undefined) { const t = hooks.tutorials?.[Number(d.tutorial)]; if (t) void startTour(t.steps, `wrybill:tutorial:/index-builder:${d.tutorial}`, '/index-builder', t.start); }
