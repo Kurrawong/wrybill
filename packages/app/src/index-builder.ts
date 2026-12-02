@@ -1,6 +1,6 @@
 import { html, unsafe } from '@wrybill/render';
 import {
-  CONFIG_BASE, DefinitionClient, SKOLEM, SUGGESTION_RULES, configTurtle, fieldNameFor, notEditable, readProfile, suggestField,
+  CONFIG_BASE, DefinitionClient, EDGE_NGRAM, SKOLEM, SUGGESTION_RULES, configTurtle, fieldNameFor, notEditable, readProfile, suggestField,
   type Breach, type ExportBundle, type FieldSuggestion, type NotEditable, type Quad, type ValueProfile, type Row, type Runner,
 } from '@wrybill/core';
 import { fieldEditor, readFieldEditor } from './index-editors.ts';
@@ -1101,12 +1101,28 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         if (!x) throw new Error(`${path[path.length - 1].iri} not found`);
         const named = typeof a.field === 'string' ? snap.def?.fields.find(f => f.name === a.field) : undefined;
         const s = suggested(cls, pathKey(path), x, snap.def);
-        const spec = { ...s.spec, ...(typeof a.field === 'string' ? { name: a.field } : {}), ...(typeof a.type === 'string' ? { type: a.type } : {}) };
+        // A tutorial can set the type, flags such as facetable, and `analyzer: "edge-ngram"` for type-ahead.
+        const flags = a.flags && typeof a.flags === 'object' ? a.flags as Partial<FieldSpec> : {};
+        const spec: FieldSpec = {
+          ...s.spec, ...(typeof a.field === 'string' ? { name: a.field } : {}), ...(typeof a.type === 'string' ? { type: a.type } : {}), ...flags,
+          ...(a.analyzer === 'edge-ngram' ? { analyzer: EDGE_NGRAM } : {}),
+        };
         const into = named ?? (typeof a.field === 'string' ? undefined : s.existing);
         await act(() => (into ? bind(b, shape.iri, path, into.iri) : bind(b, shape.iri, path, fieldIri(spec.name), spec)), 'tutorial');
         return;
       }
       case 'filter': classFilter = typeof a.text === 'string' ? a.text : ''; selected = undefined; editing = undefined; draw(); return;
+      case 'hierarchy': {
+        // Levels by field name, broadest first.
+        const shape = shapeFor(snap.def, cls);
+        const levels = (Array.isArray(a.levels) ? a.levels : []).map(n => snap.def?.fields.find(f => f.name === n)?.iri);
+        if (!shape || levels.length < 2 || levels.some(l => !l)) throw new Error('Hierarchy levels not found');
+        if (shape.hierarchies.some(h => h.levels.join(' ') === levels.join(' '))) return;
+        await act(() => putHierarchy(b, shape.iri, levels as string[], typeof a.name === 'string' ? DIMENSION_NS + a.name : undefined), 'tutorial');
+        return;
+      }
+      case 'index-view': setParams(p => { if (a.which === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); selected = undefined; editing = undefined; draw(); return;
+      case 'reference': if (!snap.ref) await act(startReference, 'tutorial'); return;
       case 'select': {
         const f = typeof a.field === 'string' ? snap.def?.fields.find(x => x.name === a.field) : undefined;
         if (f) select('field', f.iri, undefined, true); else if (cls) select('class', cls, undefined, true);
