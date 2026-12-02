@@ -260,7 +260,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   const link = (iri: string, text?: string) => (iri.startsWith(SKOLEM) || iri.startsWith(CONFIG_BASE) ? html`<span title="${iri}">${text ?? c(iri)}</span>` : iriLink(iri, text ?? c(iri)));
   /** The class of an analyzer node, such as text:EdgeNGramAnalyzer. */
   const analyzerClass = (node: string) => snap.quads.find(q => q.subject.value === node && q.predicate.value === RDF_TYPE)?.object.value;
-  const label = (iri: string) => labels.get(iri) ?? c(iri);
+  // This page names classes, properties and terms by their IRIs, prefixed where a prefix fits; a label from the data shows on hover.
+  const label = (iri: string) => c(iri);
+  const tip = (iri: string) => (labels.get(iri) ? `${labels.get(iri)}\n${iri}` : iri);
   /** A path as linked steps: each step's label, linked to its IRI; ‹ before an inverse step. */
   const pathLinks = (o: { path: Step[]; self: boolean; alternatives?: string[] }) => (o.self
     ? html`the entity itself`
@@ -471,6 +473,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
       ${columns(def, extras, ref)}
       ${ttlPanel(ttlOn)}
+      <button type="button" class="btn sm ib-prefix-fab" data-prefixes title="The prefixes this page uses to write IRIs">Prefixes</button>
     </div>`);
     restore();
     setTimeout(drawLinks);
@@ -491,7 +494,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       <span class="ib-actions">
         ${!ttlOn && html`<button type="button" class="btn" data-download${!any && html` disabled`}>Download config.ttl</button>`}
         <label class="btn ib-upload">Upload<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
-        <button type="button" class="btn" data-prefixes>Prefixes</button>
       </span>
       <span class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></span>
     </div>
@@ -551,23 +553,27 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** The page's two columns: the classes (or the reference index's term sets) on the left, the index's fields on the right, and the lines between them. */
   function columns(def: IndexDefinition | undefined, extras: NotEditable[], ref: boolean) {
     const d = ref ? snap.ref : def;
-    return html`<div class="ib-cols ${ref ? 'ref-mode' : 'inst-mode'}">
+    const shownAs = focus ? label(focus) : pick ? (fieldOf(pick.iri)?.name ?? c(pick.iri)) : '';
+    return html`${(focus || pick) && html`<div class="ib-selbar" role="status">
+        <span>Showing only <strong class="mono">${shownAs}</strong></span>
+        <button type="button" class="btn sm" data-clear-sel>Show all</button>
+      </div>`}
+      <div class="ib-cols ${ref ? 'ref-mode' : 'inst-mode'}">
       ${ref ? html`<section class="ib-panel ib-ref ib-left" aria-labelledby="ib-h-left">
           <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-left">Term sets</h2>
             ${snap.ref && html`<span class="mono muted" title="${snap.ref.directory ?? ''}">${snap.ref.indexId ?? ''}</span>`}</header>
           ${refView()}
         </section>`
         : html`<section class="ib-panel ib-inst ib-left" aria-labelledby="ib-h-left">
-          <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-left" title="Each instance of an indexed class becomes one Lucene document">Classes</h2>
-            ${def && html`<span class="mono muted">${def.indexId ?? ''}</span>`}
-            <span class="ib-key"><span class="ib-chip sug">Suggested</span> by a <button type="button" class="link" data-rules>rule</button></span>
-            <button type="button" class="link ib-ex" data-examples aria-pressed="${flag('ex')}">${flag('ex') ? 'Hide examples' : 'Examples'}</button>
-            ${(focus || pick) && html`<button type="button" class="link ib-clearsel" data-clear-sel>Show all</button>`}</header>
+          <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-left" title="The classes in the data. Each instance of an indexed class becomes one Lucene document.">Classes</h2>
+            <span class="ib-key">
+              <button type="button" class="link" data-rules title="A grey field name is a suggestion, worked out from the property's values by a rule. Opens the rules.">Suggestion rules</button>
+              <button type="button" class="link ib-ex" data-examples aria-pressed="${flag('ex')}" title="Sample values from the data under each property">${flag('ex') ? 'Hide sample values' : 'Sample values'}</button>
+            </span></header>
           ${classView(def, extras)}
         </section>`}
       <section class="${`ib-panel ib-fieldcol ${ref ? 'ib-ref' : 'ib-inst'}`}" aria-labelledby="ib-h-fields">
-        <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-fields">Fields</h2>
-          ${(focus || pick) && html`<button type="button" class="link ib-clearsel" data-clear-sel>Show all</button>`}</header>
+        <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-fields" title="The index's Lucene fields: each has a type and flags, and is fed by one or more paths from the classes">Fields</h2></header>
         ${fieldList(d, ref, extras)}
       </section>
       <svg class="ib-links" aria-hidden="true"></svg>
@@ -588,6 +594,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const termUses = ref ? [] : termFields();
     const termSets = (f: Field) => [...new Set(termUses.filter(t => t.field === f.iri).flatMap(t => (t.uses ?? []).filter(u => u.covered > 0).map(u => u.scheme)))];
     if (focus) fields = fields.filter(ofClass);
+    if (pick) fields = fields.filter(f => f.iri === pick!.iri);
     if (!fields.length) return html`<p class="ib-none">None</p>`;
     return html`<ul class="ib-fields">${fields.map(f => {
       const locked = extras.some(x => x.owner === f.iri);
@@ -604,7 +611,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         ${!locked && editing !== f.iri && html`<button type="button" class="link ib-edit" data-edit-field="${f.iri}">Edit</button>`}
       </div>
       ${editing === f.iri && html`<div class="ib-feditor">${fieldEditor(f, { compact: c, analyzerClass })}</div>`}
-      <ul class="ib-fed">${fed(f).map(({ s, o, n }) => html`<li>
+      <ul class="ib-fed">${fed(f).filter(x => !focus || x.s.targetClasses.includes(focus)).map(({ s, o, n }) => html`<li>
         <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${n && html`${pathLinks({ path: n.joinPath, self: false })} <span class="muted" title="Nested records">{ }</span> `}${pathLinks(o)}</span>
         ${n ? html`<button type="button" class="link danger" data-nunbind="${n.iri}" data-field="${f.iri}">Remove</button>`
           : html`<button type="button" class="link danger" data-unbind="${s.iri}" data-field="${f.iri}">Remove</button>`}
@@ -683,12 +690,12 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!rows.length) return html`<p class="empty">No classes</p>`;
     // Indexed classes first, each group by instance count as the source lists them.
     rows.sort((a, z) => Number(!!shapeFor(def, z.iri)) - Number(!!shapeFor(def, a.iri)));
-    return html`<label class="ib-filter ib-cfilter"><span>Filter</span><input type="search" name="cfilter" data-cfilter value="${classFilter}" autocomplete="off" spellcheck="false" aria-label="Filter classes"></label>
+    return html`<label class="ib-filter ib-cfilter"><span>Filter classes</span><input type="search" name="cfilter" data-cfilter value="${classFilter}" autocomplete="off" spellcheck="false" aria-label="Filter classes"></label>
       <div class="ib-cards">${rows.map(r => card(r, def, editClass === r.iri, extras))}</div>`;
   }
 
   /** Whether the class list's filter shows a class: its label or IRI contains one of the filter's words. */
-  function classShown(iri: string, name = label(iri)): boolean {
+  function classShown(iri: string, name = `${label(iri)} ${labels.get(iri) ?? ''}`): boolean {
     const words = classFilter.toLowerCase().split(/\s+/).filter(Boolean);
     return !words.length || words.some(w => name.toLowerCase().includes(w) || iri.toLowerCase().includes(w));
   }
@@ -697,7 +704,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     // A class the reference index's shapes target, such as skos:Concept, is indexed there.
     // Indexed classes always show: the list then reads as the index, with the filter narrowing the rest.
     const hide = !classShown(r.iri) && !shapeFor(def, r.iri);
-    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}" data-name="${label(r.iri)}"${(hide || !!pick) && html` hidden`}>
+    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}" data-name="${label(r.iri)}"${(hide || !!pick || !!focus) && html` hidden`}>
       <header class="ib-card-head">
         <div class="ib-title"><span class="ib-label">${link(r.iri, label(r.iri))}</span></div>
         <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
@@ -710,11 +717,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const selField = pick?.iri;
     const feeds = !!shape && (shape.occurrences.some(o => o.field === selField) || shape.nested.some(n => n.occurrences.some(o => o.field === selField)));
     // A picked field narrows the list to the classes that feed it.
-    const narrowed = !!selField && !feeds;
+    const narrowed = (!!selField && !feeds) || (!!focus && focus !== r.iri);
     const cardCls = `ib-card${shape ? ' indexed' : ''}${focus === r.iri ? ' sel' : ''}${expanded ? ' editing' : ''}`;
     return html`<article class="${cardCls}" data-class="${r.iri}" data-name="${label(r.iri)}"${(hide || narrowed) && html` hidden`}>
       <header class="ib-card-head">
-        <div class="ib-title"><button type="button" class="link ib-label" data-select-class="${r.iri}" title="${r.iri}" aria-pressed="${focus === r.iri}">${label(r.iri)}</button></div>
+        <div class="ib-title"><button type="button" class="link ib-label" data-select-class="${r.iri}" title="${tip(r.iri)}" aria-pressed="${focus === r.iri}">${label(r.iri)}</button></div>
         <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
         <button type="button" class="link ib-cedit" data-edit-class="${r.iri}" aria-expanded="${expanded}" title="${expanded ? 'Close the property list' : 'Every property of the class, to index, follow or nest'}">${expanded ? 'Done' : 'Edit'}</button>
         ${html`<div class="seg ib-choice" role="group" aria-label="${`Index ${label(r.iri)}`}">
@@ -741,11 +748,22 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const selField = pick?.iri;
     return html`<ul class="ib-compact">${rows.map(({ o, n }) => {
       const on = pick?.kind === 'path' ? pick.shape === shape.iri && pick.iri === o.field : selField === o.field;
+      const samples = flag('ex') && !n ? samplesOf(shape.targetClasses[0], o) : [];
       return html`<li class="${`ib-crow${on ? ' on' : ''}`}" data-link="${o.field}"${selField && !on && html` hidden`}>
         <button type="button" class="link ib-fieldname" data-select-field="${o.field}" title="${o.field}">${fieldOf(o.field)?.name ?? c(o.field)}</button>
+        ${samples.length > 0 && html`<span class="ib-samples muted ib-csamples">${samples.join(' · ')}</span>`}
         <button type="button" class="link ib-cpath" data-select-path="${o.field}" data-shape="${shape.iri}" title="Show in config.ttl">${n && html`${pathLinks({ path: n.joinPath, self: false })} { } `}${o.self ? 'the entity itself' : o.alternatives ? o.alternatives.map(a => label(a)).join(' | ') : o.path.map(st => `${st.inverse ? '‹ ' : ''}${label(st.iri)}`).join(' › ')}</button>
       </li>`;
     })}</ul>`;
+  }
+
+  /** Sample values of a forward path from a class, from the profile of the list its last step is in; loaded on request. */
+  function samplesOf(cls: string | undefined, o: Occurrence): string[] {
+    if (!cls || o.self || o.alternatives || !o.path.length || o.path.some(st => st.inverse)) return [];
+    const list = o.path.length === 1 ? '' : pathKey(o.path.slice(0, -1));
+    profile(cls, list);
+    const x = profiled(cls, list)?.props.find(pp => pp.property === o.path[o.path.length - 1].iri);
+    return (x?.samples ?? []).map(v => (v.startsWith('http') ? c(v) : v)).map(v => (v.length > 40 ? `${v.slice(0, 39)}…` : v));
   }
 
   function cardBody(r: ClassRow, def: IndexDefinition | undefined, shape: Shape | undefined) {
@@ -886,7 +904,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
           : shape && !sameTypes ? suggestion(cls, key, x, def) : ''}
       </div>
       <div class="ib-pmain">
-        <div class="ib-pname">${path.length > 1 && html`<span class="muted">${path.slice(0, -1).map(stepName).join(' › ')} › </span>`}${last.inverse ? '‹ ' : ''}${occ && shape ? html`<button type="button" class="link ib-cpath" data-select-path="${occ.field}" data-shape="${shape.iri}" title="${`${last.iri}\nShow in config.ttl`}">${label(last.iri)}</button>` : html`<span title="${last.iri}">${label(last.iri)}</span>`}${sameTypes && html` <span class="tag" title="Every instance has the same classes. Index rdf:type to filter or count by class across several classes.">same on all</span>`}</div>
+        <div class="ib-pname">${path.length > 1 && html`<span class="muted">${path.slice(0, -1).map(stepName).join(' › ')} › </span>`}${last.inverse ? '‹ ' : ''}${occ && shape ? html`<button type="button" class="link ib-cpath" data-select-path="${occ.field}" data-shape="${shape.iri}" title="${`${tip(last.iri)}\nShow in config.ttl`}">${label(last.iri)}</button>` : html`<span title="${tip(last.iri)}">${label(last.iri)}</span>`}${sameTypes && html` <span class="tag" title="Every instance has the same classes. Index rdf:type to filter or count by class across several classes.">same on all</span>`}</div>
         <div class="ib-pstats" title="${`${x.subjects} of ${sampled} have it · ${x.values} values · ${x.distinct} distinct${x.literals ? ` · about ${Math.round(x.meanLength)} characters` : ''}`}">
           <span>${pct(x.subjects, sampled)} · ${kind} · ${x.distinct.toLocaleString()}</span>
           ${canStep && !blank && html`<button type="button" class="link ib-step" data-step="${rowKey}" aria-expanded="${stepOpen}" title="Index a property of the values: a path of several steps">${stepOpen ? 'Hide' : 'Follow'} ›</button>`}
@@ -1225,11 +1243,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   el.oninput = e => {
     const t = e.target as HTMLInputElement;
     if (t.dataset.filter !== undefined) applyFilter(t);
-    if (t.dataset.cfilter !== undefined) {
-      classFilter = t.value;
-      for (const c of el.querySelectorAll<HTMLElement>('.ib-inst .ib-card[data-class]')) c.hidden = !classShown(c.dataset.class!, c.dataset.name) && !c.classList.contains('indexed');
-      drawLinks();
-    }
+    if (t.dataset.cfilter !== undefined) { classFilter = t.value; draw(); }
   };
 
   el.onchange = e => {
