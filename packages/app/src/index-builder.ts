@@ -471,7 +471,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${ttlPanel(ttlOn)}
     </div>`);
     restore();
-    requestAnimationFrame(drawLinks);
+    setTimeout(drawLinks);
     void check();
   }
 
@@ -621,7 +621,15 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const left = cols.querySelector<HTMLElement>('.ib-left');
     // The focused class's fields start level with its card, so the lines between them stay short.
     const card = focus ? left?.querySelector<HTMLElement>(`.ib-card[data-class="${CSS.escape(focus)}"]`) : undefined;
-    if (card && list) list.style.marginTop = `${Math.max(0, card.getBoundingClientRect().top - list.getBoundingClientRect().top)}px`;
+    if (card && list) {
+      // In the order of the rows that feed them, so the lines do not cross.
+      const firstRow = new Map<string, number>();
+      card.querySelectorAll<HTMLElement>('[data-link]').forEach((r, i) => { if (!firstRow.has(r.dataset.link!)) firstRow.set(r.dataset.link!, i); });
+      const items = [...list.children] as HTMLElement[];
+      items.sort((a, z) => (firstRow.get(a.dataset.fieldIri!) ?? 1e9) - (firstRow.get(z.dataset.fieldIri!) ?? 1e9));
+      list.append(...items);
+      list.style.marginTop = `${Math.max(0, card.getBoundingClientRect().top - list.getBoundingClientRect().top)}px`;
+    }
     const box = cols.getBoundingClientRect();
     svg.setAttribute('width', String(box.width));
     svg.setAttribute('height', String(box.height));
