@@ -30,13 +30,27 @@ export const pageSizeFor = (key: string): number | undefined => (kindOf(key) ===
 
 /**
  * Writes each named query a page runs to the console, with its arguments, so a reader can see
- * which sqlib query ran: a query that runs in the page leaves nothing in the network panel.
+ * which sqlib query ran: a query that runs in the page leaves nothing in the network panel. The
+ * arguments shown are those of the first call.
  */
+const pending = new Map<string, { count: number; params: unknown }>();
+
 class Logged implements Runner {
   readonly #r: Runner;
   readonly #via: string;
   constructor(r: Runner, via: string) { this.#r = r; this.#via = via; }
-  #log(name: string, params: unknown) { console.info(`sqlib ${name} · ${this.#via}`, params ?? {}); }
+  #log(name: string, params: unknown) {
+    // Calls of one query within a short time, such as label lookups, are written as one line with a count.
+    const key = `${name} · ${this.#via}`;
+    const seen = pending.get(key);
+    if (seen) { seen.count++; return; }
+    pending.set(key, { count: 1, params: params ?? {} });
+    setTimeout(() => {
+      const p = pending.get(key);
+      pending.delete(key);
+      if (p) console.info(`sqlib ${key}${p.count > 1 ? ` ×${p.count}` : ''}`, p.params);
+    }, 500);
+  }
   select(...a: Parameters<Runner['select']>) { this.#log(a[0], a[1]); return this.#r.select(...a); }
   construct(...a: Parameters<Runner['construct']>) { this.#log(a[0], a[1]); return this.#r.construct(...a); }
   selectText(...a: Parameters<Runner['selectText']>) { return this.#r.selectText(...a); }

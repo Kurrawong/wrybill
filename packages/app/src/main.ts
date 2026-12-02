@@ -1213,6 +1213,14 @@ function switchTo(v: SavedView) {
   }
 }
 
+/**
+ * True while a site has not yet read its source's schemes, ontologies and classes: its own pages,
+ * the index builder and the Jena-Lucene search show none of them, so a visitor who sees only those
+ * pages sends no such query.
+ */
+let sourceDeferred = false;
+const readsContents = () => !(page === 'site' || page === 'index-builder' || page === 'styles' || (page === 'search' && scopeParam() === 'lucene'));
+
 function route() {
   const path = currentPath().replace(/\/+$/, '') || '/';
   // /build was the full-page view builder; its links now open the canvas with the scheme designer.
@@ -1223,6 +1231,7 @@ function route() {
   if (site && !siteNow && !keepsAppPath(deployment()?.nav, path)) { navigate('/', true); return; }
   if (site) markSiteLink(site, path);
   page = siteNow ? 'site' : path === '/canvas' ? 'canvas' : ({ '/open': 'open', '/browse': 'browse', '/list': 'list', '/ontology': 'ontology', '/model': 'model', '/search': 'search', '/resource': 'resource', '/form': 'form', '/index-builder': 'index-builder', '/views': 'views', '/styles': 'styles' } as Record<string, Page>)[path] ?? 'canvas';
+  if (sourceDeferred && readsContents()) { sourceDeferred = false; useSource(); }
   // The page a resource is opened from, for its "Back to" link. Moving between resources keeps it.
   if (page !== 'resource') {
     const label = document.querySelector(`.topbar .nav a[data-route="${page}"]`)?.textContent ?? undefined;
@@ -1398,7 +1407,8 @@ drawPanel();
 if (state.viewId === 'unsaved') state.viewId = undefined;
 // A first visit lands on the Open screen, with the first example already drawn behind it, or on the deployment's start page.
 if (firstVisit && !shipped?.site?.pages['/'] && (currentPath().replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', siteHref(shipped?.start ?? '/open'));
-useSource();
+// A site reads its source when a page first shows what the source holds (see route).
+if (shipped?.site) sourceDeferred = true; else useSource();
 route();
 
 // ---------- unlabelled report ----------
