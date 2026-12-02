@@ -55,6 +55,14 @@ describe('steps that edit the page, and tutorials', () => {
     expect(() => parseDeployment({ tutorials: { '/a': [{ title: 'T', steps: [{ title: 'S' }] }] } }, file)).toThrow(/tutorials\/a\[0\]\.steps\[0\] needs title and text/);
   });
 
+  it('reads a step\'s text as a sentence or a list of points, and a tutorial\'s start edits', () => {
+    const d = parseDeployment({ tutorials: { '/a': [{ title: 'T', start: [{ action: 'clear' }, { action: 'filter', text: 'Site' }], steps: [{ title: 'S', text: ['one', 'two'] }] }] } }, file);
+    expect(d.tutorials!['/a'][0]).toEqual({ title: 'T', start: [{ action: 'clear' }, { action: 'filter', text: 'Site' }], steps: [{ title: 'S', text: ['one', 'two'] }] });
+    expect(() => parseDeployment({ tours: { '/a': [{ title: 'T', text: [] }] } }, file)).toThrow(/needs title and text/);
+    expect(() => parseDeployment({ tours: { '/a': [{ title: 'T', text: ['ok', ''] }] } }, file)).toThrow(/needs title and text/);
+    expect(() => parseDeployment({ tutorials: { '/a': [{ title: 'T', steps: [], start: [{ text: 'x' }] }] } }, file)).toThrow(/start is not a list of actions/);
+  });
+
   it('reads indexBuilder.start', () => {
     expect(parseDeployment({ indexBuilder: { bundle: 'b.json', start: 'empty' } }, file).indexBuilder?.start).toBe('empty');
     expect(parseDeployment({ indexBuilder: { bundle: 'b.json' } }, file).indexBuilder?.start).toBeUndefined();

@@ -1314,6 +1314,8 @@
 .tour-count { font-size: var(--wb-text-2xs); color: var(--wb-muted); }
 .tour-title { margin: var(--wb-space-1) 0; font-size: var(--wb-text-md); font-weight: var(--wb-weight-medium); }
 .tour-text { margin: 0 0 var(--wb-space-3); font-size: var(--wb-text-sm); line-height: 1.5; }
+ul.tour-text { padding-left: 1.1em; }
+ul.tour-text li + li { margin-top: var(--wb-space-1); }
 .tour-acts { display: flex; align-items: center; gap: var(--wb-space-2); }
 .tour-acts .spacer { flex: 1; }
 .tour-skip, .tour-doc { font-size: var(--wb-text-xs); }

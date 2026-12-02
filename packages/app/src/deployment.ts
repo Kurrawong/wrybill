@@ -44,13 +44,13 @@
  *   starts from, and that the builder's Full example loads; `start`, optional: `empty` starts a
  *   browser with no definition of its own from nothing, and `config`, the default, from `config`.
  * - `tours`: a page tour per app path, each a list of steps (tour.ts). A step has a `title` and
- *   `text`, and optionally `target`, a CSS selector of the element it points at (absent: a
+ *   `text`, a sentence or a list of short points, and optionally `target`, a CSS selector of the element it points at (absent: a
  *   centred card), `side` (`left`, `right`, `top`, `bottom`), `doc`, a URL relative to the file,
  *   `do`, an edit the page makes for the reader (`{ "action": …, …arguments }`), and `done`, a
  *   selector on the page once that edit is made. A tour starts on a visitor's first visit to its
  *   page and again from the help menu.
- * - `tutorials`: tours a page offers by name, per app path: a list of `{ title, steps }`, with
- *   steps as in `tours`. The page shows a button for each; a tutorial never starts on its own.
+ * - `tutorials`: tours a page offers by name, per app path: a list of `{ title, steps, start }`,
+ *   with steps as in `tours` and `start`, optional, the edits the page makes before the first step. The page shows a button for each; a tutorial never starts on its own.
  * - `brand`: `logo`, the top bar's mark: an image URL relative to the file, or `false` for none,
  *   so the bar shows the name alone. Absent: wrybill's mark.
  * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
@@ -232,7 +232,8 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
 
 export interface TourStep {
   title: string;
-  text: string;
+  /** A sentence, or a list of short points. */
+  text: string | string[];
   /** A CSS selector of the element the step points at. Absent: a centred card. */
   target?: string;
   side?: 'left' | 'right' | 'top' | 'bottom';
@@ -245,7 +246,8 @@ export interface TourStep {
 }
 
 /** A tour a page offers by name. */
-export interface Tutorial { title: string; steps: TourStep[] }
+/** A tour a page offers by name; `start` lists edits the page makes before the first step. */
+export interface Tutorial { title: string; steps: TourStep[]; start?: TourAction[] }
 
 /** An edit a tour step makes: `action` names it, the other keys are its arguments. */
 export interface TourAction { action: string; [arg: string]: unknown }
@@ -258,8 +260,9 @@ function parseSteps(steps: unknown, at: string, url: (key: string, v: unknown) =
   steps.forEach((raw, i) => {
     const here = `${at}[${i}]`;
     const s = raw as Record<string, unknown>;
-    if (!s || typeof s !== 'object' || !isText(s.title) || !isText(s.text)) { problems.push(`${here} needs title and text`); return; }
-    const step: TourStep = { title: s.title, text: s.text };
+    const text = Array.isArray(s?.text) && s.text.length && s.text.every(isText) ? s.text as string[] : isText(s?.text) ? s.text : undefined;
+    if (!s || typeof s !== 'object' || !isText(s.title) || !text) { problems.push(`${here} needs title and text`); return; }
+    const step: TourStep = { title: s.title, text };
     if (s.target !== undefined) { if (isText(s.target)) step.target = s.target; else problems.push(`${here}.target is not a selector`); }
     if (s.side !== undefined) { if (SIDES.includes(s.side as string)) step.side = s.side as TourStep['side']; else problems.push(`${here}.side is not one of ${SIDES.join(', ')}`); }
     if (s.doc !== undefined) { const d = url(`${here}.doc`, s.doc); if (d) step.doc = d; }
@@ -295,7 +298,12 @@ function parseTutorials(v: unknown, url: (key: string, v: unknown) => string | u
       const t = raw as Record<string, unknown>;
       const at = `tutorials${path}[${i}]`;
       if (!t || typeof t !== 'object' || !isText(t.title)) { problems.push(`${at} needs a title`); return; }
-      out[path].push({ title: t.title, steps: parseSteps(t.steps, `${at}.steps`, url, problems) });
+      const tut: Tutorial = { title: t.title, steps: parseSteps(t.steps, `${at}.steps`, url, problems) };
+      if (t.start !== undefined) {
+        if (Array.isArray(t.start) && t.start.every(a => a && typeof a === 'object' && isText((a as Record<string, unknown>).action))) tut.start = t.start as TourAction[];
+        else problems.push(`${at}.start is not a list of actions`);
+      }
+      out[path].push(tut);
     });
   }
   return out;

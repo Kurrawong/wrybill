@@ -157,7 +157,7 @@ function draw() {
   els.card.innerHTML = `
     <div class="tour-count">${n} / ${shown.length}</div>
     <h2 class="tour-title" id="tour-title">${html(step.title)}</h2>
-    <p class="tour-text">${html(step.text)}</p>
+    ${Array.isArray(step.text) ? `<ul class="tour-text">${step.text.map(t => `<li>${html(t)}</li>`).join('')}</ul>` : `<p class="tour-text">${html(step.text)}</p>`}
     <div class="tour-acts">
       ${step.doc ? `<a class="link tour-doc" href="${html(step.doc)}" target="_blank" rel="noopener">Docs</a>` : ''}
       <button type="button" class="link tour-skip" data-tour="skip">${last ? 'Close' : 'End tour'}</button>
@@ -224,9 +224,16 @@ async function doStep() {
 
 const onResize = () => place();
 
-/** Starts a tour of `steps` on the page at `path`; `key` records it as seen when it ends. */
-export function startTour(steps: TourStep[], key: string, path = location.pathname) {
+/**
+ * Starts a tour of `steps` on the page at `path`; `key` records it as seen when it ends. The page
+ * first makes the `start` edits, such as clearing what a tutorial builds.
+ */
+export async function startTour(steps: TourStep[], key: string, path = location.pathname, start: TourAction[] = []) {
   endTour(false);
+  const h = handlers.get(path.replace(/\/+$/, '') || '/');
+  for (const a of start) {
+    try { await h?.(a); } catch (e) { console.warn(`Tour: ${a.action}: ${(e as Error).message}`); }
+  }
   const wrap = document.createElement('div');
   wrap.className = 'tour';
   const shade = document.createElement('div');
@@ -291,7 +298,7 @@ export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: 
   const btn = document.getElementById('tour-btn');
   if (btn) {
     btn.hidden = !steps;
-    btn.onclick = steps ? () => { btn.closest('details')?.removeAttribute('open'); startTour(steps, tourKey(path, steps), path); } : null;
+    btn.onclick = steps ? () => { btn.closest('details')?.removeAttribute('open'); void startTour(steps, tourKey(path, steps), path); } : null;
   }
   if (!steps) return;
   const key = tourKey(path, steps);
@@ -300,7 +307,7 @@ export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: 
   const t0 = performance.now();
   const tick = () => {
     if (seq !== routeSeq) return;
-    if (!first || present(first) || performance.now() - t0 > wait) startTour(steps, key, path);
+    if (!first || present(first) || performance.now() - t0 > wait) void startTour(steps, key, path);
     else setTimeout(tick, 150);
   };
   setTimeout(tick, 300);

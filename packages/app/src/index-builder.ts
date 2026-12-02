@@ -94,6 +94,8 @@ let editing: string | undefined;
 let rowEditing: string | undefined;
 /** The shape or nested block whose Add hierarchy form is open. */
 let hierForm: string | undefined;
+/** The class list's filter: classes whose label or IRI contains any of its words. */
+let classFilter = '';
 /** Hierarchies named in the form are IRIs in this namespace, as fields are under field:. */
 const DIMENSION_NS = 'urn:jena:lucene:dimension#';
 /** Namespaces of the classes that describe data rather than hold it: OWL, RDF, RDFS, SHACL, DCAT and VoID. */
@@ -396,7 +398,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const f = x.closest<HTMLElement>('form,[data-path]');
       return `${f?.dataset.form ?? ''}|${x.closest<HTMLElement>('[data-class]')?.dataset.class ?? ''}|${f?.closest<HTMLElement>('[data-key]')?.dataset.key ?? f?.dataset.path ?? ''}|${x.getAttribute('name') ?? (x.hasAttribute('data-filter') ? 'filter' : '')}`;
     };
-    const sel = 'form input:not([type=checkbox]):not([type=file]), form select, input[data-filter]';
+    const sel = 'form input:not([type=checkbox]):not([type=file]), form select, input[data-filter], input[data-cfilter]';
     const values = new Map<string, string>();
     for (const x of el.querySelectorAll<HTMLInputElement | HTMLSelectElement>(sel)) if (!dropForm || !id(x).startsWith(dropForm)) values.set(id(x), x.value);
     dropForm = undefined;
@@ -558,12 +560,20 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     // Indexed classes first, each group by instance count as the source lists them.
     rows.sort((a, z) => Number(!!shapeFor(def, z.iri)) - Number(!!shapeFor(def, a.iri)));
     const open = listed('open');
-    return html`<div class="ib-cards">${rows.map(r => card(r, def, open.has(r.iri), extras))}</div>`;
+    return html`<label class="ib-filter ib-cfilter"><span>Filter</span><input type="search" name="cfilter" data-cfilter value="${classFilter}" autocomplete="off" spellcheck="false" aria-label="Filter classes"></label>
+      <div class="ib-cards">${rows.map(r => card(r, def, open.has(r.iri), extras))}</div>`;
+  }
+
+  /** Whether the class list's filter shows a class: its label or IRI contains one of the filter's words. */
+  function classShown(iri: string, name = label(iri)): boolean {
+    const words = classFilter.toLowerCase().split(/\s+/).filter(Boolean);
+    return !words.length || words.some(w => name.toLowerCase().includes(w) || iri.toLowerCase().includes(w));
   }
 
   function card(r: ClassRow, def: IndexDefinition | undefined, expanded: boolean, extras: NotEditable[]) {
     // A class the reference index's shapes target, such as skos:Concept, is indexed there.
-    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}">
+    const hide = !classShown(r.iri);
+    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}" data-name="${label(r.iri)}"${hide && html` hidden`}>
       <header class="ib-card-head"><span class="ib-expand" aria-hidden="true"></span>
         <div class="ib-title"><span class="ib-label">${link(r.iri, label(r.iri))}</span></div>
         <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
@@ -573,7 +583,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const shape = shapeFor(def, r.iri);
     if (expanded) profile(r.iri, '');
     const bound = shape?.occurrences.length ?? 0;
-    return html`<article class="ib-card${shape ? ' indexed' : ''}" data-class="${r.iri}">
+    return html`<article class="ib-card${shape ? ' indexed' : ''}" data-class="${r.iri}" data-name="${label(r.iri)}"${hide && html` hidden`}>
       <header class="ib-card-head">
         <button type="button" class="ib-expand" data-toggle="${r.iri}" aria-expanded="${expanded}" aria-label="${`${expanded ? 'Collapse' : 'Expand'} ${label(r.iri)}`}">${expanded ? '▾' : '▸'}</button>
         <div class="ib-title"><span class="ib-label">${link(r.iri, label(r.iri))}</span></div>
@@ -955,7 +965,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const path: Step[] = Array.isArray(a.path) ? a.path.map(iri => ({ iri: String(iri), inverse: false })) : [];
     switch (a.action) {
       case 'clear': {
-        if (origin === 'edited' && (snap.def?.shapes.length || snap.ref) && !confirm('Replace the current index?')) throw new Error('Kept the current index');
         setParams(p => { for (const k of ['open', 'step', 'inv', 'view', 'ttl']) p.delete(k); });
         newOpen = false;
         await act(() => b.store.replace([]), 'tutorial');
@@ -982,6 +991,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         await act(() => (into ? bind(b, shape.iri, path, into.iri) : bind(b, shape.iri, path, fieldIri(spec.name), spec)), 'tutorial');
         return;
       }
+      case 'filter': classFilter = typeof a.text === 'string' ? a.text : ''; draw(); return;
       case 'view': setParams(p => { if (a.view === 'fields') p.set('view', 'fields'); else p.delete('view'); }); draw(); return;
       case 'ttl': setParams(p => { if (a.show === false) p.delete('ttl'); else p.set('ttl', '1'); }); draw(); return;
       default: throw new Error(`Unknown action ${a.action}`);
@@ -1032,17 +1042,20 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.new !== undefined) { newOpen = true; draw(); }
     else if (d.resetConfig !== undefined && hooks.configUrl) {
       const u = hooks.configUrl;
-      if (origin === 'edited' && (def?.shapes.length || snap.ref) && !confirm('Replace the current index with the full example?')) return;
       newOpen = false;
       void act(() => importShipped(b, u), 'shipped');
     }
-    else if (d.tutorial !== undefined) { const t = hooks.tutorials?.[Number(d.tutorial)]; if (t) startTour(t.steps, `wrybill:tutorial:/index-builder:${d.tutorial}`, '/index-builder'); }
+    else if (d.tutorial !== undefined) { const t = hooks.tutorials?.[Number(d.tutorial)]; if (t) void startTour(t.steps, `wrybill:tutorial:/index-builder:${d.tutorial}`, '/index-builder', t.start); }
     else if (d.cancelNew !== undefined) { newOpen = false; draw(); }
   };
 
   el.oninput = e => {
     const t = e.target as HTMLInputElement;
     if (t.dataset.filter !== undefined) applyFilter(t);
+    if (t.dataset.cfilter !== undefined) {
+      classFilter = t.value;
+      for (const c of el.querySelectorAll<HTMLElement>('.ib-inst .ib-card[data-class]')) c.hidden = !classShown(c.dataset.class!, c.dataset.name);
+    }
   };
 
   el.onchange = e => {
