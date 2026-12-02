@@ -1119,10 +1119,13 @@
   .ib-reffields { margin-top: var(--wb-space-2); }
   .ib-field.ref { border-left: 4px solid var(--ib-ref); }
   .ib-field.inst { border-left: 4px solid var(--ib-inst); }
-  .ib-ttl { border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); padding: var(--wb-space-3); min-width: 0; }
+  /* config.ttl is a drawer at the right edge, as the search page's SPARQL is; the page keeps clear of its tab. */
+  .doc.ib.q-room-right { padding-right: calc(var(--wb-space-5) + 24px); }
+  .page:has(.q-hits.open) .doc.ib.q-room-right { padding-right: var(--wb-space-5); }
+  @media (max-width: 760px) { .doc.ib.q-room-right { padding-right: var(--wb-space-5); } }
   .ib-covered { opacity: .85; }
   .ib-covered .ib-chip { flex: none; }
-  .ib-ttl-text { margin: 0; max-height: 75vh; overflow: auto; font: var(--wb-text-xs)/1.5 var(--wb-mono); white-space: pre; }
+  .ib-ttl-text { margin: 0; overflow: auto; font: var(--wb-text-2xs)/1.55 var(--wb-mono); white-space: pre; }
   .ib-ttl-block { display: block; padding-left: var(--wb-space-2); border-left: 3px solid transparent; }
   .ib-ttl-block.inst { border-left-color: var(--ib-inst); }
   .ib-ttl-block.ref { border-left-color: var(--ib-ref); }

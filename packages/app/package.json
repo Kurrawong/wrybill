@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "@kurrawongai/codemirror-lang-sparql12": "^0.5.0",
+    "@kurrawongai/codemirror-lang-turtle12": "^0.5.0",
     "@lezer/common": "^1.5.3",
     "@lezer/highlight": "^1.2.5"
   }

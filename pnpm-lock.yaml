@@ -73,6 +73,9 @@ importers:
       '@kurrawongai/codemirror-lang-sparql12':
         specifier: ^0.5.0
         version: 0.5.0
+      '@kurrawongai/codemirror-lang-turtle12':
+        specifier: ^0.5.0
+        version: 0.5.0
       '@lezer/common':
         specifier: ^1.5.3
         version: 1.5.3
@@ -174,6 +177,9 @@ packages:
 
   '@kurrawongai/codemirror-lang-sparql12@0.5.0':
     resolution: {integrity: sha512-1WC1lt9RMmSEYvFljl8FSchd+g8v8VNoeraWV9k6ik9VhMnQ/piS6IzkA6xkdvqZUhVs1WCJNhFxqWT75pG1zA==}
+
+  '@kurrawongai/codemirror-lang-turtle12@0.5.0':
+    resolution: {integrity: sha512-ZT6WYEn60c4VwXOtZryGCkM+NuWReHoL4eDA0eT4+hadL3n3RLmtGD097PQJtaNLozxERzn4aS7ym1hnG25NGQ==}
 
   '@lezer/common@1.5.3':
     resolution: {integrity: sha512-H0iErY4e43LpXbYDyBci5W4v/RwTgGV3YzYOlJPiGZ8RY8w51kVE+xLn1tg3Z6UmSfyETvtsUK3r7YsgDQEI7Q==}
@@ -825,6 +831,16 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@kurrawongai/codemirror-lang-sparql12@0.5.0':
+    dependencies:
+      '@codemirror/autocomplete': 6.20.4
+      '@codemirror/language': 6.13.1
+      '@codemirror/lint': 6.9.7
+      '@codemirror/state': 6.7.6
+      '@lezer/common': 1.5.3
+      '@lezer/highlight': 1.2.5
+      '@lezer/lr': 1.4.11
+
+  '@kurrawongai/codemirror-lang-turtle12@0.5.0':
     dependencies:
       '@codemirror/autocomplete': 6.20.4
       '@codemirror/language': 6.13.1

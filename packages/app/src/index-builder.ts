@@ -4,6 +4,7 @@ import {
   type Breach, type ExportBundle, type FieldSuggestion, type NotEditable, type Quad, type ValueProfile, type Row, type Runner,
 } from '@wrybill/core';
 import { fieldEditor, readFieldEditor } from './index-editors.ts';
+import { highlightTurtle } from './turtle-view.ts';
 import { setTourHandler, startTour, type TourAction, type Tutorial } from './tour.ts';
 import { labelsFor } from './labels.ts';
 import { compact, iriLink, prefixes as registryPrefixes, registerFrom, showPrefixes } from './prefix-registry.ts';
@@ -431,7 +432,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const view = params().get('view') === 'fields' ? 'fields' : 'classes';
     const ttlOn = params().get('ttl') === '1';
     const restore = keep();
-    el.innerHTML = String(html`<div class="doc ib${busy ? ' busy' : ''}${ttlOn ? ' ttl-on' : ''}" aria-busy="${busy}">
+    el.innerHTML = String(html`<div class="doc ib q-room-right${busy ? ' busy' : ''}" aria-busy="${busy}">
       <header class="doc-head ib-head">
         <h1>Index configuration</h1>
         <div class="seg" role="group" aria-label="View">
@@ -445,8 +446,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
       <div class="ib-layout">
         <div class="ib-main">${view === 'fields' ? fieldView(extras) : panels(def, extras)}</div>
-        ${ttlOn && ttlPanel()}
       </div>
+      ${ttlPanel(ttlOn)}
     </div>`);
     restore();
     void check();
@@ -468,7 +469,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <label class="btn ib-upload">Upload<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
         <button type="button" class="btn" data-prefixes>Prefixes</button>
         <button type="button" class="link" data-swap aria-pressed="${refFirst()}">Swap panels</button>
-        <button type="button" class="link" data-ttl aria-pressed="${ttlOn}">${ttlOn ? 'Hide config.ttl' : 'Show config.ttl'}</button>
       </span>
       <span class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></span>
     </div>
@@ -879,8 +879,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       <span>${s.targetClasses.map(t => label(t)).join(', ')}</span> <span class="muted">←</span> <span>${n && html`${pathLinks({ path: n.joinPath, self: false })} <span class="muted" title="Nested records">{ }</span> `}${pathLinks(o)}</span></li>`)}</ul>`;
   }
 
-  /** config.ttl as built, each block marked with the colour of the index it belongs to. */
-  function ttlPanel() {
+  /** config.ttl as built, in a drawer at the window's right edge: each block highlighted and marked with the colour of the index it belongs to. */
+  function ttlPanel(open: boolean) {
     const inst = new Set<string>(), ref = new Set<string>();
     const add = (set: Set<string>, d?: IndexDefinition) => {
       if (!d) return;
@@ -894,16 +894,18 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const names = (set: Set<string>) => new Set([...set].flatMap(i => [compact(i), `<${i}>`, c(i)]));
     const instNames = names(inst), refNames = names(ref);
     const blocks = snap.ttl.split(/\n\n+/);
-    return html`<section class="ib-ttl" aria-labelledby="ib-h-ttl">
-      <header class="ib-panel-head"><h2 id="ib-h-ttl">config.ttl</h2>
-        <button type="button" class="btn" data-download${!snap.ttl && html` disabled`}>Download</button>
-        <button type="button" class="link" data-ttl aria-pressed="true">Hide</button></header>
-      ${snap.def && indexSettings(snap.def)}
-      ${snap.ttl ? html`<pre class="ib-ttl-text">${blocks.map(bl => {
-        const subject = bl.split(/\s/)[0];
-        const cls = refNames.has(subject) ? 'ref' : instNames.has(subject) ? 'inst' : '';
-        return html`<span class="ib-ttl-block ${cls}">${bl}\n\n</span>`;
-      })}</pre>` : html`<p class="ib-none">None</p>`}
+    return html`<section class="${`q-drawer q-hits ib-ttl${open ? ' open' : ''}`}" aria-label="config.ttl">
+      <button class="q-tab" type="button" data-ttl aria-expanded="${String(open)}">config.ttl</button>
+      <div class="q-body">
+        <header class="ib-panel-head"><h2>config.ttl</h2>
+          <button type="button" class="btn" data-download${!snap.ttl && html` disabled`}>Download</button></header>
+        ${snap.def && indexSettings(snap.def)}
+        ${snap.ttl ? html`<pre class="ib-ttl-text sq">${blocks.map(bl => {
+          const subject = bl.split(/\s/)[0];
+          const cls = refNames.has(subject) ? 'ref' : instNames.has(subject) ? 'inst' : '';
+          return html`<span class="ib-ttl-block ${cls}">${highlightTurtle(bl)}\n\n</span>`;
+        })}</pre>` : html`<p class="ib-none">None</p>`}
+      </div>
     </section>`;
   }
 

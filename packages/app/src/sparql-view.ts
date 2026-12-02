@@ -137,7 +137,8 @@ export function formatQuery(source: string, prefixes: Record<string, string> = {
   return out + q.slice(cursor);
 }
 
-const classes = tagHighlighter([
+/** The classes the SPARQL and Turtle views give each kind of token; app.css styles them (`sq-…`). */
+export const rdfHighlighter = tagHighlighter([
   { tag: t.keyword, class: 'sq-keyword' },
   { tag: t.variableName, class: 'sq-var' },
   { tag: t.url, class: 'sq-iri' },
@@ -156,7 +157,7 @@ const classes = tagHighlighter([
 export function highlightQuery(q: string, prefixes: Record<string, string> = {}, opts: { layout?: boolean | 'strings' } = {}): SafeHtml {
   const laid = opts.layout === false ? q : opts.layout === 'strings' ? formatQuery(q, {}) : formatQuery(q, prefixes);
   let out = '';
-  highlightCode(laid, parse(laid), classes,
+  highlightCode(laid, parse(laid), rdfHighlighter,
     (code, cls) => { out += cls ? `<span class="${cls}">${escapeHtml(code)}</span>` : escapeHtml(code); },
     () => { out += '\n'; });
   return unsafe(out);
