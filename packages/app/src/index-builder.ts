@@ -619,7 +619,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (list) list.style.marginTop = '';
     if ((!focus && !pick) || matchMedia('(max-width: 760px)').matches) return;
     const left = cols.querySelector<HTMLElement>('.ib-left');
-    // The focused class's fields start level with its card, so the lines between them stay short.
+    // The focused class's fields start level with its rows, so the lines between them stay short.
     const card = focus ? left?.querySelector<HTMLElement>(`.ib-card[data-class="${CSS.escape(focus)}"]`) : undefined;
     if (card && list) {
       // In the order of the rows that feed them, so the lines do not cross.
@@ -628,7 +628,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const items = [...list.children] as HTMLElement[];
       items.sort((a, z) => (firstRow.get(a.dataset.fieldIri!) ?? 1e9) - (firstRow.get(z.dataset.fieldIri!) ?? 1e9));
       list.append(...items);
-      list.style.marginTop = `${Math.max(0, card.getBoundingClientRect().top - list.getBoundingClientRect().top)}px`;
+      // Level with the first row that feeds a field, else with the card.
+      const anchor = card.querySelector<HTMLElement>('[data-link]') ?? card;
+      list.style.marginTop = `${Math.max(0, anchor.getBoundingClientRect().top - list.getBoundingClientRect().top - 8)}px`;
     }
     const box = cols.getBoundingClientRect();
     svg.setAttribute('width', String(box.width));
