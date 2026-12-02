@@ -1109,7 +1109,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       case 'filter': classFilter = typeof a.text === 'string' ? a.text : ''; selected = undefined; editing = undefined; draw(); return;
       case 'select': {
         const f = typeof a.field === 'string' ? snap.def?.fields.find(x => x.name === a.field) : undefined;
-        if (f) select('field', f.iri); else if (cls) select('class', cls);
+        if (f) select('field', f.iri, undefined, true); else if (cls) select('class', cls, undefined, true);
         return;
       }
       case 'ttl': setParams(p => { if (a.show === false) p.delete('ttl'); else p.set('ttl', '1'); }); draw(); return;
