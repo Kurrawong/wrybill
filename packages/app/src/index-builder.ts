@@ -751,7 +751,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const samples = flag('ex') && !n ? samplesOf(shape.targetClasses[0], o) : [];
       return html`<li class="${`ib-crow${on ? ' on' : ''}`}" data-link="${o.field}"${selField && !on && html` hidden`}>
         <button type="button" class="link ib-fieldname" data-select-field="${o.field}" title="${o.field}">${fieldOf(o.field)?.name ?? c(o.field)}</button>
-        ${samples.length > 0 && html`<span class="ib-samples muted ib-csamples">${samples.join(' · ')}</span>`}
+        ${samples.length > 0 && sampleValue(samples[0], 'ib-csamples')}
         <button type="button" class="link ib-cpath" data-select-path="${o.field}" data-shape="${shape.iri}" title="Show in config.ttl">${n && html`${pathLinks({ path: n.joinPath, self: false })} { } `}${o.self ? 'the entity itself' : o.alternatives ? o.alternatives.map(a => label(a)).join(' | ') : o.path.map(st => `${st.inverse ? '‹ ' : ''}${label(st.iri)}`).join(' › ')}</button>
       </li>`;
     })}</ul>`;
@@ -763,7 +763,12 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const list = o.path.length === 1 ? '' : pathKey(o.path.slice(0, -1));
     profile(cls, list);
     const x = profiled(cls, list)?.props.find(pp => pp.property === o.path[o.path.length - 1].iri);
-    return (x?.samples ?? []).map(v => (v.startsWith('http') ? c(v) : v)).map(v => (v.length > 40 ? `${v.slice(0, 39)}…` : v));
+    return x?.samples ?? [];
+  }
+
+  /** One sample value: an IRI as a prefixed name, linked; a literal cut to one line by the stylesheet. The full value is on hover. */
+  function sampleValue(v: string, cls = '') {
+    return html`<span class="${`ib-samples muted ${cls}`}" title="${v}">${/^https?:/.test(v) ? link(v) : v}</span>`;
   }
 
   function cardBody(r: ClassRow, def: IndexDefinition | undefined, shape: Shape | undefined) {
@@ -911,7 +916,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
           ${canStep && shape && path.length === 1 && !shape.nested.some(nb => samePath(nb.joinPath, path)) && html`<button type="button" class="link" data-nest="${rowKey}" title="Index the linked resources as nested records, so a filter's clauses hold on the same record">Nest</button>`}
           ${occ && termOffer(cls, key, x, occ.field)}
         </div>
-        ${examples && html`<div class="ib-samples muted">${x.samples.map(s => (s.startsWith('http') ? label(s) : s)).map(s => (s.length > 40 ? `${s.slice(0, 39)}…` : s)).join(' · ')}</div>`}
+        ${examples && sampleValue(x.samples[0])}
       </div>
       ${rowEditing === rowKey && !occ && html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}">${fieldEditor(undefined, {
         compact: c, example: exampleOf(cls, key, x, def), submit: 'Index', cancel: true,
