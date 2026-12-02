@@ -615,7 +615,8 @@
   .t-parent { display: flex; align-items: center; gap: var(--wb-space-1); }
   .t-parent .facet-row { flex: 1; min-width: 0; }
   .t-toggle { width: 16px; padding: 0; border: 0; background: none; color: var(--wb-muted); cursor: pointer; font-size: var(--wb-text-xs); }
-  .t-kids { display: flex; flex-direction: column; gap: var(--wb-space-1); margin: var(--wb-space-1) 0 var(--wb-space-1) var(--wb-space-5); }
+  /* A level's children start under their parent's label, with a guide line down from the parent's toggle. */
+  .t-kids { display: flex; flex-direction: column; gap: var(--wb-space-1); margin: var(--wb-space-1) 0 var(--wb-space-1) 7px; padding-left: 34px; border-left: 1px solid var(--wb-border); }
   .e-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--wb-space-2); }
   .e-item { display: flex; flex-direction: column; gap: var(--wb-space-1-5); padding: var(--wb-space-2); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-sm); background: var(--wb-surface); }
   .e-item.off { opacity: .55; }
