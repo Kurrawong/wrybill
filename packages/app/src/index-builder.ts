@@ -699,8 +699,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         </div>`}
       </header>
       <div class="ib-meta">
-        ${r.example && html`<span class="ib-eg"><span class="muted">e.g.</span> <a href="${`/resource?iri=${encodeURIComponent(r.example)}`}" data-nav title="${r.example}">${label(r.example)}</a></span>`}
-        ${shape && bound > 0 && html`<span class="tag">${bound} ${bound === 1 ? 'field' : 'fields'}</span>`}
+        ${expanded && r.example && html`<span class="ib-eg"><span class="muted">e.g.</span> <a href="${`/resource?iri=${encodeURIComponent(r.example)}`}" data-nav title="${r.example}">${label(r.example)}</a></span>`}
+        ${expanded && shape && bound > 0 && html`<span class="tag">${bound} ${bound === 1 ? 'field' : 'fields'}</span>`}
         ${shape && notEditableTag(shape.iri, extras)}
       </div>
       ${expanded ? cardBody(r, def, shape) : shape && compactBody(shape)}

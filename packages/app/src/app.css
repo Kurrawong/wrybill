@@ -1060,7 +1060,9 @@
   .ix-more { border-top: 1px solid var(--wb-border); padding-top: var(--wb-space-2); }
   .ix-more > summary { cursor: pointer; font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); color: var(--wb-fg); }
   .ix-more[open] { display: flex; flex-direction: column; gap: var(--wb-space-3); }
-  .ix-flags .doc-link, .ix-f .doc-link { min-height: 0; margin-left: var(--wb-space-1); }
+  /* A doc link sits at the right of its row, so the links line up. */
+  .ix-f > span:has(.doc-link) { display: flex; align-items: center; }
+  .ix-flags .doc-link, .ix-f .doc-link { min-height: 0; margin-left: auto; }
 
   .ix-more > .ix-f + .ix-f, .ix-more > form { margin-top: var(--wb-space-2); }
   .ix-actions { display: flex; align-items: center; gap: var(--wb-space-3); flex-wrap: wrap; }

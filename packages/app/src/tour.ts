@@ -1,12 +1,16 @@
 /**
  * Page tours: a short walkthrough of a page, one step at a time. Each step points at an element
- * with a spotlight and a card beside it, with Back, Next and Skip. A site lists the steps per
+ * with a spotlight and a card beside it, with Back, Next and End tour. A site lists the steps per
  * page in wrybill.json (`tours`, deployment.ts).
  *
  * A tour starts on a visitor's first visit to its page, and again from the help menu's "Tour of
  * this page". Skip or Done marks it seen in localStorage, under a key that includes a hash of the
  * steps, so a site that changes its tour shows it again. A step whose element is not on the page,
  * or has no size, is passed over. The highlighted element stays usable while its step shows.
+ *
+ * A step can change the page: `before` on arriving at it, and `do` when the reader presses Next,
+ * unless the reader has made that change already (`done`). Tutorials are tours a page starts from
+ * its own buttons.
  */
 import type { TourAction, TourStep, Tutorial } from './deployment.ts';
 
@@ -149,10 +153,16 @@ function draw() {
   } else run.waiting = undefined;
   const step = steps[run.i];
   const el = present(step);
-  if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // An element near or past the window's edge comes to the middle, so it and the card beside it are in view.
+  if (el) {
+    const r = el.getBoundingClientRect();
+    const edge = Math.min(120, window.innerHeight / 5);
+    if (r.top < edge || r.bottom > window.innerHeight - edge) el.scrollIntoView({ block: r.height > window.innerHeight - 2 * edge ? 'start' : 'center', inline: 'nearest' });
+  }
   const shown = building ? steps : steps.filter(s => !s.target || present(s));
   const n = shown.indexOf(step) + 1;
   const last = run.i === steps.length - 1 || (!building && !steps.slice(run.i + 1).some(s => !s.target || present(s)));
+  // Next makes the step's edit when it is not made yet, then goes on.
   const canDo = !!step.do && !!handler() && !isDone(step);
   els.card.innerHTML = `
     <div class="tour-count">${n} / ${shown.length}</div>
@@ -163,11 +173,11 @@ function draw() {
       <button type="button" class="link tour-skip" data-tour="skip">${last ? 'Close' : 'End tour'}</button>
       <span class="spacer"></span>
       ${n > 1 ? '<button type="button" class="btn sm" data-tour="back">Back</button>' : ''}
-      ${canDo ? `<button type="button" class="btn sm primary" data-tour="do"${run.doing ? ' disabled' : ''}>${run.doing ? 'Working…' : 'Do it'}</button>` : ''}
-      <button type="button" class="btn sm${canDo ? '' : ' primary'}" data-tour="next">${last ? 'Done' : 'Next'}</button>
+      <button type="button" class="btn sm primary" data-tour="next"${run.doing ? ' disabled' : ''}>${run.doing ? 'Working…' : last ? 'Done' : 'Next'}</button>
     </div>`;
   place();
-  els.card.querySelector<HTMLButtonElement>(canDo ? '[data-tour="do"]' : '[data-tour="next"]')?.focus({ preventScroll: true });
+  els.card.dataset.edit = canDo ? '1' : '';
+  els.card.querySelector<HTMLButtonElement>('[data-tour="next"]')?.focus({ preventScroll: true });
 }
 
 /** Moves the spotlight and the card to the current step's element. */
@@ -195,8 +205,13 @@ function place() {
 function onKey(e: KeyboardEvent) {
   if (!run) return;
   if (e.key === 'Escape') { e.preventDefault(); endTour(true); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+}
+
+/** Next: the step's edit when it is not made yet, then the next step. */
+function next() {
+  if (run?.els.card.dataset.edit) void doStep(); else move(1);
 }
 
 function move(dir: 1 | -1) {
@@ -262,9 +277,8 @@ export async function startTour(steps: TourStep[], key: string, path = location.
   document.body.append(wrap);
   card.addEventListener('click', e => {
     const act = (e.target as Element).closest<HTMLElement>('[data-tour]')?.dataset.tour;
-    if (act === 'next') move(1);
+    if (act === 'next') next();
     else if (act === 'back') move(-1);
-    else if (act === 'do') void doStep();
     else if (act === 'skip') endTour(true);
   });
   // The page redraws as the reader or a step edits it: follow the element, and offer Next once a step's edit shows.
@@ -276,7 +290,7 @@ export async function startTour(steps: TourStep[], key: string, path = location.
       queued = false;
       if (!run || run.doing) return;
       const step = run.steps[run.i];
-      if (step.do && card.querySelector('[data-tour="do"]') && isDone(step)) draw(); else place();
+      if (step.do && card.dataset.edit && isDone(step)) draw(); else place();
     });
   });
   observer.observe(document.body, { childList: true, subtree: true });

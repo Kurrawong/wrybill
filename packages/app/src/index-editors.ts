@@ -26,7 +26,7 @@ export interface FieldEditorOptions {
   existing?: { iri: string; name: string; type: string }[];
   /** The existing field chosen at first. */
   chosen?: string;
-  /** More starts open unless false. */
+  /** More starts open. */
   moreOpen?: boolean;
 }
 
@@ -55,7 +55,7 @@ export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
         <label class="ix-f"><span>Type</span><select name="fieldType">${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${(f?.type ?? (first('fieldType').replace(IDX, '') || 'TextField')) === k && html` selected`}>${l}</option>`)}</select></label>
       </div>
       <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => MAIN_FLAGS.includes(k)).map(flag)}${docLink('index.flags', 'Field properties')}</div>
-      <details class="ix-more"${o.moreOpen !== false && html` open`}><summary>More</summary>
+      <details class="ix-more"${o.moreOpen && html` open`}><summary>More</summary>
         <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => !MAIN_FLAGS.includes(k)).map(flag)}${docLink('index.flags', 'Field properties')}</div>
         <label class="ix-f"><span title="The field's IRI. Empty: field: and the name">IRI</span><input name="field" value="${f?.iri ?? ''}" placeholder="field:name" autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span title="idx:analyzer">Analyzer${docLink('index.analyzer', 'Analyzers')}</span><input name="analyzer" value="${analyzer(f?.analyzer)}" autocomplete="off" spellcheck="false"></label>
