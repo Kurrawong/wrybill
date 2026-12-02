@@ -319,7 +319,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       if (src !== hooks.source) return;
       const props = rows.map(readProfile);
       // The share of the class's own properties is of the instances sampled; of a step's, of the resources reached, the most any property was found on.
-      const sampled = !path.length ? Math.min(instances(cls), SAMPLE_SIZE) : Math.max(0, ...props.map(p => p.subjects));
+      // A card opened from the address can profile before the class counts arrive; rdf:type, on every instance, then gives the count.
+      const most = Math.max(0, ...props.map(p => p.subjects));
+      const sampled = !path.length && instances(cls) ? Math.min(instances(cls), SAMPLE_SIZE) : most;
       profiles.set(k, { sampled, props });
       void fetchLabels([...props.map(p => p.property), ...props.flatMap(p => p.samples.filter(s => /^https?:/.test(s)))]);
       draw();
