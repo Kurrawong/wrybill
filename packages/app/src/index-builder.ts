@@ -698,7 +698,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     // A class the reference index's shapes target, such as skos:Concept, is indexed there.
     // Indexed classes always show: the list then reads as the index, with the filter narrowing the rest.
     const hide = !classShown(r.iri) && !shapeFor(def, r.iri);
-    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}" data-name="${label(r.iri)}"${hide && html` hidden`}>
+    if (targets().includes(r.iri) && !shapeFor(def, r.iri)) return html`<article class="ib-card ib-covered" data-class="${r.iri}" data-name="${label(r.iri)}"${(hide || (!!pick && !focus)) && html` hidden`}>
       <header class="ib-card-head"><span class="ib-expand" aria-hidden="true"></span>
         <div class="ib-title"><span class="ib-label">${link(r.iri, label(r.iri))}</span></div>
         <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
