@@ -59,7 +59,8 @@ export interface FieldSuggestion {
   type: IndexFieldType;
   facetable?: boolean;
   sortable?: boolean;
-  storeLiteralMetadata?: boolean;
+  /** Stored, so luc:match can show the matched value (idx:stored; absent means not stored). */
+  stored?: boolean;
   /** Some sampled resources have more than one value; without it the fork indexes only the first. */
   multiValued?: boolean;
   /** Searched when a query names no field (`idx:defaultSearch`). */
@@ -113,15 +114,16 @@ function suggestType(p: ValueProfile): FieldSuggestion {
   if (p.iris + p.blanks > p.literals) return { type: 'KeywordField', facetable: true, reason: 'IRI values' };
   const all = (types: string[]) => p.datatypes.length > 0 && p.datatypes.every(d => types.includes(d));
   if (all([GEO_WKT])) return { type: 'LatLonField', reason: 'WKT geometry' };
-  if (all(TEMPORAL)) return { type: 'TemporalField', sortable: true, storeLiteralMetadata: true, reason: 'Dates' };
+  if (all(TEMPORAL)) return { type: 'TemporalField', sortable: true, reason: 'Dates' };
   if (all(INTEGERS)) return { type: 'LongField', sortable: true, reason: 'Integers' };
   if (all([...INTEGERS, ...DECIMALS])) return { type: 'DoubleField', sortable: true, reason: 'Decimal numbers' };
   if (p.distinct <= FEW_DISTINCT && p.distinct < p.values) return { type: 'KeywordField', facetable: true, reason: 'Few distinct values' };
   if (p.withSpaces * 5 <= p.literals && p.withDigits * 2 >= p.literals && p.meanLength <= 30 && p.distinct * 10 >= p.values * 9) {
     return { type: 'TextField', analyzer: EDGE_NGRAM, reason: 'Identifier-like' };
   }
-  if (p.meanLength > 40) return { type: 'TextField', defaultSearch: true, reason: 'Long text' };
-  return { type: 'TextField', defaultSearch: true, reason: 'Short text' };
+  // Searched text is stored, so a result can show which value matched.
+  if (p.meanLength > 40) return { type: 'TextField', defaultSearch: true, stored: true, reason: 'Long text' };
+  return { type: 'TextField', defaultSearch: true, stored: true, reason: 'Short text' };
 }
 
 /**

@@ -313,7 +313,7 @@ describe('field suggestions', () => {
     const xsd = 'http://www.w3.org/2001/XMLSchema#';
     expect(suggestField(readProfile(row({ ...base, datatypes: `${xsd}integer` }))).type).toBe('LongField');
     expect(suggestField(readProfile(row({ ...base, datatypes: `${xsd}decimal ${xsd}integer` }))).type).toBe('DoubleField');
-    expect(suggestField(readProfile(row({ ...base, datatypes: `${xsd}date` })))).toMatchObject({ type: 'TemporalField', storeLiteralMetadata: true });
+    expect(suggestField(readProfile(row({ ...base, datatypes: `${xsd}date` })))).toMatchObject({ type: 'TemporalField', sortable: true });
     expect(suggestField(readProfile(row({ ...base, datatypes: 'http://www.opengis.net/ont/geosparql#wktLiteral' }))).type).toBe('LatLonField');
   });
   it('suggests a facet for few distinct strings, edge n-grams for identifiers, text otherwise', () => {

@@ -124,7 +124,6 @@ export interface FieldSpec {
   stored?: boolean;
   indexed?: boolean;
   defaultSearch?: boolean;
-  storeLiteralMetadata?: boolean;
   analyzer?: string;
   queryAnalyzer?: string;
   normalizer?: string;
@@ -133,7 +132,7 @@ export interface FieldSpec {
 export const fieldIri = (name: string) => FIELD_NS + name;
 
 export const specFrom = (name: string, s: FieldSuggestion): FieldSpec => ({
-  name, type: s.type, facetable: s.facetable, sortable: s.sortable, multiValued: s.multiValued, defaultSearch: s.defaultSearch, storeLiteralMetadata: s.storeLiteralMetadata, analyzer: s.analyzer,
+  name, type: s.type, facetable: s.facetable, sortable: s.sortable, multiValued: s.multiValued, defaultSearch: s.defaultSearch, stored: s.stored, analyzer: s.analyzer,
 });
 
 /** Creates a field, or replaces every idx: property of the one with that IRI (`put-field`). */
@@ -141,7 +140,7 @@ export async function putField(b: Builder, iri: string, f: FieldSpec): Promise<v
   const ok = await b.store.update('put-field', {
     field: { iri }, fieldName: f.name, fieldType: { iri: IDX + f.type },
     facetable: f.facetable || undefined, sortable: f.sortable || undefined, multiValued: f.multiValued || undefined, stored: f.stored, indexed: f.indexed, defaultSearch: f.defaultSearch || undefined,
-    storeLiteralMetadata: f.storeLiteralMetadata || undefined, analyzer: f.analyzer ? { iri: f.analyzer } : undefined,
+    analyzer: f.analyzer ? { iri: f.analyzer } : undefined,
     queryAnalyzer: f.queryAnalyzer ? { iri: f.queryAnalyzer } : undefined, normalizer: f.normalizer ? { iri: f.normalizer } : undefined,
   });
   if (!ok) throw new Error('Not applied');
@@ -246,9 +245,9 @@ export function referenceFields(labels: string[]): { spec: FieldSpec; paths: str
   const have = TERM_LABELS.filter(l => labels.includes(l));
   const all = have.length ? have : [SKOS + 'prefLabel'];
   return [
-    { spec: { name: 'termLabel', type: 'TextField', defaultSearch: true, multiValued: true }, paths: all },
+    { spec: { name: 'termLabel', type: 'TextField', defaultSearch: true, multiValued: true, stored: true }, paths: all },
     { spec: { name: 'termLabelPrefix', type: 'TextField', multiValued: true, analyzer: 'http://jena.apache.org/text#EdgeNGramAnalyzer' }, paths: [all[0]] },
-    { spec: { name: 'termLabelExact', type: 'KeywordField', sortable: true }, paths: [all[0]] },
+    { spec: { name: 'termLabelExact', type: 'KeywordField', sortable: true, stored: true }, paths: [all[0]] },
     { spec: { name: 'scheme', type: 'KeywordField', facetable: true, multiValued: true }, paths: [SKOS + 'inScheme'] },
   ];
 }

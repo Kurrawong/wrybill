@@ -1,6 +1,6 @@
 {
  "library": {
-  "id": "urn:sqlib:library:b02c9ac0087644afb011f64be82bd06f",
+  "id": "urn:sqlib:library:21cb182804a943adbb69998cccb3b91a",
   "name": "Index definition builder"
  },
  "queries": {
@@ -14,11 +14,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:3da777a94680495ca82051f1259bbe22",
-   "sourceVersion": "urn:sqlib:query-version:b62c5dd010bb45d1be9703c158f1b5e0",
+   "sourceQuery": "urn:sqlib:query:74e0ec2bf4e14852a217e4e1b50ff0f7",
+   "sourceVersion": "urn:sqlib:query-version:776e2949050e413587d42d0427c94aa9",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -62,11 +62,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:1f03d615ade1452f949eb10e3e89759b",
-   "sourceVersion": "urn:sqlib:query-version:88a74effba624d19befd74ace46bf878",
+   "sourceQuery": "urn:sqlib:query:b6fdd943312a49ac8eacf506afb625a1",
+   "sourceVersion": "urn:sqlib:query-version:5df1238228044345851905cf0a3ed80a",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -106,11 +106,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:572b79d2e3ef4b288e2ea32a17d7f768",
-   "sourceVersion": "urn:sqlib:query-version:a95556a0b6bc4fbaa2c4ba7ddaa18fcc",
+   "sourceQuery": "urn:sqlib:query:7252d525228848deb05fc25598b597a5",
+   "sourceVersion": "urn:sqlib:query-version:78a2b808477a437981c78d2f6db5cfab",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -150,11 +150,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:afd6dbbaa7f046dc81e670fe4ff5d816",
-   "sourceVersion": "urn:sqlib:query-version:ffd9abbf46364833ab8a319f7464bbb6",
+   "sourceQuery": "urn:sqlib:query:167ed855fd394d83b9ebad2d1a86ce17",
+   "sourceVersion": "urn:sqlib:query-version:1bf8be2aaa31466587b833f0a155a153",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -194,11 +194,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0514870ca69043a6a29d170075496107",
-   "sourceVersion": "urn:sqlib:query-version:d7c29f39bfec425997fbfb43a96e77b1",
+   "sourceQuery": "urn:sqlib:query:59ee6b78834b45fab6fbf2c77ae2168f",
+   "sourceVersion": "urn:sqlib:query-version:c1248f6bfd574119b2fefc1765be7915",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -242,10 +242,10 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:410a5760e7e0427d8dc5d16e057615f4",
-   "sourceVersion": "urn:sqlib:query-version:c072816d2fc64c2682c4fcbe5898bfbb",
+   "sourceQuery": "urn:sqlib:query:1acd2bd70c6a4b369e0e5c351bfc179a",
+   "sourceVersion": "urn:sqlib:query-version:fc7bc5aeb53044dba7187d574ada3674",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c"
    ],
    "template": {
     "prefixes": [
@@ -279,9 +279,9 @@
       ]
      }
     ],
-    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( idx:analyzer , idx:queryAnalyzer , idx:normalizer ) ) && ! ISLITERAL( ?analyzer ) ) )\n      FILTER ( NOT EXISTS {\n        ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n        FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n      }\n      )\n      BIND( \"analyzerTypeUnknown\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      FILTER ( NOT EXISTS {\n        ?column idx:field ?field .\n        FILTER ( ! ISLITERAL( ?field ) )\n      }\n      )\n      BIND( \"columnFieldMissing\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"The idx:column has no idx:field.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      ?column idx:field ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField , idx:LatLonField ) ) )\n      BIND( \"columnFieldType\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"An idx:column cannot bind a temporal or lat/lon field.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      BIND( EXISTS {\n        ?column idx:columnName ?name .\n      }\n      AS ?hasName )\n      BIND( EXISTS {\n        ?column idx:columnIndex ?position .\n      }\n      AS ?hasIndex )\n      FILTER ( ( ?hasName = ?hasIndex ) )\n      BIND( \"columnNameOrIndex\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"An idx:column needs exactly one of idx:columnName and idx:columnIndex.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      ?column ?property ?value .\n      FILTER ( ( ?property IN ( sh:path , idx:path , idx:self ) ) )\n      BIND( \"columnPathOrSelf\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( CONCAT( \"An idx:column takes its value from the column; it must not carry \" , STR( ?property ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      FILTER ( NOT EXISTS {\n        ?index text:directory ?directory .\n      }\n      )\n      BIND( \"directoryMissing\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"The index has no text:directory.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:directory ?directory1 .\n      ?index text:directory ?directory2 .\n      FILTER ( ( STR( ?directory1 ) < STR( ?directory2 ) ) )\n      BIND( \"directoryRepeated\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"The index has more than one text:directory.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape1 .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape2 .\n      FILTER ( ( STR( ?shape1 ) < STR( ?shape2 ) ) )\n      OPTIONAL {\n        ?shape1 idx:docIdField ?docId1 .\n      }\n      OPTIONAL {\n        ?shape2 idx:docIdField ?docId2 .\n      }\n      FILTER ( ( COALESCE( STR( ?docId1 ) , \"uri\" ) != COALESCE( STR( ?docId2 ) , \"uri\" ) ) )\n      BIND( \"docIdFieldDiffers\" AS ?rule )\n      BIND( ?shape2 AS ?focus )\n      BIND( \"Every shape in one index needs the same idx:docIdField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:column ?column .\n      }\n      )\n      BIND( \"externalColumnsMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:externalSource declares no idx:column.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:format ?format .\n        FILTER ( ( ?format IN ( idx:CsvFile , idx:TsvFile ) ) )\n      }\n      )\n      BIND( \"externalFormatInvalid\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:format must be idx:CsvFile or idx:TsvFile.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:location ?location .\n      }\n      )\n      BIND( \"externalLocationMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:externalSource needs idx:location.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?nested idx:nestedName ?name .\n        FILTER ( ( STRLEN( STR( ?name ) ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) )\n      }\n      )\n      BIND( \"externalNestedNameMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"An idx:externalSource block needs idx:nestedName.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      OPTIONAL {\n        ?source idx:headerless ?headerless .\n      }\n      BIND( COALESCE( ( ?headerless = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isHeaderless )\n      FILTER ( IF( ?isHeaderless , NOT EXISTS {\n        ?source idx:subjectColumnIndex ?position .\n      }\n      , NOT EXISTS {\n        ?source idx:subjectColumn ?column1 .\n      }\n      ) )\n      BIND( \"externalSubjectColumnMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( IF( ?isHeaderless , \"A headerless idx:externalSource needs idx:subjectColumnIndex.\" , \"idx:externalSource needs idx:subjectColumn.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      ?nested idx:property ?occurrence .\n      BIND( \"externalWithProperty\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"An idx:externalSource block takes its fields from idx:column, not idx:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field ?property ?value .\n      FILTER ( ( ?property IN ( sh:path , idx:path , sh:class , sh:nodeKind , sh:datatype , idx:field ) ) )\n      BIND( \"fieldHasOccurrenceData\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( \"The field carries \" , STR( ?property ) , \", which belongs on an occurrence.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      FILTER ( ! ISLITERAL( ?field ) )\n      FILTER ( NOT EXISTS {\n        ?field idx:fieldName ?fieldName .\n      }\n      )\n      BIND( \"fieldNameMissing\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"The field has no idx:fieldName.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field1 .\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field2 .\n      ?field1 idx:fieldName ?fieldName .\n      ?field2 idx:fieldName ?fieldName .\n      FILTER ( ( STR( ?field1 ) < STR( ?field2 ) ) )\n      BIND( \"fieldNameShared\" AS ?rule )\n      BIND( ?field2 AS ?focus )\n      BIND( CONCAT( \"idx:fieldName \\\"\" , STR( ?fieldName ) , \"\\\" is claimed by two field IRIs.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField , idx:DateField , idx:DateTimeField ) ) )\n      BIND( \"fieldTypeUnknown\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( \"Unknown idx:fieldType \" , STR( ?fieldType ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      FILTER ( ! ISLITERAL( ?hierarchy ) )\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n      ?list ((rdf:rest*)/rdf:first) ?level .\n      FILTER ( ( ! ISIRI( ?level ) || NOT EXISTS {\n        ?owner ((sh:property|idx:property|(idx:externalSource/idx:column))/idx:field) ?level .\n      }\n      ) )\n      BIND( \"hierarchyLevelUnknown\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( CONCAT( \"Hierarchy level \" , STR( ?level ) , \" is not a field bound in the same scope.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      FILTER ( ( ISLITERAL( ?hierarchy ) || COALESCE( ISLITERAL( ?levels ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) )\n      BIND( \"hierarchyNotList\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( \"idx:facetHierarchy must be an RDF list, or a resource whose idx:levels is one.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      FILTER ( ! ISLITERAL( ?hierarchy ) )\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n      FILTER ( ! ISLITERAL( ?list ) )\n      FILTER ( NOT EXISTS {\n        ?list (rdf:rest/rdf:first) ?secondLevel .\n      }\n      )\n      BIND( \"hierarchyTooShort\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( \"A facet hierarchy needs at least two levels.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ISLITERAL( ?analyzer ) ) )\n      BIND( \"indexAnalyzerNotResource\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be an analyzer resource, not a literal.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ! ISLITERAL( ?analyzer ) ) )\n      FILTER ( NOT EXISTS {\n        ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n        FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n      }\n      )\n      BIND( \"indexAnalyzerTypeUnknown\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:indexId ?indexId .\n      ?otherIndex text:indexId ?indexId .\n      FILTER ( ( ?otherIndex != ?index ) )\n      BIND( \"indexIdRepeated\" AS ?rule )\n      BIND( ?otherIndex AS ?focus )\n      BIND( \"Another index has the same text:indexId; one dataset cannot hold both.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?value .\n      FILTER ( ( ( ( ?property IN ( text:splitOnWhitespace , text:autoGeneratePhraseQueries , text:exposeConfig ) ) && ! ( ISLITERAL( ?value ) && ( DATATYPE( ?value ) = xsd:boolean ) ) ) || ( ( ?property = text:storeValues ) && ! ISLITERAL( ?value ) ) ) )\n      BIND( \"indexSettingNotBoolean\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be true or false.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      ?joinPath ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n      ?pathNode ?pathProperty ?pathValue .\n      FILTER ( ( ( ?pathProperty IN ( sh:alternativePath , sh:zeroOrMorePath , sh:oneOrMorePath , sh:zeroOrOnePath ) ) || ( ( ?pathProperty = sh:inversePath ) && ! ISIRI( ?pathValue ) ) ) )\n      BIND( \"joinPathUnsupported\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"idx:joinPath takes predicates, inverse predicates and sequences of them only.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape idx:field ?legacy .\n      BIND( \"legacyShapeField\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"idx:field on a shape is the old form; bind the field with sh:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n      ?analyzer text:language ?language .\n      FILTER ( ! ISLITERAL( ?language ) )\n      BIND( \"localizedLanguageNotString\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"text:language must be a string such as \\\"en\\\".\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:maxFacetHits ?value .\n      FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n      BIND( \"maxFacetHitsNotInteger\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:maxFacetHits must be an integer.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n      ?analyzer ?property ?value .\n      FILTER ( ( ?property IN ( text:minGram , text:maxGram ) ) )\n      FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n      BIND( \"nGramSettingNotInteger\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be an integer.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape idx:nested ?nested .\n      FILTER ( ISLITERAL( ?nested ) )\n      BIND( \"nestedNotResource\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"idx:nested must be a resource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      FILTER ( NOT EXISTS {\n        ?nested idx:externalSource ?source .\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?nested idx:property ?occurrence .\n      }\n      )\n      BIND( \"nestedPropertyMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block has no idx:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      FILTER ( ! ISLITERAL( ?nested ) )\n      FILTER ( NOT EXISTS {\n        ?nested (idx:joinPath|idx:externalSource) ?source .\n      }\n      )\n      BIND( \"nestedSourceMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block needs idx:joinPath or idx:externalSource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      ?nested idx:externalSource ?source .\n      BIND( \"nestedSourceRepeated\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block has both idx:joinPath and idx:externalSource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:normalizer ?normalizer .\n      OPTIONAL {\n        ?field idx:fieldType ?fieldType .\n      }\n      FILTER ( ( COALESCE( ?fieldType , idx:TextField ) != idx:KeywordField ) )\n      BIND( \"normalizerNotKeyword\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"idx:normalizer is valid only on idx:KeywordField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType idx:KeywordField .\n      ?field idx:normalizer ?normalizer .\n      FILTER ( ISLITERAL( ?normalizer ) )\n      BIND( \"normalizerNotResource\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"idx:normalizer must be an analyzer resource, not a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence ?property ?value .\n      FILTER ( ( ?property IN ( sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:property , sh:sparql , sh:closed ) ) )\n      BIND( \"occurrenceConstraintRejected\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" is rejected on an occurrence.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      FILTER ( ! ISLITERAL( ?occurrence ) )\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n        FILTER ( ! ISLITERAL( ?field ) )\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?occurrence sh:node ?step .\n      }\n      )\n      BIND( \"occurrenceFieldMissing\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has no idx:field and is not a step.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence ?property ?value .\n      FILTER ( ( ?property IN ( idx:fieldName , idx:fieldType , idx:analyzer , idx:queryAnalyzer , idx:stored , idx:indexed , idx:facetable , idx:sortable , idx:multiValued , idx:defaultSearch , idx:storeLiteralMetadata , idx:joinPath , idx:nested , idx:path ) ) )\n      BIND( \"occurrenceHasFieldData\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( \"The occurrence carries \" , STR( ?property ) , \", which belongs on the field.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      FILTER ( ISLITERAL( ?occurrence ) )\n      BIND( \"occurrenceNotResource\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"sh:property or idx:property is a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence sh:path ?path .\n      ?occurrence idx:self ?self .\n      BIND( \"pathAndSelf\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has both sh:path and idx:self.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      FILTER ( NOT EXISTS {\n        ?occurrence sh:path ?path .\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:self ?self .\n      }\n      )\n      BIND( \"pathMissing\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has neither sh:path nor idx:self.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n      ?pathNode (sh:zeroOrMorePath|sh:oneOrMorePath|sh:zeroOrOnePath) ?repeated .\n      BIND( \"pathUnsupported\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"sh:zeroOrMorePath, sh:oneOrMorePath and sh:zeroOrOnePath are rejected.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:splitOnWhitespace ?split .\n      FILTER ( ( ?split = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      FILTER ( NOT EXISTS {\n        ?index text:autoGeneratePhraseQueries ?phrases .\n        FILTER ( ( ?phrases = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      }\n      )\n      BIND( \"phraseQueriesNeedWhitespaceSplit\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:autoGeneratePhraseQueries true, the default, needs text:splitOnWhitespace true.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n      ?occurrence idx:field ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField ) ) )\n      BIND( \"selfFieldType\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A field fed by idx:self must be idx:TextField or idx:KeywordField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:self ?self .\n      FILTER ( ! COALESCE( ( ISLITERAL( ?self ) && ( ?self = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      BIND( \"selfNotTrue\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"idx:self is written only as true.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ! ISLITERAL( ?shape ) )\n      FILTER ( NOT EXISTS {\n        ?shape (sh:property|idx:nested) ?member .\n      }\n      )\n      BIND( \"shapeEmpty\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"The shape has no sh:property or idx:nested.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ISLITERAL( ?shape ) )\n      BIND( \"shapeNotResource\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"A text:shapes item is a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      FILTER ( NOT EXISTS {\n        ?index text:shapes ?list .\n        ?list rdf:first ?anyShape .\n      }\n      )\n      BIND( \"shapesEmpty\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:shapes is missing or an empty list.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node .\n      ?occurrence ?property ?value .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( EXISTS {\n        ?node (sh:property/idx:field) ?innerField .\n      }\n      )\n      FILTER ( ( ?property IN ( sh:class , sh:datatype , sh:nodeKind , sh:in , sh:pattern , sh:flags , sh:minLength , sh:maxLength , sh:languageIn , sh:minInclusive , sh:maxInclusive , sh:minExclusive , sh:maxExclusive , sh:and , sh:or , sh:not , sh:xone , sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:sparql , sh:closed ) ) )\n      BIND( \"stepConstraint\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( \"A step takes only sh:path and sh:node; it carries \" , STR( ?property ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node .\n      ?occurrence idx:self ?self .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( EXISTS {\n        ?node (sh:property/idx:field) ?innerField .\n      }\n      )\n      BIND( \"stepHasSelf\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A step follows its sh:path; put idx:self on a sh:property inside its sh:node shape.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node1 .\n      ?occurrence sh:node ?node2 .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( ( ?node1 != ?node2 ) )\n      FILTER ( EXISTS {\n        ?occurrence (sh:node/sh:property/idx:field) ?innerField .\n      }\n      )\n      BIND( \"stepNodeNotSingle\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A step must have exactly one sh:node shape.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ! ISLITERAL( ?shape ) )\n      FILTER ( NOT EXISTS {\n        ?shape sh:targetClass ?class .\n        FILTER ( ! ISLITERAL( ?class ) )\n      }\n      )\n      BIND( \"targetClassMissing\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"The shape has no sh:targetClass.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField ) ) )\n      FILTER ( NOT EXISTS {\n        ?field idx:storeLiteralMetadata \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n      }\n      )\n      BIND( \"temporalMetadataMissing\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"A temporal field needs idx:storeLiteralMetadata true.\" AS ?detail )\n    }\n  }\n}\nORDER BY ASC ( ?index ) ASC ( ?rule ) ASC ( STR( ?focus ) )"
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nPREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( idx:analyzer , idx:queryAnalyzer , idx:normalizer ) ) && ! ISLITERAL( ?analyzer ) ) )\n      FILTER ( NOT EXISTS {\n        ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n        FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n      }\n      )\n      BIND( \"analyzerTypeUnknown\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      FILTER ( NOT EXISTS {\n        ?column idx:field ?field .\n        FILTER ( ! ISLITERAL( ?field ) )\n      }\n      )\n      BIND( \"columnFieldMissing\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"The idx:column has no idx:field.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      ?column idx:field ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField , idx:LatLonField ) ) )\n      BIND( \"columnFieldType\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"An idx:column cannot bind a temporal or lat/lon field.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      BIND( EXISTS {\n        ?column idx:columnName ?name .\n      }\n      AS ?hasName )\n      BIND( EXISTS {\n        ?column idx:columnIndex ?position .\n      }\n      AS ?hasIndex )\n      FILTER ( ( ?hasName = ?hasIndex ) )\n      BIND( \"columnNameOrIndex\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( \"An idx:column needs exactly one of idx:columnName and idx:columnIndex.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested/idx:externalSource/idx:column) ?column .\n      ?column ?property ?value .\n      FILTER ( ( ?property IN ( sh:path , idx:path , idx:self ) ) )\n      BIND( \"columnPathOrSelf\" AS ?rule )\n      BIND( ?column AS ?focus )\n      BIND( CONCAT( \"An idx:column takes its value from the column; it must not carry \" , STR( ?property ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      FILTER ( NOT EXISTS {\n        ?index text:directory ?directory .\n      }\n      )\n      BIND( \"directoryMissing\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"The index has no text:directory.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:directory ?directory1 .\n      ?index text:directory ?directory2 .\n      FILTER ( ( STR( ?directory1 ) < STR( ?directory2 ) ) )\n      BIND( \"directoryRepeated\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"The index has more than one text:directory.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape1 .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape2 .\n      FILTER ( ( STR( ?shape1 ) < STR( ?shape2 ) ) )\n      OPTIONAL {\n        ?shape1 idx:docIdField ?docId1 .\n      }\n      OPTIONAL {\n        ?shape2 idx:docIdField ?docId2 .\n      }\n      FILTER ( ( COALESCE( STR( ?docId1 ) , \"uri\" ) != COALESCE( STR( ?docId2 ) , \"uri\" ) ) )\n      BIND( \"docIdFieldDiffers\" AS ?rule )\n      BIND( ?shape2 AS ?focus )\n      BIND( \"Every shape in one index needs the same idx:docIdField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:column ?column .\n      }\n      )\n      BIND( \"externalColumnsMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:externalSource declares no idx:column.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:format ?format .\n        FILTER ( ( ?format IN ( idx:CsvFile , idx:TsvFile ) ) )\n      }\n      )\n      BIND( \"externalFormatInvalid\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:format must be idx:CsvFile or idx:TsvFile.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?source idx:location ?location .\n      }\n      )\n      BIND( \"externalLocationMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( \"idx:externalSource needs idx:location.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      FILTER ( NOT EXISTS {\n        ?nested idx:nestedName ?name .\n        FILTER ( ( STRLEN( STR( ?name ) ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) )\n      }\n      )\n      BIND( \"externalNestedNameMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"An idx:externalSource block needs idx:nestedName.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      OPTIONAL {\n        ?source idx:headerless ?headerless .\n      }\n      BIND( COALESCE( ( ?headerless = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?isHeaderless )\n      FILTER ( IF( ?isHeaderless , NOT EXISTS {\n        ?source idx:subjectColumnIndex ?position .\n      }\n      , NOT EXISTS {\n        ?source idx:subjectColumn ?column1 .\n      }\n      ) )\n      BIND( \"externalSubjectColumnMissing\" AS ?rule )\n      BIND( ?source AS ?focus )\n      BIND( IF( ?isHeaderless , \"A headerless idx:externalSource needs idx:subjectColumnIndex.\" , \"idx:externalSource needs idx:subjectColumn.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:externalSource ?source .\n      ?nested idx:property ?occurrence .\n      BIND( \"externalWithProperty\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"An idx:externalSource block takes its fields from idx:column, not idx:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field ?property ?value .\n      FILTER ( ( ?property IN ( sh:path , idx:path , sh:class , sh:nodeKind , sh:datatype , idx:field ) ) )\n      BIND( \"fieldHasOccurrenceData\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( \"The field carries \" , STR( ?property ) , \", which belongs on an occurrence.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      FILTER ( ! ISLITERAL( ?field ) )\n      FILTER ( NOT EXISTS {\n        ?field idx:fieldName ?fieldName .\n      }\n      )\n      BIND( \"fieldNameMissing\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"The field has no idx:fieldName.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field1 .\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field2 .\n      ?field1 idx:fieldName ?fieldName .\n      ?field2 idx:fieldName ?fieldName .\n      FILTER ( ( STR( ?field1 ) < STR( ?field2 ) ) )\n      BIND( \"fieldNameShared\" AS ?rule )\n      BIND( ?field2 AS ?focus )\n      BIND( CONCAT( \"idx:fieldName \\\"\" , STR( ?fieldName ) , \"\\\" is claimed by two field IRIs.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField , idx:DateField , idx:DateTimeField ) ) )\n      BIND( \"fieldTypeUnknown\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( \"Unknown idx:fieldType \" , STR( ?fieldType ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      FILTER ( ! ISLITERAL( ?hierarchy ) )\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n      ?list ((rdf:rest*)/rdf:first) ?level .\n      FILTER ( ( ! ISIRI( ?level ) || NOT EXISTS {\n        ?owner ((sh:property|idx:property|(idx:externalSource/idx:column))/idx:field) ?level .\n      }\n      ) )\n      BIND( \"hierarchyLevelUnknown\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( CONCAT( \"Hierarchy level \" , STR( ?level ) , \" is not a field bound in the same scope.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      FILTER ( ( ISLITERAL( ?hierarchy ) || COALESCE( ISLITERAL( ?levels ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) )\n      BIND( \"hierarchyNotList\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( \"idx:facetHierarchy must be an RDF list, or a resource whose idx:levels is one.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape (idx:nested?) ?owner .\n      ?owner idx:facetHierarchy ?hierarchy .\n      FILTER ( ! ISLITERAL( ?hierarchy ) )\n      OPTIONAL {\n        ?hierarchy idx:levels ?levels .\n      }\n      BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n      FILTER ( ! ISLITERAL( ?list ) )\n      FILTER ( NOT EXISTS {\n        ?list (rdf:rest/rdf:first) ?secondLevel .\n      }\n      )\n      BIND( \"hierarchyTooShort\" AS ?rule )\n      BIND( ?owner AS ?focus )\n      BIND( \"A facet hierarchy needs at least two levels.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ISLITERAL( ?analyzer ) ) )\n      BIND( \"indexAnalyzerNotResource\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be an analyzer resource, not a literal.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?analyzer .\n      FILTER ( ( ( ?property IN ( text:analyzer , text:queryAnalyzer ) ) && ! ISLITERAL( ?analyzer ) ) )\n      FILTER ( NOT EXISTS {\n        ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?class .\n        FILTER ( ( ?class IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer , text:LocalizedAnalyzer , text:ConfigurableAnalyzer , text:GenericAnalyzer , text:DefinedAnalyzer ) ) )\n      }\n      )\n      BIND( \"indexAnalyzerTypeUnknown\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" names a resource with no text: analyzer class.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:indexId ?indexId .\n      ?otherIndex text:indexId ?indexId .\n      FILTER ( ( ?otherIndex != ?index ) )\n      BIND( \"indexIdRepeated\" AS ?rule )\n      BIND( ?otherIndex AS ?focus )\n      BIND( \"Another index has the same text:indexId; one dataset cannot hold both.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index ?property ?value .\n      FILTER ( ( ( ( ?property IN ( text:splitOnWhitespace , text:autoGeneratePhraseQueries , text:exposeConfig ) ) && ! ( ISLITERAL( ?value ) && ( DATATYPE( ?value ) = xsd:boolean ) ) ) || ( ( ?property = text:storeValues ) && ! ISLITERAL( ?value ) ) ) )\n      BIND( \"indexSettingNotBoolean\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be true or false.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      ?joinPath ((rdf:first|rdf:rest|sh:inversePath)*) ?pathNode .\n      ?pathNode ?pathProperty ?pathValue .\n      FILTER ( ( ( ?pathProperty IN ( sh:alternativePath , sh:zeroOrMorePath , sh:oneOrMorePath , sh:zeroOrOnePath ) ) || ( ( ?pathProperty = sh:inversePath ) && ! ISIRI( ?pathValue ) ) ) )\n      BIND( \"joinPathUnsupported\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"idx:joinPath takes predicates, inverse predicates and sequences of them only.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape idx:field ?legacy .\n      BIND( \"legacyShapeField\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"idx:field on a shape is the old form; bind the field with sh:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n      ?analyzer text:language ?language .\n      FILTER ( ! ISLITERAL( ?language ) )\n      BIND( \"localizedLanguageNotString\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"text:language must be a string such as \\\"en\\\".\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:maxFacetHits ?value .\n      FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n      BIND( \"maxFacetHitsNotInteger\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:maxFacetHits must be an integer.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field (idx:analyzer|idx:queryAnalyzer) ?analyzer .\n      ?analyzer ?property ?value .\n      FILTER ( ( ?property IN ( text:minGram , text:maxGram ) ) )\n      FILTER ( ( ! ISLITERAL( ?value ) || ( DATATYPE( ?value ) NOT IN ( xsd:integer , xsd:int , xsd:long , xsd:short , xsd:byte , xsd:nonNegativeInteger , xsd:positiveInteger ) ) ) )\n      BIND( \"nGramSettingNotInteger\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" must be an integer.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      ?shape idx:nested ?nested .\n      FILTER ( ISLITERAL( ?nested ) )\n      BIND( \"nestedNotResource\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"idx:nested must be a resource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      FILTER ( NOT EXISTS {\n        ?nested idx:externalSource ?source .\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?nested idx:property ?occurrence .\n      }\n      )\n      BIND( \"nestedPropertyMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block has no idx:property.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      FILTER ( ! ISLITERAL( ?nested ) )\n      FILTER ( NOT EXISTS {\n        ?nested (idx:joinPath|idx:externalSource) ?source .\n      }\n      )\n      BIND( \"nestedSourceMissing\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block needs idx:joinPath or idx:externalSource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/idx:nested) ?nested .\n      ?nested idx:joinPath ?joinPath .\n      ?nested idx:externalSource ?source .\n      BIND( \"nestedSourceRepeated\" AS ?rule )\n      BIND( ?nested AS ?focus )\n      BIND( \"The idx:nested block has both idx:joinPath and idx:externalSource.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:normalizer ?normalizer .\n      OPTIONAL {\n        ?field idx:fieldType ?fieldType .\n      }\n      FILTER ( ( COALESCE( ?fieldType , idx:TextField ) != idx:KeywordField ) )\n      BIND( \"normalizerNotKeyword\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"idx:normalizer is valid only on idx:KeywordField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n      ?field idx:fieldType idx:KeywordField .\n      ?field idx:normalizer ?normalizer .\n      FILTER ( ISLITERAL( ?normalizer ) )\n      BIND( \"normalizerNotResource\" AS ?rule )\n      BIND( ?field AS ?focus )\n      BIND( \"idx:normalizer must be an analyzer resource, not a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence ?property ?value .\n      FILTER ( ( ?property IN ( sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:property , sh:sparql , sh:closed ) ) )\n      BIND( \"occurrenceConstraintRejected\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( STR( ?property ) , \" is rejected on an occurrence.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      FILTER ( ! ISLITERAL( ?occurrence ) )\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n        FILTER ( ! ISLITERAL( ?field ) )\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?occurrence sh:node ?step .\n      }\n      )\n      BIND( \"occurrenceFieldMissing\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has no idx:field and is not a step.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence ?property ?value .\n      FILTER ( ( ?property IN ( idx:fieldName , idx:fieldType , idx:analyzer , idx:queryAnalyzer , idx:stored , idx:indexed , idx:facetable , idx:sortable , idx:multiValued , idx:defaultSearch , idx:joinPath , idx:nested , idx:path ) ) )\n      BIND( \"occurrenceHasFieldData\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( \"The occurrence carries \" , STR( ?property ) , \", which belongs on the field.\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      FILTER ( ISLITERAL( ?occurrence ) )\n      BIND( \"occurrenceNotResource\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"sh:property or idx:property is a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      ?occurrence sh:path ?path .\n      ?occurrence idx:self ?self .\n      BIND( \"pathAndSelf\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has both sh:path and idx:self.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:field ?field .\n      FILTER ( NOT EXISTS {\n        ?occurrence sh:path ?path .\n      }\n      )\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:self ?self .\n      }\n      )\n      BIND( \"pathMissing\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"The occurrence has neither sh:path nor idx:self.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?path ((rdf:first|rdf:rest|sh:inversePath|sh:alternativePath)*) ?pathNode .\n      ?pathNode (sh:zeroOrMorePath|sh:oneOrMorePath|sh:zeroOrOnePath) ?repeated .\n      BIND( \"pathUnsupported\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"sh:zeroOrMorePath, sh:oneOrMorePath and sh:zeroOrOnePath are rejected.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index text:splitOnWhitespace ?split .\n      FILTER ( ( ?split = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      FILTER ( NOT EXISTS {\n        ?index text:autoGeneratePhraseQueries ?phrases .\n        FILTER ( ( ?phrases = \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      }\n      )\n      BIND( \"phraseQueriesNeedWhitespaceSplit\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:autoGeneratePhraseQueries true, the default, needs text:splitOnWhitespace true.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n      ?occurrence idx:field ?field .\n      ?field idx:fieldType ?fieldType .\n      FILTER ( ( ?fieldType NOT IN ( idx:TextField , idx:KeywordField ) ) )\n      BIND( \"selfFieldType\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A field fed by idx:self must be idx:TextField or idx:KeywordField.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence idx:self ?self .\n      FILTER ( ! COALESCE( ( ISLITERAL( ?self ) && ( ?self = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) )\n      BIND( \"selfNotTrue\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"idx:self is written only as true.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ! ISLITERAL( ?shape ) )\n      FILTER ( NOT EXISTS {\n        ?shape (sh:property|idx:nested) ?member .\n      }\n      )\n      BIND( \"shapeEmpty\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"The shape has no sh:property or idx:nested.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ISLITERAL( ?shape ) )\n      BIND( \"shapeNotResource\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"A text:shapes item is a literal.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n      FILTER ( NOT EXISTS {\n        ?index text:shapes ?list .\n        ?list rdf:first ?anyShape .\n      }\n      )\n      BIND( \"shapesEmpty\" AS ?rule )\n      BIND( ?index AS ?focus )\n      BIND( \"text:shapes is missing or an empty list.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node .\n      ?occurrence ?property ?value .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( EXISTS {\n        ?node (sh:property/idx:field) ?innerField .\n      }\n      )\n      FILTER ( ( ?property IN ( sh:class , sh:datatype , sh:nodeKind , sh:in , sh:pattern , sh:flags , sh:minLength , sh:maxLength , sh:languageIn , sh:minInclusive , sh:maxInclusive , sh:minExclusive , sh:maxExclusive , sh:and , sh:or , sh:not , sh:xone , sh:hasValue , sh:minCount , sh:maxCount , sh:uniqueLang , sh:qualifiedValueShape , sh:qualifiedMinCount , sh:qualifiedMaxCount , sh:qualifiedValueShapesDisjoint , sh:equals , sh:disjoint , sh:lessThan , sh:lessThanOrEquals , sh:sparql , sh:closed ) ) )\n      BIND( \"stepConstraint\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( CONCAT( \"A step takes only sh:path and sh:node; it carries \" , STR( ?property ) , \".\" ) AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node .\n      ?occurrence idx:self ?self .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( EXISTS {\n        ?node (sh:property/idx:field) ?innerField .\n      }\n      )\n      BIND( \"stepHasSelf\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A step follows its sh:path; put idx:self on a sh:property inside its sh:node shape.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n      ?occurrence sh:path ?path .\n      ?occurrence sh:node ?node1 .\n      ?occurrence sh:node ?node2 .\n      FILTER ( NOT EXISTS {\n        ?occurrence idx:field ?field .\n      }\n      )\n      FILTER ( ( ?node1 != ?node2 ) )\n      FILTER ( EXISTS {\n        ?occurrence (sh:node/sh:property/idx:field) ?innerField .\n      }\n      )\n      BIND( \"stepNodeNotSingle\" AS ?rule )\n      BIND( ?occurrence AS ?focus )\n      BIND( \"A step must have exactly one sh:node shape.\" AS ?detail )\n    }\n  }\n  UNION {\n    SELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n      ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n      FILTER ( ! ISLITERAL( ?shape ) )\n      FILTER ( NOT EXISTS {\n        ?shape sh:targetClass ?class .\n        FILTER ( ! ISLITERAL( ?class ) )\n      }\n      )\n      BIND( \"targetClassMissing\" AS ?rule )\n      BIND( ?shape AS ?focus )\n      BIND( \"The shape has no sh:targetClass.\" AS ?detail )\n    }\n  }\n}\nORDER BY ASC ( ?index ) ASC ( ?rule ) ASC ( STR( ?focus ) )"
    },
-   "textHash": "sha256-7501de7c055404da0a6a9650365cfd1db18d1e03a3220c68e9fc3229b94fd2a6"
+   "textHash": "sha256-5c4285710df43c6c84a93d61bf27d67dca802011a0f6bc8723bc69a26b743e56"
   },
   "check-directory-missing": {
    "description": "The index has no text:directory. Enforced at load by ShaclTextIndexAssembler.open in the Kurrawong/jena fork.",
@@ -293,11 +293,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6f697b77ebb941ff8012be28c7b8b65a",
-   "sourceVersion": "urn:sqlib:query-version:7dae54c2b6e340b3a7d30673a03d1bf4",
+   "sourceQuery": "urn:sqlib:query:4e079b9c5b274e199249500c856069cd",
+   "sourceVersion": "urn:sqlib:query-version:49e152d5aaa74523aa95bf0ad2d2dfef",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -333,11 +333,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:fb59b40d1c4042dd821e6faef6063c9c",
-   "sourceVersion": "urn:sqlib:query-version:9e2a2bbcc46e4ff6a4bf1ffbc988923b",
+   "sourceQuery": "urn:sqlib:query:7df91ce9e26e4fe39773b0ac74db8fe9",
+   "sourceVersion": "urn:sqlib:query-version:b315495e3efe493ca0d00cdb4c145685",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -373,11 +373,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:759959944f81411799cfdd91e15245cf",
-   "sourceVersion": "urn:sqlib:query-version:cd136b6bba66494785a32ea38a7de4b4",
+   "sourceQuery": "urn:sqlib:query:0e4e0cca297045018de1d4263542018c",
+   "sourceVersion": "urn:sqlib:query-version:98c8c8e912fc4133ae6e52db899ab884",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -417,11 +417,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:2a9a686e833e42bea569937fdf7cbe52",
-   "sourceVersion": "urn:sqlib:query-version:c9905f2229f6485380dbaad78a4a0724",
+   "sourceQuery": "urn:sqlib:query:39709f0edd9b4a8a926fcebc28ab1533",
+   "sourceVersion": "urn:sqlib:query-version:a61e67c565e646b7a1595fafce752097",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -461,11 +461,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:dfc3a43dc43d4810a214fe20f4cc4d36",
-   "sourceVersion": "urn:sqlib:query-version:bdad17dbc6e840f5871b2e0bdd4bfc1b",
+   "sourceQuery": "urn:sqlib:query:a652937f07f6408d9ee7b3acfe0865d1",
+   "sourceVersion": "urn:sqlib:query-version:c856807f2d214a1d8f446ec9e84e6a96",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -505,11 +505,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f329c98217d6419fb1a4995e90351ca6",
-   "sourceVersion": "urn:sqlib:query-version:4506372a2e19483c8af0eb5b3c5a0ffa",
+   "sourceQuery": "urn:sqlib:query:52e3828200ea43b5a1b1a0b1c3cd0043",
+   "sourceVersion": "urn:sqlib:query-version:6ace0836f85b4e41bd04e7ed57172050",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -549,11 +549,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f31ee10211474f659809486914b5b68b",
-   "sourceVersion": "urn:sqlib:query-version:1747e5603db14c8f9210d82bf8b3b641",
+   "sourceQuery": "urn:sqlib:query:a229493d4f12495d89dcb915784583cd",
+   "sourceVersion": "urn:sqlib:query-version:76e94a7cf6c6432cb5b28ea40243ac4d",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -593,11 +593,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:ed3bf3703ac64b0db61c6dc7aeb68955",
-   "sourceVersion": "urn:sqlib:query-version:fd5d8d6aedb64f3cbb94a200a6590dbc",
+   "sourceQuery": "urn:sqlib:query:6b57fa8602424b0fb0fa3aef3485651a",
+   "sourceVersion": "urn:sqlib:query-version:653f2f8828af4eceaa37c7e118e4f147",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -637,11 +637,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:2979b778760f4541b3bc7f7838d77a81",
-   "sourceVersion": "urn:sqlib:query-version:a574b4c0ad3743f29c2fb85cb9f462b6",
+   "sourceQuery": "urn:sqlib:query:5dcc3bf5bd2b47f8baf259245e6c3e54",
+   "sourceVersion": "urn:sqlib:query-version:2abc9cb65af443ed87cd5a710eb50bdd",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -681,11 +681,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:acc2aa0bcb574116b6c8f3bd8384dbee",
-   "sourceVersion": "urn:sqlib:query-version:5a1e4b5ca3bd47c0ba7f99631103262f",
+   "sourceQuery": "urn:sqlib:query:1f83af54139b4102b0fb9156a60e6114",
+   "sourceVersion": "urn:sqlib:query-version:d7d97656d0144d44b468ca55af6a8e25",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -729,11 +729,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:68fddd35b5a54ac0843f2fa11e09b456",
-   "sourceVersion": "urn:sqlib:query-version:e626d4b752ca4c7190f3f414ba8c8948",
+   "sourceQuery": "urn:sqlib:query:eac147fcce9f4591848eed518abbeb24",
+   "sourceVersion": "urn:sqlib:query-version:f8b8bddbf3984fe8a311c3195113634a",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -777,11 +777,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:a9cdc44150c449b8ac5ac682a342d56b",
-   "sourceVersion": "urn:sqlib:query-version:7b9b9b2e22c84d42a41d4123666d4ec0",
+   "sourceQuery": "urn:sqlib:query:bc9dfde1630345ca83504d32aa3d76c8",
+   "sourceVersion": "urn:sqlib:query-version:6118174fc071404a9bfd200328577214",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -825,11 +825,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:56cf3344ee5d45b8902a1ce7050d3c18",
-   "sourceVersion": "urn:sqlib:query-version:88f50699314943ec86f66333463efbc3",
+   "sourceQuery": "urn:sqlib:query:8f9710de57304ce5b457032ac9a0be14",
+   "sourceVersion": "urn:sqlib:query-version:6f98c5dd9f024cedbdd3aee87f3a4920",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -873,11 +873,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:21294ff119084900874a07f4c80548d1",
-   "sourceVersion": "urn:sqlib:query-version:78f1641597314e94a49b656f2cd00dec",
+   "sourceQuery": "urn:sqlib:query:94b729a63e2c48228a37661b6fd0be7e",
+   "sourceVersion": "urn:sqlib:query-version:cdc1f4bd7f2e485496a2f414ab253081",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -921,11 +921,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:669a971af89d4712b7304cfced2fb0bf",
-   "sourceVersion": "urn:sqlib:query-version:fb771f428058497db53459e819f13577",
+   "sourceQuery": "urn:sqlib:query:6834ff88de79487086f1366f08231b13",
+   "sourceVersion": "urn:sqlib:query-version:f8e55c2f4c7741c09158c44b320cb059",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -965,11 +965,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:3812be3f909745ddb0aa1011e31284b6",
-   "sourceVersion": "urn:sqlib:query-version:240acf46380d432886045c499da65ae2",
+   "sourceQuery": "urn:sqlib:query:d6a78f7980d84d90aef8a24673df1e7b",
+   "sourceVersion": "urn:sqlib:query-version:f565fb4370db46e9a69721b5eb883212",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1009,11 +1009,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:5fc5858097444a25b530c7d7f708565d",
-   "sourceVersion": "urn:sqlib:query-version:deb0f8ec07114a23aed4acb7481c9c18",
+   "sourceQuery": "urn:sqlib:query:7aa48c1d235e499192c1f91f077ec9ee",
+   "sourceVersion": "urn:sqlib:query-version:5cecc602f0e94041b266c8d52f8ed7f4",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -1049,11 +1049,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f68c6ce0536344d18d1bf650f2d789ba",
-   "sourceVersion": "urn:sqlib:query-version:ca60d7f23e114fffb2b70f185358c793",
+   "sourceQuery": "urn:sqlib:query:1ad5cb52ddd14bd58039cf2401763724",
+   "sourceVersion": "urn:sqlib:query-version:93f80d98d7dc4d9d9d261758cbf805e3",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -1089,11 +1089,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d18f6ada8afd4da29995a2749b8c3500",
-   "sourceVersion": "urn:sqlib:query-version:e4a7f4f4313b44b280d21e1a609c7fc1",
+   "sourceQuery": "urn:sqlib:query:54d9b45ed18345c9ba9cc6bd54d620da",
+   "sourceVersion": "urn:sqlib:query-version:d1ca206afbe9428893dd330e6ff5dda5",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -1129,11 +1129,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:23f35496b95a4b87a3df180f7fadf531",
-   "sourceVersion": "urn:sqlib:query-version:86c107f1f48747b39326aaf16462da46",
+   "sourceQuery": "urn:sqlib:query:ce858bb7df1a44f89dcc3266e18f304a",
+   "sourceVersion": "urn:sqlib:query-version:75714c88a81c4c77a71ab4fa30631c63",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -1173,11 +1173,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:84006f609d0648b99a8838def5230046",
-   "sourceVersion": "urn:sqlib:query-version:702b374289b140f4a95968669cc3dab9",
+   "sourceQuery": "urn:sqlib:query:ba0a9da06ad94f359af65484ea18d0da",
+   "sourceVersion": "urn:sqlib:query-version:179821e1829e43a68dfefcaacff3dd5e",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1221,11 +1221,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:9d8a780d6b954bd2b648b16c570cde6e",
-   "sourceVersion": "urn:sqlib:query-version:3c3d94b9ff9241b0b7fc6a2c6c40f6df",
+   "sourceQuery": "urn:sqlib:query:f5669ffe3b164d8e8535505e92dfe34e",
+   "sourceVersion": "urn:sqlib:query-version:1302305f680542d79dce69af644a139f",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1269,11 +1269,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:82dcfa31292b4d9c8fb43736413c7e63",
-   "sourceVersion": "urn:sqlib:query-version:49c8903bbd6c4f96b80f3f83346ad278",
+   "sourceQuery": "urn:sqlib:query:4f9f4352d80e4f6bae9340f0a260e7a6",
+   "sourceVersion": "urn:sqlib:query-version:508912eaeb0d41e58f24bce599b9fab9",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -1317,11 +1317,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:4460ac6c0f944c5f8f1e55b1719a7ed7",
-   "sourceVersion": "urn:sqlib:query-version:70de50c680cb4be68e008c683d82c183",
+   "sourceQuery": "urn:sqlib:query:c8b68342f49b4a17bc46892359212e45",
+   "sourceVersion": "urn:sqlib:query-version:c475b00f278c4148bf439936383b360d",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -1361,11 +1361,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:5a1d7128a02949ca945648e5c016a016",
-   "sourceVersion": "urn:sqlib:query-version:af61fb1ccefd46b8bf01ea4de73cd814",
+   "sourceQuery": "urn:sqlib:query:ca7d7c346b76486a8fb0068f6810bc65",
+   "sourceVersion": "urn:sqlib:query-version:90131f7989604783a9d8cc3b5e7013b9",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -1413,11 +1413,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:7c7a696656ac4835a62e2c1f7a02ab25",
-   "sourceVersion": "urn:sqlib:query-version:9d84294b89f44fc596d3aeaef7067c57",
+   "sourceQuery": "urn:sqlib:query:13a14e0116e647a79d162a9da06405c5",
+   "sourceVersion": "urn:sqlib:query-version:704577af04c14549a45c15de28b9b222",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1457,11 +1457,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:a9f188d670154d4dba15eb0809dba0ef",
-   "sourceVersion": "urn:sqlib:query-version:859f7c802b66416b9ba83634a43f1d8d",
+   "sourceQuery": "urn:sqlib:query:137468672d26429a869c83d5104620f9",
+   "sourceVersion": "urn:sqlib:query-version:914105e21af5448da52e4462281f91bd",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1501,11 +1501,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:9329df0389144c799632f8f41732a553",
-   "sourceVersion": "urn:sqlib:query-version:6e170e888c9744fe90d4e403ee01d8d2",
+   "sourceQuery": "urn:sqlib:query:4f116f6d12204401a4c496ad2256a1fd",
+   "sourceVersion": "urn:sqlib:query-version:557238ca0889446da9c285f5ac4b1306",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1545,11 +1545,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:390066e9cc1a4e6297b1cb234dbda2a9",
-   "sourceVersion": "urn:sqlib:query-version:ffe25c9d850d4617b38541ce441ded91",
+   "sourceQuery": "urn:sqlib:query:6544a1c1127f413ca6403c5276a7c06d",
+   "sourceVersion": "urn:sqlib:query-version:093333cabc6a462199defc4ce8cbda6c",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -1589,11 +1589,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:2ba319f5ab604d99aa1e65aa5745e324",
-   "sourceVersion": "urn:sqlib:query-version:6d334528d57f47d2add9149efa310576",
+   "sourceQuery": "urn:sqlib:query:6d0118b889914f06ae7d52170812b76f",
+   "sourceVersion": "urn:sqlib:query-version:04beffe78ee84d4f91e127012df318bf",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -1637,11 +1637,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:4a28c9aee8384fc283ac4ee8bd9b374a",
-   "sourceVersion": "urn:sqlib:query-version:f757d32a2c4d4884a8ba8643649501eb",
+   "sourceQuery": "urn:sqlib:query:e49b7bc1b1e24b5eab61bd56dde5fa67",
+   "sourceVersion": "urn:sqlib:query-version:2afef20856d04ad49a1ea145b6504881",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
    ],
    "template": {
     "prefixes": [
@@ -1685,11 +1685,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6fd05e2965744e14901af6467e33a748",
-   "sourceVersion": "urn:sqlib:query-version:878116e8a25a47be8ffffff2b3a8faeb",
+   "sourceQuery": "urn:sqlib:query:34085de1e6144a9cb96c01662f4f3591",
+   "sourceVersion": "urn:sqlib:query-version:4709910fd2894d6eb767efb52f8674ad",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -1733,11 +1733,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:3b728d1eee63462294fe4735170f8d48",
-   "sourceVersion": "urn:sqlib:query-version:f17765ee3b0648aea72ac45402a4f603",
+   "sourceQuery": "urn:sqlib:query:2df7b36d61f04afcae8f8d618d502eb3",
+   "sourceVersion": "urn:sqlib:query-version:88bb4eabfb4748c6a04e1fbc7548a8b8",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -1781,11 +1781,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:4db71ecfe2e842b2bd9d659b3761528f",
-   "sourceVersion": "urn:sqlib:query-version:9f00c701cd1d4a7c819d096f4cb73ba3",
+   "sourceQuery": "urn:sqlib:query:06287added53412b8dcbd8d645471b33",
+   "sourceVersion": "urn:sqlib:query-version:3347220f296b4d20b8bf486725d4982a",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -1815,9 +1815,9 @@
       ]
      }
     ],
-    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence ?property ?value .\n  FILTER ( ( ?property IN ( idx:fieldName , idx:fieldType , idx:analyzer , idx:queryAnalyzer , idx:stored , idx:indexed , idx:facetable , idx:sortable , idx:multiValued , idx:defaultSearch , idx:storeLiteralMetadata , idx:joinPath , idx:nested , idx:path ) ) )\n  BIND( \"occurrenceHasFieldData\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( CONCAT( \"The occurrence carries \" , STR( ?property ) , \", which belongs on the field.\" ) AS ?detail )\n}"
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/idx:property))) ?occurrence .\n  ?occurrence idx:field ?field .\n  ?occurrence ?property ?value .\n  FILTER ( ( ?property IN ( idx:fieldName , idx:fieldType , idx:analyzer , idx:queryAnalyzer , idx:stored , idx:indexed , idx:facetable , idx:sortable , idx:multiValued , idx:defaultSearch , idx:joinPath , idx:nested , idx:path ) ) )\n  BIND( \"occurrenceHasFieldData\" AS ?rule )\n  BIND( ?occurrence AS ?focus )\n  BIND( CONCAT( \"The occurrence carries \" , STR( ?property ) , \", which belongs on the field.\" ) AS ?detail )\n}"
    },
-   "textHash": "sha256-955cc6ed08d0d73bb683cd672409f9a5acf767cca25277fed1b2de16088e1dd0"
+   "textHash": "sha256-4053ea43e980cc0a8c776493b6c4f00217f6f8d62db624630195cb4a91d0fa06"
   },
   "check-occurrence-not-resource": {
    "description": "sh:property or idx:property is a literal. Enforced at load by ShaclIndexAssembler.parseRootOccurrences, parseNestedDefs in the Kurrawong/jena fork.",
@@ -1829,11 +1829,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d1e786da637540fc94d45c2223fd2ee1",
-   "sourceVersion": "urn:sqlib:query-version:fffbcfc86fbf443381b69e1854ccb017",
+   "sourceQuery": "urn:sqlib:query:6b4508ce5f4349cd9a814efea2ed7c3f",
+   "sourceVersion": "urn:sqlib:query-version:f7bdbf1bc8cd4efd9c3ced9e88ad7a97",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -1877,11 +1877,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:848f06a36ce04e3db3c56dac048ca1c4",
-   "sourceVersion": "urn:sqlib:query-version:436bb41c42a446658b2a668662a23bec",
+   "sourceQuery": "urn:sqlib:query:fcab35fb3ebb4add8bc9cb0d5fecc2cd",
+   "sourceVersion": "urn:sqlib:query-version:2867e81d3bfd4f62a0282277abb9b054",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -1925,11 +1925,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:c5f6b078b36841cb8fbc3cd1eb044c1d",
-   "sourceVersion": "urn:sqlib:query-version:d256b02d507d4be28a2a5c394f5d6193",
+   "sourceQuery": "urn:sqlib:query:ba953fe9ca1f44ad85886fdb5c3be505",
+   "sourceVersion": "urn:sqlib:query-version:ed0e085a47494abfafd93759916df497",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -1973,11 +1973,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:6716a99ff78643e29f3d8c5c4e10dbaa",
-   "sourceVersion": "urn:sqlib:query-version:daf3855879014689b6041af891e95dbb",
+   "sourceQuery": "urn:sqlib:query:a832a521e46e44e8b64e84648bf223e8",
+   "sourceVersion": "urn:sqlib:query-version:4e3f605e07d3420498ca3aace7596117",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -2021,11 +2021,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:85e36177405544ca854ef017fd950716",
-   "sourceVersion": "urn:sqlib:query-version:f58d8b106c5244d99f9b922aace8f5c9",
+   "sourceQuery": "urn:sqlib:query:1f618bd4dbf642f0800737723f555c6b",
+   "sourceVersion": "urn:sqlib:query-version:2660638c125e4c77b339a343a6ba276e",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -2061,11 +2061,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:9a036ecef62d4bbfb6620d9b082244d2",
-   "sourceVersion": "urn:sqlib:query-version:a3a4dd5bb4184ff6a84870f100d4b6f9",
+   "sourceQuery": "urn:sqlib:query:7d4392c4bdd8417b9862f4cf3a586a19",
+   "sourceVersion": "urn:sqlib:query-version:8d1f363db11e4697bc0d44bd9fd1af1d",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -2109,11 +2109,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:36d2260af27c42099a6e156b39be284a",
-   "sourceVersion": "urn:sqlib:query-version:28ba3d88f25b4067884d7140d220d8a1",
+   "sourceQuery": "urn:sqlib:query:b5614f09beaa497a8c18415ae128e377",
+   "sourceVersion": "urn:sqlib:query-version:a58a8b48d64841018f60e0bc49cdcda7",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -2157,11 +2157,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:29e0a28cd8b24f3182bfc649478f00e7",
-   "sourceVersion": "urn:sqlib:query-version:4412ef11ccf34783a4ce22513a94ce22",
+   "sourceQuery": "urn:sqlib:query:8439e378940048c9970aaa6339f79c4d",
+   "sourceVersion": "urn:sqlib:query-version:42891cf8d6d94b418e67369f13be1a88",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -2205,11 +2205,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:d84a0916c1d64e2784aa27836b62424e",
-   "sourceVersion": "urn:sqlib:query-version:d42f5ca1f0ac49e48180a898c83cac96",
+   "sourceQuery": "urn:sqlib:query:c658b3d730414d008b6c8c9fbf2d1593",
+   "sourceVersion": "urn:sqlib:query-version:ba9d81ff8d3b482b978048175152a48e",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -2245,11 +2245,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:bb2c19b4216e4853923513ba4e890c91",
-   "sourceVersion": "urn:sqlib:query-version:6a549b3f18334cfd80fdeeeafbb86ec7",
+   "sourceQuery": "urn:sqlib:query:84ffca3fe71d434c8a30305c2cedfdb9",
+   "sourceVersion": "urn:sqlib:query-version:331f2d5f1e8541228e7a9ac7dd2435df",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:8342fc6869c84e7aa6afcdc1d9de6b9c"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
    ],
    "template": {
     "prefixes": [
@@ -2285,11 +2285,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:494538bd19434f8c8e05ec6404de97cd",
-   "sourceVersion": "urn:sqlib:query-version:de210a63eab149aaabea6c32886ad6f9",
+   "sourceQuery": "urn:sqlib:query:932dd8a433f64976b0290c527221406c",
+   "sourceVersion": "urn:sqlib:query-version:3b1f3e140a114ea98fa93541db9a2601",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -2333,11 +2333,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:7b8731d669f44fbc8ebc9f2972c6cb9e",
-   "sourceVersion": "urn:sqlib:query-version:be729da7da704d558e5d422ece99e656",
+   "sourceQuery": "urn:sqlib:query:175d31013e59474c821c0058367a5f41",
+   "sourceVersion": "urn:sqlib:query-version:61ee0c34d2b14a46a88898dc50e2cd10",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -2381,11 +2381,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:0334dcaa1fa740d182e0bcdf918ed958",
-   "sourceVersion": "urn:sqlib:query-version:c97805824016473996701011591777f2",
+   "sourceQuery": "urn:sqlib:query:3404a355bde648aaa92d513a06c4ebbd",
+   "sourceVersion": "urn:sqlib:query-version:104d5a262be74eaeadb73713aba1f985",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:6db2db2986b54ecf90058198801b2513"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
    ],
    "template": {
     "prefixes": [
@@ -2429,11 +2429,11 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:cd5a88baaaba4c9badd56c1299cb3221",
-   "sourceVersion": "urn:sqlib:query-version:be266b18462b42e2ba7fb5a121ad9242",
+   "sourceQuery": "urn:sqlib:query:cbcb659f0fed498687da2ae4eb9f40d2",
+   "sourceVersion": "urn:sqlib:query-version:614b815bc9ad471987e12d06dbc38041",
    "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:414b4632ffbf4014bacf8d6cb9ca1024"
+    "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
+    "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
    ],
    "template": {
     "prefixes": [
@@ -2463,54 +2463,6 @@
    },
    "textHash": "sha256-dc1cd60700a982f41320ceda31eaab2ceda7afbe238fe43b5c75441069269d38"
   },
-  "check-temporal-metadata-missing": {
-   "description": "A temporal field lacks idx:storeLiteralMetadata true. Enforced at load by ShaclIndexMapping.validateLiteralMetadataRequirements in the Kurrawong/jena fork.",
-   "inferredInputs": [
-    [
-     "index"
-    ]
-   ],
-   "limitParameters": [],
-   "offsetParameters": [],
-   "queryType": "SELECT",
-   "sourceQuery": "urn:sqlib:query:f0668f99570f428fabe6ab81bca6a5d6",
-   "sourceVersion": "urn:sqlib:query-version:30283973be9a448faa007adc4b3a2ae4",
-   "tags": [
-    "urn:sqlib:tag:9112310708c1462eb0bf5e7750c9fd18",
-    "urn:sqlib:tag:fb541dd693d54e4e8bd710c4230e2a36"
-   ],
-   "template": {
-    "prefixes": [
-     [
-      "rdf",
-      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-     ],
-     [
-      "text",
-      "http://jena.apache.org/text#"
-     ],
-     [
-      "sh",
-      "http://www.w3.org/ns/shacl#"
-     ],
-     [
-      "idx",
-      "urn:jena:lucene:index#"
-     ]
-    ],
-    "slots": [
-     {
-      "end": 291,
-      "start": 234,
-      "vars": [
-       "index"
-      ]
-     }
-    ],
-    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first/(sh:property|(idx:nested/(idx:property|(idx:externalSource/idx:column))))/idx:field) ?field .\n  ?field idx:fieldType ?fieldType .\n  FILTER ( ( ?fieldType IN ( idx:TemporalField , idx:DateField , idx:DateTimeField ) ) )\n  FILTER ( NOT EXISTS {\n    ?field idx:storeLiteralMetadata \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n  }\n  )\n  BIND( \"temporalMetadataMissing\" AS ?rule )\n  BIND( ?field AS ?focus )\n  BIND( \"A temporal field needs idx:storeLiteralMetadata true.\" AS ?detail )\n}"
-   },
-   "textHash": "sha256-dc02b5b8c5fd51c1e0788bee644223cccc287b9b8d93ee3a0b0c0f6df99c8f49"
-  },
   "export-assembler": {
    "description": "A whole Fuseki configuration file for the index.",
    "inferredInputs": [
@@ -2533,8 +2485,8 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "CONSTRUCT",
-   "sourceQuery": "urn:sqlib:query:c39c2ea7661b4829bd0d90fe665e9fd6",
-   "sourceVersion": "urn:sqlib:query-version:68fdacc70c704d25a8bd88a2820b3dd9",
+   "sourceQuery": "urn:sqlib:query:9112ed7a5d684b91beded64dffed44c0",
+   "sourceVersion": "urn:sqlib:query-version:5d0c6db4f5d140438a598155dfc1c219",
    "template": {
     "prefixes": [
      [
@@ -2617,8 +2569,8 @@
    "limitParameters": [],
    "offsetParameters": [],
    "queryType": "CONSTRUCT",
-   "sourceQuery": "urn:sqlib:query:cc35701698e147478c922a6b8b97ea91",
-   "sourceVersion": "urn:sqlib:query-version:3c973032a2cb469db97a68d2a548f284",
+   "sourceQuery": "urn:sqlib:query:96c266fb46524999a5310147b153546a",
+   "sourceVersion": "urn:sqlib:query-version:d9ca898fdd824478a270150d22ebe7c5",
    "template": {
     "prefixes": [
      [
@@ -2662,8 +2614,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:178ac3e0431f417589ac4fa8a2ab1134",
-   "sourceVersion": "urn:sqlib:query-version:3cf7dea61d5d449995941e5079abf030",
+   "sourceQuery": "urn:sqlib:query:428b05bad8a74d349669d11667d89af6",
+   "sourceVersion": "urn:sqlib:query-version:c5ff12baa9de44daa92a3d673125b068",
    "template": {
     "prefixes": [
      [
@@ -2718,8 +2670,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:db65e7cb4fd74f389dc599525067929a",
-   "sourceVersion": "urn:sqlib:query-version:cfb5f2789257422c99dec4a6e05d2b7c",
+   "sourceQuery": "urn:sqlib:query:003a2d792b104c71b3b20704158c621a",
+   "sourceVersion": "urn:sqlib:query-version:61220627d44e42a1bd3ea539debfea2b",
    "template": {
     "prefixes": [
      [
@@ -2816,8 +2768,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:ce6702a43813426cb014ed4ad71ae8aa",
-   "sourceVersion": "urn:sqlib:query-version:e2ff7cfaf4794e58a0bdf83c14a5a21a",
+   "sourceQuery": "urn:sqlib:query:b4d37c05ea5d4094acb2665407111c0f",
+   "sourceVersion": "urn:sqlib:query-version:b19724c05c944b739d825c57522b5f1e",
    "template": {
     "prefixes": [
      [
@@ -2872,8 +2824,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:4d50dd4bbeb54dc09d9c728e6d93747c",
-   "sourceVersion": "urn:sqlib:query-version:f315deaedb1e4fe1989d7f03ed9b47c1",
+   "sourceQuery": "urn:sqlib:query:a32e6022b8204210abc30f9b183f61c6",
+   "sourceVersion": "urn:sqlib:query-version:bfb36eff9a254425a6534b375c3117ac",
    "template": {
     "prefixes": [
      [
@@ -2951,8 +2903,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:8a4f4d1d40f848498be1f5de128c6248",
-   "sourceVersion": "urn:sqlib:query-version:de6143c779af4fbc8c934df7fff1c81c",
+   "sourceQuery": "urn:sqlib:query:213e7479619f4be486577de83c7fe83c",
+   "sourceVersion": "urn:sqlib:query-version:4595cff416724daf927b78424d921344",
    "template": {
     "prefixes": [
      [
@@ -3086,8 +3038,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:fd421366d84d447ea55faf0bb9defe79",
-   "sourceVersion": "urn:sqlib:query-version:12422de666a844dd98140809417a8b70",
+   "sourceQuery": "urn:sqlib:query:fd0b09de68454f4a8e5d198500291f90",
+   "sourceVersion": "urn:sqlib:query-version:25cc55f17c844174868a95cf1885bec1",
    "template": {
     "prefixes": [
      [
@@ -3185,8 +3137,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:e057ad0f14374016b061eb4caf70a11a",
-   "sourceVersion": "urn:sqlib:query-version:8ecfbaf84e2044d086a674c73fc2f887",
+   "sourceQuery": "urn:sqlib:query:c8da245c4d484babafac296538b1a420",
+   "sourceVersion": "urn:sqlib:query-version:0286468a47794110b0fdc23972f76829",
    "template": {
     "prefixes": [
      [
@@ -3299,9 +3251,6 @@
      "defaultSearch"
     ],
     [
-     "storeLiteralMetadata"
-    ],
-    [
      "analyzer"
     ],
     [
@@ -3313,8 +3262,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:124f1437f7a34d83a218548550026285",
-   "sourceVersion": "urn:sqlib:query-version:feee5f0d03994bf485812e1b43197471",
+   "sourceQuery": "urn:sqlib:query:593a352f4cd74000b0719734411bc874",
+   "sourceVersion": "urn:sqlib:query-version:e477f5ea26664bd294cdb2aed0f5ada6",
    "template": {
     "prefixes": [
      [
@@ -3328,100 +3277,93 @@
     ],
     "slots": [
      {
-      "end": 1649,
-      "start": 1592,
+      "end": 1591,
+      "start": 1534,
       "vars": [
        "field"
       ]
      },
      {
-      "end": 1717,
-      "start": 1652,
+      "end": 1659,
+      "start": 1594,
       "vars": [
        "fieldName"
       ]
      },
      {
-      "end": 1785,
-      "start": 1720,
+      "end": 1727,
+      "start": 1662,
       "vars": [
        "fieldType"
       ]
      },
      {
-      "end": 1847,
-      "start": 1788,
+      "end": 1789,
+      "start": 1730,
       "vars": [
        "stored"
       ]
      },
      {
-      "end": 1911,
-      "start": 1850,
+      "end": 1853,
+      "start": 1792,
       "vars": [
        "indexed"
       ]
      },
      {
-      "end": 1979,
-      "start": 1914,
+      "end": 1921,
+      "start": 1856,
       "vars": [
        "facetable"
       ]
      },
      {
-      "end": 2045,
-      "start": 1982,
+      "end": 1987,
+      "start": 1924,
       "vars": [
        "sortable"
       ]
      },
      {
-      "end": 2117,
-      "start": 2048,
+      "end": 2059,
+      "start": 1990,
       "vars": [
        "multiValued"
       ]
      },
      {
-      "end": 2193,
-      "start": 2120,
+      "end": 2135,
+      "start": 2062,
       "vars": [
        "defaultSearch"
       ]
      },
      {
-      "end": 2283,
-      "start": 2196,
-      "vars": [
-       "storeLiteralMetadata"
-      ]
-     },
-     {
-      "end": 2350,
-      "start": 2286,
+      "end": 2201,
+      "start": 2138,
       "vars": [
        "analyzer"
       ]
      },
      {
-      "end": 2427,
-      "start": 2353,
+      "end": 2278,
+      "start": 2204,
       "vars": [
        "queryAnalyzer"
       ]
      },
      {
-      "end": 2498,
-      "start": 2430,
+      "end": 2349,
+      "start": 2281,
       "vars": [
        "normalizer"
       ]
      }
     ],
-    "text": "PREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?field idx:fieldName ?oldName .\n  ?field idx:fieldType ?oldType .\n  ?field idx:stored ?oldStored .\n  ?field idx:indexed ?oldIndexed .\n  ?field idx:facetable ?oldFacetable .\n  ?field idx:sortable ?oldSortable .\n  ?field idx:multiValued ?oldMultiValued .\n  ?field idx:defaultSearch ?oldDefaultSearch .\n  ?field idx:storeLiteralMetadata ?oldStoreLiteralMetadata .\n  ?field idx:analyzer ?oldAnalyzer .\n  ?field idx:queryAnalyzer ?oldQueryAnalyzer .\n  ?field idx:normalizer ?oldNormalizer .\n  ?oldAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldAnalyzerClass .\n  ?oldQueryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldQueryAnalyzerClass .\n  ?oldNormalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldNormalizerClass .\n}\nINSERT {\n  ?field idx:fieldName ?fieldName .\n  ?field idx:fieldType ?fieldType .\n  ?field idx:stored ?stored .\n  ?field idx:indexed ?indexed .\n  ?field idx:facetable ?facetable .\n  ?field idx:sortable ?sortable .\n  ?field idx:multiValued ?multiValued .\n  ?field idx:defaultSearch ?defaultSearch .\n  ?field idx:storeLiteralMetadata ?storeLiteralMetadata .\n  ?field idx:analyzer ?analyzerNode .\n  ?field idx:queryAnalyzer ?queryAnalyzerNode .\n  ?field idx:normalizer ?normalizerNode .\n  ?analyzerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?analyzer .\n  ?queryAnalyzerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?queryAnalyzer .\n  ?normalizerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?normalizer .\n}\nWHERE {\n  VALUES ?field {\n    <urn:sqlib:template-slot:0:field>\n  }\n  VALUES ?fieldName {\n    <urn:sqlib:template-slot:1:fieldName>\n  }\n  VALUES ?fieldType {\n    <urn:sqlib:template-slot:2:fieldType>\n  }\n  VALUES ?stored {\n    <urn:sqlib:template-slot:3:stored>\n  }\n  VALUES ?indexed {\n    <urn:sqlib:template-slot:4:indexed>\n  }\n  VALUES ?facetable {\n    <urn:sqlib:template-slot:5:facetable>\n  }\n  VALUES ?sortable {\n    <urn:sqlib:template-slot:6:sortable>\n  }\n  VALUES ?multiValued {\n    <urn:sqlib:template-slot:7:multiValued>\n  }\n  VALUES ?defaultSearch {\n    <urn:sqlib:template-slot:8:defaultSearch>\n  }\n  VALUES ?storeLiteralMetadata {\n    <urn:sqlib:template-slot:9:storeLiteralMetadata>\n  }\n  VALUES ?analyzer {\n    <urn:sqlib:template-slot:10:analyzer>\n  }\n  VALUES ?queryAnalyzer {\n    <urn:sqlib:template-slot:11:queryAnalyzer>\n  }\n  VALUES ?normalizer {\n    <urn:sqlib:template-slot:12:normalizer>\n  }\n  OPTIONAL {\n    ?field idx:fieldName ?oldName .\n  }\n  OPTIONAL {\n    ?field idx:fieldType ?oldType .\n  }\n  OPTIONAL {\n    ?field idx:stored ?oldStored .\n  }\n  OPTIONAL {\n    ?field idx:indexed ?oldIndexed .\n  }\n  OPTIONAL {\n    ?field idx:facetable ?oldFacetable .\n  }\n  OPTIONAL {\n    ?field idx:sortable ?oldSortable .\n  }\n  OPTIONAL {\n    ?field idx:multiValued ?oldMultiValued .\n  }\n  OPTIONAL {\n    ?field idx:defaultSearch ?oldDefaultSearch .\n  }\n  OPTIONAL {\n    ?field idx:storeLiteralMetadata ?oldStoreLiteralMetadata .\n  }\n  OPTIONAL {\n    ?field idx:analyzer ?oldAnalyzer .\n    OPTIONAL {\n      ?oldAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:queryAnalyzer ?oldQueryAnalyzer .\n    OPTIONAL {\n      ?oldQueryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldQueryAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:normalizer ?oldNormalizer .\n    OPTIONAL {\n      ?oldNormalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldNormalizerClass .\n    }\n  }\n  BIND( IF( BOUND( ?analyzer ) , BNODE( ) , ?unbound ) AS ?analyzerNode )\n  BIND( IF( BOUND( ?queryAnalyzer ) , BNODE( ) , ?unbound ) AS ?queryAnalyzerNode )\n  BIND( IF( BOUND( ?normalizer ) , BNODE( ) , ?unbound ) AS ?normalizerNode )\n  BIND( COALESCE( ?fieldType , idx:TextField ) AS ?effectiveType )\n  BIND( COALESCE( ISIRI( ?field ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_fieldIri )\n  BIND( COALESCE( ( STRLEN( ?fieldName ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_fieldName )\n  BIND( ( ?effectiveType IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField ) ) AS ?ok_fieldType )\n  BIND( ( ( ?effectiveType != idx:TemporalField ) || COALESCE( ( ?storeLiteralMetadata = \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) AS ?ok_temporalMetadata )\n  BIND( ( ! BOUND( ?normalizer ) || ( ?effectiveType = idx:KeywordField ) ) AS ?ok_normalizerKeyword )\n  BIND( ( ( COALESCE( ( ?analyzer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) && COALESCE( ( ?queryAnalyzer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) && COALESCE( ( ?normalizer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) AS ?ok_analyzerKnown )\n  BIND( NOT EXISTS {\n    ?other idx:fieldName ?fieldName .\n    FILTER ( ( ?other != ?field ) )\n  }\n  AS ?ok_fieldNameFree )\n  BIND( ( ( ?effectiveType IN ( idx:TextField , idx:KeywordField ) ) || NOT EXISTS {\n    ?selfOccurrence idx:field ?field .\n    ?selfOccurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n  }\n  ) AS ?ok_selfBindable )\n  BIND( ( ( ( ( ( ( ( ?ok_fieldIri && ?ok_fieldName ) && ?ok_fieldType ) && ?ok_temporalMetadata ) && ?ok_normalizerKeyword ) && ?ok_analyzerKnown ) && ?ok_fieldNameFree ) && ?ok_selfBindable ) AS ?ok )\n  FILTER ( ?ok )\n}"
+    "text": "PREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nDELETE {\n  ?field idx:fieldName ?oldName .\n  ?field idx:fieldType ?oldType .\n  ?field idx:stored ?oldStored .\n  ?field idx:indexed ?oldIndexed .\n  ?field idx:facetable ?oldFacetable .\n  ?field idx:sortable ?oldSortable .\n  ?field idx:multiValued ?oldMultiValued .\n  ?field idx:defaultSearch ?oldDefaultSearch .\n  ?field idx:storeLiteralMetadata ?oldStoreLiteralMetadata .\n  ?field idx:analyzer ?oldAnalyzer .\n  ?field idx:queryAnalyzer ?oldQueryAnalyzer .\n  ?field idx:normalizer ?oldNormalizer .\n  ?oldAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldAnalyzerClass .\n  ?oldQueryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldQueryAnalyzerClass .\n  ?oldNormalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldNormalizerClass .\n}\nINSERT {\n  ?field idx:fieldName ?fieldName .\n  ?field idx:fieldType ?fieldType .\n  ?field idx:stored ?stored .\n  ?field idx:indexed ?indexed .\n  ?field idx:facetable ?facetable .\n  ?field idx:sortable ?sortable .\n  ?field idx:multiValued ?multiValued .\n  ?field idx:defaultSearch ?defaultSearch .\n  ?field idx:analyzer ?analyzerNode .\n  ?field idx:queryAnalyzer ?queryAnalyzerNode .\n  ?field idx:normalizer ?normalizerNode .\n  ?analyzerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?analyzer .\n  ?queryAnalyzerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?queryAnalyzer .\n  ?normalizerNode <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?normalizer .\n}\nWHERE {\n  VALUES ?field {\n    <urn:sqlib:template-slot:0:field>\n  }\n  VALUES ?fieldName {\n    <urn:sqlib:template-slot:1:fieldName>\n  }\n  VALUES ?fieldType {\n    <urn:sqlib:template-slot:2:fieldType>\n  }\n  VALUES ?stored {\n    <urn:sqlib:template-slot:3:stored>\n  }\n  VALUES ?indexed {\n    <urn:sqlib:template-slot:4:indexed>\n  }\n  VALUES ?facetable {\n    <urn:sqlib:template-slot:5:facetable>\n  }\n  VALUES ?sortable {\n    <urn:sqlib:template-slot:6:sortable>\n  }\n  VALUES ?multiValued {\n    <urn:sqlib:template-slot:7:multiValued>\n  }\n  VALUES ?defaultSearch {\n    <urn:sqlib:template-slot:8:defaultSearch>\n  }\n  VALUES ?analyzer {\n    <urn:sqlib:template-slot:9:analyzer>\n  }\n  VALUES ?queryAnalyzer {\n    <urn:sqlib:template-slot:10:queryAnalyzer>\n  }\n  VALUES ?normalizer {\n    <urn:sqlib:template-slot:11:normalizer>\n  }\n  OPTIONAL {\n    ?field idx:fieldName ?oldName .\n  }\n  OPTIONAL {\n    ?field idx:fieldType ?oldType .\n  }\n  OPTIONAL {\n    ?field idx:stored ?oldStored .\n  }\n  OPTIONAL {\n    ?field idx:indexed ?oldIndexed .\n  }\n  OPTIONAL {\n    ?field idx:facetable ?oldFacetable .\n  }\n  OPTIONAL {\n    ?field idx:sortable ?oldSortable .\n  }\n  OPTIONAL {\n    ?field idx:multiValued ?oldMultiValued .\n  }\n  OPTIONAL {\n    ?field idx:defaultSearch ?oldDefaultSearch .\n  }\n  OPTIONAL {\n    ?field idx:storeLiteralMetadata ?oldStoreLiteralMetadata .\n  }\n  OPTIONAL {\n    ?field idx:analyzer ?oldAnalyzer .\n    OPTIONAL {\n      ?oldAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:queryAnalyzer ?oldQueryAnalyzer .\n    OPTIONAL {\n      ?oldQueryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldQueryAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:normalizer ?oldNormalizer .\n    OPTIONAL {\n      ?oldNormalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?oldNormalizerClass .\n    }\n  }\n  BIND( IF( BOUND( ?analyzer ) , BNODE( ) , ?unbound ) AS ?analyzerNode )\n  BIND( IF( BOUND( ?queryAnalyzer ) , BNODE( ) , ?unbound ) AS ?queryAnalyzerNode )\n  BIND( IF( BOUND( ?normalizer ) , BNODE( ) , ?unbound ) AS ?normalizerNode )\n  BIND( COALESCE( ?fieldType , idx:TextField ) AS ?effectiveType )\n  BIND( COALESCE( ISIRI( ?field ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_fieldIri )\n  BIND( COALESCE( ( STRLEN( ?fieldName ) > \"0\"^^<http://www.w3.org/2001/XMLSchema#integer> ) , \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) AS ?ok_fieldName )\n  BIND( ( ?effectiveType IN ( idx:TextField , idx:KeywordField , idx:IntField , idx:LongField , idx:DoubleField , idx:TemporalField , idx:LatLonField ) ) AS ?ok_fieldType )\n  BIND( ( ! BOUND( ?normalizer ) || ( ?effectiveType = idx:KeywordField ) ) AS ?ok_normalizerKeyword )\n  BIND( ( ( COALESCE( ( ?analyzer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) && COALESCE( ( ?queryAnalyzer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) && COALESCE( ( ?normalizer IN ( text:StandardAnalyzer , text:SimpleAnalyzer , text:KeywordAnalyzer , text:LowerCaseKeywordAnalyzer , text:EdgeNGramAnalyzer ) ) , \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> ) ) AS ?ok_analyzerKnown )\n  BIND( NOT EXISTS {\n    ?other idx:fieldName ?fieldName .\n    FILTER ( ( ?other != ?field ) )\n  }\n  AS ?ok_fieldNameFree )\n  BIND( ( ( ?effectiveType IN ( idx:TextField , idx:KeywordField ) ) || NOT EXISTS {\n    ?selfOccurrence idx:field ?field .\n    ?selfOccurrence idx:self \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n  }\n  ) AS ?ok_selfBindable )\n  BIND( ( ( ( ( ( ( ?ok_fieldIri && ?ok_fieldName ) && ?ok_fieldType ) && ?ok_normalizerKeyword ) && ?ok_analyzerKnown ) && ?ok_fieldNameFree ) && ?ok_selfBindable ) AS ?ok )\n  FILTER ( ?ok )\n}"
    },
-   "textHash": "sha256-5e4a2d238dce43464e548b4a64cbd40535cc70e6f9e8a0186d48f50e85d70390"
+   "textHash": "sha256-f0a8684aeef889eec8e205666532e885c4c2edd7fb2784bbdc6a83e442947054"
   },
   "put-hierarchy": {
    "description": "Give a shape or nested block a facet hierarchy of two to five level fields, broadest first. With a dimension, the hierarchy is that IRI with idx:levels, replacing the dimension's levels; without, it is a bare list.",
@@ -3450,8 +3392,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:351cb1c9a483453db010860fff1e45e2",
-   "sourceVersion": "urn:sqlib:query-version:f9d5d89f2f18460887299e530337077f",
+   "sourceQuery": "urn:sqlib:query:2be040d84e934042bd0c88d26706db1e",
+   "sourceVersion": "urn:sqlib:query-version:6d592843e66840cbbf040b53ca684eda",
    "template": {
     "prefixes": [
      [
@@ -3544,8 +3486,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:7ef8b87283964d249ade06585ef44532",
-   "sourceVersion": "urn:sqlib:query-version:f214712df3954877abffb4d159f2a883",
+   "sourceQuery": "urn:sqlib:query:5bc4c900db604c6fa7a359c74427c7e5",
+   "sourceVersion": "urn:sqlib:query-version:edcad4494ef2485180163aa1ad7149ba",
    "template": {
     "prefixes": [
      [
@@ -3600,8 +3542,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:e760c64c72f34920b4aec042021dd3b8",
-   "sourceVersion": "urn:sqlib:query-version:9b825bf2234241af9406cd96b3b5333c",
+   "sourceQuery": "urn:sqlib:query:94e31e002daf471da12149060dc859d3",
+   "sourceVersion": "urn:sqlib:query-version:efb0326a2a174f1195371aa94d5150dc",
    "template": {
     "prefixes": [
      [
@@ -3634,8 +3576,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:832882ae3a1a45d2860bfdf137d9af8a",
-   "sourceVersion": "urn:sqlib:query-version:7414dfcbace349efa73b572051ec758b",
+   "sourceQuery": "urn:sqlib:query:84d95026d7c84f0c87a09370cc3e78dc",
+   "sourceVersion": "urn:sqlib:query-version:1e6100deca424fe6b562798ef456fc35",
    "template": {
     "prefixes": [
      [
@@ -3676,8 +3618,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:b3768985a51b4435b0adcfb6e0f5226e",
-   "sourceVersion": "urn:sqlib:query-version:0053dea4e03d4ae9a8aeb017425d40de",
+   "sourceQuery": "urn:sqlib:query:a4a8b32ea24c41698d1047c5db4d4d52",
+   "sourceVersion": "urn:sqlib:query-version:45be0903a4cb40169c9890618a7a51ad",
    "template": {
     "prefixes": [
      [
@@ -3715,8 +3657,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:f6a07bdc52704c53a1bfaa4d3938c689",
-   "sourceVersion": "urn:sqlib:query-version:8e3d2cec8cb44a1184f3d5a79cfaa5fb",
+   "sourceQuery": "urn:sqlib:query:c69015560c194ee6bb6552202f1fa86c",
+   "sourceVersion": "urn:sqlib:query-version:b564cbc5301044fd81c317558e6cd44d",
    "template": {
     "prefixes": [
      [
@@ -3761,8 +3703,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:2766cc41779248a78d7771f4732f43cb",
-   "sourceVersion": "urn:sqlib:query-version:80fc161500c944dda36df99e14471b53",
+   "sourceQuery": "urn:sqlib:query:29baa59a38bf43f69429fdb02bd6f822",
+   "sourceVersion": "urn:sqlib:query-version:079a5e404edd422c852ce49368dfaaa9",
    "template": {
     "prefixes": [
      [
@@ -3810,8 +3752,8 @@
    ],
    "limitParameters": [],
    "offsetParameters": [],
-   "sourceQuery": "urn:sqlib:query:c21559aa249b41058f7d6a8361346815",
-   "sourceVersion": "urn:sqlib:query-version:0b08f93648704c9881145b7539632557",
+   "sourceQuery": "urn:sqlib:query:5d53b6ab1c1547ba9ff3c0ea08f3f9d8",
+   "sourceVersion": "urn:sqlib:query-version:925f6c7a9a2a4f2c804717c73870a98f",
    "template": {
     "prefixes": [
      [

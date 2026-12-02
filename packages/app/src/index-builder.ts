@@ -589,7 +589,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <span class="muted">${typeLabel(f.type)}</span>
         ${flags.map(([k, l, dflt]) => html`<span class="tag" title="${`idx:${k}`}">${(f.flags[k] ?? dflt) ? l.toLowerCase() : `not ${l.toLowerCase()}`}</span>`)}
         ${f.analyzer && html`<span class="tag" title="idx:analyzer">${c(analyzerClass(f.analyzer) ?? f.analyzer)}</span>`}
-        ${termSets(f).map(sc => html`<button type="button" class="ib-chip ref ib-termchip" data-idx="ref" title="${`Its values are terms of ${label(sc)}, in the reference index. A search form looks terms up there by label and filters this field by their IRIs.`}">Terms: ${label(sc)}</button>`)}
+        ${termSets(f).map(sc => html`<button type="button" class="ib-chip ref ib-termchip" data-idx="ref" title="${`Suggested from sample values: they are terms of ${label(sc)}, which the reference index holds. Nothing in the configuration links the two; a search page's design can look terms up there by label and filter this field by their IRIs.`}">Terms from ${label(sc)}</button>`)}
         ${notEditableTag(f.iri, extras)}
         ${!locked && editing !== f.iri && html`<button type="button" class="link ib-edit" data-edit-field="${f.iri}">Edit</button>`}
       </div>
@@ -969,7 +969,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const schemes = [...new Set(uses.flatMap(f => (f.uses ?? []).filter(u => u.covered > 0).map(u => u.scheme)))].sort();
     if (!schemes.length) return '';
     const fields = new Set(uses.filter(f => f.uses?.some(u => u.covered > 0)).map(f => f.field));
-    return html`<details class="ib-used"><summary class="muted" title="Instance fields whose values are terms in this index">Used by ${fields.size} ${fields.size === 1 ? 'field' : 'fields'}</summary>
+    return html`<details class="ib-used"><summary class="muted" title="Instance fields whose sample values are terms this index holds: suggested from the data, not a link in the configuration">Used by ${fields.size} ${fields.size === 1 ? 'field' : 'fields'}</summary>
       <ul>${schemes.map(sc => html`<li>
         <span class="muted" title="${tip(sc)}">${label(sc)}</span>
         ${uses.filter(f => f.uses?.some(u => u.scheme === sc && u.covered > 0)).map(u => html`<span class="ib-chip inst" title="${u.field}">${fieldOf(u.field)?.name ?? c(u.field)} · ${label(u.cls)}</span>`)}
@@ -1325,7 +1325,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const spec: FieldSpec = {
         name: fe.name, type: fe.type, ...fe.differing,
         // A temporal field needs literal metadata; the fork refuses one without it.
-        storeLiteralMetadata: fe.flags.storeLiteralMetadata || fe.type === 'TemporalField' || undefined,
         analyzer: fe.analyzer, queryAnalyzer: fe.queryAnalyzer, normalizer: fe.normalizer,
       };
       const rowEl = form.closest<HTMLElement>('.ib-row-editor');

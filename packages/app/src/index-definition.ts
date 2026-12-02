@@ -29,8 +29,8 @@ export const FIELD_TYPES: [string, string][] = [
 
 /** The flags of a field, by the name of their `idx:` property, with a label and the fork's default. */
 export const FIELD_FLAGS: [string, string, boolean][] = [
-  ['stored', 'Stored', true], ['indexed', 'Indexed', true], ['facetable', 'Facetable', false], ['sortable', 'Sortable', false],
-  ['multiValued', 'Multi-valued', false], ['defaultSearch', 'Default search', false], ['storeLiteralMetadata', 'Literal metadata', false],
+  ['stored', 'Stored', false], ['indexed', 'Indexed', true], ['facetable', 'Facetable', false], ['sortable', 'Sortable', false],
+  ['multiValued', 'Multi-valued', false], ['defaultSearch', 'Default search', false],
 ];
 
 export interface Step { iri: string; inverse: boolean }

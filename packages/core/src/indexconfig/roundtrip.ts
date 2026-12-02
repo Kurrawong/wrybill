@@ -131,6 +131,7 @@ const KNOWN: Record<keyof Omit<Roles, 'paths' | 'cells'>, string[]> = {
   indexes: [RDF + 'type', TEXT + 'directory', TEXT + 'indexId', TEXT + 'storeValues', TEXT + 'shapes'],
   shapes: [RDF + 'type', SH + 'targetClass', SH + 'property', IDX + 'facetHierarchy', IDX + 'nested'],
   occurrences: [IDX + 'field', SH + 'path', IDX + 'self', SH + 'class', SH + 'datatype', SH + 'nodeKind'],
+  // idx:storeLiteralMetadata is no longer read by the fork; it stays known so an older configuration is still editable, and put-field drops it.
   fields: [IDX + 'fieldName', IDX + 'fieldType', ...['stored', 'indexed', 'facetable', 'sortable', 'multiValued', 'defaultSearch', 'storeLiteralMetadata', 'analyzer', 'queryAnalyzer', 'normalizer'].map(p => IDX + p)],
   analyzers: [RDF + 'type'],
   nested: [IDX + 'joinPath', IDX + 'property', IDX + 'facetHierarchy'],
