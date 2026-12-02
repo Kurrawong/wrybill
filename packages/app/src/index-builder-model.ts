@@ -16,26 +16,50 @@ export interface Builder {
   prefixes: Record<string, string>;
 }
 
-const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+const RDF_TYPE = RDF + 'type';
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 export const SKOS_CONCEPT = SKOS + 'Concept';
 
-/** Every `text:TextIndexShacl` the store holds, in the order of their first triple. */
-export const indexIris = (quads: Quad[]): string[] =>
-  [...new Set(quads.filter(q => q.predicate.value === RDF_TYPE && q.object.value === TEXT_NS + 'TextIndexShacl').map(q => q.subject.value))];
+/** Every `text:TextIndexShacl` the store holds: those a dataset's `text:indexes` lists, in its order, then the rest in the order of their first triple. */
+export function indexIris(quads: Quad[]): string[] {
+  const all = [...new Set(quads.filter(q => q.predicate.value === RDF_TYPE && q.object.value === TEXT_NS + 'TextIndexShacl').map(q => q.subject.value))];
+  const listed: string[] = [];
+  const next = (node: string, p: string) => quads.find(q => q.subject.value === node && q.predicate.value === p)?.object.value;
+  let node = quads.find(q => q.predicate.value === TEXT_NS + 'indexes')?.object.value;
+  for (let i = 0; node && node !== RDF + 'nil' && i < 100; i++) {
+    const first = next(node, RDF + 'first');
+    if (first && all.includes(first)) listed.push(first);
+    node = next(node, RDF + 'rest');
+  }
+  return [...listed, ...all.filter(iri => !listed.includes(iri))];
+}
 
 /** A reference index: one whose shapes all target skos:Concept. */
 export const isReference = (d: IndexDefinition): boolean =>
   d.shapes.length > 0 && d.shapes.every(s => s.targetClasses.length > 0 && s.targetClasses.every(c => c === SKOS_CONCEPT));
 
-/** The instance index and the reference index the store holds: the first index that is not a reference index, and the first that is. */
+/** The fields a shape uses: its occurrences', its nested blocks' and its hierarchies' levels. */
+const fieldsUsed = (d: IndexDefinition): Set<string> => new Set(d.shapes.flatMap(s => [
+  ...s.occurrences.map(o => o.field), ...s.nested.flatMap(n => [...n.occurrences.map(o => o.field), ...n.hierarchies.flatMap(h => h.levels)]),
+  ...s.hierarchies.flatMap(h => h.levels),
+]));
+
+/**
+ * The instance index and the reference index the store holds. With one index, it is the reference
+ * index when all its shapes target skos:Concept, else the instance index. With more, an index whose
+ * shapes all target skos:Concept is the reference index when another is not; otherwise, once the
+ * reference index indexes other classes too, or none, they are told apart by their order in the
+ * dataset's `text:indexes`: the instance index first, then the reference index.
+ */
 export function indexesOf(quads: Quad[]): { instance?: IndexDefinition; reference?: IndexDefinition } {
   const all = indexIris(quads).map(iri => readDefinition(quads, iri));
-  const instance = all.find(d => !isReference(d)), reference = all.find(isReference);
+  const pure = all.filter(isReference), mixed = all.filter(d => !isReference(d));
+  const [instance, reference] = all.length === 1 ? (pure.length ? [undefined, all[0]] : [all[0], undefined])
+    : pure.length && mixed.length ? [mixed[0], pure[0]] : [all[0], all[1]];
   // readDefinition lists every field in the store; each index keeps the fields its shapes use, and the instance index also those no shape uses.
-  const used = (d: IndexDefinition) => new Set(d.shapes.flatMap(s => s.occurrences.map(o => o.field)));
-  const ref = reference ? used(reference) : new Set<string>();
-  const inst = instance ? used(instance) : new Set<string>();
+  const ref = reference ? fieldsUsed(reference) : new Set<string>();
+  const inst = instance ? fieldsUsed(instance) : new Set<string>();
   return {
     instance: instance && { ...instance, fields: instance.fields.filter(f => inst.has(f.iri) || !ref.has(f.iri)) },
     reference: reference && { ...reference, fields: reference.fields.filter(f => ref.has(f.iri)) },
@@ -141,13 +165,10 @@ export async function unbind(b: Builder, shape: string, field: string): Promise<
   await dropUnused(b, field);
 }
 
-/** Deletes a field that no occurrence and no hierarchy uses. */
+/** Deletes a field that no occurrence and no hierarchy of any index uses. */
 async function dropUnused(b: Builder, field: string): Promise<void> {
-  const d = await definition(b);
-  if (!d) return;
-  const used = d.shapes.some(s => s.occurrences.some(o => o.field === field) || s.nested.some(n => n.occurrences.some(o => o.field === field))
-    || [...s.hierarchies, ...s.nested.flatMap(n => n.hierarchies)].some(h => h.levels.includes(field)));
-  if (!used) await b.store.update('remove-field', { field: { iri: field } });
+  const quads = await b.store.quads();
+  if (!indexIris(quads).some(iri => fieldsUsed(readDefinition(quads, iri)).has(field))) await b.store.update('remove-field', { field: { iri: field } });
 }
 
 const pathArgs = (path: Step[]) => {

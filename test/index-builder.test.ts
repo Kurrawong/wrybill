@@ -205,6 +205,36 @@ describe('index builder edits', () => {
     expect(out).toMatch(/text:indexes \( <urn:index:mining> <urn:index:reference> \)/);
   });
 
+  it('keeps the reference index as such when it indexes other classes too, or none', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'Mining' });
+    await indexClass(b, index, `${EX}Site`);
+    await indexClass(b, index, 'http://www.w3.org/2004/02/skos/core#Concept');
+    const ref = await ensureReferenceIndex(b);
+    const place = await indexClass(b, ref, `${EX}Place`);
+    let { instance, reference } = indexesOf(await b.store.quads());
+    expect([instance?.iri, reference?.iri]).toEqual([index, ref]);
+    expect(reference?.shapes.flatMap(s => s.targetClasses)).toContain(`${EX}Place`);
+    await skipClass(b, place);
+    await skipClass(b, 'urn:index:reference:shape:Concept');
+    ({ instance, reference } = indexesOf(await b.store.quads()));
+    expect([instance?.iri, reference?.iri, reference?.shapes.length]).toEqual([index, ref, 0]);
+  });
+
+  it('keeps a field one index still uses when another index unbinds it', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'Mining' });
+    const site = await indexClass(b, index, `${EX}Site`);
+    await bind(b, site, [{ iri: RDFS_LABEL, inverse: false }], fieldIri('label'), { name: 'label', type: 'TextField' });
+    const ref = await ensureReferenceIndex(b);
+    const place = await indexClass(b, ref, `${EX}Place`);
+    await bind(b, place, [{ iri: RDFS_LABEL, inverse: false }], fieldIri('label'));
+    await unbind(b, place, fieldIri('label'));
+    expect(indexesOf(await b.store.quads()).instance?.fields.map(f => f.name)).toEqual(['label']);
+    await unbind(b, site, fieldIri('label'));
+    expect((await b.store.quads()).some(q => q.subject.value === fieldIri('label'))).toBe(false);
+  });
+
   it('feeds the reference fields from the label properties the terms have', () => {
     const f = referenceFields(['http://www.w3.org/2000/01/rdf-schema#label']);
     expect(f.find(x => x.spec.name === 'termLabel')?.paths).toEqual(['http://www.w3.org/2000/01/rdf-schema#label']);

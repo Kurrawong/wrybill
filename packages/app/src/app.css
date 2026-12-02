@@ -1095,6 +1095,14 @@
   .ib-links circle { fill: var(--ib-inst); }
   .ref-mode .ib-links path { stroke: var(--ib-ref); }
   .ref-mode .ib-links circle { fill: var(--ib-ref); }
+  .ref-mode .ib-card.sel, .ref-mode .ib-field.sel { box-shadow: 0 0 0 2px var(--ib-ref); }
+  .ref-mode .ib-card.indexed { border-color: var(--ib-ref); box-shadow: inset 3px 0 0 var(--ib-ref); }
+  .ref-mode .ib-crow.on { background: var(--ib-ref-soft); }
+  /* The reference card's schemes, each with the instance fields whose values are its terms. */
+  .ib-used { margin: var(--wb-space-1) 0 0; font-size: var(--wb-text-xs); }
+  .ib-used summary { cursor: pointer; }
+  .ib-used ul { list-style: none; margin: var(--wb-space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ib-used li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--wb-space-1); }
   .ib-card.sel, .ib-field.sel { box-shadow: 0 0 0 2px var(--ib-inst); }
   .ib-card.dim, .ib-field.dim, .ib-prop.dim { opacity: .4; }
   .ib-title .ib-label.link { color: var(--wb-fg); text-decoration: none; text-align: left; }
@@ -1131,11 +1139,6 @@
   .ib-offer { border: 1px dashed var(--ib-ref); background: var(--ib-ref-soft); color: var(--wb-fg); border-radius: var(--wb-radius-sm); padding: 2px var(--wb-space-2); font-size: var(--wb-text-xs); cursor: pointer; }
   .ib-filter { display: flex; align-items: center; gap: var(--wb-space-2); margin: var(--wb-space-1) 0; font-size: var(--wb-text-xs); color: var(--wb-muted); }
   .ib-filter input { flex: 1; min-width: 0; font-size: var(--wb-text-sm); }
-  .ib-termset { border-color: var(--ib-ref); }
-  .ib-chip.ref-soft { background: var(--ib-ref-soft); color: var(--wb-fg); }
-  .ib-start { display: flex; flex-direction: column; gap: var(--wb-space-3); }
-  .ib-start .ib-meta { margin-left: 0; }
-  .ib-start-btn { align-self: flex-start; }
   .ib-warn { color: var(--wb-warn); }
   .ib-warnings { color: var(--wb-fg); }
   .ib-reffields { margin-top: var(--wb-space-2); }
