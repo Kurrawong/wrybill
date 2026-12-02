@@ -671,6 +671,33 @@ ${PROFILE_BINDS}
   ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .
   OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }
 } GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme`,
+
+  /**
+   * wrybill-profile-schemes for a path of two forward steps: the schemes of the terms at its end.
+   * Parameters: ?class, ?property1, ?property2, ?target (rows); LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-schemes2': `SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {
+  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
+  VALUES (?property1 ?property2) { (UNDEF UNDEF) }
+  ?s ?property1 ?m1 .
+  ?m1 ?property2 ?o .
+  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .
+  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }
+} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme`,
+
+  /**
+   * wrybill-profile-schemes for a path of three forward steps.
+   * Parameters: ?class, ?property1, ?property2, ?property3, ?target (rows); LIMIT 0001 (instances sampled).
+   */
+  'wrybill-profile-schemes3': `SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {
+  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }
+  VALUES (?property1 ?property2 ?property3) { (UNDEF UNDEF UNDEF) }
+  ?s ?property1 ?m1 .
+  ?m1 ?property2 ?m2 .
+  ?m2 ?property3 ?o .
+  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .
+  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }
+} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme`,
 } as const;
 
 export type QueryName = keyof typeof QUERIES;

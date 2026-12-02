@@ -2311,6 +2311,120 @@ export const BUNDLE: ExportBundle = {
         ]
       ],
       "textHash": "sha256-813edc8210ff8f1a33fd735c91eb62099da3b4468d47ac18f7c3c89fe48344d7"
+    },
+    "wrybill-profile-schemes2": {
+      "template": {
+        "text": "SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  VALUES (?property1 ?property2) { (UNDEF UNDEF) }\n  ?s ?property1 ?m1 .\n  ?m1 ?property2 ?o .\n  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .\n  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }\n} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme",
+        "slots": [
+          {
+            "start": 120,
+            "end": 143,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 173,
+            "end": 221,
+            "vars": [
+              "property1",
+              "property2"
+            ]
+          },
+          {
+            "start": 341,
+            "end": 365,
+            "vars": [
+              "target"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 158,
+          "end": 168
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "property1",
+          "property2"
+        ],
+        [
+          "target"
+        ]
+      ],
+      "textHash": "sha256-9d48f136a913cfd3b17c661618737127410b7e3cd99037a9cbeb628de3853959"
+    },
+    "wrybill-profile-schemes3": {
+      "template": {
+        "text": "SELECT ?scheme (COUNT(DISTINCT ?o) AS ?terms) (COUNT(DISTINCT ?covered) AS ?coveredTerms) WHERE {\n  { SELECT ?s WHERE { VALUES ?class { UNDEF } ?s a ?class } LIMIT 0001 }\n  VALUES (?property1 ?property2 ?property3) { (UNDEF UNDEF UNDEF) }\n  ?s ?property1 ?m1 .\n  ?m1 ?property2 ?m2 .\n  ?m2 ?property3 ?o .\n  ?o <http://www.w3.org/2004/02/skos/core#inScheme> ?scheme .\n  OPTIONAL { VALUES ?target { UNDEF } ?o a ?target . BIND(?o AS ?covered) }\n} GROUP BY ?scheme ORDER BY DESC(?terms) ?scheme",
+        "slots": [
+          {
+            "start": 120,
+            "end": 143,
+            "vars": [
+              "class"
+            ]
+          },
+          {
+            "start": 173,
+            "end": 238,
+            "vars": [
+              "property1",
+              "property2",
+              "property3"
+            ]
+          },
+          {
+            "start": 381,
+            "end": 405,
+            "vars": [
+              "target"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [
+        "1"
+      ],
+      "offsetParameters": [],
+      "pageParameters": [
+        {
+          "name": "1",
+          "kind": "limit",
+          "start": 158,
+          "end": 168
+        }
+      ],
+      "inferredInputs": [
+        [
+          "class"
+        ],
+        [
+          "property1",
+          "property2",
+          "property3"
+        ],
+        [
+          "target"
+        ]
+      ],
+      "textHash": "sha256-122ef74d002f17ad73bf160d7fba9cdd2ecd698e8fb5efda47b540d4a669af33"
     }
   }
 };

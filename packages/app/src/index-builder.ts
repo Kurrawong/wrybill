@@ -76,12 +76,10 @@ let classes: { source: string; rows?: ClassRow[]; error?: string } | undefined;
 const profiles = new Map<string, Profile | 'loading' | { error: string }>();
 const labels = new Map<string, string>();
 let breaches: Breach[] | undefined;
-let showProblems = false;
 let newOpen = false;
 let status = '';
 let sourceSchemes: { source: string; rows?: SourceScheme[] } | undefined;
 const schemeUses = new Map<string, SchemeUse[] | 'loading'>();
-let showWarnings = false;
 /** A form whose typed values the next redraw drops, after it was submitted: `form|key|`. */
 let dropForm: string | undefined;
 /** The store as last read, and what is drawn from it; replaced after each change. */
@@ -345,17 +343,22 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   const targets = () => [...new Set(snap.ref?.shapes.flatMap(s => s.targetClasses) ?? [])].sort();
 
   /** The schemes of the terms a class's property reaches, with how many the reference index covers; loaded once per reference index. */
-  function schemesOf(cls: string, prop: string): SchemeUse[] | undefined {
+  function schemesOf(cls: string, path: string[]): SchemeUse[] | undefined {
     const tg = targets();
-    const k = `${cls}|${prop}|${tg.join(' ')}`;
+    if (!path.length || path.length > 3) return [];
+    const k = `${cls}|${path.join(' ')}|${tg.join(' ')}`;
     const have = schemeUses.get(k);
     if (have) return have === 'loading' ? undefined : have;
     if (!hooks.runner) return undefined;
     schemeUses.set(k, 'loading');
     const u = (v: string) => ({ type: 'uri' as const, value: v });
-    hooks.runner.select('wrybill-profile-schemes', {
+    const name = path.length === 1 ? 'wrybill-profile-schemes' : path.length === 2 ? 'wrybill-profile-schemes2' : 'wrybill-profile-schemes3';
+    const steps = path.length === 1
+      ? { vars: ['property'], rows: [{ property: u(path[0]) }] }
+      : { vars: path.map((_, i) => `property${i + 1}`), rows: [Object.fromEntries(path.map((p, i) => [`property${i + 1}`, u(p)]))] };
+    hooks.runner.select(name, {
       tables: [
-        { vars: ['class'], rows: [{ class: u(cls) }] }, { vars: ['property'], rows: [{ property: u(prop) }] },
+        { vars: ['class'], rows: [{ class: u(cls) }] }, steps,
         { vars: ['target'], rows: (tg.length ? tg : ['urn:wrybill:none']).map(x => ({ target: u(x) })) },
       ],
       limits: { 1: SAMPLE_SIZE },
@@ -374,9 +377,12 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     for (const s of snap.def?.shapes ?? []) for (const cls of s.targetClasses) {
       profile(cls, '');
       for (const o of s.occurrences) {
-        if (o.self || o.path.length !== 1 || o.path[0].inverse) continue;
-        const x = profiled(cls, '')?.props.find(p => p.property === o.path[0].iri);
-        if (x && isTerms(x)) out.push({ cls, prop: o.path[0].iri, field: o.field, uses: schemesOf(cls, o.path[0].iri) });
+        // A forward path of up to three steps whose last step's values are mostly terms.
+        if (o.self || o.alternatives || !o.path.length || o.path.length > 3 || o.path.some(st => st.inverse)) continue;
+        const list = o.path.length === 1 ? '' : pathKey(o.path.slice(0, -1));
+        profile(cls, list);
+        const x = profiled(cls, list)?.props.find(p => p.property === o.path[o.path.length - 1].iri);
+        if (x && isTerms(x)) out.push({ cls, prop: pathKey(o.path), field: o.field, uses: schemesOf(cls, o.path.map(st => st.iri)) });
       }
     }
     return out;
@@ -467,7 +473,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
           <button type="button" data-idx="ref" aria-pressed="${ref}">Reference index</button>
         </div>
       </header>
-      ${bar(def, ttlOn)}
+      <p class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></p>
       ${tutorialRow()}
       ${indexPanel(def)}
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
@@ -480,36 +486,31 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     void check();
   }
 
-  function bar(def: IndexDefinition | undefined, ttlOn: boolean) {
-    const n = breaches?.length;
+  /** The checks' state for the config.ttl tab: ✓, the number of problems, or … while they run. */
+  function checkMark(): { text: string; title: string; bad: boolean } {
+    const any = !!(snap.def || snap.ref);
+    if (!any) return { text: '', title: '', bad: false };
+    if (busy || breaches === undefined) return { text: '…', title: busy ? 'Working' : 'Checking', bad: false };
+    const n = breaches.length;
+    return n === 0 ? { text: '✓', title: `Checks pass (${b.store.checks.length} check queries)`, bad: false } : { text: `● ${n}`, title: `${n} ${n === 1 ? 'problem' : 'problems'}`, bad: true };
+  }
+
+  /** The problems the checks found and the warnings, at the top of the config.ttl drawer. */
+  function issues() {
     const warnList = warnings();
-    const any = !!(def || snap.ref);
-    return html`<div class="ib-bar">
-      ${busy ? html`<span class="muted ib-checks" role="status">Working…</span>`
-        : !any ? html`<span class="muted ib-checks"></span>`
-        : breaches === undefined ? html`<span class="muted ib-checks">Checking…</span>`
-        : n === 0 ? html`<span class="ib-checks good" title="${`${b.store.checks.length} check queries`}">✓ Checks pass</span>`
-        : html`<button type="button" class="link ib-checks bad" data-problems aria-expanded="${showProblems}">${n} ${n === 1 ? 'problem' : 'problems'}</button>`}
-      ${warnList.length > 0 && html`<button type="button" class="link ib-warn" data-warnings aria-expanded="${showWarnings}">⚠ ${warnList.length} ${warnList.length === 1 ? 'warning' : 'warnings'}</button>`}
-      <span class="ib-actions">
-        ${!ttlOn && html`<button type="button" class="btn" data-download${!any && html` disabled`}>Download config.ttl</button>`}
-        <label class="btn ib-upload">Upload<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
-      </span>
-      <span class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></span>
-    </div>
-    ${showWarnings && warnList.length ? html`<ul class="ib-problems ib-warnings">${warnList.map(w => html`<li><span class="ib-chip inst">${fieldOf(w.field)?.name ?? c(w.field)} · ${label(w.cls)}</span> ${link(w.scheme, label(w.scheme))} <span class="muted">${w.missing} ${w.missing === 1 ? 'term' : 'terms'} not in a reference index</span></li>`)}</ul>` : ''}
-    ${showProblems && n ? html`<ul class="ib-problems">${breaches!.map(x => html`<li title="${`${x.rule}${x.focus ? ` · ${x.focus}` : ''}`}">${x.detail || x.rule}</li>`)}</ul>` : ''}`;
+    return html`${breaches?.length ? html`<ul class="ib-problems">${breaches.map(x => html`<li title="${`${x.rule}${x.focus ? ` · ${x.focus}` : ''}`}">${x.detail || x.rule}</li>`)}</ul>` : ''}
+    ${warnList.length ? html`<ul class="ib-problems ib-warnings">${warnList.map(w => html`<li><span class="ib-chip inst">${fieldOf(w.field)?.name ?? c(w.field)} · ${label(w.cls)}</span> ${link(w.scheme, label(w.scheme))} <span class="muted">${w.missing} ${w.missing === 1 ? 'term' : 'terms'} not in a reference index</span></li>`)}</ul>` : ''}`;
   }
 
   /** The tutorials, the site's full configuration, and whether the search page's index matches what is here. */
   function tutorialRow() {
     const tuts = hooks.tutorials ?? [];
-    if (!tuts.length && !hooks.configUrl) return '';
     return html`<div class="ib-tutorials">
       ${tuts.length > 0 && html`<span class="muted">Tutorials</span>${tuts.map((t, i) => html`<button type="button" class="btn sm" data-tutorial="${i}">${t.title}</button>`)}`}
       <span class="spacer"></span>
       ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="The search page uses the full example, indexed offline. Edits here change config.ttl only.">Not the search index</span>`}
       ${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="The configuration the search page's index was built from">Full example</button>`}
+      <label class="link ib-upload" title="Replace the index here with a Fuseki config.ttl from your computer">Upload config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
     </div>`;
   }
 
@@ -974,7 +975,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!isTerms(x) || path.length !== 1 || path[0].inverse) return '';
     if (!snap.ref) return html`<button type="button" class="ib-offer" data-terms="${key}" data-cls="${cls}" data-field="${field}">Index these terms for lookup?</button>`;
     // With a reference index, the schemes it covers; one it does not is a warning in the bar.
-    const covered = (schemesOf(cls, path[0].iri) ?? []).filter(u => u.covered >= u.terms);
+    const covered = (schemesOf(cls, [path[0].iri]) ?? []).filter(u => u.covered >= u.terms);
     return covered.length > 0 && html`<span class="ib-chip ref" title="In the reference index">→ ${covered.map(u => label(u.scheme)).join(', ')}</span>`;
   }
 
@@ -1008,6 +1009,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   /** config.ttl as built, in a drawer at the window's right edge: each block highlighted and marked with the colour of the index it belongs to. */
   function ttlPanel(open: boolean) {
+    const mark = checkMark();
     const inst = new Set<string>(), ref = new Set<string>();
     const add = (set: Set<string>, d?: IndexDefinition) => {
       if (!d) return;
@@ -1039,10 +1041,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     };
     const blocks = snap.ttl.split(/\n\n+/);
     return html`<section class="${`q-drawer q-hits ib-ttl${open ? ' open' : ''}`}" aria-label="config.ttl">
-      <button class="q-tab" type="button" data-ttl aria-expanded="${String(open)}">config.ttl</button>
+      <button class="${`q-tab${mark.bad ? ' bad' : ''}`}" type="button" data-ttl aria-expanded="${String(open)}" title="${mark.title}">config.ttl${mark.text && ` ${mark.text}`}</button>
       <div class="q-body">
         <header class="ib-panel-head"><h2>config.ttl</h2>
           <button type="button" class="btn" data-download${!snap.ttl && html` disabled`}>Download</button></header>
+        ${issues()}
         ${snap.def && indexSettings(snap.def)}
         ${snap.ttl ? html`<pre class="ib-ttl-text sq">${blocks.map(bl => {
           const subject = bl.split(/\s/)[0];
@@ -1225,7 +1228,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!btn) return;
     const d = btn.dataset;
     const def = snap.def;
-    const viewOnly = d.idx || d.editClass || d.selectClass || d.selectField || d.selectPath || d.clearSel !== undefined || d.toggle || d.step || d.inv || d.problems !== undefined || d.warnings !== undefined || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined || d.tutorial !== undefined;
+    const viewOnly = d.idx || d.editClass || d.selectClass || d.selectField || d.selectPath || d.clearSel !== undefined || d.toggle || d.step || d.inv || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined || d.tutorial !== undefined;
     if (busy && !viewOnly) return;
     if (d.idx) { setParams(p => { if (d.idx === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); unselect(); editing = undefined; draw(); }
     else if (d.selectClass) { select('class', d.selectClass); }
@@ -1236,7 +1239,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.step) { toggleListed('step', d.step); draw(); }
     else if (d.inv) { toggleListed('inv', d.inv); draw(); }
     else if (d.ttl !== undefined) { setParams(p => { if (p.get('ttl') === '1') p.delete('ttl'); else p.set('ttl', '1'); }); draw(); }
-    else if (d.warnings !== undefined) { showWarnings = !showWarnings; draw(); }
     else if (d.startref !== undefined) void act(startReference).then(() => { setParams(p => p.delete('first')); draw(); });
     else if (d.examples !== undefined) { setParams(p => { if (p.get('ex') === '1') p.delete('ex'); else p.set('ex', '1'); }); draw(); }
     else if (d.prefixes !== undefined) showPrefixes();
@@ -1260,7 +1262,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       if (shape) void act(() => addNested(b, shape.iri, path));
     }
     else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; rowEditing = undefined; draw(); }
-    else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
     else if (d.resetConfig !== undefined && hooks.configUrl) {
       const u = hooks.configUrl;
