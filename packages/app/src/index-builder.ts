@@ -944,7 +944,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   /** The instance index's IRI; made, named after the source, when there is none. */
   async function ensureIndex(): Promise<string> {
-    return snap.def?.iri ?? createIndex(b, { name: indexSlug(hooks.sourceName) || 'index' });
+    // Named after the source: the last part of its address that is not sparql or query, such as birds for /birds/sparql.
+    const part = hooks.sourceName.split(/[/:]/).filter(x => x && !/^(sparql|query|\d+|localhost|https?)$/i.test(x)).pop();
+    return snap.def?.iri ?? createIndex(b, { name: indexSlug(part ?? '') || 'index' });
   }
 
   /** Indexes a class, making the index first when there is none, and opens its card. */
