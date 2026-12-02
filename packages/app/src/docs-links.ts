@@ -18,11 +18,13 @@ import { deployment } from './deployment.ts';
  * | `lucene.source.distinct`, `lucene.source.ref`, `lucene.source.query`, `lucene.source.schemes` | The designer's value source for a list, by kind; without a URL here, the app's own (value-sources.ts) |
  * | `lucene.refField` | The designer's reference-index field; without a URL here, the app's own |
  * | `lucene.typeahead` | The designer's typeahead field for a lookup; without a URL here, the app's own |
+ * | `index.flags` | The index builder's field flags (facetable, sortable, stored and the rest) |
+ * | `index.analyzer`, `index.queryAnalyzer`, `index.normalizer` | The index builder's analyzer settings for a field |
  *
  * A URL of "" leaves the control without a link.
  */
 
-export const DOC_KEYS = ['lucene.match', 'lucene.defaultFields', 'lucene.facet.flat', 'lucene.facet.range', 'lucene.facet.hierarchy', 'lucene.sort', 'lucene.paging'] as const;
+export const DOC_KEYS = ['lucene.match', 'lucene.defaultFields', 'lucene.facet.flat', 'lucene.facet.range', 'lucene.facet.hierarchy', 'lucene.sort', 'lucene.paging', 'index.flags', 'index.analyzer', 'index.queryAnalyzer', 'index.normalizer'] as const;
 export type DocKey = typeof DOC_KEYS[number];
 
 /** The deployment's URL for a control, `fallback` when it maps none, or undefined when it maps "". */

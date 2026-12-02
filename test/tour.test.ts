@@ -48,6 +48,12 @@ describe('steps that edit the page, and tutorials', () => {
     expect(() => parseDeployment({ tours: { '/a': [{ title: 'T', text: 't', done: 3 }] } }, file)).toThrow(/done is not a selector/);
   });
 
+  it('reads the edit a step makes on arrival', () => {
+    const d = parseDeployment({ tours: { '/a': [{ title: 'T', text: 't', before: { action: 'filter', text: 'Country' } }] } }, file);
+    expect(d.tours!['/a'][0].before).toEqual({ action: 'filter', text: 'Country' });
+    expect(() => parseDeployment({ tours: { '/a': [{ title: 'T', text: 't', before: 'x' }] } }, file)).toThrow(/before is not an object with an action/);
+  });
+
   it('reads tutorials per page, each with a title and steps', () => {
     const d = parseDeployment({ tutorials: { '/index-builder': [{ title: 'Two labels', steps: [{ title: 'S', text: 's', do: { action: 'clear' } }] }] } }, file);
     expect(d.tutorials).toEqual({ '/index-builder': [{ title: 'Two labels', steps: [{ title: 'S', text: 's', do: { action: 'clear' } }] }] });

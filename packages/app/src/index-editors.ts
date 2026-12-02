@@ -1,4 +1,5 @@
 import { html } from '@wrybill/render';
+import { docLink } from './docs-links.ts';
 import { FIELD_FLAGS, FIELD_TYPES, IDX, compactIri, expandIri, type Field } from './index-definition.ts';
 
 /**
@@ -25,6 +26,8 @@ export interface FieldEditorOptions {
   existing?: { iri: string; name: string; type: string }[];
   /** The existing field chosen at first. */
   chosen?: string;
+  /** More starts open unless false. */
+  moreOpen?: boolean;
 }
 
 /** The flags most fields set; the others (stored, indexed, multi-valued, literal metadata) are defaults or inferred, and sit under More. */
@@ -51,13 +54,13 @@ export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
         <label class="ix-f"><span>Name</span><input name="fieldName" value="${f?.name ?? first('fieldName')}" required autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span>Type</span><select name="fieldType">${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${(f?.type ?? (first('fieldType').replace(IDX, '') || 'TextField')) === k && html` selected`}>${l}</option>`)}</select></label>
       </div>
-      <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => MAIN_FLAGS.includes(k)).map(flag)}</div>
-      <details class="ix-more"><summary>More</summary>
-        <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => !MAIN_FLAGS.includes(k)).map(flag)}</div>
+      <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => MAIN_FLAGS.includes(k)).map(flag)}${docLink('index.flags', 'Field properties')}</div>
+      <details class="ix-more"${o.moreOpen !== false && html` open`}><summary>More</summary>
+        <div class="ix-flags">${FIELD_FLAGS.filter(([k]) => !MAIN_FLAGS.includes(k)).map(flag)}${docLink('index.flags', 'Field properties')}</div>
         <label class="ix-f"><span title="The field's IRI. Empty: field: and the name">IRI</span><input name="field" value="${f?.iri ?? ''}" placeholder="field:name" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="idx:analyzer">Analyzer</span><input name="analyzer" value="${analyzer(f?.analyzer)}" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer</span><input name="queryAnalyzer" value="${analyzer(f?.queryAnalyzer)}" autocomplete="off" spellcheck="false"></label>
-        <label class="ix-f"><span title="idx:normalizer">Normalizer</span><input name="normalizer" value="${analyzer(f?.normalizer)}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="idx:analyzer">Analyzer${docLink('index.analyzer', 'Analyzers')}</span><input name="analyzer" value="${analyzer(f?.analyzer)}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer${docLink('index.queryAnalyzer', 'Query analyzer')}</span><input name="queryAnalyzer" value="${analyzer(f?.queryAnalyzer)}" autocomplete="off" spellcheck="false"></label>
+        <label class="ix-f"><span title="idx:normalizer">Normalizer${docLink('index.normalizer', 'Normalizer')}</span><input name="normalizer" value="${analyzer(f?.normalizer)}" autocomplete="off" spellcheck="false"></label>
       </details>
       </div>
       <div class="ix-actions"><button class="btn" type="submit"${o.tip && html` title="${o.tip}"`}>${o.submit ?? (f ? 'Save field' : 'Add field')}</button>${(f || o.cancel) && html`<button class="link" type="button" data-cancel-field>Cancel</button>`}<span class="ix-status" role="status"></span></div>

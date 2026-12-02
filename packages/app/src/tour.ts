@@ -205,6 +205,19 @@ function move(dir: 1 | -1) {
   run.i += dir;
   run.waiting = undefined;
   if (dir < 0 && run.i < 0) run.i = 0;
+  void arrive();
+}
+
+/** Draws the current step, after the page makes the step's `before` edit. */
+async function arrive() {
+  if (!run) return;
+  const step = run.steps[run.i], h = handler();
+  if (step?.before && h) {
+    run.doing = true;
+    try { await h(step.before); } catch (e) { console.warn(`Tour: ${step.before.action}: ${(e as Error).message}`); }
+    if (!run) return;
+    run.doing = false;
+  }
   draw();
 }
 
@@ -271,7 +284,7 @@ export async function startTour(steps: TourStep[], key: string, path = location.
   document.addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);
   addEventListener('scroll', onResize, true);
-  draw();
+  void arrive();
 }
 
 /** Ends the running tour, if any; `done` records it as seen. */

@@ -46,8 +46,8 @@
  * - `tours`: a page tour per app path, each a list of steps (tour.ts). A step has a `title` and
  *   `text`, a sentence or a list of short points, and optionally `target`, a CSS selector of the element it points at (absent: a
  *   centred card), `side` (`left`, `right`, `top`, `bottom`), `doc`, a URL relative to the file,
- *   `do`, an edit the page makes for the reader (`{ "action": …, …arguments }`), and `done`, a
- *   selector on the page once that edit is made. A tour starts on a visitor's first visit to its
+ *   `do`, an edit the page makes for the reader (`{ "action": …, …arguments }`), `done`, a
+ *   selector on the page once that edit is made, and `before`, an edit made on arriving at the step. A tour starts on a visitor's first visit to its
  *   page and again from the help menu.
  * - `tutorials`: tours a page offers by name, per app path: a list of `{ title, steps, start }`,
  *   with steps as in `tours` and `start`, optional, the edits the page makes before the first step. The page shows a button for each; a tutorial never starts on its own.
@@ -243,6 +243,8 @@ export interface TourStep {
   do?: TourAction;
   /** A CSS selector that is on the page once the step's edit is made, by the reader or by `do`. */
   done?: string;
+  /** An edit the page makes on arriving at the step, such as narrowing a list to what the step is about. */
+  before?: TourAction;
 }
 
 /** A tour a page offers by name. */
@@ -272,6 +274,11 @@ function parseSteps(steps: unknown, at: string, url: (key: string, v: unknown) =
       else problems.push(`${here}.do is not an object with an action`);
     }
     if (s.done !== undefined) { if (isText(s.done)) step.done = s.done; else problems.push(`${here}.done is not a selector`); }
+    if (s.before !== undefined) {
+      const bf = s.before as Record<string, unknown>;
+      if (bf && typeof bf === 'object' && !Array.isArray(bf) && isText(bf.action)) step.before = bf as TourAction;
+      else problems.push(`${here}.before is not an object with an action`);
+    }
     out.push(step);
   });
   return out;
