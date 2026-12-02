@@ -562,11 +562,56 @@ SELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total) WHERE {
   ?s ?p ?o .
 } GROUP BY ?p`,
 
+  /**
+   * wrybill-lucene-coverage with the kinds of each predicate's values: ?blanks counts blank
+   * nodes, ?iris IRIs, and ?iri is one of the IRIs. A result card can follow a predicate whose
+   * values are nodes. Parameters: ?index, ?sample.
+   */
+  'wrybill-lucene-coverage-nodes': `${LUC}
+SELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total)
+  (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks) (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (MAX(IF(isIRI(?o), STR(?o), "")) AS ?iri) WHERE {
+  {
+    SELECT ?s ?totalHits WHERE {
+      VALUES ?index { UNDEF }
+      VALUES ?sample { UNDEF }
+      (?hit ?s ?score ?totalHits) luc:query (?index "default" "" "" "" ?sample 0) .
+    }
+  }
+  ?s ?p ?o .
+} GROUP BY ?p`,
+
+  /**
+   * The predicates of the nodes a predicate reaches from a sample of an index's entities, with
+   * how many sampled entities reach each. Parameters: ?index, ?sample, ?p1.
+   */
+  'wrybill-lucene-coverage-next': `${LUC}
+SELECT ?p2 (COUNT(DISTINCT ?s) AS ?n) WHERE {
+  {
+    SELECT ?s WHERE {
+      VALUES ?index { UNDEF }
+      VALUES ?sample { UNDEF }
+      (?hit ?s) luc:query (?index "default" "" "" "" ?sample 0) .
+    }
+  }
+  VALUES ?p1 { UNDEF }
+  ?s ?p1 ?m .
+  FILTER(!isLiteral(?m))
+  ?m ?p2 ?o .
+} GROUP BY ?p2`,
+
   /** The values of some predicates for some entities. Parameters: ?entity; ?p. */
   'wrybill-entity-values': `SELECT ?entity ?p ?o WHERE {
   VALUES ?entity { UNDEF }
   VALUES ?p { UNDEF }
   ?entity ?p ?o .
+}`,
+
+  /** The values at the end of two-step paths from some entities. Parameters: ?entity; (?p1 ?p2) rows. */
+  'wrybill-entity-values2': `SELECT ?entity ?p1 ?p2 ?o WHERE {
+  VALUES ?entity { UNDEF }
+  VALUES (?p1 ?p2) { (UNDEF UNDEF) }
+  ?entity ?p1 ?m .
+  ?m ?p2 ?o .
 }`,
 
   /**

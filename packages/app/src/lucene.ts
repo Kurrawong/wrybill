@@ -1,6 +1,6 @@
 import {
   IDX, SparqlError, callText, migrateSchemeSources, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
-  cardValuesQuery, childOptions, coverageQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
+  cardValuesQuery, cardPathValuesQuery, childOptions, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
 } from '@wrybill/core';
@@ -176,7 +176,11 @@ const page = {
   /** Card property values for the hits on the page: entity, then predicate, then values. */
   cardValues: new Map<string, Map<string, Value[]>>(),
   /** How many of a sample of the instance index's entities have each predicate. */
-  coverage: undefined as { sampled: number; counts: Map<string, number> } | undefined,
+  coverage: undefined as { sampled: number; counts: Map<string, number>; nodes: Map<string, { blanks: number; iris: number; iri: string }> } | undefined,
+  /** The predicates whose linked nodes' predicates the card editor lists beneath them. */
+  cardOpen: new Set<string>(),
+  /** For each such predicate, the predicates of the nodes it reaches, with how many sampled entities reach each. */
+  cardNext: new Map<string, Map<string, number> | 'loading'>(),
   /** luc:stats per index selector; null when the query failed. */
   stats: new Map<string, IndexStats | null>(),
   total: 0,
@@ -236,6 +240,8 @@ function openIndex() {
   if (stored && migrated?.moved.length) saveForm();
   page.lookups.clear();
   page.coverage = undefined;
+  page.cardOpen.clear();
+  page.cardNext.clear();
   page.cardValues.clear();
   page.bounds.clear();
   page.histo.clear();
@@ -798,9 +804,16 @@ async function loadCardValues(lang: string) {
   const props = page.form?.card?.properties ?? [];
   const entities = [...new Set(page.hits.filter(h => h.entity?.type === 'uri').map(h => h.entity!.value))];
   if (!props.length || !entities.length) return;
+  const single = props.filter(p => !p.includes(' '));
+  const paths = props.filter(p => p.includes(' ')).map(p => p.split(' ') as [string, string]);
   let rows: Row[];
   try {
-    rows = await selectCall(runner(), cardValuesQuery(entities, props));
+    const [one, two] = await Promise.all([
+      single.length ? selectCall(runner(), cardValuesQuery(entities, single)) : Promise.resolve([] as Row[]),
+      paths.length ? selectCall(runner(), cardPathValuesQuery(entities, paths)) : Promise.resolve([] as Row[]),
+    ]);
+    // A path's values are keyed by its two IRIs, as the card's properties name it.
+    rows = [...one, ...two.map(r => ({ ...r, p: { type: 'uri' as const, value: `${r.p1?.value} ${r.p2?.value}` } }))];
   } catch {
     return;
   }
@@ -814,7 +827,7 @@ async function loadCardValues(lang: string) {
   for (const [entity, byP] of grouped) page.cardValues.set(entity, new Map([...byP].map(([p, rs]) => [p, valuesFrom(rs, lang)])));
   // Labels for the properties and for the IRI values, from the label cache.
   const iris = rows.filter(r => r.o?.type === 'uri').map(r => r.o!.value);
-  const want = [...new Set([...props, ...iris])].filter(i => !valueLabels.has(i));
+  const want = [...new Set([...props.flatMap(p => p.split(' ')), ...iris])].filter(i => !valueLabels.has(i));
   if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, lang)) valueLabels.set(iri, l);
 }
 
@@ -822,16 +835,34 @@ async function loadCoverage(el: HTMLElement, ctx: LuceneContext) {
   if (page.coverage) return;
   let rows: Row[];
   try {
-    rows = await selectCall(runner(), coverageQuery(page.index, COVERAGE_SAMPLE));
+    rows = await selectCall(runner(), coverageNodesQuery(page.index, COVERAGE_SAMPLE));
   } catch (e) {
     page.error = e instanceof SparqlError ? e.message : String(e);
     return;
   }
   const counts = new Map(rows.filter(r => r.p?.type === 'uri').map(r => [r.p!.value, Number(r.n?.value ?? 0)]));
-  page.coverage = { sampled: Math.min(COVERAGE_SAMPLE, Number(rows[0]?.total?.value ?? 0)), counts };
-  const want = [...counts.keys()].filter(p => !valueLabels.has(p));
+  const nodes = new Map(rows.filter(r => r.p?.type === 'uri').map(r => [r.p!.value, { blanks: Number(r.blanks?.value ?? 0), iris: Number(r.iris?.value ?? 0), iri: r.iri?.value ?? '' }]));
+  page.coverage = { sampled: Math.min(COVERAGE_SAMPLE, Number(rows[0]?.total?.value ?? 0)), counts, nodes };
+  const samples = [...nodes.values()].map(n => n.iri).filter(Boolean);
+  const want = [...counts.keys(), ...samples].filter(p => !valueLabels.has(p));
   if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, ctx.lang)) valueLabels.set(iri, l);
+  // A predicate whose values are blank nodes, or IRIs with no label, such as geometries, has nothing to show on a card itself: its nodes' predicates are listed beneath it.
+  for (const [p, n] of nodes) if (p !== RDF_TYPE && (n.blanks > 0 || (n.iris > 0 && n.iri && !valueLabels.has(n.iri)))) openCardPath(p, el, ctx);
   if (page.editing && alive(el)) drawResults(el, ctx);
+}
+
+/** Lists the predicates of the nodes `p` reaches under it in the card editor, loading them once. */
+function openCardPath(p: string, el: HTMLElement, ctx: LuceneContext) {
+  page.cardOpen.add(p);
+  if (page.cardNext.has(p)) return;
+  page.cardNext.set(p, 'loading');
+  void selectCall(runner(), coverageNextQuery(page.index, COVERAGE_SAMPLE, p)).then(async rows => {
+    const next = new Map(rows.filter(r => r.p2?.type === 'uri').map(r => [r.p2!.value, Number(r.n?.value ?? 0)]));
+    page.cardNext.set(p, next);
+    const want = [...next.keys()].filter(x => !valueLabels.has(x));
+    if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, ctx.lang)) valueLabels.set(iri, l);
+    if (page.editing && alive(el)) drawResults(el, ctx);
+  }, () => { page.cardNext.set(p, new Map()); });
 }
 
 /** Reads luc:stats for the instance and reference indexes, once each per configuration. */
@@ -905,7 +936,7 @@ function statsTables(): SafeHtml {
           })}
           ${extra.map(iri => {
             const fs = st.fields.get(iri)!;
-            return html`<tr><td title="${iri}">${shortIri(iri)}</td><td></td>${cell(fs.documents)}${cell(fs.terms)}${cell(fs.tokens ?? fs.points)}</tr>`;
+            return html`<tr><td title="${iri}">${iriText(iri)}</td><td></td>${cell(fs.documents)}${cell(fs.terms)}${cell(fs.tokens ?? fs.points)}</tr>`;
           })}
         </tbody>
       </table>
@@ -914,8 +945,11 @@ function statsTables(): SafeHtml {
 }
 
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
-const shortIri = (iri: string) => iri.replace(/^.*[#/]/, '') || iri;
-const predicateLabel = (p: string) => valueLabels.get(p) ?? shortIri(p);
+/** An IRI as text: its prefixed name where a prefix fits, else the whole IRI. Never a cut-off end of it. */
+const iriText = (iri: string) => { for (const [p, ns] of Object.entries(queryPrefixes())) if (iri.startsWith(ns) && /^[\w.-]*$/.test(iri.slice(ns.length))) return `${p}:${iri.slice(ns.length)}`; return iri; };
+const predicateLabel = (p: string) => valueLabels.get(p) ?? iriText(p);
+/** A card property's name: a predicate's, or a two-step path's in SPARQL path syntax, such as hasGeometry / asWKT. */
+const cardPropLabel = (key: string) => key.split(' ').map(predicateLabel).join(' / ');
 
 /** The card editor: which predicates cards show, in what order, and whether matches are shown. */
 function cardEditor(): SafeHtml {
@@ -925,10 +959,28 @@ function cardEditor(): SafeHtml {
   // Chosen predicates first, in card order; then the rest, most widely used first.
   const rest = [...cov?.counts.keys() ?? []].filter(p => !card.properties.includes(p) && p !== RDF_TYPE)
     .sort((a, b) => (cov!.counts.get(b) ?? 0) - (cov!.counts.get(a) ?? 0) || predicateLabel(a).localeCompare(predicateLabel(b)));
+  const nodeValued = (p: string) => { const x = cov?.nodes.get(p); return !!x && p !== RDF_TYPE && x.blanks + x.iris > 0; };
+  // Beneath an open predicate, the predicates of the nodes it reaches, as two-step paths not already on the card.
+  const beneath = (p: string) => {
+    if (!page.cardOpen.has(p)) return '';
+    const next = page.cardNext.get(p);
+    if (!next || next === 'loading') return html`<li class="c-prop c-sub"><span class="meta">Loading…</span></li>`;
+    const subs = [...next.keys()].filter(p2 => !card.properties.includes(`${p} ${p2}`) && p2 !== RDF_TYPE)
+      .sort((a, b) => (next.get(b) ?? 0) - (next.get(a) ?? 0) || predicateLabel(a).localeCompare(predicateLabel(b)));
+    return subs.map(p2 => {
+      const n = cov && cov.sampled ? Math.round(((next.get(p2) ?? 0) / cov.sampled) * 100) : undefined;
+      return html`<li class="c-prop c-sub">
+        <label class="facet-row"><input type="checkbox" data-card-prop="${`${p} ${p2}`}"><span class="facet-label" title="${`${p}\n${p2}`}"><span class="muted">/ </span>${predicateLabel(p2)}</span></label>
+        <span class="c-cov" title="${cov ? `Of ${cov.sampled} sampled entities` : ''}"><i style="${`width:${n ?? 0}%`}"></i></span>
+        <span class="facet-n">${n === undefined ? '' : `${n}%`}</span><span class="c-move"></span>
+      </li>`;
+    });
+  };
   const row = (p: string, i: number) => {
-    const on = card.properties.includes(p), n = pct(p);
+    const on = card.properties.includes(p), n = p.includes(' ') ? undefined : pct(p);
+    const open = page.cardOpen.has(p);
     return html`<li class="${on ? 'c-prop on' : 'c-prop'}">
-      <label class="facet-row"><input type="checkbox" data-card-prop="${p}"${on && html` checked`}><span class="facet-label" title="${p}">${predicateLabel(p)}</span></label>
+      <label class="facet-row">${i < 0 && nodeValued(p) && html`<button type="button" class="t-toggle" data-card-open="${p}" aria-expanded="${open}" aria-label="${`${predicateLabel(p)}: the linked nodes' properties`}">${open ? '▾' : '▸'}</button>`}<input type="checkbox" data-card-prop="${p}"${on && html` checked`}><span class="facet-label" title="${p.split(' ').join('\n')}">${cardPropLabel(p)}</span></label>
       <span class="c-cov" title="${cov ? `Of ${cov.sampled} sampled entities` : ''}"><i style="${`width:${n ?? 0}%`}"></i></span>
       <span class="facet-n">${n === undefined ? '' : `${n}%`}</span>
       <span class="c-move">${on && html`<button class="btn icon" type="button" data-card-move="${i}" data-by="-1" aria-label="Move up"${i === 0 && html` disabled`}>↑</button>
@@ -939,7 +991,7 @@ function cardEditor(): SafeHtml {
     <div class="c-head"><span class="eyebrow">Card</span><span class="spacer"></span>
       <label class="facet-row"><input type="checkbox" data-card-matches${card.matches && html` checked`}><span title="Fields the search text matched, from luc:match">Matches</span></label>${docLink('lucene.match', 'luc:match')}
     </div>
-    ${cov ? html`<ol class="c-props">${card.properties.map(row)}${rest.map(p => row(p, -1))}</ol>` : html`<p class="meta">Loading…</p>`}
+    ${cov ? html`<ol class="c-props">${card.properties.map(row)}${rest.map(p => html`${row(p, -1)}${beneath(p)}`)}</ol>` : html`<p class="meta">Loading…</p>`}
   </section>`;
 }
 
@@ -1003,7 +1055,7 @@ function itemLabel(it: FormItem, f?: IndexField): string {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 /** A value's label; an unlabelled IRI shows its local name, with the IRI in its title. */
-const valueLabel = (v: Value) => v.label ?? valueLabels.get(v.value) ?? (v.kind === 'uri' ? shortIri(v.value) : v.value);
+const valueLabel = (v: Value) => v.label ?? valueLabels.get(v.value) ?? (v.kind === 'uri' ? iriText(v.value) : v.value);
 
 /** Redraws part of the page, keeping focus and caret in whichever input had them. */
 function keepFocus(el: HTMLElement, draw: () => void) {
@@ -1083,7 +1135,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
     }
   }
   const card = page.form?.card;
-  const fieldName = (iri: string) => { const f = fieldOf(iri); return f ? itemLabel({ field: iri, control: 'text' }, f) : shortIri(iri); };
+  const fieldName = (iri: string) => { const f = fieldOf(iri); return f ? itemLabel({ field: iri, control: 'text' }, f) : iriText(iri); };
   const top = Math.max(1e-9, ...[...by.values()].map(h => h.score));
   keepFocus(el, () => { results.innerHTML = String(html`
     ${page.editing && cardEditor()}
@@ -1196,8 +1248,8 @@ function histogram(f: IndexField, b: Bounds, display: 'bars' | 'area' | 'steps',
 function cardProps(values: Map<string, Value[]> | undefined, properties: string[]): SafeHtml | '' {
   const shown = properties.filter(p => values?.get(p)?.length);
   if (!shown.length) return '';
-  return html`<dl class="hit-props">${shown.map(p => html`<dt title="${p}">${predicateLabel(p)}</dt><dd>${values!.get(p)!.map((v, i) => html`${i > 0 && ', '}${v.kind === 'uri'
-    ? html`<a href="${resourceHref(v.value)}" data-nav title="${v.value}">${v.label ?? valueLabels.get(v.value) ?? shortIri(v.value)}</a>`
+  return html`<dl class="hit-props">${shown.map(p => html`<dt title="${p.split(' ').join('\n')}">${cardPropLabel(p)}</dt><dd>${values!.get(p)!.map((v, i) => html`${i > 0 && ', '}${v.kind === 'uri'
+    ? html`<a href="${resourceHref(v.value)}" data-nav title="${v.value}">${v.label ?? valueLabels.get(v.value) ?? iriText(v.value)}</a>`
     : v.label ?? v.value}`)}</dd>`)}</dl>`;
 }
 
@@ -1254,7 +1306,7 @@ function treeNode(it: FormItem, f: IndexField, parent: string, parentLabel: stri
     ${rows.length > 0 && html`<div class="t-kids" aria-label="${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : ''}">${rows.map(([c, n]) => {
       const key = `${parent}${PAIR}${c}`;
       const on = pairs.has(key);
-      const cl = valueLabels.get(c) ?? (/^https?:/.test(c) ? shortIri(c) : c);
+      const cl = valueLabels.get(c) ?? (/^https?:/.test(c) ? iriText(c) : c);
       return html`<label class="${n === 0 && !on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-pair="${f.iri}" value="${key}" aria-label="${`${parentLabel}, ${cl}`}"${on && html` checked`}><span class="facet-label" title="${c}">${cl}</span>${n !== undefined && html`<span class="facet-n">${n}</span>`}</label>`;
     })}</div>`}
     ${open && !kids && html`<p class="meta t-kids">…</p>`}
@@ -1895,6 +1947,9 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       if (page.editing) { void loadRefFacets(el, ctx); void loadCoverage(el, ctx); }
       // The card editor sat above the results; with it gone, more cards may fit.
       else if (page.chosenSize === undefined) { page.refit = true; changed(false); }
+    } else if (d.cardOpen) {
+      if (page.cardOpen.has(d.cardOpen)) page.cardOpen.delete(d.cardOpen); else openCardPath(d.cardOpen, el, ctx);
+      drawResults(el, ctx);
     } else if (d.cardMove) {
       const props = page.form!.card!.properties, i = Number(d.cardMove), j = i + Number(d.by);
       [props[i], props[j]] = [props[j], props[i]];

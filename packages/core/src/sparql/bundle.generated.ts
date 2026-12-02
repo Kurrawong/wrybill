@@ -1991,6 +1991,96 @@ export const BUNDLE: ExportBundle = {
       ],
       "textHash": "sha256-50847c38e58b9a0f36d4ee7519bd3c4f4cbb5cc43069a4d80f2cda3269ec36cb"
     },
+    "wrybill-lucene-coverage-nodes": {
+      "template": {
+        "text": "PREFIX luc: <urn:jena:lucene:index#>\nSELECT ?p (COUNT(DISTINCT ?s) AS ?n) (SAMPLE(?totalHits) AS ?total)\n  (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks) (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (MAX(IF(isIRI(?o), STR(?o), \"\")) AS ?iri) WHERE {\n  {\n    SELECT ?s ?totalHits WHERE {\n      VALUES ?index { UNDEF }\n      VALUES ?sample { UNDEF }\n      (?hit ?s ?score ?totalHits) luc:query (?index \"default\" \"\" \"\" \"\" ?sample 0) .\n    }\n  }\n  ?s ?p ?o .\n} GROUP BY ?p",
+        "slots": [
+          {
+            "start": 276,
+            "end": 299,
+            "vars": [
+              "index"
+            ]
+          },
+          {
+            "start": 306,
+            "end": 330,
+            "vars": [
+              "sample"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "luc",
+            "urn:jena:lucene:index#"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "index"
+        ],
+        [
+          "sample"
+        ]
+      ],
+      "textHash": "sha256-f034af8fd5767e7fc1c71b8197d5734e709297a0dc657ff3dd7da87c7560b8a0"
+    },
+    "wrybill-lucene-coverage-next": {
+      "template": {
+        "text": "PREFIX luc: <urn:jena:lucene:index#>\nSELECT ?p2 (COUNT(DISTINCT ?s) AS ?n) WHERE {\n  {\n    SELECT ?s WHERE {\n      VALUES ?index { UNDEF }\n      VALUES ?sample { UNDEF }\n      (?hit ?s) luc:query (?index \"default\" \"\" \"\" \"\" ?sample 0) .\n    }\n  }\n  VALUES ?p1 { UNDEF }\n  ?s ?p1 ?m .\n  FILTER(!isLiteral(?m))\n  ?m ?p2 ?o .\n} GROUP BY ?p2",
+        "slots": [
+          {
+            "start": 115,
+            "end": 138,
+            "vars": [
+              "index"
+            ]
+          },
+          {
+            "start": 145,
+            "end": 169,
+            "vars": [
+              "sample"
+            ]
+          },
+          {
+            "start": 248,
+            "end": 268,
+            "vars": [
+              "p1"
+            ]
+          }
+        ],
+        "prefixes": [
+          [
+            "luc",
+            "urn:jena:lucene:index#"
+          ]
+        ]
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "index"
+        ],
+        [
+          "sample"
+        ],
+        [
+          "p1"
+        ]
+      ],
+      "textHash": "sha256-374bcb33fecbb25852ab01b5c548674fed879eb2ec0b14b3a2cbc60724702224"
+    },
     "wrybill-entity-values": {
       "template": {
         "text": "SELECT ?entity ?p ?o WHERE {\n  VALUES ?entity { UNDEF }\n  VALUES ?p { UNDEF }\n  ?entity ?p ?o .\n}",
@@ -2025,6 +2115,43 @@ export const BUNDLE: ExportBundle = {
         ]
       ],
       "textHash": "sha256-9914a4ff788986c8c11454ff477736de29c41decf1889dec94f28f90c5905743"
+    },
+    "wrybill-entity-values2": {
+      "template": {
+        "text": "SELECT ?entity ?p1 ?p2 ?o WHERE {\n  VALUES ?entity { UNDEF }\n  VALUES (?p1 ?p2) { (UNDEF UNDEF) }\n  ?entity ?p1 ?m .\n  ?m ?p2 ?o .\n}",
+        "slots": [
+          {
+            "start": 36,
+            "end": 60,
+            "vars": [
+              "entity"
+            ]
+          },
+          {
+            "start": 63,
+            "end": 97,
+            "vars": [
+              "p1",
+              "p2"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "entity"
+        ],
+        [
+          "p1",
+          "p2"
+        ]
+      ],
+      "textHash": "sha256-72cf17a7261e7b04e232cc6b6cb5d14932453f4a5a9317a8a956a9e445e2790c"
     },
     "wrybill-profile-classes": {
       "template": {

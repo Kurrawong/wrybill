@@ -108,7 +108,7 @@ export const fieldSpec = (form?: Pick<SearchForm, 'searchFields'>): string =>
  * a card shows each one only where the entity has a value and never narrows the results.
  */
 export interface CardSettings {
-  /** Predicates shown on each card, in order. */
+  /** Predicates shown on each card, in order; a two-step path is its two IRIs separated by a space. */
   properties: string[];
   /** Show which fields matched the search text, from luc:match. */
   matches: boolean;
@@ -253,7 +253,8 @@ export function formToJsonLd(form: SearchForm): object {
       ...(it.child ? { child: it.child } : {}),
     })),
     // An ordered list (@list), unlike the items, which carry sh:order.
-    ...(form.card ? { card: { cardProperty: form.card.properties, showMatches: form.card.matches } } : {}),
+    // A card property is a predicate IRI or, for a path, a list of them, as a SHACL sequence path is.
+    ...(form.card ? { card: { cardProperty: form.card.properties.map(p => (p.includes(' ') ? p.split(' ') : p)), showMatches: form.card.matches } } : {}),
     ...(form.searchFields?.length ? { searchField: form.searchFields } : {}),
     // Saved even when empty: an empty list means no alternatives, absence means the default set.
     ...(form.searchAlternatives ? { searchAlternative: form.searchAlternatives } : {}),
@@ -294,7 +295,7 @@ export function formFromJsonLd(json: unknown): SearchForm {
       return { field: p.field, ...(typeof p.name === 'string' ? { name: p.name } : {}), control, ...(p.hidden === true ? { hidden: true } : {}), ...(source ? { source } : {}), ...(display ? { display } : {}), ...(p.showZero === true ? { showZero: true } : {}), ...(typeof p.child === 'string' ? { child: p.child } : {}) };
     });
   const c = j.card as Record<string, unknown> | undefined;
-  const card = c ? { properties: asArray(c.cardProperty as string[]).map(String), matches: c.showMatches === true } : undefined;
+  const card = c ? { properties: asArray(c.cardProperty as (string | string[])[]).map(p => (Array.isArray(p) ? p.map(String).join(' ') : String(p))), matches: c.showMatches === true } : undefined;
   const searchFields = asArray(j.searchField as string[]).map(String);
   const alternatives = 'searchAlternative' in j ? asArray(j.searchAlternative as string[]).map(String) : undefined;
   return {
@@ -408,6 +409,24 @@ export function coverageQuery(index: string, sample: number): QueryCall {
 /** The values of some predicates for some entities. */
 export function cardValuesQuery(entities: string[], properties: string[]): QueryCall {
   return { name: 'wrybill-entity-values', params: { tables: [table('entity', entities), table('p', properties)] } };
+}
+
+/** The values at the end of two-step paths, each `[p1, p2]`, from some entities. */
+export function cardPathValuesQuery(entities: string[], paths: [string, string][]): QueryCall {
+  return {
+    name: 'wrybill-entity-values2',
+    params: { tables: [table('entity', entities), { vars: ['p1', 'p2'], rows: paths.map(([p1, p2]) => ({ p1: { type: 'uri' as const, value: p1 }, p2: { type: 'uri' as const, value: p2 } })) }] },
+  };
+}
+
+/** The coverage of an index's predicates with the kinds of their values (wrybill-lucene-coverage-nodes). */
+export function coverageNodesQuery(index: string, sample: number): QueryCall {
+  return { name: 'wrybill-lucene-coverage-nodes', params: { tables: literals({ index, sample }) } };
+}
+
+/** The predicates of the nodes `p1` reaches from a sample of an index's entities. */
+export function coverageNextQuery(index: string, sample: number, p1: string): QueryCall {
+  return { name: 'wrybill-lucene-coverage-next', params: { tables: [...literals({ index, sample }), table('p1', [p1])] } };
 }
 
 /** A range facet request: counts between consecutive `ranges` edges; null leaves an end open. */

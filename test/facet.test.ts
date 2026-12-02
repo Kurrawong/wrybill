@@ -248,6 +248,14 @@ describe('search box fields and cards', () => {
     expect(json['@context']).toMatchObject({ cardProperty: { '@container': '@list' } });
     expect(formFromJsonLd(JSON.parse(JSON.stringify(json)))).toEqual(form);
   });
+
+  it('save a two-step card property as a list of its IRIs, as a SHACL sequence path is', () => {
+    const geo = 'http://www.opengis.net/ont/geosparql#';
+    const form = { index: 'instances', items: [], card: { properties: ['https://ex.org/b', `${geo}hasGeometry ${geo}asWKT`], matches: false } };
+    const json = formToJsonLd(form) as { card: { cardProperty: unknown[] } };
+    expect(json.card.cardProperty).toEqual(['https://ex.org/b', [`${geo}hasGeometry`, `${geo}asWKT`]]);
+    expect(formFromJsonLd(JSON.parse(JSON.stringify(json)))).toEqual(form);
+  });
 });
 
 describe('Lucene queries', () => {
