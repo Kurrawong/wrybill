@@ -1146,6 +1146,29 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       }
       case 'index': if (!shapeFor(snap.def, cls)) await indexAndOpen(cls, 'tutorial'); return;
       case 'open': editClass = cls; select('class', cls, undefined, true); return;
+      case 'more': {
+        const f = snap.def?.fields.find(x => x.name === a.field);
+        const d = f && el.querySelector<HTMLDetailsElement>(`.ib-fieldcol [data-field-iri="${CSS.escape(f.iri)}"] .ib-feditor .ix-more`);
+        if (d) d.open = true;
+        return;
+      }
+      case 'set': {
+        // A value typed into the open field editor, as the reader would type it.
+        const f = snap.def?.fields.find(x => x.name === a.field);
+        const input = f && el.querySelector<HTMLInputElement>(`.ib-fieldcol [data-field-iri="${CSS.escape(f.iri)}"] .ib-feditor [name="${CSS.escape(String(a.name))}"]`);
+        if (!input) throw new Error(`No ${String(a.name)} in the editor of ${String(a.field)}`);
+        input.value = String(a.value ?? '');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      case 'save': {
+        const f = snap.def?.fields.find(x => x.name === a.field);
+        const form = f && el.querySelector<HTMLFormElement>(`.ib-fieldcol [data-field-iri="${CSS.escape(f.iri)}"] .ib-feditor form`);
+        if (!form) throw new Error(`No editor open for ${String(a.field)}`);
+        form.requestSubmit();
+        for (let i = 0; i < 50 && (busy || editing); i++) await new Promise(r => setTimeout(r, 100));
+        return;
+      }
       case 'edit': { const f = snap.def?.fields.find(x => x.name === a.field); if (f) { editing = f.iri; select('field', f.iri, undefined, true); } return; }
       case 'follow': {
         if (editClass !== cls) { editClass = cls; draw(); }
@@ -1318,7 +1341,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const ns = named ? named.replace(/[^#/]+$/, '') : DIMENSION_NS;
       void act(() => putHierarchy(b, owner, levels, name ? ns + name : undefined));
     } else if (form.dataset.form === 'field') {
-      const fe = readFieldEditor(form, registryPrefixes());
+      const fe = readFieldEditor(form, { ...DEFINITION_PREFIXES, ...registryPrefixes(), ...b.prefixes });
       if (!fe.name && !fd.get('existingField')) return;
       const spec: FieldSpec = {
         name: fe.name, type: fe.type, ...fe.differing,
