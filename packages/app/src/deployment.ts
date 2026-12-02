@@ -42,7 +42,10 @@
  *   page to edit and check an index definition (index-builder.ts); `config`, optional, the URL,
  *   relative to the file, of a Fuseki config.ttl that a browser with no definition of its own
  *   starts from, and that the builder's Full example loads; `start`, optional: `empty` starts a
- *   browser with no definition of its own from nothing, and `config`, the default, from `config`.
+ *   browser with no definition of its own from nothing, and `config`, the default, from `config`;
+ *   `data`, optional, a list of RDF files (Turtle, or N-Triples by a `.nt` name), relative to the
+ *   file, that the builder loads into a store in the page and reads its classes, fields and sample
+ *   values from. Absent: the builder reads the site's source.
  * - `tours`: a page tour per app path, each a list of steps (tour.ts). A step has a `title` and
  *   `text`, a sentence or a list of short points, and optionally `target`, a CSS selector of the element it points at (absent: a
  *   centred card), `side` (`left`, `right`, `top`, `bottom`), `doc`, a URL relative to the file,
@@ -104,7 +107,7 @@ export interface Deployment {
   labelCache?: string;
   nav?: string[];
   lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
-  indexBuilder?: { bundle: string; config?: string; start?: 'empty' };
+  indexBuilder?: { bundle: string; config?: string; start?: 'empty'; data?: string[] };
   /** A page tour per app path (tour.ts). */
   tours?: Record<string, TourStep[]>;
   /** Tutorials per app path: tours the page starts from its own buttons, never on its own. */
@@ -205,7 +208,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       const bundle = url('indexBuilder.bundle', ib.bundle);
       const config = ib.config === undefined ? undefined : url('indexBuilder.config', ib.config);
       if (ib.start !== undefined && ib.start !== 'empty' && ib.start !== 'config') problems.push('indexBuilder.start is not empty or config');
-      if (bundle) out.indexBuilder = { bundle, ...(config ? { config } : {}), ...(ib.start === 'empty' ? { start: 'empty' as const } : {}) };
+      let data: string[] | undefined;
+      if (ib.data !== undefined) {
+        if (!Array.isArray(ib.data) || !ib.data.length) problems.push('indexBuilder.data is not a list of URLs');
+        else data = ib.data.map((d, i) => url(`indexBuilder.data[${i}]`, d)).filter((d): d is string => !!d);
+      }
+      if (bundle) out.indexBuilder = { bundle, ...(config ? { config } : {}), ...(ib.start === 'empty' ? { start: 'empty' as const } : {}), ...(data?.length ? { data } : {}) };
     }
   }
   if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);

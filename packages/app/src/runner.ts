@@ -28,6 +28,22 @@ export const kindOf = (key: string): SourceKind =>
 /** Concepts per closure query: one query for a store in the page, the loaders' default otherwise. */
 export const pageSizeFor = (key: string): number | undefined => (kindOf(key) === 'page' ? STORE_PAGE_SIZE : undefined);
 
+/**
+ * Writes each named query a page runs to the console, with its arguments, so a reader can see
+ * which sqlib query ran: a query that runs in the page leaves nothing in the network panel.
+ */
+class Logged implements Runner {
+  readonly #r: Runner;
+  readonly #via: string;
+  constructor(r: Runner, via: string) { this.#r = r; this.#via = via; }
+  #log(name: string, params: unknown) { console.info(`sqlib ${name} · ${this.#via}`, params ?? {}); }
+  select(...a: Parameters<Runner['select']>) { this.#log(a[0], a[1]); return this.#r.select(...a); }
+  construct(...a: Parameters<Runner['construct']>) { this.#log(a[0], a[1]); return this.#r.construct(...a); }
+  selectText(...a: Parameters<Runner['selectText']>) { return this.#r.selectText(...a); }
+  constructText(...a: Parameters<Runner['constructText']>) { return this.#r.constructText(...a); }
+  updateText(...a: Parameters<Runner['updateText']>) { return this.#r.updateText(...a); }
+}
+
 /** Defers each call until a runner is ready. */
 class Deferred implements Runner {
   readonly #r: () => Promise<Runner>;
@@ -47,8 +63,8 @@ const direct = new Map<string, RuntimeRunner>();
  * Loads documents into a new store for an in-page source, replacing any store held under the
  * same key. Rejects with a ParseError when a document cannot be read.
  */
-export function openStore(key: string, documents: StoreDocument[]): Promise<StoreSource> {
-  const entry: { promise: Promise<StoreSource>; source?: StoreSource } = { promise: storeSource(key, documents, BUNDLE) };
+export function openStore(key: string, documents: StoreDocument[] | Promise<StoreDocument[]>): Promise<StoreSource> {
+  const entry: { promise: Promise<StoreSource>; source?: StoreSource } = { promise: Promise.resolve(documents).then(d => storeSource(key, d, BUNDLE)) };
   entry.promise.then(s => { entry.source = s; }, () => { if (stores.get(key) === entry) stores.delete(key); });
   stores.set(key, entry);
   return entry.promise;
@@ -58,6 +74,10 @@ export function openStore(key: string, documents: StoreDocument[]): Promise<Stor
 export const declaredFor = (key: string): Record<string, string> => stores.get(key)?.source?.prefixes ?? {};
 
 export function runnerFor(key: string): Runner {
+  return new Logged(rawRunnerFor(key), sourceInfo(key).via);
+}
+
+function rawRunnerFor(key: string): Runner {
   const kind = kindOf(key);
   if (kind === 'page') {
     return new Deferred(() => {

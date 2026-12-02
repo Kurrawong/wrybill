@@ -610,6 +610,23 @@ function rawUrl(u: string): string {
 }
 
 /** The Turtle at a URL, fetched once per URL until Load is pressed again. */
+const BUILDER_DATA_KEY = 'page:index-builder-data';
+let builderDataOpened = false;
+
+/** Opens the index builder's own data (wrybill.json `indexBuilder.data`) once per page load; returns its key. */
+function builderData(urls: string[]): string {
+  if (!builderDataOpened) {
+    builderDataOpened = true;
+    const docs = Promise.all(urls.map(async u => {
+      const r = await fetch(u);
+      if (!r.ok) throw new Error(`${u}: ${r.status}`);
+      return { content: await r.text(), graph: u, baseIri: u, ...(/\.nt$/.test(u) ? { format: 'application/n-triples' } : {}) };
+    }));
+    openStore(BUILDER_DATA_KEY, docs).catch(e => { builderDataOpened = false; console.error(`Index builder data: ${(e as Error).message}`); });
+  }
+  return BUILDER_DATA_KEY;
+}
+
 async function fetchUrl(url: string, signal: AbortSignal): Promise<string> {
   if (fetched?.url === url) return fetched.text;
   let res: Response;
@@ -1095,15 +1112,20 @@ function renderPage() {
     prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...declaredFor(key) }),
     navigate: path => navigate(path),
   }, params);
-  else if (page === 'index-builder') void showIndexBuilder(pageEl, {
-    source: key, sourceName: key ? sourceInfo(key, sourceName()).name : '', runner: key ? runnerFor(key) : undefined, lang: state.lang,
+  else if (page === 'index-builder') {
+    // With indexBuilder.data, the builder reads those files in a store in the page, apart from the site's source.
+    const data = deployment()?.indexBuilder?.data;
+    const ibKey = data ? builderData(data) : key;
+    void showIndexBuilder(pageEl, {
+    source: ibKey, sourceName: ibKey ? (data ? 'Site data' : sourceInfo(ibKey, sourceName()).name) : '', runner: ibKey ? runnerFor(ibKey) : undefined, lang: state.lang,
     bundleUrl: deployment()?.indexBuilder?.bundle,
     configUrl: deployment()?.indexBuilder?.config,
     startEmpty: deployment()?.indexBuilder?.start === 'empty',
     tutorials: deployment()?.tutorials?.['/index-builder'],
-    prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...(key ? declaredFor(key) : {}) }),
+    prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...(ibKey ? declaredFor(ibKey) : {}) }),
     navigate: path => navigate(path),
   });
+  }
   else if (page === 'views') showViews(pageEl, viewHooks);
   else if (page === 'styles') {
     // The sample is read with the n3 parser, which loads for this page only.
