@@ -1018,7 +1018,10 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     add(inst, snap.def);
     add(ref, snap.ref);
     // A block starts with its subject as the writer names it: a prefixed name, <iri>, or <#local>.
-    const names = (set: Set<string>) => new Set([...set].flatMap(i => [compact(i), `<${i}>`, c(i)]));
+    // The prefixes config.ttl is written with, the file's own included, such as : for <#>.
+    const written = Object.entries({ ...DEFINITION_PREFIXES, ...registryPrefixes(), ...b.prefixes });
+    const writtenAs = (i: string) => written.filter(([, ns]) => ns && i.startsWith(ns) && /^[\w.-]*$/.test(i.slice(ns.length))).map(([p, ns]) => `${p}:${i.slice(ns.length)}`);
+    const names = (set: Set<string>) => new Set([...set].flatMap(i => [compact(i), `<${i}>`, c(i), ...writtenAs(i)]));
     const instNames = names(inst), refNames = names(ref);
     const named = (iri: string) => [...names(new Set([iri]))];
     // The lines the picked class, field or path is written on: a shape's or field's whole block, and the property shapes that feed a field.
