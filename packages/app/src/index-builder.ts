@@ -575,6 +575,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const selClass = selected?.kind === 'class' ? selected.iri : undefined;
     const selField = selected?.kind === 'field' || selected?.kind === 'path' ? selected.iri : undefined;
     const ofClass = (f: Field) => !!selClass && fed(f).some(x => x.s.targetClasses.includes(selClass));
+    // An instance field whose values are terms the reference index holds names their term sets: the link between the two indexes is in the data.
+    const termUses = ref ? [] : termFields();
+    const termSets = (f: Field) => [...new Set(termUses.filter(t => t.field === f.iri).flatMap(t => (t.uses ?? []).filter(u => u.covered > 0).map(u => u.scheme)))];
     if (selClass) fields.sort((a, z) => Number(ofClass(z)) - Number(ofClass(a)));
     return html`<ul class="ib-fields">${fields.map(f => {
       const locked = extras.some(x => x.owner === f.iri);
@@ -586,6 +589,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <span class="muted">${typeLabel(f.type)}</span>
         ${flags.map(([k, l, dflt]) => html`<span class="tag" title="${`idx:${k}`}">${(f.flags[k] ?? dflt) ? l.toLowerCase() : `not ${l.toLowerCase()}`}</span>`)}
         ${f.analyzer && html`<span class="tag" title="idx:analyzer">${c(analyzerClass(f.analyzer) ?? f.analyzer)}</span>`}
+        ${termSets(f).map(sc => html`<button type="button" class="ib-chip ref ib-termchip" data-idx="ref" title="${`Its values are terms of ${label(sc)}, in the reference index. A search form looks terms up there by label and filters this field by their IRIs.`}">Terms: ${label(sc)}</button>`)}
         ${notEditableTag(f.iri, extras)}
         ${!locked && editing !== f.iri && html`<button type="button" class="link ib-edit" data-edit-field="${f.iri}">Edit</button>`}
       </div>

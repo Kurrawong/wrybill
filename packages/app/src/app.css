@@ -1101,6 +1101,7 @@
   .ib-title .ib-label.link:hover, .ib-title .ib-label[aria-pressed="true"] { text-decoration: underline; }
   .ib-fieldname { font-weight: var(--wb-weight-medium); }
   .ib-ghost { color: var(--wb-muted); font-style: italic; }
+  .ib-termchip { cursor: pointer; border: 0; font: inherit; font-size: var(--wb-text-xs); }
   .ib-fieldcol .ib-panel-head .ib-clearsel { margin-left: auto; }
   @media (max-width: 760px) { .ib-cols { grid-template-columns: minmax(0, 1fr); } .ib-links { display: none; } }
   .ib-panel { border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); padding: var(--wb-space-3); min-width: 0; }
