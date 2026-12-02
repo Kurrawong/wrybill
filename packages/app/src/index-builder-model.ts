@@ -1,5 +1,5 @@
 import { CONFIG_BASE, DefinitionStore, configTurtle, skolemize, type DefinitionApi, type ExportBundle, type FieldSuggestion, type Quad } from '@wrybill/core';
-import { DEFINITION_PREFIXES, IDX, generatedDirectories, generatedIndexIri, indexSlug, readDefinition, type IndexDefinition, type Step } from './index-definition.ts';
+import { DEFINITION_PREFIXES, IDX, generatedDirectories, generatedIndexIri, indexSlug, readDefinition, type Field, type IndexDefinition, type Step } from './index-definition.ts';
 
 /**
  * The index builder's edits, each one or two calls to the index-config library on a
@@ -271,4 +271,22 @@ export const exportConfig = async (b: Builder): Promise<string> => configTurtle(
 /** A builder over a store in this thread, or over `store` when given, such as a DefinitionClient for a Web Worker. */
 export async function newBuilder(bundle: ExportBundle, saved?: { nt: string; prefixes: Record<string, string> }, store?: DefinitionApi): Promise<Builder> {
   return { store: store ?? await DefinitionStore.create(bundle, saved?.nt ?? ''), prefixes: saved?.prefixes ?? {} };
+}
+
+/** A property whose values name a resource: its local name is label, prefLabel, altLabel, name or title. */
+const LABEL_LIKE = /[#/](label|prefLabel|altLabel|name|title)$/i;
+
+/**
+ * An instance field of the same kind as the values at `path`, which another path already feeds: the
+ * geometry field for geometry, or a text field fed by a label-like property for a label-like
+ * property. Data often names things or places them by different properties on different classes,
+ * and one field lets a search cover them all.
+ */
+export function fieldOfSameKind(def: IndexDefinition | undefined, path: Step[], type: string): Field | undefined {
+  if (!def || !path.length || path.some(st => st.inverse)) return undefined;
+  if (type === 'LatLonField') return def.fields.find(f => f.type === 'LatLonField');
+  if (type !== 'TextField' || !LABEL_LIKE.test(path[path.length - 1].iri)) return undefined;
+  const text = new Set(def.fields.filter(f => f.type === 'TextField').map(f => f.iri));
+  const fed = def.shapes.flatMap(sh => sh.occurrences).find(o => !o.self && o.path.length > 0 && text.has(o.field) && LABEL_LIKE.test(o.path[o.path.length - 1].iri));
+  return fed ? def.fields.find(f => f.iri === fed.field) : undefined;
 }

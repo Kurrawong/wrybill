@@ -4,6 +4,7 @@ import {
   type Breach, type ExportBundle, type FieldSuggestion, type NotEditable, type Quad, type ValueProfile, type Row, type Runner,
 } from '@wrybill/core';
 import { fieldEditor, readFieldEditor } from './index-editors.ts';
+import { setTourHandler, startTour, type TourAction, type Tutorial } from './tour.ts';
 import { labelsFor } from './labels.ts';
 import { compact, iriLink, prefixes as registryPrefixes, registerFrom, showPrefixes } from './prefix-registry.ts';
 import {
@@ -11,7 +12,7 @@ import {
   type Field, type Hierarchy, type IndexDefinition, type Nested, type Occurrence, type Shape, type Step,
 } from './index-definition.ts';
 import {
-  SKOS_CONCEPT, TERM_LABELS, addNested, bind, bindNested, createIndex, ensureReferenceIndex, fieldIri, importConfig, indexClass, indexesOf, newBuilder, putField,
+  SKOS_CONCEPT, TERM_LABELS, addNested, fieldOfSameKind, bind, bindNested, createIndex, ensureReferenceIndex, fieldIri, importConfig, indexClass, indexesOf, newBuilder, putField,
   putHierarchy, removeHierarchy, removeNested, skipClass, specFrom, unbind, unbindNested,
   type Builder, type FieldSpec,
 } from './index-builder-model.ts';
@@ -41,6 +42,10 @@ export interface BuilderHooks {
   bundleUrl: string | undefined;
   /** The site's config.ttl (wrybill.json `indexBuilder.config`): the definition a browser with none of its own starts from, and the one Reset returns to. */
   configUrl?: string;
+  /** Start a browser with no definition of its own from nothing (wrybill.json `indexBuilder.start`), else from `configUrl`. */
+  startEmpty?: boolean;
+  /** Tutorials the page offers as buttons (wrybill.json `tutorials`). */
+  tutorials?: Tutorial[];
   /** Prefixes the source declares; they join the prefix registry. */
   prefixes: () => Record<string, string>;
   navigate: (path: string) => void;
@@ -95,7 +100,13 @@ let prefixListener = false;
 /** The current page's redraw, for the registry's change event. */
 let redraw: (() => void) | undefined;
 
-interface Saved { nt: string; prefixes: Record<string, string> }
+/**
+ * Where the definition came from: the site's config.ttl as shipped, which the search page's index
+ * was built from; a tutorial; the reader's own edits; or nothing yet.
+ */
+type Origin = 'shipped' | 'tutorial' | 'edited' | 'empty';
+interface Saved { nt: string; prefixes: Record<string, string>; origin?: Origin }
+let origin: Origin = 'empty';
 
 function load(): Saved | undefined {
   try {
@@ -106,7 +117,7 @@ function load(): Saved | undefined {
 
 async function save(b: Builder) {
   const nt = await b.store.dump();
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nt, prefixes: b.prefixes } satisfies Saved)); } catch { /* storage full or blocked: the definition stays in this page */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nt, prefixes: b.prefixes, origin } satisfies Saved)); } catch { /* storage full or blocked: the definition stays in this page */ }
 }
 
 async function refresh(b: Builder) {
@@ -143,16 +154,17 @@ async function importShipped(b: Builder, url: string) {
   registerFrom(b.prefixes, url.split('/').pop() || 'config.ttl');
 }
 
-async function getBuilder(url: string, configUrl?: string): Promise<Builder> {
+async function getBuilder(url: string, configUrl?: string, startEmpty = false): Promise<Builder> {
   if (!builder || builderUrl !== url) {
     builderUrl = url;
     const fresh = !load();
+    origin = load()?.origin ?? (fresh ? 'empty' : 'edited');
     builder = fetch(url, { cache: 'no-cache' }).then(r => {
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return r.json() as Promise<ExportBundle>;
     }).then(makeBuilder).then(async b => {
       // A browser with no definition of its own starts from the site's, and keeps it once edited.
-      if (fresh && configUrl) { await importShipped(b, configUrl); await save(b); }
+      if (fresh && configUrl && !startEmpty) { await importShipped(b, configUrl); origin = 'shipped'; await save(b); }
       registerFrom(b.prefixes, 'config.ttl');
       await refresh(b);
       return b;
@@ -212,7 +224,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   if (!hooks.bundleUrl) { shell('No index library'); return; }
   shell('Loading…');
   let b: Builder;
-  try { b = await getBuilder(hooks.bundleUrl, hooks.configUrl); } catch (e) { shell((e as Error).message); return; }
+  try { b = await getBuilder(hooks.bundleUrl, hooks.configUrl, hooks.startEmpty); } catch (e) { shell((e as Error).message); return; }
   if (!alive()) return;
   registerFrom(hooks.prefixes(), hooks.sourceName || 'source');
 
@@ -348,13 +360,14 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   const refFirst = () => (params().get('first') ? params().get('first') === 'ref' : !!sourceSchemes?.rows?.length && !snap.ref);
 
   /** Runs one change: Working… while it runs, then a new snapshot, saved, drawn and checked. */
-  async function act(f: () => Promise<unknown>) {
+  async function act(f: () => Promise<unknown>, from: Origin = 'edited') {
     if (busy) return;
     busy = true;
     draw();
     try {
       await f();
       status = '';
+      origin = from;
     } catch (e) { status = (e as Error).message; }
     try { await refresh(b); await save(b); } catch (e) { status = (e as Error).message; }
     breaches = undefined;
@@ -409,7 +422,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!alive()) return;
     const { def, extras } = snap;
     const view = params().get('view') === 'fields' ? 'fields' : 'classes';
-    const ttlOn = params().get('ttl') !== '0';
+    const ttlOn = params().get('ttl') === '1';
     const restore = keep();
     el.innerHTML = String(html`<div class="doc ib${busy ? ' busy' : ''}${ttlOn ? ' ttl-on' : ''}" aria-busy="${busy}">
       <header class="doc-head ib-head">
@@ -420,6 +433,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         </div>
       </header>
       ${bar(def, ttlOn)}
+      ${tutorialRow()}
       ${indexPanel(def)}
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
       <div class="ib-layout">
@@ -455,8 +469,21 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     ${showProblems && n ? html`<ul class="ib-problems">${breaches!.map(x => html`<li title="${`${x.rule}${x.focus ? ` · ${x.focus}` : ''}`}">${x.detail || x.rule}</li>`)}</ul>` : ''}`;
   }
 
+  /** The tutorials, the site's full configuration, and whether the search page's index matches what is here. */
+  function tutorialRow() {
+    const tuts = hooks.tutorials ?? [];
+    if (!tuts.length && !hooks.configUrl) return '';
+    return html`<div class="ib-tutorials">
+      ${tuts.length > 0 && html`<span class="muted">Tutorials</span>${tuts.map((t, i) => html`<button type="button" class="btn sm" data-tutorial="${i}">${t.title}</button>`)}`}
+      <span class="spacer"></span>
+      ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="The search page uses the full example, indexed offline. Edits here change config.ttl only.">Not the search index</span>`}
+      ${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="The configuration the search page's index was built from">Full example</button>`}
+    </div>`;
+  }
+
   /** The instance index: its settings once it exists, the form for a new one before that or after New. Both fill the same box, so the panels below do not move. */
   function indexPanel(def: IndexDefinition | undefined) {
+    if (!def && !newOpen) return '';
     if (def && !newOpen) {
       const svc = snap.quads.find(q => q.predicate.value === RDF_TYPE && q.object.value === 'http://jena.apache.org/fuseki#Service')?.subject.value;
       const service = snap.quads.find(q => q.subject.value === svc && q.predicate.value === 'http://jena.apache.org/fuseki#name')?.object.value;
@@ -469,7 +496,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
           <div><dt title="tdb2:location">TDB2</dt><dd class="mono">${tdb ?? 'In memory'}</dd></div>
           <div><dt title="fuseki:name">Service</dt><dd class="mono">${service ? `/${service}` : ''}</dd></div>
         </dl>
-        <div class="ix-actions"><button type="button" class="link" data-new>New index</button>${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="This site's configuration">Reset</button>`}</div>
+        <div class="ix-actions"><button type="button" class="link" data-new>New index</button></div>
       </section>`;
     }
     const gen = (k: 'lucene' | 'tdb') => generatedDirectories('name')[k].replace('/name/', '/<name>/');
@@ -541,7 +568,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <button type="button" class="ib-expand" data-toggle="${r.iri}" aria-expanded="${expanded}" aria-label="${`${expanded ? 'Collapse' : 'Expand'} ${label(r.iri)}`}">${expanded ? '▾' : '▸'}</button>
         <div class="ib-title"><span class="ib-label">${link(r.iri, label(r.iri))}</span></div>
         <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
-        ${def && html`<div class="seg ib-choice" role="group" aria-label="${`Index ${label(r.iri)}`}">
+        ${html`<div class="seg ib-choice" role="group" aria-label="${`Index ${label(r.iri)}`}">
           <button type="button" data-index="${r.iri}" aria-pressed="${!!shape}">Index</button>
           <button type="button" data-skip="${r.iri}" aria-pressed="${!shape}">Skip</button>
         </div>`}
@@ -702,18 +729,27 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       </div>
       ${rowEditing === rowKey && (occ && field
         ? html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}" data-field="${field.iri}">${fieldEditor(field, { compact: c, analyzerClass })}${indexedOn(field)}</div>`
-        : html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}">${fieldEditor(undefined, { compact: c, example: exampleOf(cls, key, x, def), submit: 'Index', cancel: true })}</div>`)}
+        : html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}">${fieldEditor(undefined, {
+          compact: c, example: exampleOf(cls, key, x, def), submit: 'Index', cancel: true,
+          existing: (def?.fields ?? []).map(f => ({ iri: f.iri, name: f.name, type: typeLabel(f.type) })), chosen: suggested(cls, key, x, def).existing?.iri,
+        })}</div>`)}
       ${stepOpen && html`<div class="ib-next">${listOf(cls, key, path, def, shape, false)}</div>`}
     </li>`;
   }
 
-  /** The suggested field for a row: a field another class already feeds from the same path, else the rule's. */
-  function suggested(cls: string, key: string, x: ValueProfile, def: IndexDefinition | undefined): { existing?: Field; spec: FieldSpec; sug?: FieldSuggestion } {
+  /**
+   * The suggested field for a row: a field another class already feeds from the same path; else a
+   * field of the same kind another class feeds by another path, so labels share one text field and
+   * geometries one geometry field; else the rule's.
+   */
+  function suggested(cls: string, key: string, x: ValueProfile, def: IndexDefinition | undefined): { existing?: Field; why?: string; spec: FieldSpec; sug?: FieldSuggestion } {
     const same = def?.shapes.flatMap(s => s.occurrences).find(o => !o.self && pathKey(o.path) === key)?.field;
     const existing = same ? fieldOf(same) : undefined;
-    if (existing) return { existing, spec: { name: existing.name, type: existing.type } };
+    if (existing) return { existing, why: `same path on another class → ${existing.name}`, spec: { name: existing.name, type: existing.type } };
     const path = parsePath(key);
     let sug = suggestField(x);
+    const kin = fieldOfSameKind(def, path, sug.type);
+    if (kin) return { existing: kin, why: `${sug.reason}, as ${kin.name} on another class → ${kin.name}`, spec: { name: kin.name, type: kin.type } };
     // A step before the last with more values than resources gives each focus several values.
     if (!sug.multiValued && path.slice(0, -1).some((_, i) => {
       const list = i === 0 ? (path[0].inverse ? 'inv' : '') : pathKey(path.slice(0, i));
@@ -725,7 +761,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   function suggestion(cls: string, key: string, x: ValueProfile, def: IndexDefinition | undefined) {
     const s = suggested(cls, key, x, def);
-    const rule = s.existing ? `same path on another class → ${s.existing.name}` : `${s.sug!.reason}, ${x.distinct} distinct → ${typeLabel(s.sug!.type)}`;
+    const rule = s.existing ? s.why! : `${s.sug!.reason}, ${x.distinct} distinct → ${typeLabel(s.sug!.type)}`;
     // The rule is on hover and focus, so each row carries one chip and no line of text.
     return html`<span class="ib-chip sug" tabindex="0" title="${`Rule: ${rule}`}" aria-label="${`Suggested: ${s.existing ? s.existing.name : `${s.spec.name}, ${suggestionText(s.sug!)}`}. Rule: ${rule}`}">Suggested: ${s.existing ? s.existing.name : `${s.spec.name} · ${suggestionText(s.sug!)}`}</span>
       <button type="button" class="link" data-rowedit="${`${cls}|${key}`}">Change</button>`;
@@ -880,6 +916,67 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** Starts from the reference data: the reference index, which covers every scheme's concepts. */
   const startReference = () => ensureReference();
 
+  /** The instance index's IRI; made, named after the source, when there is none. */
+  async function ensureIndex(): Promise<string> {
+    return snap.def?.iri ?? createIndex(b, { name: indexSlug(hooks.sourceName) || 'index' });
+  }
+
+  /** Indexes a class, making the index first when there is none, and opens its card. */
+  async function indexAndOpen(cls: string, from: Origin = 'edited') {
+    await act(async () => { await indexClass(b, await ensureIndex(), cls); }, from);
+    if (!listed('open').has(cls)) { setParams(p => p.append('open', cls)); draw(); }
+  }
+
+  /** A list's profile, once its query answers. */
+  async function whenProfiled(cls: string, list: string): Promise<Profile> {
+    profile(cls, list);
+    for (let i = 0; i < 150; i++) {
+      const p = profiles.get(`${cls}|${list}`);
+      if (p && p !== 'loading') { if ('error' in p) throw new Error(p.error); return p; }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    throw new Error('Profiling took too long');
+  }
+
+  // A tutorial's steps make their edits here: each action is one thing a reader could click.
+  setTourHandler('/index-builder', async (a: TourAction) => {
+    const cls = typeof a.class === 'string' ? a.class : '';
+    const path: Step[] = Array.isArray(a.path) ? a.path.map(iri => ({ iri: String(iri), inverse: false })) : [];
+    switch (a.action) {
+      case 'clear': {
+        if (origin === 'edited' && (snap.def?.shapes.length || snap.ref) && !confirm('Replace the current index?')) throw new Error('Kept the current index');
+        setParams(p => { for (const k of ['open', 'step', 'inv', 'view', 'ttl']) p.delete(k); });
+        newOpen = false;
+        await act(() => b.store.replace([]), 'tutorial');
+        return;
+      }
+      case 'index': if (!shapeFor(snap.def, cls)) await indexAndOpen(cls, 'tutorial'); return;
+      case 'open': if (!listed('open').has(cls)) { setParams(p => p.append('open', cls)); draw(); } return;
+      case 'follow': {
+        if (!listed('step').has(`${cls}|${pathKey(path)}`)) { toggleListed('step', `${cls}|${pathKey(path)}`); draw(); }
+        await whenProfiled(cls, pathKey(path));
+        return;
+      }
+      case 'bind': {
+        const shape = shapeFor(snap.def, cls);
+        if (!shape || !path.length) throw new Error(`${cls} is not indexed`);
+        if (shape.occurrences.some(o => samePath(o.path, path))) return;
+        const list = path.length === 1 ? '' : pathKey(path.slice(0, -1));
+        const x = (await whenProfiled(cls, list)).props.find(pp => pp.property === path[path.length - 1].iri);
+        if (!x) throw new Error(`${path[path.length - 1].iri} not found`);
+        const named = typeof a.field === 'string' ? snap.def?.fields.find(f => f.name === a.field) : undefined;
+        const s = suggested(cls, pathKey(path), x, snap.def);
+        const spec = { ...s.spec, ...(typeof a.field === 'string' ? { name: a.field } : {}), ...(typeof a.type === 'string' ? { type: a.type } : {}) };
+        const into = named ?? (typeof a.field === 'string' ? undefined : s.existing);
+        await act(() => (into ? bind(b, shape.iri, path, into.iri) : bind(b, shape.iri, path, fieldIri(spec.name), spec)), 'tutorial');
+        return;
+      }
+      case 'view': setParams(p => { if (a.view === 'fields') p.set('view', 'fields'); else p.delete('view'); }); draw(); return;
+      case 'ttl': setParams(p => { if (a.show === false) p.delete('ttl'); else p.set('ttl', '1'); }); draw(); return;
+      default: throw new Error(`Unknown action ${a.action}`);
+    }
+  });
+
   el.onclick = e => {
     const t = e.target as HTMLElement;
     const nav = t.closest<HTMLAnchorElement>('a[data-nav]');
@@ -888,23 +985,20 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!btn) return;
     const d = btn.dataset;
     const def = snap.def;
-    const viewOnly = d.view || d.toggle || d.step || d.inv || d.problems !== undefined || d.warnings !== undefined || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined;
+    const viewOnly = d.view || d.toggle || d.step || d.inv || d.problems !== undefined || d.warnings !== undefined || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined || d.tutorial !== undefined;
     if (busy && !viewOnly) return;
     if (d.view) { setParams(p => { if (d.view === 'fields') p.set('view', 'fields'); else p.delete('view'); }); draw(); }
     else if (d.toggle) { toggleListed('open', d.toggle); draw(); }
     else if (d.step) { toggleListed('step', d.step); draw(); }
     else if (d.inv) { toggleListed('inv', d.inv); draw(); }
-    else if (d.ttl !== undefined) { setParams(p => { if (p.get('ttl') === '0') p.delete('ttl'); else p.set('ttl', '0'); }); draw(); }
+    else if (d.ttl !== undefined) { setParams(p => { if (p.get('ttl') === '1') p.delete('ttl'); else p.set('ttl', '1'); }); draw(); }
     else if (d.swap !== undefined) { const ref = refFirst(); setParams(p => p.set('first', ref ? 'inst' : 'ref')); draw(); }
     else if (d.warnings !== undefined) { showWarnings = !showWarnings; draw(); }
     else if (d.startref !== undefined) void act(startReference).then(() => { setParams(p => p.delete('first')); draw(); });
     else if (d.examples !== undefined) { setParams(p => { if (p.get('ex') === '1') p.delete('ex'); else p.set('ex', '1'); }); draw(); }
     else if (d.prefixes !== undefined) showPrefixes();
     else if (d.rules !== undefined) showRules();
-    else if (d.index && def && !shapeFor(def, d.index)) {
-      const cls = d.index;
-      void act(() => indexClass(b, def.iri, cls)).then(() => { if (!listed('open').has(cls)) { setParams(p => p.append('open', cls)); draw(); } });
-    } else if (d.skip && def) {
+    else if (d.index && !shapeFor(def, d.index)) { void indexAndOpen(d.index); } else if (d.skip && def) {
       const s = shapeFor(def, d.skip);
       if (s && (!s.occurrences.length || confirm(`Remove ${label(d.skip)} and its ${s.occurrences.length} ${s.occurrences.length === 1 ? 'binding' : 'bindings'}?`))) void act(() => skipClass(b, s.iri));
     } else if (d.unbind && d.field) void act(() => unbind(b, d.unbind!, d.field!));
@@ -925,7 +1019,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; rowEditing = undefined; draw(); }
     else if (d.problems !== undefined) { showProblems = !showProblems; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
-    else if (d.resetConfig !== undefined && hooks.configUrl) { const u = hooks.configUrl; newOpen = false; void act(() => importShipped(b, u)); }
+    else if (d.resetConfig !== undefined && hooks.configUrl) {
+      const u = hooks.configUrl;
+      if (origin === 'edited' && (def?.shapes.length || snap.ref) && !confirm('Replace the current index with the full example?')) return;
+      newOpen = false;
+      void act(() => importShipped(b, u), 'shipped');
+    }
+    else if (d.tutorial !== undefined) { const t = hooks.tutorials?.[Number(d.tutorial)]; if (t) startTour(t.steps, `wrybill:tutorial:/index-builder:${d.tutorial}`, '/index-builder'); }
     else if (d.cancelNew !== undefined) { newOpen = false; draw(); }
   };
 
@@ -938,6 +1038,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const t = e.target as HTMLInputElement;
     const d = t.dataset;
     const def = snap.def;
+    if (t.name === 'existingField') { const nf = t.closest('form')?.querySelector<HTMLElement>('.ix-new'); if (nf) nf.hidden = !!t.value; return; }
     if (busy || t.closest('form[data-form="field"]')) return;
     if (d.upload !== undefined && t.files?.[0]) {
       const file = t.files[0];
@@ -998,7 +1099,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       void act(() => putHierarchy(b, owner, levels, name ? ns + name : undefined));
     } else if (form.dataset.form === 'field') {
       const fe = readFieldEditor(form, registryPrefixes());
-      if (!fe.name) return;
+      if (!fe.name && !fd.get('existingField')) return;
       const spec: FieldSpec = {
         name: fe.name, type: fe.type, ...fe.differing,
         // A temporal field needs literal metadata; the fork refuses one without it.
@@ -1016,7 +1117,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         const cls = row.slice(0, row.indexOf('|')), key = row.slice(row.indexOf('|') + 1);
         const shape = shapeFor(snap.def, cls);
         if (!shape) return;
-        const existing = snap.def?.fields.find(f => f.name === fe.name);
+        const chosen = String(fd.get('existingField') ?? '');
+        const existing = chosen ? snap.def?.fields.find(f => f.iri === chosen) : snap.def?.fields.find(f => f.name === fe.name);
         rowEditing = undefined;
         void act(() => (existing ? bind(b, shape.iri, parsePath(key), existing.iri) : bind(b, shape.iri, parsePath(key), fe.iri ?? fieldIri(fe.name), spec)));
       } else if (editing) {

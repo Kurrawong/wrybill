@@ -8,9 +8,9 @@
  * steps, so a site that changes its tour shows it again. A step whose element is not on the page,
  * or has no size, is passed over. The highlighted element stays usable while its step shows.
  */
-import type { TourStep } from './deployment.ts';
+import type { TourAction, TourStep, Tutorial } from './deployment.ts';
 
-export type { TourStep };
+export type { TourAction, TourStep, Tutorial };
 export type Side = 'left' | 'right' | 'top' | 'bottom' | 'center';
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -67,53 +67,99 @@ export function bubblePlacement(target: Rect | null, vw: number, vh: number, bw:
 
 // ---------- the overlay ----------
 
-let run: { steps: TourStep[]; key: string; i: number; dir: 1 | -1; els: { wrap: HTMLElement; shade: HTMLElement; spot: HTMLElement; card: HTMLElement } } | undefined;
+/** How long a step waits for its element, which an earlier step's edit may still be drawing, before it is passed over. */
+const ELEMENT_WAIT = 4000;
+
+interface Run {
+  steps: TourStep[];
+  /** The app path whose page runs the steps' edits. */
+  path: string;
+  key: string;
+  i: number;
+  dir: 1 | -1;
+  /** When the current step began waiting for its element. */
+  waiting?: number;
+  /** A step's edit is running. */
+  doing: boolean;
+  els: { wrap: HTMLElement; shade: HTMLElement; spot: HTMLElement; card: HTMLElement };
+  observer: MutationObserver;
+}
+let run: Run | undefined;
 let routeSeq = 0;
+/** The page that runs tour steps' edits, by app path. */
+const handlers = new Map<string, (a: TourAction) => Promise<void>>();
+
+/** Lets the page at `path` make tour steps' edits (a step's `do`); undefined removes it. */
+export function setTourHandler(path: string, h: ((a: TourAction) => Promise<void>) | undefined) {
+  const p = path.replace(/\/+$/, '') || '/';
+  if (h) handlers.set(p, h); else handlers.delete(p);
+}
+const handler = () => (run ? handlers.get(run.path.replace(/\/+$/, '') || '/') : undefined);
 
 const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return true; } };
 const markSeen = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* storage unavailable: the tour may show again */ } };
 
-function element(step: TourStep): Element | null {
-  if (!step.target) return null;
-  try { return document.querySelector(step.target); } catch { return null; }
+function element(selector: string | undefined): Element | null {
+  if (!selector) return null;
+  try { return document.querySelector(selector); } catch { return null; }
 }
 
 /** The element a step points at, when it is on the page with a size. */
 function present(step: TourStep): Element | null {
-  const el = element(step);
+  const el = element(step.target);
   if (!el) return null;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 ? el : null;
 }
+
+/** Whether a step's edit shows on the page. */
+const isDone = (step: TourStep) => !!step.done && !!element(step.done);
 
 const html = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 function draw() {
   if (!run) return;
   const { steps, els } = run;
-  // Pass over steps whose element is missing, in the direction of travel.
-  while (run.i >= 0 && run.i < steps.length && steps[run.i].target && !present(steps[run.i])) run.i += run.dir;
-  if (run.i < 0) { run.i = 0; run.dir = 1; return draw(); }
+  // A tour that edits the page counts every step, since its elements appear as it goes.
+  const building = steps.some(s => s.do);
+  if (run.i < 0) { run.i = 0; run.dir = 1; }
   if (run.i >= steps.length) return endTour(true);
+  const cur = steps[run.i];
+  if (cur.target && !present(cur)) {
+    // In a tour that edits the page, an earlier edit may still be drawing the element: wait a while.
+    run.waiting ??= performance.now();
+    if (building && performance.now() - run.waiting < ELEMENT_WAIT) {
+      setTimeout(() => { if (run && run.steps[run.i] === cur) draw(); }, 150);
+      return;
+    }
+    // Pass over a step whose element is missing, in the direction of travel.
+    run.waiting = undefined;
+    if (run.dir < 0 && run.i === 0) run.dir = 1;
+    run.i += run.dir;
+    return draw();
+  }
+  run.waiting = undefined;
   const step = steps[run.i];
   const el = present(step);
   if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  const shown = steps.filter(s => !s.target || present(s));
+  const shown = building ? steps : steps.filter(s => !s.target || present(s));
   const n = shown.indexOf(step) + 1;
-  const last = !steps.slice(run.i + 1).some(s => !s.target || present(s));
+  const last = run.i === steps.length - 1 || (!building && !steps.slice(run.i + 1).some(s => !s.target || present(s)));
+  const canDo = !!step.do && !!handler() && !isDone(step);
   els.card.innerHTML = `
     <div class="tour-count">${n} / ${shown.length}</div>
     <h2 class="tour-title" id="tour-title">${html(step.title)}</h2>
     <p class="tour-text">${html(step.text)}</p>
     <div class="tour-acts">
       ${step.doc ? `<a class="link tour-doc" href="${html(step.doc)}" target="_blank" rel="noopener">Docs</a>` : ''}
-      <button type="button" class="link tour-skip" data-tour="skip">${last ? 'Close' : 'Skip'}</button>
+      <button type="button" class="link tour-skip" data-tour="skip">${last ? 'Close' : 'End tour'}</button>
       <span class="spacer"></span>
       ${n > 1 ? '<button type="button" class="btn sm" data-tour="back">Back</button>' : ''}
-      <button type="button" class="btn sm primary" data-tour="next">${last ? 'Done' : 'Next'}</button>
+      ${canDo ? `<button type="button" class="btn sm primary" data-tour="do"${run.doing ? ' disabled' : ''}>${run.doing ? 'Working…' : 'Do it'}</button>` : ''}
+      <button type="button" class="btn sm${canDo ? '' : ' primary'}" data-tour="next">${last ? 'Done' : 'Next'}</button>
     </div>`;
   place();
-  els.card.querySelector<HTMLButtonElement>('[data-tour="next"]')?.focus({ preventScroll: true });
+  els.card.querySelector<HTMLButtonElement>(canDo ? '[data-tour="do"]' : '[data-tour="next"]')?.focus({ preventScroll: true });
 }
 
 /** Moves the spotlight and the card to the current step's element. */
@@ -146,17 +192,32 @@ function onKey(e: KeyboardEvent) {
 }
 
 function move(dir: 1 | -1) {
-  if (!run) return;
+  if (!run || run.doing) return;
   run.dir = dir;
   run.i += dir;
+  run.waiting = undefined;
   if (dir < 0 && run.i < 0) run.i = 0;
   draw();
 }
 
+/** Makes the current step's edit, then goes on to the next step. */
+async function doStep() {
+  const h = handler();
+  if (!run || run.doing || !h) return;
+  const step = run.steps[run.i];
+  if (!step.do) return;
+  run.doing = true;
+  draw();
+  try { await h(step.do); } catch (e) { console.warn(`Tour: ${step.do.action}: ${(e as Error).message}`); }
+  if (!run) return;
+  run.doing = false;
+  if (run.steps[run.i] === step) move(1);
+}
+
 const onResize = () => place();
 
-/** Starts a tour of `steps`; `key` records it as seen when it ends. */
-export function startTour(steps: TourStep[], key: string) {
+/** Starts a tour of `steps` on the page at `path`; `key` records it as seen when it ends. */
+export function startTour(steps: TourStep[], key: string, path = location.pathname) {
   endTour(false);
   const wrap = document.createElement('div');
   wrap.className = 'tour';
@@ -175,9 +236,23 @@ export function startTour(steps: TourStep[], key: string) {
     const act = (e.target as Element).closest<HTMLElement>('[data-tour]')?.dataset.tour;
     if (act === 'next') move(1);
     else if (act === 'back') move(-1);
+    else if (act === 'do') void doStep();
     else if (act === 'skip') endTour(true);
   });
-  run = { steps, key, i: 0, dir: 1, els: { wrap, shade, spot, card } };
+  // The page redraws as the reader or a step edits it: follow the element, and offer Next once a step's edit shows.
+  let queued = false;
+  const observer = new MutationObserver(muts => {
+    if (queued || muts.every(m => wrap.contains(m.target))) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      if (!run || run.doing) return;
+      const step = run.steps[run.i];
+      if (step.do && card.querySelector('[data-tour="do"]') && isDone(step)) draw(); else place();
+    });
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  run = { steps, path, key, i: 0, dir: 1, doing: false, els: { wrap, shade, spot, card }, observer };
   document.addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);
   addEventListener('scroll', onResize, true);
@@ -188,6 +263,7 @@ export function startTour(steps: TourStep[], key: string) {
 export function endTour(done: boolean) {
   if (!run) return;
   if (done) markSeen(run.key);
+  run.observer.disconnect();
   run.els.wrap.remove();
   run = undefined;
   document.removeEventListener('keydown', onKey, true);
@@ -207,7 +283,7 @@ export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: 
   const btn = document.getElementById('tour-btn');
   if (btn) {
     btn.hidden = !steps;
-    btn.onclick = steps ? () => { btn.closest('details')?.removeAttribute('open'); startTour(steps, tourKey(path, steps)); } : null;
+    btn.onclick = steps ? () => { btn.closest('details')?.removeAttribute('open'); startTour(steps, tourKey(path, steps), path); } : null;
   }
   if (!steps) return;
   const key = tourKey(path, steps);
@@ -216,7 +292,7 @@ export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: 
   const t0 = performance.now();
   const tick = () => {
     if (seq !== routeSeq) return;
-    if (!first || present(first) || performance.now() - t0 > wait) startTour(steps, key);
+    if (!first || present(first) || performance.now() - t0 > wait) startTour(steps, key, path);
     else setTimeout(tick, 150);
   };
   setTimeout(tick, 300);

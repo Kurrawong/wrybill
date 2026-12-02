@@ -41,11 +41,16 @@
  *   index-config library with its updates, which the index builder (`/index-builder`) runs in the
  *   page to edit and check an index definition (index-builder.ts); `config`, optional, the URL,
  *   relative to the file, of a Fuseki config.ttl that a browser with no definition of its own
- *   starts from, and that the builder's Reset returns to.
+ *   starts from, and that the builder's Full example loads; `start`, optional: `empty` starts a
+ *   browser with no definition of its own from nothing, and `config`, the default, from `config`.
  * - `tours`: a page tour per app path, each a list of steps (tour.ts). A step has a `title` and
  *   `text`, and optionally `target`, a CSS selector of the element it points at (absent: a
- *   centred card), `side` (`left`, `right`, `top`, `bottom`) and `doc`, a URL relative to the file.
- *   A tour starts on a visitor's first visit to its page and again from the help menu.
+ *   centred card), `side` (`left`, `right`, `top`, `bottom`), `doc`, a URL relative to the file,
+ *   `do`, an edit the page makes for the reader (`{ "action": …, …arguments }`), and `done`, a
+ *   selector on the page once that edit is made. A tour starts on a visitor's first visit to its
+ *   page and again from the help menu.
+ * - `tutorials`: tours a page offers by name, per app path: a list of `{ title, steps }`, with
+ *   steps as in `tours`. The page shows a button for each; a tutorial never starts on its own.
  * - `brand`: `logo`, the top bar's mark: an image URL relative to the file, or `false` for none,
  *   so the bar shows the name alone. Absent: wrybill's mark.
  * - `docs`: a link for each documented control, by the control's key (docs-links.ts), drawn as
@@ -99,9 +104,11 @@ export interface Deployment {
   labelCache?: string;
   nav?: string[];
   lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
-  indexBuilder?: { bundle: string; config?: string };
+  indexBuilder?: { bundle: string; config?: string; start?: 'empty' };
   /** A page tour per app path (tour.ts). */
   tours?: Record<string, TourStep[]>;
+  /** Tutorials per app path: tours the page starts from its own buttons, never on its own. */
+  tutorials?: Record<string, Tutorial[]>;
   /** The top bar's mark: a URL of an image, or false for none. Absent: wrybill's own. */
   brand?: { logo?: string | false };
 }
@@ -197,11 +204,13 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     else {
       const bundle = url('indexBuilder.bundle', ib.bundle);
       const config = ib.config === undefined ? undefined : url('indexBuilder.config', ib.config);
-      if (bundle) out.indexBuilder = { bundle, ...(config ? { config } : {}) };
+      if (ib.start !== undefined && ib.start !== 'empty' && ib.start !== 'config') problems.push('indexBuilder.start is not empty or config');
+      if (bundle) out.indexBuilder = { bundle, ...(config ? { config } : {}), ...(ib.start === 'empty' ? { start: 'empty' as const } : {}) };
     }
   }
   if (j.site !== undefined) out.site = parseSite(j.site, fileUrl, problems);
   if (j.tours !== undefined) out.tours = parseTours(j.tours, url, problems);
+  if (j.tutorials !== undefined) out.tutorials = parseTutorials(j.tutorials, url, problems);
   if (j.docs !== undefined) {
     const d = j.docs as Record<string, unknown>;
     if (!d || typeof d !== 'object' || Array.isArray(d)) problems.push('docs is not an object');
@@ -215,7 +224,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand', 'tours']);
+  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;
@@ -229,26 +238,64 @@ export interface TourStep {
   side?: 'left' | 'right' | 'top' | 'bottom';
   /** A link to read more. */
   doc?: string;
+  /** An edit the step can make for the reader: the page that has the tour runs it (tour.ts `setTourHandler`). */
+  do?: TourAction;
+  /** A CSS selector that is on the page once the step's edit is made, by the reader or by `do`. */
+  done?: string;
 }
 
+/** A tour a page offers by name. */
+export interface Tutorial { title: string; steps: TourStep[] }
+
+/** An edit a tour step makes: `action` names it, the other keys are its arguments. */
+export interface TourAction { action: string; [arg: string]: unknown }
+
 const SIDES = ['left', 'right', 'top', 'bottom'];
+
+function parseSteps(steps: unknown, at: string, url: (key: string, v: unknown) => string | undefined, problems: string[]): TourStep[] {
+  if (!Array.isArray(steps)) { problems.push(`${at} is not a list of steps`); return []; }
+  const out: TourStep[] = [];
+  steps.forEach((raw, i) => {
+    const here = `${at}[${i}]`;
+    const s = raw as Record<string, unknown>;
+    if (!s || typeof s !== 'object' || !isText(s.title) || !isText(s.text)) { problems.push(`${here} needs title and text`); return; }
+    const step: TourStep = { title: s.title, text: s.text };
+    if (s.target !== undefined) { if (isText(s.target)) step.target = s.target; else problems.push(`${here}.target is not a selector`); }
+    if (s.side !== undefined) { if (SIDES.includes(s.side as string)) step.side = s.side as TourStep['side']; else problems.push(`${here}.side is not one of ${SIDES.join(', ')}`); }
+    if (s.doc !== undefined) { const d = url(`${here}.doc`, s.doc); if (d) step.doc = d; }
+    if (s.do !== undefined) {
+      const d = s.do as Record<string, unknown>;
+      if (d && typeof d === 'object' && !Array.isArray(d) && isText(d.action)) step.do = d as TourAction;
+      else problems.push(`${here}.do is not an object with an action`);
+    }
+    if (s.done !== undefined) { if (isText(s.done)) step.done = s.done; else problems.push(`${here}.done is not a selector`); }
+    out.push(step);
+  });
+  return out;
+}
 
 function parseTours(v: unknown, url: (key: string, v: unknown) => string | undefined, problems: string[]): Record<string, TourStep[]> | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) { problems.push('tours is not an object'); return undefined; }
   const out: Record<string, TourStep[]> = {};
   for (const [path, steps] of Object.entries(v as Record<string, unknown>)) {
     if (!isPath(path)) { problems.push(`tours key ${path} is not a path starting with /`); continue; }
-    if (!Array.isArray(steps)) { problems.push(`tours${path} is not a list of steps`); continue; }
+    out[path] = parseSteps(steps, `tours${path}`, url, problems);
+  }
+  return out;
+}
+
+function parseTutorials(v: unknown, url: (key: string, v: unknown) => string | undefined, problems: string[]): Record<string, Tutorial[]> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) { problems.push('tutorials is not an object'); return undefined; }
+  const out: Record<string, Tutorial[]> = {};
+  for (const [path, list] of Object.entries(v as Record<string, unknown>)) {
+    if (!isPath(path)) { problems.push(`tutorials key ${path} is not a path starting with /`); continue; }
+    if (!Array.isArray(list)) { problems.push(`tutorials${path} is not a list`); continue; }
     out[path] = [];
-    steps.forEach((raw, i) => {
-      const at = `tours${path}[${i}]`;
-      const s = raw as Record<string, unknown>;
-      if (!s || typeof s !== 'object' || !isText(s.title) || !isText(s.text)) { problems.push(`${at} needs title and text`); return; }
-      const step: TourStep = { title: s.title, text: s.text };
-      if (s.target !== undefined) { if (isText(s.target)) step.target = s.target; else problems.push(`${at}.target is not a selector`); }
-      if (s.side !== undefined) { if (SIDES.includes(s.side as string)) step.side = s.side as TourStep['side']; else problems.push(`${at}.side is not one of ${SIDES.join(', ')}`); }
-      if (s.doc !== undefined) { const d = url(`${at}.doc`, s.doc); if (d) step.doc = d; }
-      out[path].push(step);
+    list.forEach((raw, i) => {
+      const t = raw as Record<string, unknown>;
+      const at = `tutorials${path}[${i}]`;
+      if (!t || typeof t !== 'object' || !isText(t.title)) { problems.push(`${at} needs a title`); return; }
+      out[path].push({ title: t.title, steps: parseSteps(t.steps, `${at}.steps`, url, problems) });
     });
   }
   return out;

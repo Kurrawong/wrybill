@@ -7,7 +7,7 @@ import { readProfile, suggestField, fieldNameFor, EDGE_NGRAM } from '../packages
 import type { Quad, Term } from '../packages/core/src/term.ts';
 import {
   addNested, bindAlternatives, bindNested, putHierarchy, removeHierarchy, removeNested, unbindNested,
-  bind, createIndex, definition, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
+  bind, createIndex, definition, fieldOfSameKind, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
 } from '../packages/app/src/index-builder-model.ts';
 
 const bundle = JSON.parse(readFileSync(new URL('./fixtures/index-config.bundle.json', import.meta.url), 'utf8')) as ExportBundle;
@@ -225,6 +225,47 @@ describe('index builder edits', () => {
     const again = await newBuilder(bundle, { nt: await b.store.dump(), prefixes: b.prefixes });
     expect(isomorphic(await again.store.quads(), await b.store.quads())).toBe(true);
     expect((await definition(again))!.shapes).toHaveLength(1);
+  });
+});
+
+describe('one field from different paths on different classes', () => {
+  const SKOS_PREF = 'http://www.w3.org/2004/02/skos/core#prefLabel';
+  const GEO = 'http://www.opengis.net/ont/geosparql#';
+  const step = (iri: string) => ({ iri, inverse: false });
+
+  it('feeds one label field and one geometry field from two classes by different paths, and passes the checks', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'birds' });
+    const site = await indexClass(b, index, `${EX}Site`);
+    const species = await indexClass(b, index, `${EX}Species`);
+    await bind(b, site, [step(RDFS_LABEL)], fieldIri('label'), { name: 'label', type: 'TextField' });
+    await bind(b, site, [step(`${GEO}hasGeometry`), step(`${GEO}asWKT`)], fieldIri('location'), { name: 'location', type: 'LatLonField' });
+    let d = (await definition(b))!;
+    // The second class's label and geometry are offered the fields the first class feeds.
+    expect(fieldOfSameKind(d, [step(SKOS_PREF)], 'TextField')?.name).toBe('label');
+    expect(fieldOfSameKind(d, [step(`${EX}rangeCentroid`), step(`${GEO}asWKT`)], 'LatLonField')?.name).toBe('location');
+    await bind(b, species, [step(SKOS_PREF)], fieldIri('label'));
+    await bind(b, species, [step(`${EX}rangeCentroid`), step(`${GEO}asWKT`)], fieldIri('location'));
+    expect(await b.store.check()).toEqual([]);
+    d = (await definition(b))!;
+    expect(d.fields.map(f => f.name)).toEqual(['label', 'location']);
+    const out = await exportConfig(b);
+    expect(out).toContain('skos:prefLabel');
+    expect(out).toContain('sh:path ( <http://example.org/rangeCentroid> <http://www.opengis.net/ont/geosparql#asWKT> )');
+    expect(out).toContain('sh:path ( <http://www.opengis.net/ont/geosparql#hasGeometry> <http://www.opengis.net/ont/geosparql#asWKT> )');
+  });
+
+  it('offers no field for a property that is not label-like, a different type, or an inverse step', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'x' });
+    const site = await indexClass(b, index, `${EX}Site`);
+    await bind(b, site, [step(RDFS_LABEL)], fieldIri('label'), { name: 'label', type: 'TextField' });
+    const d = (await definition(b))!;
+    expect(fieldOfSameKind(d, [step(`${EX}description`)], 'TextField')).toBeUndefined();
+    expect(fieldOfSameKind(d, [step(SKOS_PREF)], 'KeywordField')).toBeUndefined();
+    expect(fieldOfSameKind(d, [{ iri: SKOS_PREF, inverse: true }], 'TextField')).toBeUndefined();
+    expect(fieldOfSameKind(d, [step(`${GEO}asWKT`)], 'LatLonField')).toBeUndefined();
+    expect(fieldOfSameKind(undefined, [step(SKOS_PREF)], 'TextField')).toBeUndefined();
   });
 });
 

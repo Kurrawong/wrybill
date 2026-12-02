@@ -1099,6 +1099,8 @@ function renderPage() {
     source: key, sourceName: key ? sourceInfo(key, sourceName()).name : '', runner: key ? runnerFor(key) : undefined, lang: state.lang,
     bundleUrl: deployment()?.indexBuilder?.bundle,
     configUrl: deployment()?.indexBuilder?.config,
+    startEmpty: deployment()?.indexBuilder?.start === 'empty',
+    tutorials: deployment()?.tutorials?.['/index-builder'],
     prefixes: () => ({ ...(vocab?.prefixes ?? {}), ...(key ? declaredFor(key) : {}) }),
     navigate: path => navigate(path),
   });

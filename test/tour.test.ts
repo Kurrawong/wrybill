@@ -40,6 +40,28 @@ describe('tours in wrybill.json', () => {
   });
 });
 
+describe('steps that edit the page, and tutorials', () => {
+  it('reads a step\'s edit and the selector that shows it is made', () => {
+    const d = parseDeployment({ tours: { '/a': [{ title: 'T', text: 't', do: { action: 'index', class: 'http://x/C' }, done: '.done' }] } }, file);
+    expect(d.tours!['/a'][0]).toEqual({ title: 'T', text: 't', do: { action: 'index', class: 'http://x/C' }, done: '.done' });
+    expect(() => parseDeployment({ tours: { '/a': [{ title: 'T', text: 't', do: { class: 'x' } }] } }, file)).toThrow(/do is not an object with an action/);
+    expect(() => parseDeployment({ tours: { '/a': [{ title: 'T', text: 't', done: 3 }] } }, file)).toThrow(/done is not a selector/);
+  });
+
+  it('reads tutorials per page, each with a title and steps', () => {
+    const d = parseDeployment({ tutorials: { '/index-builder': [{ title: 'Two labels', steps: [{ title: 'S', text: 's', do: { action: 'clear' } }] }] } }, file);
+    expect(d.tutorials).toEqual({ '/index-builder': [{ title: 'Two labels', steps: [{ title: 'S', text: 's', do: { action: 'clear' } }] }] });
+    expect(() => parseDeployment({ tutorials: { '/a': [{ steps: [] }] } }, file)).toThrow(/tutorials\/a\[0\] needs a title/);
+    expect(() => parseDeployment({ tutorials: { '/a': [{ title: 'T', steps: [{ title: 'S' }] }] } }, file)).toThrow(/tutorials\/a\[0\]\.steps\[0\] needs title and text/);
+  });
+
+  it('reads indexBuilder.start', () => {
+    expect(parseDeployment({ indexBuilder: { bundle: 'b.json', start: 'empty' } }, file).indexBuilder?.start).toBe('empty');
+    expect(parseDeployment({ indexBuilder: { bundle: 'b.json' } }, file).indexBuilder?.start).toBeUndefined();
+    expect(() => parseDeployment({ indexBuilder: { bundle: 'b.json', start: 'blank' } }, file)).toThrow(/indexBuilder.start/);
+  });
+});
+
 describe('when a tour counts as seen', () => {
   it('keys a tour by its page and its content, so changed steps show again', () => {
     const a = [{ title: 'A', text: 'a' }];

@@ -21,6 +21,10 @@ export interface FieldEditorOptions {
   submit?: string;
   /** Offers Cancel on a new field too. */
   cancel?: boolean;
+  /** For a new field: fields that already exist, any of which the editor can choose instead. */
+  existing?: { iri: string; name: string; type: string }[];
+  /** The existing field chosen at first. */
+  chosen?: string;
 }
 
 /** The field editor: name, type, the idx: flags, and under More the field's IRI and analyzers. */
@@ -31,6 +35,11 @@ export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
   const analyzer = (node: string | undefined) => (node ? c(o.analyzerClass?.(node) ?? node) : '');
   return html`
     <form class="ix-form" data-form="field" novalidate>
+      ${!f && !!o.existing?.length && html`<label class="ix-f"><span>Field</span><select name="existingField">
+        <option value="">New field</option>
+        ${o.existing.map(e => html`<option value="${e.iri}"${e.iri === o.chosen && html` selected`}>${e.name} · ${e.type}</option>`)}
+      </select></label>`}
+      <div class="ix-new"${!f && !!o.chosen && html` hidden`}>
       <div class="ix-row">
         <label class="ix-f"><span>Name</span><input name="fieldName" value="${f?.name ?? first('fieldName')}" required autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span>Type</span><select name="fieldType">${FIELD_TYPES.map(([k, l]) => html`<option value="${k}"${(f?.type ?? (first('fieldType').replace(IDX, '') || 'TextField')) === k && html` selected`}>${l}</option>`)}</select></label>
@@ -45,6 +54,7 @@ export function fieldEditor(f: Field | undefined, o: FieldEditorOptions = {}) {
         <label class="ix-f"><span title="idx:queryAnalyzer">Query analyzer</span><input name="queryAnalyzer" value="${analyzer(f?.queryAnalyzer)}" autocomplete="off" spellcheck="false"></label>
         <label class="ix-f"><span title="idx:normalizer">Normalizer</span><input name="normalizer" value="${analyzer(f?.normalizer)}" autocomplete="off" spellcheck="false"></label>
       </details>
+      </div>
       <div class="ix-actions"><button class="btn" type="submit"${o.tip && html` title="${o.tip}"`}>${o.submit ?? (f ? 'Save field' : 'Add field')}</button>${(f || o.cancel) && html`<button class="link" type="button" data-cancel-field>Cancel</button>`}<span class="ix-status" role="status"></span></div>
     </form>`;
 }
