@@ -1118,16 +1118,15 @@
   .ib-fieldcol .ib-panel-head .ib-clearsel { margin-left: auto; }
   @media (max-width: 760px) { .ib-cols { grid-template-columns: minmax(0, 1fr); } .ib-links { display: none; } }
   .ib-panel { border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); padding: var(--wb-space-3); min-width: 0; }
-  .ib-inst { border-top: 4px solid var(--ib-inst); }
-  .ib-ref { border-top: 4px solid var(--ib-ref); }
+  /* The two columns are containers: a neutral edge, so the class and field cards inside, in the index's colour, read as separate from them. */
+  .ib-panel.ib-inst, .ib-panel.ib-ref { border-top: 4px solid var(--wb-muted); }
   .ib-panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--wb-space-2); margin-bottom: var(--wb-space-2); }
   .ib-panel-head h2 { margin: 0; font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-serif); }
   .ib-panel-head .ib-key { margin-left: auto; font-size: var(--wb-text-xs); color: var(--wb-muted); }
   .ib-ttl .ib-panel-head .btn { margin-left: auto; }
   .ib-chip.sug:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 1px; }
   .ib-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .ib-inst .ib-dot { background: var(--ib-inst); }
-  .ib-ref .ib-dot { background: var(--ib-ref); }
+  .ib-panel > .ib-panel-head .ib-dot { background: var(--wb-muted); }
   .ib-none { margin: var(--wb-space-2) 0; color: var(--wb-muted); font-size: var(--wb-text-sm); }
   /* A chip wraps rather than clip its text. */
   .ib-chip { display: inline-block; max-width: 100%; padding: 1px var(--wb-space-2); border-radius: var(--wb-radius-sm); font-size: var(--wb-text-xs); overflow-wrap: anywhere; vertical-align: middle; }
