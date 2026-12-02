@@ -96,8 +96,15 @@ let rowEditing: string | undefined;
 /** The shape or nested block whose Add hierarchy form is open. */
 let hierForm: string | undefined;
 /** The class or field the reader picked: the other column shows what it links to, and lines join them. */
-/** For a path, `iri` is the field it feeds and `shape` the shape it is on. */
-let selected: { kind: 'class' | 'field' | 'path'; iri: string; shape?: string } | undefined;
+/**
+ * What the reader is looking at. `focus` is a class: its card opens in full and the fields column
+ * narrows to its fields. `pick` is a field, or one path into a field (`shape` is the shape the path
+ * is on): it is marked in both columns and in config.ttl, and with no focus the classes column
+ * narrows to the classes that feed it.
+ */
+let focus: string | undefined;
+let pick: { kind: 'field' | 'path'; iri: string; shape?: string } | undefined;
+const unselect = () => { focus = undefined; pick = undefined; };
 /** The index toggle's tooltip: why there are two indexes. */
 const INDEX_TIP = [
   '• Two Lucene indexes, each with its own configuration.',
@@ -557,32 +564,32 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         </section>`}
       <section class="${`ib-panel ib-fieldcol ${ref ? 'ib-ref' : 'ib-inst'}`}" aria-labelledby="ib-h-fields">
         <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-fields">Fields</h2>
-          ${selected && html`<button type="button" class="link ib-clearsel" data-clear-sel>Show all</button>`}</header>
+          ${(focus || pick) && html`<button type="button" class="link ib-clearsel" data-clear-sel>Show all</button>`}</header>
         ${fieldList(d, ref, extras)}
       </section>
       <svg class="ib-links" aria-hidden="true"></svg>
     </div>`;
   }
 
-  /** The fields of `d`, each with its definition and the classes and paths that feed it. A selected class's fields come first. */
+  /** The fields of `d`, each with its definition and the classes and paths that feed it: only the focused class's, when there is one. */
   function fieldList(d: IndexDefinition | undefined, ref: boolean, extras: NotEditable[]) {
-    const fields = [...(d?.fields ?? [])];
+    let fields = [...(d?.fields ?? [])];
     if (!fields.length) return html`<p class="ib-none">None</p>`;
     const fed = (f: Field) => (d?.shapes ?? []).flatMap(s => [
       ...s.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o, n: undefined as Nested | undefined })),
       ...s.nested.flatMap(n => n.occurrences.filter(o => o.field === f.iri).map(o => ({ s, o, n }))),
     ]);
-    const selClass = selected?.kind === 'class' ? selected.iri : undefined;
-    const selField = selected?.kind === 'field' || selected?.kind === 'path' ? selected.iri : undefined;
-    const ofClass = (f: Field) => !!selClass && fed(f).some(x => x.s.targetClasses.includes(selClass));
+    const selField = pick?.iri;
+    const ofClass = (f: Field) => !!focus && fed(f).some(x => x.s.targetClasses.includes(focus!));
     // An instance field whose values are terms the reference index holds names their term sets: the link between the two indexes is in the data.
     const termUses = ref ? [] : termFields();
     const termSets = (f: Field) => [...new Set(termUses.filter(t => t.field === f.iri).flatMap(t => (t.uses ?? []).filter(u => u.covered > 0).map(u => u.scheme)))];
-    if (selClass) fields.sort((a, z) => Number(ofClass(z)) - Number(ofClass(a)));
+    if (focus) fields = fields.filter(ofClass);
+    if (!fields.length) return html`<p class="ib-none">None</p>`;
     return html`<ul class="ib-fields">${fields.map(f => {
       const locked = extras.some(x => x.owner === f.iri);
       const flags = FIELD_FLAGS.filter(([k, , dflt]) => (f.flags[k] ?? dflt) !== dflt || (k === 'facetable' && f.flags[k]));
-      const dim = (selClass && !ofClass(f)) || (selField && selField !== f.iri);
+      const dim = selField && selField !== f.iri;
       return html`<li class="${`ib-field ${ref ? 'ref' : 'inst'}${selField === f.iri ? ' sel' : ''}${dim ? ' dim' : ''}`}" data-field-iri="${f.iri}" data-field-name="${f.name}">
       <div class="ib-fhead">
         <button type="button" class="link ib-fname" data-select-field="${f.iri}" title="${f.iri}" aria-pressed="${selField === f.iri}">${f.name}</button>
@@ -602,31 +609,35 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     </li>`; })}</ul>`;
   }
 
-  /** Lines from each path that feeds a field to the field: for the selected class's paths, or every path into the selected field. */
+  /** Lines from each path that feeds a field to the field: for the picked field or path, else for the focused class's paths. */
   function drawLinks() {
     const cols = el.querySelector<HTMLElement>('.ib-cols');
     const svg = cols?.querySelector<SVGSVGElement>('svg.ib-links');
     if (!cols || !svg) return;
     svg.innerHTML = '';
-    if (!selected || matchMedia('(max-width: 760px)').matches) return;
+    const list = cols.querySelector<HTMLElement>('.ib-fieldcol .ib-fields');
+    if (list) list.style.marginTop = '';
+    if ((!focus && !pick) || matchMedia('(max-width: 760px)').matches) return;
+    const left = cols.querySelector<HTMLElement>('.ib-left');
+    // The focused class's fields start level with its card, so the lines between them stay short.
+    const card = focus ? left?.querySelector<HTMLElement>(`.ib-card[data-class="${CSS.escape(focus)}"]`) : undefined;
+    if (card && list) list.style.marginTop = `${Math.max(0, card.getBoundingClientRect().top - list.getBoundingClientRect().top)}px`;
     const box = cols.getBoundingClientRect();
     svg.setAttribute('width', String(box.width));
     svg.setAttribute('height', String(box.height));
-    const left = cols.querySelector<HTMLElement>('.ib-left');
     let rows: HTMLElement[];
-    if (selected.kind === 'path') rows = [...cols.querySelectorAll<HTMLElement>(`[data-link="${CSS.escape(selected.iri)}"]`)].filter(r => r.querySelector(`[data-shape="${CSS.escape(selected!.shape ?? '')}"]`));
-    else if (selected.kind === 'class') rows = [...cols.querySelectorAll<HTMLElement>(`.ib-card[data-class="${CSS.escape(selected.iri)}"] [data-link]`)];
-    else {
-      // Each class that feeds the field: from its rows when its card is open, else from its header.
-      const f = selected.iri;
-      rows = [...(left?.querySelectorAll<HTMLElement>('.ib-card.indexed:not(.dim)') ?? [])].flatMap(card => {
-        const own = [...card.querySelectorAll<HTMLElement>(`[data-link="${CSS.escape(f)}"]`)];
+    if (pick?.kind === 'path') rows = [...cols.querySelectorAll<HTMLElement>(`[data-link="${CSS.escape(pick.iri)}"]`)].filter(r => r.querySelector(`[data-shape="${CSS.escape(pick!.shape ?? '')}"]`));
+    else if (pick) {
+      // Each class that feeds the field: from its rows when shown, else from its header.
+      const f = pick.iri;
+      rows = [...(left?.querySelectorAll<HTMLElement>('.ib-card.indexed:not(.dim):not([hidden])') ?? [])].flatMap(c2 => {
+        const own = [...c2.querySelectorAll<HTMLElement>(`[data-link="${CSS.escape(f)}"]`)];
         if (own.length) return own;
-        const head = card.querySelector<HTMLElement>('.ib-card-head');
+        const head = c2.querySelector<HTMLElement>('.ib-card-head');
         if (head) head.dataset.link = f;
         return head ? [head] : [];
       });
-    }
+    } else rows = card ? [...card.querySelectorAll<HTMLElement>('[data-link]')] : [];
     const lr = left?.getBoundingClientRect();
     const out: string[] = [];
     for (const row of rows) {
@@ -663,7 +674,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!rows.length) return html`<p class="empty">No classes</p>`;
     // Indexed classes first, each group by instance count as the source lists them.
     rows.sort((a, z) => Number(!!shapeFor(def, z.iri)) - Number(!!shapeFor(def, a.iri)));
-    const focus = selected?.kind === 'class' ? selected.iri : undefined;
     return html`<label class="ib-filter ib-cfilter"><span>Filter</span><input type="search" name="cfilter" data-cfilter value="${classFilter}" autocomplete="off" spellcheck="false" aria-label="Filter classes"></label>
       <div class="ib-cards">${rows.map(r => card(r, def, focus === r.iri, extras))}</div>`;
   }
@@ -688,14 +698,16 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const shape = shapeFor(def, r.iri);
     if (expanded) profile(r.iri, '');
     const bound = shape?.occurrences.length ?? 0;
-    const selField = selected?.kind === 'field' ? selected.iri : undefined;
+    const selField = pick?.iri;
     const feeds = !!shape && (shape.occurrences.some(o => o.field === selField) || shape.nested.some(n => n.occurrences.some(o => o.field === selField)));
-    const otherPath = selected?.kind === 'path' && shape?.iri !== selected.shape;
-    const cardCls = `ib-card${shape ? ' indexed' : ''}${selected?.kind === 'class' && selected.iri === r.iri ? ' sel' : ''}${(selField && !feeds) || otherPath ? ' dim' : ''}`;
-    return html`<article class="${cardCls}" data-class="${r.iri}" data-name="${label(r.iri)}"${hide && html` hidden`}>
+    // A pick with no focused class narrows the list to the classes that feed it; with one, the others fade.
+    const off = !!selField && !feeds && r.iri !== focus;
+    const cardCls = `ib-card${shape ? ' indexed' : ''}${focus === r.iri ? ' sel' : ''}${off ? ' dim' : ''}`;
+    const narrowed = off && !focus;
+    return html`<article class="${cardCls}" data-class="${r.iri}" data-name="${label(r.iri)}"${(hide || narrowed) && html` hidden`}>
       <header class="ib-card-head">
         <button type="button" class="ib-expand" data-select-class="${r.iri}" aria-expanded="${expanded}" aria-label="${`${expanded ? 'Collapse' : 'Expand'} ${label(r.iri)}`}">${expanded ? '▾' : '▸'}</button>
-        <div class="ib-title"><button type="button" class="link ib-label" data-select-class="${r.iri}" title="${r.iri}" aria-pressed="${selected?.kind === 'class' && selected.iri === r.iri}">${label(r.iri)}</button></div>
+        <div class="ib-title"><button type="button" class="link ib-label" data-select-class="${r.iri}" title="${r.iri}" aria-pressed="${focus === r.iri}">${label(r.iri)}</button></div>
         <span class="ib-count" title="Instances">${r.instances.toLocaleString()}</span>
         ${html`<div class="seg ib-choice" role="group" aria-label="${`Index ${label(r.iri)}`}">
           <button type="button" data-index="${r.iri}" aria-pressed="${!!shape}">Index</button>
@@ -718,9 +730,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ...shape.nested.flatMap(n => n.occurrences.map(o => ({ o, n }))),
     ];
     if (!rows.length) return '';
-    const selField = selected?.kind === 'field' || selected?.kind === 'path' ? selected.iri : undefined;
+    const selField = pick?.iri;
     return html`<ul class="ib-compact">${rows.map(({ o, n }) => {
-      const on = selected?.kind === 'path' ? selected.shape === shape.iri && selected.iri === o.field : selField === o.field;
+      const on = pick?.kind === 'path' ? pick.shape === shape.iri && pick.iri === o.field : selField === o.field;
       return html`<li class="${`ib-crow${selField && !on ? ' dim' : ''}${on ? ' on' : ''}`}" data-link="${o.field}">
         <button type="button" class="link ib-fieldname" data-select-field="${o.field}" title="${o.field}">${fieldOf(o.field)?.name ?? c(o.field)}</button>
         <button type="button" class="link ib-cpath" data-select-path="${o.field}" data-shape="${shape.iri}" title="Show in config.ttl">${n && html`${pathLinks({ path: n.joinPath, self: false })} { } `}${o.self ? 'the entity itself' : o.alternatives ? o.alternatives.map(a => label(a)).join(' | ') : o.path.map(st => `${st.inverse ? '‹ ' : ''}${label(st.iri)}`).join(' › ')}</button>
@@ -858,7 +870,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const stepName = (s: Step) => `${s.inverse ? '‹ ' : ''}${label(s.iri)}`;
     const name = path.map(stepName).join(' › ');
     // A row reads tick, field, path: the field is named only once the path feeds it, and the path sits beside the fields column, where a line joins it to the field.
-    const selField = selected?.kind === 'field' || selected?.kind === 'path' ? selected.iri : undefined;
+    const selField = pick?.iri;
     return html`<li class="${`ib-prop${occ ? ' bound' : ''}${selField && occ?.field !== selField ? ' dim' : ''}`}" data-path="${key}" data-name="${name}"${occ && html` data-link="${occ.field}"`}>
       <label class="ib-tick" title="${shape ? (occ ? 'Unbind' : 'Bind') : 'Index the class first'}"><input type="checkbox" aria-label="${`Index ${name}`}" data-bind="${key}" data-cls="${cls}"${occ && html` checked`}${!shape && html` disabled`}></label>
       <div class="ib-pfield">
@@ -981,16 +993,15 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     // The lines the picked class, field or path is written on: a shape's or field's whole block, and the property shapes that feed a field.
     const marked = (subject: string, text: string): Set<number> => {
       const all = () => new Set(text.split('\n').map((_, i) => i));
-      if (!selected) return new Set();
       const shapes = [...(snap.def?.shapes ?? []), ...(snap.ref?.shapes ?? [])];
-      if (selected.kind === 'class') {
-        const sh = shapes.find(x => x.targetClasses.includes(selected!.iri));
+      if (!pick) {
+        const sh = focus ? shapes.find(x => x.targetClasses.includes(focus!)) : undefined;
         return sh && named(sh.iri).includes(subject) ? all() : new Set();
       }
-      if (selected.kind === 'field' && named(selected.iri).includes(subject)) return all();
-      const inShape = selected.kind === 'path' ? shapes.find(x => x.iri === selected!.shape) : undefined;
-      if (selected.kind === 'path' && (!inShape || !named(inShape.iri).includes(subject))) return new Set();
-      return occurrenceLines(text, named(selected.iri));
+      if (pick.kind === 'field' && named(pick.iri).includes(subject)) return all();
+      const inShape = pick.kind === 'path' ? shapes.find(x => x.iri === pick!.shape) : undefined;
+      if (pick.kind === 'path' && (!inShape || !named(inShape.iri).includes(subject))) return new Set();
+      return occurrenceLines(text, named(pick.iri));
     };
     const blocks = snap.ttl.split(/\n\n+/);
     return html`<section class="${`q-drawer q-hits ib-ttl${open ? ' open' : ''}`}" aria-label="config.ttl">
@@ -1042,14 +1053,22 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** Starts from the reference data: the reference index, which covers every scheme's concepts. */
   const startReference = () => ensureReference();
 
-  /** Picks a class or field, or lets go of it when picked again. A picked class opens; a picked field scrolls into view. */
+  /**
+   * Focuses a class or picks a field or path, or lets go of it when chosen again (unless `keep`).
+   * A new focus drops the pick. A picked field scrolls into view.
+   */
   function select(kind: 'class' | 'field' | 'path', iri: string, shape?: string, keep = false) {
-    const same = selected?.kind === kind && selected.iri === iri && selected.shape === shape;
-    selected = same && !keep ? undefined : { kind, iri, ...(shape ? { shape } : {}) };
+    if (kind === 'class') {
+      focus = focus === iri && !keep ? undefined : iri;
+      pick = undefined;
+    } else {
+      const same = pick?.kind === kind && pick.iri === iri && pick.shape === shape;
+      pick = same && !keep ? undefined : { kind, iri, ...(shape ? { shape } : {}) };
+    }
     draw();
     const hl = el.querySelector('.ib-ttl.open .ib-ttl-line.hl');
     if (hl) hl.scrollIntoView({ block: 'center' });
-    if (selected?.kind === 'field') el.querySelector(`.ib-fieldcol [data-field-iri="${CSS.escape(iri)}"]`)?.scrollIntoView({ block: 'nearest' });
+    if (pick?.kind === 'field' && !focus) el.querySelector(`.ib-fieldcol [data-field-iri="${CSS.escape(iri)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
   /** The instance index's IRI; made, named after the source, when there is none. */
@@ -1083,7 +1102,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     switch (a.action) {
       case 'clear': {
         setParams(p => { for (const k of ['open', 'step', 'inv', 'idx', 'ttl']) p.delete(k); });
-        selected = undefined;
+        unselect();
         newOpen = false;
         await act(() => b.store.replace([]), 'tutorial');
         return;
@@ -1115,7 +1134,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         await act(() => (into ? bind(b, shape.iri, path, into.iri) : bind(b, shape.iri, path, fieldIri(spec.name), spec)), 'tutorial');
         return;
       }
-      case 'filter': classFilter = typeof a.text === 'string' ? a.text : ''; selected = undefined; editing = undefined; draw(); return;
+      case 'filter': classFilter = typeof a.text === 'string' ? a.text : ''; unselect(); editing = undefined; draw(); return;
       case 'hierarchy': {
         // Levels by field name, broadest first.
         const shape = shapeFor(snap.def, cls);
@@ -1125,7 +1144,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         await act(() => putHierarchy(b, shape.iri, levels as string[], typeof a.name === 'string' ? DIMENSION_NS + a.name : undefined), 'tutorial');
         return;
       }
-      case 'index-view': setParams(p => { if (a.which === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); selected = undefined; editing = undefined; draw(); return;
+      case 'index-view': setParams(p => { if (a.which === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); unselect(); editing = undefined; draw(); return;
       case 'reference': if (!snap.ref) await act(startReference, 'tutorial'); return;
       case 'select': {
         const f = typeof a.field === 'string' ? snap.def?.fields.find(x => x.name === a.field) : undefined;
@@ -1147,11 +1166,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const def = snap.def;
     const viewOnly = d.idx || d.selectClass || d.selectField || d.selectPath || d.clearSel !== undefined || d.toggle || d.step || d.inv || d.problems !== undefined || d.warnings !== undefined || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined || d.tutorial !== undefined;
     if (busy && !viewOnly) return;
-    if (d.idx) { setParams(p => { if (d.idx === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); selected = undefined; editing = undefined; draw(); }
+    if (d.idx) { setParams(p => { if (d.idx === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); unselect(); editing = undefined; draw(); }
     else if (d.selectClass) { select('class', d.selectClass); }
     else if (d.selectField) { select('field', d.selectField); }
     else if (d.selectPath) { select('path', d.selectPath, d.shape); }
-    else if (d.clearSel !== undefined) { selected = undefined; draw(); }
+    else if (d.clearSel !== undefined) { unselect(); draw(); }
     else if (d.step) { toggleListed('step', d.step); draw(); }
     else if (d.inv) { toggleListed('inv', d.inv); draw(); }
     else if (d.ttl !== undefined) { setParams(p => { if (p.get('ttl') === '1') p.delete('ttl'); else p.set('ttl', '1'); }); draw(); }
