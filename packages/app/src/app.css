@@ -1085,7 +1085,7 @@
 
   /* The index builder (index-builder.ts): class cards in one column, and the field list */
   /* The site's content width; title, bar, panels and config.ttl share its gutter. */
-  .doc.ib { max-width: 1100px; }
+  .doc.ib { max-width: 1400px; }
   /* One colour per index, used wherever the index appears: panel, chips, config.ttl lines. */
   .ib { --ib-inst: var(--wb-accent); --ib-inst-soft: var(--wb-accent-soft); --ib-ref: var(--wb-b3); --ib-ref-soft: color-mix(in srgb, var(--wb-b3) 14%, var(--wb-surface)); --ib-on: var(--wb-on-accent); }
   /* Classes on the left, fields on the right, with room between them for the lines that join a path to its field. */
