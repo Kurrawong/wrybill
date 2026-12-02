@@ -356,8 +356,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     return termFields().flatMap(f => (f.uses ?? []).filter(u => u.covered < u.terms).map(u => ({ field: f.field, cls: f.cls, scheme: u.scheme, missing: u.terms - u.covered })));
   }
 
-  /** Whether to show the reference index first: as the address says, else when the source has schemes and there is no reference index yet. */
-  const refFirst = () => (params().get('first') ? params().get('first') === 'ref' : !!sourceSchemes?.rows?.length && !snap.ref);
+  /** Whether to show the reference index first: as the address says, else when there is an instance index, the source has schemes, and there is no reference index yet. */
+  const refFirst = () => (params().get('first') ? params().get('first') === 'ref' : !!sourceSchemes?.rows?.length && !snap.ref && !!snap.def);
 
   /** Runs one change: Working… while it runs, then a new snapshot, saved, drawn and checked. */
   async function act(f: () => Promise<unknown>, from: Origin = 'edited') {

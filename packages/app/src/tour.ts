@@ -117,6 +117,14 @@ const isDone = (step: TourStep) => !!step.done && !!element(step.done);
 
 const html = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+/** Looks for a waiting step's element until it is drawn or the wait is over, then draws the step again. */
+function poll(step: TourStep) {
+  setTimeout(() => {
+    if (!run || run.steps[run.i] !== step || run.waiting === undefined) return;
+    if (present(step) || performance.now() - run.waiting >= ELEMENT_WAIT) draw(); else poll(step);
+  }, 150);
+}
+
 function draw() {
   if (!run) return;
   const { steps, els } = run;
@@ -126,19 +134,19 @@ function draw() {
   if (run.i >= steps.length) return endTour(true);
   const cur = steps[run.i];
   if (cur.target && !present(cur)) {
-    // In a tour that edits the page, an earlier edit may still be drawing the element: wait a while.
     run.waiting ??= performance.now();
-    if (building && performance.now() - run.waiting < ELEMENT_WAIT) {
-      setTimeout(() => { if (run && run.steps[run.i] === cur) draw(); }, 150);
-      return;
+    // In a tour that edits the page, an earlier edit may still be drawing the element: look again
+    // for a while. A step whose own edit draws its element shows centred until then.
+    const more = building && performance.now() - run.waiting < ELEMENT_WAIT;
+    if (more) poll(cur);
+    else if (!cur.do) {
+      // Pass over a step whose element is missing, in the direction of travel.
+      run.waiting = undefined;
+      if (run.dir < 0 && run.i === 0) run.dir = 1;
+      run.i += run.dir;
+      return draw();
     }
-    // Pass over a step whose element is missing, in the direction of travel.
-    run.waiting = undefined;
-    if (run.dir < 0 && run.i === 0) run.dir = 1;
-    run.i += run.dir;
-    return draw();
-  }
-  run.waiting = undefined;
+  } else run.waiting = undefined;
   const step = steps[run.i];
   const el = present(step);
   if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
