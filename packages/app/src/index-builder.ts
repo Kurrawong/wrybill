@@ -608,9 +608,19 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     svg.setAttribute('width', String(box.width));
     svg.setAttribute('height', String(box.height));
     const left = cols.querySelector<HTMLElement>('.ib-left');
-    const rows = selected.kind === 'class'
-      ? [...cols.querySelectorAll<HTMLElement>(`.ib-card[data-class="${CSS.escape(selected.iri)}"] [data-link]`)]
-      : [...(left?.querySelectorAll<HTMLElement>(`[data-link="${CSS.escape(selected.iri)}"]`) ?? [])];
+    let rows: HTMLElement[];
+    if (selected.kind === 'class') rows = [...cols.querySelectorAll<HTMLElement>(`.ib-card[data-class="${CSS.escape(selected.iri)}"] [data-link]`)];
+    else {
+      // Each class that feeds the field: from its rows when its card is open, else from its header.
+      const f = selected.iri;
+      rows = [...(left?.querySelectorAll<HTMLElement>('.ib-card.indexed:not(.dim)') ?? [])].flatMap(card => {
+        const own = [...card.querySelectorAll<HTMLElement>(`[data-link="${CSS.escape(f)}"]`)];
+        if (own.length) return own;
+        const head = card.querySelector<HTMLElement>('.ib-card-head');
+        if (head) head.dataset.link = f;
+        return head ? [head] : [];
+      });
+    }
     const lr = left?.getBoundingClientRect();
     const out: string[] = [];
     for (const row of rows) {
