@@ -15,7 +15,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:74e0ec2bf4e14852a217e4e1b50ff0f7",
-   "sourceVersion": "urn:sqlib:query-version:776e2949050e413587d42d0427c94aa9",
+   "sourceVersion": "urn:sqlib:query-version:12e6156774394448bd088bc8bea9cce9",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -63,7 +63,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:b6fdd943312a49ac8eacf506afb625a1",
-   "sourceVersion": "urn:sqlib:query-version:5df1238228044345851905cf0a3ed80a",
+   "sourceVersion": "urn:sqlib:query-version:039a3014d33b4700923a19437f0a40d9",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -107,7 +107,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:7252d525228848deb05fc25598b597a5",
-   "sourceVersion": "urn:sqlib:query-version:78a2b808477a437981c78d2f6db5cfab",
+   "sourceVersion": "urn:sqlib:query-version:a22064b253bb4db59e5a3a9faadab49d",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -151,7 +151,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:167ed855fd394d83b9ebad2d1a86ce17",
-   "sourceVersion": "urn:sqlib:query-version:1bf8be2aaa31466587b833f0a155a153",
+   "sourceVersion": "urn:sqlib:query-version:e0a9baa72f42434c850abb74040f56ca",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -195,7 +195,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:59ee6b78834b45fab6fbf2c77ae2168f",
-   "sourceVersion": "urn:sqlib:query-version:c1248f6bfd574119b2fefc1765be7915",
+   "sourceVersion": "urn:sqlib:query-version:1c64b6e5d62945be8c149261a25ad438",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -294,7 +294,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:4e079b9c5b274e199249500c856069cd",
-   "sourceVersion": "urn:sqlib:query-version:49e152d5aaa74523aa95bf0ad2d2dfef",
+   "sourceVersion": "urn:sqlib:query-version:9fc6e8f6fd6e48a18db9895c43f98563",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -334,7 +334,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:7df91ce9e26e4fe39773b0ac74db8fe9",
-   "sourceVersion": "urn:sqlib:query-version:b315495e3efe493ca0d00cdb4c145685",
+   "sourceVersion": "urn:sqlib:query-version:00791787447a4baa911a0ce55de32d98",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -374,7 +374,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:0e4e0cca297045018de1d4263542018c",
-   "sourceVersion": "urn:sqlib:query-version:98c8c8e912fc4133ae6e52db899ab884",
+   "sourceVersion": "urn:sqlib:query-version:aaf651df69824eb19caaa672e8eda197",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -418,7 +418,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:39709f0edd9b4a8a926fcebc28ab1533",
-   "sourceVersion": "urn:sqlib:query-version:a61e67c565e646b7a1595fafce752097",
+   "sourceVersion": "urn:sqlib:query-version:dd75a12a92de4b68874eee43cbc5c944",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -462,7 +462,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:a652937f07f6408d9ee7b3acfe0865d1",
-   "sourceVersion": "urn:sqlib:query-version:c856807f2d214a1d8f446ec9e84e6a96",
+   "sourceVersion": "urn:sqlib:query-version:63416c8b484a4e9aa696b3ec1867ebb3",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -506,7 +506,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:52e3828200ea43b5a1b1a0b1c3cd0043",
-   "sourceVersion": "urn:sqlib:query-version:6ace0836f85b4e41bd04e7ed57172050",
+   "sourceVersion": "urn:sqlib:query-version:fe660bc92a5e401aa34ea40d999884fb",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -550,7 +550,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:a229493d4f12495d89dcb915784583cd",
-   "sourceVersion": "urn:sqlib:query-version:76e94a7cf6c6432cb5b28ea40243ac4d",
+   "sourceVersion": "urn:sqlib:query-version:aa18ec8ca07a44e583f18f301f00a032",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -594,7 +594,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:6b57fa8602424b0fb0fa3aef3485651a",
-   "sourceVersion": "urn:sqlib:query-version:653f2f8828af4eceaa37c7e118e4f147",
+   "sourceVersion": "urn:sqlib:query-version:d672a26269a34c77bcee233446c86c9a",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -638,7 +638,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:5dcc3bf5bd2b47f8baf259245e6c3e54",
-   "sourceVersion": "urn:sqlib:query-version:2abc9cb65af443ed87cd5a710eb50bdd",
+   "sourceVersion": "urn:sqlib:query-version:70fad1902db244c3b1e3535dfa3becc5",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -682,7 +682,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:1f83af54139b4102b0fb9156a60e6114",
-   "sourceVersion": "urn:sqlib:query-version:d7d97656d0144d44b468ca55af6a8e25",
+   "sourceVersion": "urn:sqlib:query-version:4d02841ab52a4165bdf8f8dedb0466f7",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -730,7 +730,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:eac147fcce9f4591848eed518abbeb24",
-   "sourceVersion": "urn:sqlib:query-version:f8b8bddbf3984fe8a311c3195113634a",
+   "sourceVersion": "urn:sqlib:query-version:e13118b9f8a74514828515d575eff8ee",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -778,7 +778,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:bc9dfde1630345ca83504d32aa3d76c8",
-   "sourceVersion": "urn:sqlib:query-version:6118174fc071404a9bfd200328577214",
+   "sourceVersion": "urn:sqlib:query-version:6da708267fbc48418b25fdca9a83360f",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -826,7 +826,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:8f9710de57304ce5b457032ac9a0be14",
-   "sourceVersion": "urn:sqlib:query-version:6f98c5dd9f024cedbdd3aee87f3a4920",
+   "sourceVersion": "urn:sqlib:query-version:bd93ae5814fc4526851bd3b48eec0043",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -874,7 +874,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:94b729a63e2c48228a37661b6fd0be7e",
-   "sourceVersion": "urn:sqlib:query-version:cdc1f4bd7f2e485496a2f414ab253081",
+   "sourceVersion": "urn:sqlib:query-version:34d7c4a614004e27b02dd8b0a59a7491",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -922,7 +922,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:6834ff88de79487086f1366f08231b13",
-   "sourceVersion": "urn:sqlib:query-version:f8e55c2f4c7741c09158c44b320cb059",
+   "sourceVersion": "urn:sqlib:query-version:71caeee20eb14339b5f3966dca5c6256",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -966,7 +966,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:d6a78f7980d84d90aef8a24673df1e7b",
-   "sourceVersion": "urn:sqlib:query-version:f565fb4370db46e9a69721b5eb883212",
+   "sourceVersion": "urn:sqlib:query-version:a2b8135a8b5f40a497cc12a2f9d0013a",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1010,7 +1010,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:7aa48c1d235e499192c1f91f077ec9ee",
-   "sourceVersion": "urn:sqlib:query-version:5cecc602f0e94041b266c8d52f8ed7f4",
+   "sourceVersion": "urn:sqlib:query-version:6515cdf6b4dd4de0a6a01f765c5ddfd8",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -1050,7 +1050,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:1ad5cb52ddd14bd58039cf2401763724",
-   "sourceVersion": "urn:sqlib:query-version:93f80d98d7dc4d9d9d261758cbf805e3",
+   "sourceVersion": "urn:sqlib:query-version:e83f9b088f0f44e5bd40c7bbf20ffc0c",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -1090,7 +1090,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:54d9b45ed18345c9ba9cc6bd54d620da",
-   "sourceVersion": "urn:sqlib:query-version:d1ca206afbe9428893dd330e6ff5dda5",
+   "sourceVersion": "urn:sqlib:query-version:5b090730de3f482fa8cc05a9b2b24a2e",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -1130,7 +1130,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:ce858bb7df1a44f89dcc3266e18f304a",
-   "sourceVersion": "urn:sqlib:query-version:75714c88a81c4c77a71ab4fa30631c63",
+   "sourceVersion": "urn:sqlib:query-version:d8c82d80df3a4199b3d1f056128b690f",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -1174,7 +1174,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:ba0a9da06ad94f359af65484ea18d0da",
-   "sourceVersion": "urn:sqlib:query-version:179821e1829e43a68dfefcaacff3dd5e",
+   "sourceVersion": "urn:sqlib:query-version:823f2d91944942529e354938e5fb7727",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1222,7 +1222,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:f5669ffe3b164d8e8535505e92dfe34e",
-   "sourceVersion": "urn:sqlib:query-version:1302305f680542d79dce69af644a139f",
+   "sourceVersion": "urn:sqlib:query-version:7eaf0169c6b94b268f8b95c040f628bf",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1270,7 +1270,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:4f9f4352d80e4f6bae9340f0a260e7a6",
-   "sourceVersion": "urn:sqlib:query-version:508912eaeb0d41e58f24bce599b9fab9",
+   "sourceVersion": "urn:sqlib:query-version:8b88f8e1a2664579882f4f9fe5967ac5",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -1318,7 +1318,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:c8b68342f49b4a17bc46892359212e45",
-   "sourceVersion": "urn:sqlib:query-version:c475b00f278c4148bf439936383b360d",
+   "sourceVersion": "urn:sqlib:query-version:bed3b545f44a481585b6102b8470044a",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -1362,7 +1362,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:ca7d7c346b76486a8fb0068f6810bc65",
-   "sourceVersion": "urn:sqlib:query-version:90131f7989604783a9d8cc3b5e7013b9",
+   "sourceVersion": "urn:sqlib:query-version:667d5428d37f4b1684404196ba7cb2f1",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -1414,7 +1414,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:13a14e0116e647a79d162a9da06405c5",
-   "sourceVersion": "urn:sqlib:query-version:704577af04c14549a45c15de28b9b222",
+   "sourceVersion": "urn:sqlib:query-version:75e3160e5c754dd4bfb6fd89d88bada3",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1458,7 +1458,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:137468672d26429a869c83d5104620f9",
-   "sourceVersion": "urn:sqlib:query-version:914105e21af5448da52e4462281f91bd",
+   "sourceVersion": "urn:sqlib:query-version:85609121e34346ddb1941f78427d3b8a",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1502,7 +1502,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:4f116f6d12204401a4c496ad2256a1fd",
-   "sourceVersion": "urn:sqlib:query-version:557238ca0889446da9c285f5ac4b1306",
+   "sourceVersion": "urn:sqlib:query-version:0fda3ebfbf5840a7acb7c08ac3999b38",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1546,7 +1546,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:6544a1c1127f413ca6403c5276a7c06d",
-   "sourceVersion": "urn:sqlib:query-version:093333cabc6a462199defc4ce8cbda6c",
+   "sourceVersion": "urn:sqlib:query-version:c8997c12b7a149c0a15da049223e3bde",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -1590,7 +1590,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:6d0118b889914f06ae7d52170812b76f",
-   "sourceVersion": "urn:sqlib:query-version:04beffe78ee84d4f91e127012df318bf",
+   "sourceVersion": "urn:sqlib:query-version:5b24dd48209a418ebc376114bdc6826c",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -1638,7 +1638,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:e49b7bc1b1e24b5eab61bd56dde5fa67",
-   "sourceVersion": "urn:sqlib:query-version:2afef20856d04ad49a1ea145b6504881",
+   "sourceVersion": "urn:sqlib:query-version:6742714021ef4f7d876e78809d18a877",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:a674a6aa2ec0452ab31e8dc8b2f232e4"
@@ -1686,7 +1686,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:34085de1e6144a9cb96c01662f4f3591",
-   "sourceVersion": "urn:sqlib:query-version:4709910fd2894d6eb767efb52f8674ad",
+   "sourceVersion": "urn:sqlib:query-version:1952d762991c489486276c7248cca93c",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -1734,7 +1734,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:2df7b36d61f04afcae8f8d618d502eb3",
-   "sourceVersion": "urn:sqlib:query-version:88bb4eabfb4748c6a04e1fbc7548a8b8",
+   "sourceVersion": "urn:sqlib:query-version:0329bbb92a2f40e6833827b537619047",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -1782,7 +1782,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:06287added53412b8dcbd8d645471b33",
-   "sourceVersion": "urn:sqlib:query-version:3347220f296b4d20b8bf486725d4982a",
+   "sourceVersion": "urn:sqlib:query-version:a25bc352f53e4025b41857cda4ec9980",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -1830,7 +1830,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:6b4508ce5f4349cd9a814efea2ed7c3f",
-   "sourceVersion": "urn:sqlib:query-version:f7bdbf1bc8cd4efd9c3ced9e88ad7a97",
+   "sourceVersion": "urn:sqlib:query-version:f03ce683b581437b9151ca56b4212f93",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -1878,7 +1878,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:fcab35fb3ebb4add8bc9cb0d5fecc2cd",
-   "sourceVersion": "urn:sqlib:query-version:2867e81d3bfd4f62a0282277abb9b054",
+   "sourceVersion": "urn:sqlib:query-version:92f2a990d54d4ccf96283dfaba81efe8",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -1926,7 +1926,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:ba953fe9ca1f44ad85886fdb5c3be505",
-   "sourceVersion": "urn:sqlib:query-version:ed0e085a47494abfafd93759916df497",
+   "sourceVersion": "urn:sqlib:query-version:b66a3d17dba44d8cae34d2030574e112",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -1974,7 +1974,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:a832a521e46e44e8b64e84648bf223e8",
-   "sourceVersion": "urn:sqlib:query-version:4e3f605e07d3420498ca3aace7596117",
+   "sourceVersion": "urn:sqlib:query-version:9caf0eaa9bf14c0a8bab572224925bf7",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -2022,7 +2022,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:1f618bd4dbf642f0800737723f555c6b",
-   "sourceVersion": "urn:sqlib:query-version:2660638c125e4c77b339a343a6ba276e",
+   "sourceVersion": "urn:sqlib:query-version:f5fde7d12d064d1092bcd2ffb07eea83",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -2062,7 +2062,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:7d4392c4bdd8417b9862f4cf3a586a19",
-   "sourceVersion": "urn:sqlib:query-version:8d1f363db11e4697bc0d44bd9fd1af1d",
+   "sourceVersion": "urn:sqlib:query-version:eb8df9c855554e9b97ac54ea0d08cb65",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -2110,7 +2110,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:b5614f09beaa497a8c18415ae128e377",
-   "sourceVersion": "urn:sqlib:query-version:a58a8b48d64841018f60e0bc49cdcda7",
+   "sourceVersion": "urn:sqlib:query-version:cb7ba8cec6224ae8ae67d52acf0272ea",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -2158,7 +2158,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:8439e378940048c9970aaa6339f79c4d",
-   "sourceVersion": "urn:sqlib:query-version:42891cf8d6d94b418e67369f13be1a88",
+   "sourceVersion": "urn:sqlib:query-version:02d3d7817abc46fda4d18395d991655c",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -2206,7 +2206,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:c658b3d730414d008b6c8c9fbf2d1593",
-   "sourceVersion": "urn:sqlib:query-version:ba9d81ff8d3b482b978048175152a48e",
+   "sourceVersion": "urn:sqlib:query-version:982bfe2e5104416c8e99a8f6f901b268",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -2246,7 +2246,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:84ffca3fe71d434c8a30305c2cedfdb9",
-   "sourceVersion": "urn:sqlib:query-version:331f2d5f1e8541228e7a9ac7dd2435df",
+   "sourceVersion": "urn:sqlib:query-version:c88c04a6075e4689b7e81297ac7817c6",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:b9d6b967a5e94f83b605ebdb6e377081"
@@ -2286,7 +2286,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:932dd8a433f64976b0290c527221406c",
-   "sourceVersion": "urn:sqlib:query-version:3b1f3e140a114ea98fa93541db9a2601",
+   "sourceVersion": "urn:sqlib:query-version:f1b92b9b2d154542ba3ea697ce52a737",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -2334,7 +2334,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:175d31013e59474c821c0058367a5f41",
-   "sourceVersion": "urn:sqlib:query-version:61ee0c34d2b14a46a88898dc50e2cd10",
+   "sourceVersion": "urn:sqlib:query-version:582798606fdc4d3094115ca06451e1c8",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -2382,7 +2382,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:3404a355bde648aaa92d513a06c4ebbd",
-   "sourceVersion": "urn:sqlib:query-version:104d5a262be74eaeadb73713aba1f985",
+   "sourceVersion": "urn:sqlib:query-version:edbdb9ac71e14e11b73671639957391b",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:c4d04465eb8f471fb929747624b63e6e"
@@ -2430,7 +2430,7 @@
    "offsetParameters": [],
    "queryType": "SELECT",
    "sourceQuery": "urn:sqlib:query:cbcb659f0fed498687da2ae4eb9f40d2",
-   "sourceVersion": "urn:sqlib:query-version:614b815bc9ad471987e12d06dbc38041",
+   "sourceVersion": "urn:sqlib:query-version:81ed2d9acdb144df8fd167e76583bf50",
    "tags": [
     "urn:sqlib:tag:7cbf6ba80eb9429eba0e4693e4fb212c",
     "urn:sqlib:tag:9b241e08b1f54997aab4ea2ade2bc89e"
@@ -2462,6 +2462,246 @@
     "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT DISTINCT ?index ?rule ?focus ?detail WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index (text:shapes/(rdf:rest*)/rdf:first) ?shape .\n  FILTER ( ! ISLITERAL( ?shape ) )\n  FILTER ( NOT EXISTS {\n    ?shape sh:targetClass ?class .\n    FILTER ( ! ISLITERAL( ?class ) )\n  }\n  )\n  BIND( \"targetClassMissing\" AS ?rule )\n  BIND( ?shape AS ?focus )\n  BIND( \"The shape has no sh:targetClass.\" AS ?detail )\n}"
    },
    "textHash": "sha256-dc1cd60700a982f41320ceda31eaab2ceda7afbe238fe43b5c75441069269d38"
+  },
+  "definition-fields": {
+   "description": "One row per field: every resource with an idx:fieldName or bound by an occurrence's idx:field, with its idx:fieldName, idx:fieldType, flags, analyzers and each analyzer's class. A flag the definition leaves out is unbound; the fork's default applies.",
+   "inferredInputs": [],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:322c38cb7e7e4d12b80b47916bf3982c",
+   "sourceVersion": "urn:sqlib:query-version:aae0b140bf0b4f56a76f1665569a8d01",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT ?field ?name ?type ?stored ?indexed ?facetable ?sortable ?multiValued ?defaultSearch ?analyzer ?analyzerClass ?queryAnalyzer ?queryAnalyzerClass ?normalizer ?normalizerClass WHERE {\n  {\n    SELECT DISTINCT ?field WHERE {\n      {\n        ?field idx:fieldName ?anyName .\n      }\n      UNION {\n        ?owner (sh:property|idx:property) ?occurrence .\n        ?occurrence idx:field ?field .\n      }\n      FILTER ( ISIRI( ?field ) )\n    }\n  }\n  OPTIONAL {\n    ?field idx:fieldName ?name .\n  }\n  OPTIONAL {\n    ?field idx:fieldType ?type .\n  }\n  OPTIONAL {\n    ?field idx:stored ?stored .\n  }\n  OPTIONAL {\n    ?field idx:indexed ?indexed .\n  }\n  OPTIONAL {\n    ?field idx:facetable ?facetable .\n  }\n  OPTIONAL {\n    ?field idx:sortable ?sortable .\n  }\n  OPTIONAL {\n    ?field idx:multiValued ?multiValued .\n  }\n  OPTIONAL {\n    ?field idx:defaultSearch ?defaultSearch .\n  }\n  OPTIONAL {\n    ?field idx:analyzer ?analyzer .\n    OPTIONAL {\n      ?analyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?analyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:queryAnalyzer ?queryAnalyzer .\n    OPTIONAL {\n      ?queryAnalyzer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?queryAnalyzerClass .\n    }\n  }\n  OPTIONAL {\n    ?field idx:normalizer ?normalizer .\n    OPTIONAL {\n      ?normalizer <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ?normalizerClass .\n    }\n  }\n}\nORDER BY ASC ( STR( ?field ) )"
+   },
+   "textHash": "sha256-bda4d49e2b1052e6408c1848ca1332aea6bc761a8344be0df288c94cb02dc87e"
+  },
+  "definition-hierarchies": {
+   "description": "One row per idx:facetHierarchy level: owner is the shape or nested block, position the level's place from 1, broadest first. dimension is the hierarchy resource when it names its levels with idx:levels, and unbound when the hierarchy is the list itself.",
+   "inferredInputs": [],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:ef24ba5f36a346a9a351877f2ce5eef8",
+   "sourceVersion": "urn:sqlib:query-version:1d8882ae6e6b4e1585afad07efe67969",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT ?owner ?hierarchy ?dimension ?position ?level WHERE {\n  ?owner idx:facetHierarchy ?hierarchy .\n  OPTIONAL {\n    ?hierarchy idx:levels ?levels .\n    BIND( ?hierarchy AS ?dimension )\n  }\n  BIND( COALESCE( ?levels , ?hierarchy ) AS ?list )\n  OPTIONAL {\n    {\n      SELECT ?list ?level ( COUNT( ?mid ) AS ?position ) WHERE {\n        ?list (rdf:rest*) ?mid .\n        ?mid (rdf:rest*) ?node .\n        ?node rdf:first ?level .\n      }\n      GROUP BY ?list ?node ?level\n    }\n  }\n}\nORDER BY ASC ( STR( ?owner ) ) ASC ( STR( ?hierarchy ) ) ASC ( ?position )"
+   },
+   "textHash": "sha256-682f6eed2bb45d0eb4ba70c7b658043267fdabedbc1864ab9570b68d2300df8d"
+  },
+  "definition-indexes": {
+   "description": "One row per text:TextIndexShacl with its text:directory, text:indexId and text:storeValues. position is the index's place in a dataset's text:indexes list, from 1, and unbound for an index no dataset lists; rows come in that order, listed indexes first.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:220386b2cdcf478a95f6a3af8ff9a8bf",
+   "sourceVersion": "urn:sqlib:query-version:9f4021adca034350b54169b3aa9d62d9",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 304,
+      "start": 247,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT ?index ?position ?directory ?indexId ?storeValues WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  OPTIONAL {\n    SELECT ?index ( COUNT( ?mid ) AS ?position ) WHERE {\n      ?dataset text:indexes ?list .\n      ?list (rdf:rest*) ?mid .\n      ?mid (rdf:rest*) ?node .\n      ?node rdf:first ?index .\n    }\n    GROUP BY ?index ?node\n  }\n  OPTIONAL {\n    ?index text:directory ?directory .\n  }\n  OPTIONAL {\n    ?index text:indexId ?indexId .\n  }\n  OPTIONAL {\n    ?index text:storeValues ?storeValues .\n  }\n}\nORDER BY ASC ( ! BOUND( ?position ) ) ASC ( ?position ) ASC ( STR( ?index ) )"
+   },
+   "textHash": "sha256-ec9c02d3b06018797070a49dc719e20acb3a862f03ed0c254259f2e680007ee2"
+  },
+  "definition-nested": {
+   "description": "One row per idx:nested block of a shape and step of its idx:joinPath, as definition-occurrences gives the steps of a path.",
+   "inferredInputs": [],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:f9ae5a06fe8e47e9842166fd907e0b1b",
+   "sourceVersion": "urn:sqlib:query-version:2e43f4f186f545c3b63b4b556a875378",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT ?shape ?nested ?position ?step ?inverse WHERE {\n  ?shape idx:nested ?nested .\n  OPTIONAL {\n    {\n      ?nested idx:joinPath ?path .\n      FILTER ( ISIRI( ?path ) )\n      BIND( ?path AS ?step )\n      BIND( \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?position )\n      BIND( \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> AS ?inverse )\n    }\n    UNION {\n      ?nested idx:joinPath ?path .\n      ?path sh:inversePath ?step .\n      BIND( \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?position )\n      BIND( \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> AS ?inverse )\n    }\n    UNION {\n      ?nested idx:joinPath ?path .\n      {\n        SELECT ?path ?item ( COUNT( ?mid ) AS ?position ) WHERE {\n          ?path rdf:first ?head .\n          ?path (rdf:rest*) ?mid .\n          ?mid (rdf:rest*) ?node .\n          ?node rdf:first ?item .\n        }\n        GROUP BY ?path ?node ?item\n      }\n      OPTIONAL {\n        ?item sh:inversePath ?inverted .\n      }\n      BIND( COALESCE( ?inverted , ?item ) AS ?step )\n      BIND( BOUND( ?inverted ) AS ?inverse )\n    }\n  }\n}\nORDER BY ASC ( STR( ?shape ) ) ASC ( STR( ?nested ) ) ASC ( ?position )"
+   },
+   "textHash": "sha256-80e74cf2274e56d80260d15305d1025442bd7db75899c6cb658bd4ce45d8b82f"
+  },
+  "definition-occurrences": {
+   "description": "One row per field occurrence (sh:property of a shape, or idx:property of an idx:nested block) and path step. owner is the shape or nested block. A path of one predicate, one sh:inversePath or a sequence gives one row per step, with position from 1 and inverse true for an inverse step; an sh:alternativePath gives one row per alternative predicate in alternative, with position. An occurrence with no sh:path, such as one with idx:self true, has one row with no step.",
+   "inferredInputs": [],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:1e9e8de88a0b4b66acd01eae2275f6f8",
+   "sourceVersion": "urn:sqlib:query-version:c178565fec4a45a797b20f77405ff0ab",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT ?owner ?occurrence ?field ?self ?position ?step ?inverse ?alternative WHERE {\n  {\n    ?owner sh:property ?occurrence .\n  }\n  UNION {\n    ?owner idx:property ?occurrence .\n  }\n  ?occurrence idx:field ?field .\n  OPTIONAL {\n    ?occurrence idx:self ?self .\n  }\n  OPTIONAL {\n    {\n      ?occurrence sh:path ?path .\n      FILTER ( ISIRI( ?path ) )\n      BIND( ?path AS ?step )\n      BIND( \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?position )\n      BIND( \"false\"^^<http://www.w3.org/2001/XMLSchema#boolean> AS ?inverse )\n    }\n    UNION {\n      ?occurrence sh:path ?path .\n      ?path sh:inversePath ?step .\n      BIND( \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> AS ?position )\n      BIND( \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> AS ?inverse )\n    }\n    UNION {\n      ?occurrence sh:path ?path .\n      {\n        SELECT ?path ?item ( COUNT( ?mid ) AS ?position ) WHERE {\n          ?path rdf:first ?head .\n          ?path (rdf:rest*) ?mid .\n          ?mid (rdf:rest*) ?node .\n          ?node rdf:first ?item .\n        }\n        GROUP BY ?path ?node ?item\n      }\n      OPTIONAL {\n        ?item sh:inversePath ?inverted .\n      }\n      BIND( COALESCE( ?inverted , ?item ) AS ?step )\n      BIND( BOUND( ?inverted ) AS ?inverse )\n    }\n    UNION {\n      ?occurrence sh:path ?path .\n      ?path sh:alternativePath ?alternatives .\n      {\n        SELECT ?alternatives ?alternative ( COUNT( ?mid ) AS ?position ) WHERE {\n          ?alternatives (rdf:rest*) ?mid .\n          ?mid (rdf:rest*) ?node .\n          ?node rdf:first ?alternative .\n        }\n        GROUP BY ?alternatives ?node ?alternative\n      }\n    }\n  }\n}\nORDER BY ASC ( STR( ?owner ) ) ASC ( STR( ?occurrence ) ) ASC ( ?position )"
+   },
+   "textHash": "sha256-7d06e98be9e8422dcaa712c63613d4c8eaa5b34a1f2db1891d4a668a785af67e"
+  },
+  "definition-service": {
+   "description": "The Fuseki service name (fuseki:name) and TDB2 location (tdb2:location) of the configuration, at most one row; either is unbound when the file has none.",
+   "inferredInputs": [],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:73d4d63d611a4b85b48a2fce60fb2af9",
+   "sourceVersion": "urn:sqlib:query-version:05e30b9385a04ab7a6a35174df188b07",
+   "template": {
+    "prefixes": [
+     [
+      "tdb2",
+      "http://jena.apache.org/2016/tdb#"
+     ],
+     [
+      "fuseki",
+      "http://jena.apache.org/fuseki#"
+     ]
+    ],
+    "slots": [],
+    "text": "PREFIX fuseki: <http://jena.apache.org/fuseki#>\nPREFIX tdb2: <http://jena.apache.org/2016/tdb#>\nSELECT ?service ?name ?location WHERE {\n  OPTIONAL {\n    ?service <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> fuseki:Service .\n    ?service fuseki:name ?name .\n  }\n  OPTIONAL {\n    ?database tdb2:location ?location .\n  }\n}\nORDER BY ASC ( STR( ?service ) ) ASC ( STR( ?location ) )\nLIMIT 1"
+   },
+   "textHash": "sha256-9601e9aa3e37732138c6437250c6cfe62a68a81f23d34904f9d9a42e80775d24"
+  },
+  "definition-shapes": {
+   "description": "One row per shape in an index's text:shapes list and target class: position is the shape's place in the list, from 1. A shape with no sh:targetClass has one row with targetClass unbound.",
+   "inferredInputs": [
+    [
+     "index"
+    ]
+   ],
+   "limitParameters": [],
+   "offsetParameters": [],
+   "queryType": "SELECT",
+   "sourceQuery": "urn:sqlib:query:0a7f036737bc40bca61ce32d9a3c936f",
+   "sourceVersion": "urn:sqlib:query-version:6180fe2dbbe14e9abd6bf180b3ba95d6",
+   "template": {
+    "prefixes": [
+     [
+      "rdf",
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     ],
+     [
+      "text",
+      "http://jena.apache.org/text#"
+     ],
+     [
+      "sh",
+      "http://www.w3.org/ns/shacl#"
+     ],
+     [
+      "idx",
+      "urn:jena:lucene:index#"
+     ]
+    ],
+    "slots": [
+     {
+      "end": 291,
+      "start": 234,
+      "vars": [
+       "index"
+      ]
+     }
+    ],
+    "text": "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX sh: <http://www.w3.org/ns/shacl#>\nPREFIX idx: <urn:jena:lucene:index#>\nPREFIX text: <http://jena.apache.org/text#>\nSELECT ?index ?shape ?position ?targetClass WHERE {\n  VALUES ?index {\n    <urn:sqlib:template-slot:0:index>\n  }\n  ?index <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> text:TextIndexShacl .\n  ?index text:shapes ?list .\n  {\n    SELECT ?list ?shape ( COUNT( ?mid ) AS ?position ) WHERE {\n      ?list (rdf:rest*) ?mid .\n      ?mid (rdf:rest*) ?node .\n      ?node rdf:first ?shape .\n    }\n    GROUP BY ?list ?node ?shape\n  }\n  OPTIONAL {\n    ?shape sh:targetClass ?targetClass .\n  }\n}\nORDER BY ASC ( STR( ?index ) ) ASC ( ?position ) ASC ( STR( ?targetClass ) )"
+   },
+   "textHash": "sha256-546bfb1cb9cd804ae82217ac11f29009ed64c8a8e795dbf3214911ec7c7ecd01"
   },
   "export-assembler": {
    "description": "A whole Fuseki configuration file for the index.",

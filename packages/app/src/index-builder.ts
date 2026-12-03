@@ -5,11 +5,12 @@ import {
 } from '@wrybill/core';
 import { fieldEditor, readFieldEditor } from './index-editors.ts';
 import { highlightTurtleLines, occurrenceLines } from './turtle-view.ts';
+import { analyzerClasses, definitionsFromRows, readDefinitionRows, readDefinitions, readService, type ServiceSettings } from './definition-rows.ts';
 import { setTourHandler, startTour, type TourAction, type Tutorial } from './tour.ts';
 import { labelsFor } from './labels.ts';
 import { compact, iriLink, prefixes as registryPrefixes, registerFrom, showPrefixes } from './prefix-registry.ts';
 import {
-  DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, generatedDirectories, indexSlug, readDefinition,
+  DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, generatedDirectories, indexSlug,
   type Field, type Hierarchy, type IndexDefinition, type Nested, type Occurrence, type Shape, type Step,
 } from './index-definition.ts';
 import {
@@ -80,8 +81,12 @@ const schemeUses = new Map<string, SchemeUse[] | 'loading'>();
 /** A form whose typed values the next redraw drops, after it was submitted: `form|key|`. */
 let dropForm: string | undefined;
 /** The store as last read, and what is drawn from it; replaced after each change. */
-interface Snapshot { quads: Quad[]; def?: IndexDefinition; ref?: IndexDefinition; extras: NotEditable[]; ttl: string }
-let snap: Snapshot = { quads: [], extras: [], ttl: '' };
+/**
+ * The definitions come from the index-config library's definition-* queries. The triples are kept
+ * for what is about the file itself: the config.ttl text, and what in it the builder cannot edit.
+ */
+interface Snapshot { quads: Quad[]; def?: IndexDefinition; ref?: IndexDefinition; extras: NotEditable[]; ttl: string; analyzers: Map<string, string>; service: ServiceSettings }
+let snap: Snapshot = { quads: [], extras: [], ttl: '', analyzers: new Map(), service: {} };
 /** A change is running: the page shows Working… and takes no other edit until it ends. */
 let busy = false;
 /** The field whose editor is open in the fields column. */
@@ -143,11 +148,12 @@ async function save(b: Builder) {
 }
 
 async function refresh(b: Builder) {
-  const quads = await b.store.quads();
-  const { instance, reference } = indexesOf(quads);
+  const [rows, service, quads] = await Promise.all([readDefinitionRows(b.store), readService(b.store), b.store.quads()]);
+  const { instance, reference } = indexesOf(definitionsFromRows(rows));
   snap = {
     quads, def: instance, ref: reference, extras: instance || reference ? notEditable(quads) : [],
     ttl: instance || reference ? configTurtle(quads, { ...DEFINITION_PREFIXES, ...registryPrefixes(), ...b.prefixes }) : '',
+    analyzers: analyzerClasses(rows), service,
   };
 }
 
@@ -254,7 +260,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   const c = (iri: string) => (iri.startsWith(CONFIG_BASE) ? `<${iri.slice(CONFIG_BASE.length)}>` : iri.startsWith(SKOLEM) ? '[ ]' : compact(iri));
   const link = (iri: string, text?: string) => (iri.startsWith(SKOLEM) || iri.startsWith(CONFIG_BASE) ? html`<span title="${iri}">${text ?? c(iri)}</span>` : iriLink(iri, text ?? c(iri)));
   /** The class of an analyzer node, such as text:EdgeNGramAnalyzer. */
-  const analyzerClass = (node: string) => snap.quads.find(q => q.subject.value === node && q.predicate.value === RDF_TYPE)?.object.value;
+  const analyzerClass = (node: string) => snap.analyzers.get(node);
   // This page names classes, properties and terms by their IRIs, prefixed where a prefix fits; a label from the data shows on hover.
   const label = (iri: string) => c(iri);
   const tip = (iri: string) => (labels.get(iri) ? `${labels.get(iri)}\n${iri}` : iri);
@@ -508,9 +514,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   /** The instance index's settings, which matter only for the downloaded file: shown in the config.ttl panel. */
   function indexSettings(def: IndexDefinition) {
-    const svc = snap.quads.find(q => q.predicate.value === RDF_TYPE && q.object.value === 'http://jena.apache.org/fuseki#Service')?.subject.value;
-    const service = snap.quads.find(q => q.subject.value === svc && q.predicate.value === 'http://jena.apache.org/fuseki#name')?.object.value;
-    const tdb = snap.quads.find(q => q.predicate.value === 'http://jena.apache.org/2016/tdb#location')?.object.value;
+    const { name: service, location: tdb } = snap.service;
     return html`<section class="ib-new ib-index-panel" aria-label="Index">
       <dl class="ib-settings">
         <div><dt>Name</dt><dd>${def.indexId ?? ''}</dd></div>
@@ -1096,7 +1100,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     await act(async () => {
       const index = await ensureIndex();
       // A new reference index already has its shape for skos:Concept.
-      if (!readDefinition(await b.store.quads(), index).shapes.some(sh => sh.targetClasses.includes(cls))) await indexClass(b, index, cls);
+      const def = (await readDefinitions(b.store)).find(d => d.iri === index);
+      if (!def?.shapes.some(sh => sh.targetClasses.includes(cls))) await indexClass(b, index, cls);
     }, from);
     editClass = cls;
     select('class', cls, undefined, true);
@@ -1385,5 +1390,5 @@ function showRules() {
 /** For tests: forget the builder, the profiles and the labels. */
 export function resetIndexBuilder() {
   builder = undefined; builderUrl = undefined; classes = undefined; profiles.clear(); labels.clear(); breaches = undefined; status = ''; newOpen = false;
-  snap = { quads: [], extras: [], ttl: '' }; busy = false; editing = undefined; rowEditing = undefined; schemeUses.clear();
+  snap = { quads: [], extras: [], ttl: '', analyzers: new Map(), service: {} }; busy = false; editing = undefined; rowEditing = undefined; schemeUses.clear();
 }

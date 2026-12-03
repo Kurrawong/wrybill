@@ -9,6 +9,7 @@ import {
   addNested, bindAlternatives, bindNested, putHierarchy, removeHierarchy, removeNested, unbindNested,
   bind, createIndex, definition, fieldOfSameKind, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
 } from '../packages/app/src/index-builder-model.ts';
+import { readDefinitions } from '../packages/app/src/definition-rows.ts';
 
 const bundle = JSON.parse(readFileSync(new URL('./fixtures/index-config.bundle.json', import.meta.url), 'utf8')) as ExportBundle;
 const forkConfig = readFileSync(new URL('./fixtures/fork-docs-config.ttl', import.meta.url), 'utf8');
@@ -196,7 +197,7 @@ describe('index builder edits', () => {
     expect(ref).toBe('urn:index:reference');
     expect(await ensureReferenceIndex(b)).toBe(ref);
     const quads = await b.store.quads();
-    const { instance, reference } = indexesOf(quads);
+    const { instance, reference } = indexesOf(await readDefinitions(b.store));
     expect(instance?.iri).toBe(index);
     expect(reference?.fields.map(f => f.name)).toEqual(['scheme', 'termLabel', 'termLabelExact', 'termLabelPrefix']);
     expect(reference?.shapes[0].occurrences.filter(o => o.field.endsWith('#termLabel')).map(o => o.path[0].iri)).toEqual(['http://www.w3.org/2004/02/skos/core#prefLabel']);
@@ -212,12 +213,12 @@ describe('index builder edits', () => {
     await indexClass(b, index, 'http://www.w3.org/2004/02/skos/core#Concept');
     const ref = await ensureReferenceIndex(b);
     const place = await indexClass(b, ref, `${EX}Place`);
-    let { instance, reference } = indexesOf(await b.store.quads());
+    let { instance, reference } = indexesOf(await readDefinitions(b.store));
     expect([instance?.iri, reference?.iri]).toEqual([index, ref]);
     expect(reference?.shapes.flatMap(s => s.targetClasses)).toContain(`${EX}Place`);
     await skipClass(b, place);
     await skipClass(b, 'urn:index:reference:shape:Concept');
-    ({ instance, reference } = indexesOf(await b.store.quads()));
+    ({ instance, reference } = indexesOf(await readDefinitions(b.store)));
     expect([instance?.iri, reference?.iri, reference?.shapes.length]).toEqual([index, ref, 0]);
   });
 
@@ -230,7 +231,7 @@ describe('index builder edits', () => {
     const place = await indexClass(b, ref, `${EX}Place`);
     await bind(b, place, [{ iri: RDFS_LABEL, inverse: false }], fieldIri('label'));
     await unbind(b, place, fieldIri('label'));
-    expect(indexesOf(await b.store.quads()).instance?.fields.map(f => f.name)).toEqual(['label']);
+    expect(indexesOf(await readDefinitions(b.store)).instance?.fields.map(f => f.name)).toEqual(['label']);
     await unbind(b, site, fieldIri('label'));
     expect((await b.store.quads()).some(q => q.subject.value === fieldIri('label'))).toBe(false);
   });

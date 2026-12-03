@@ -1,5 +1,6 @@
 import { CONFIG_BASE, DefinitionStore, configTurtle, skolemize, type DefinitionApi, type ExportBundle, type FieldSuggestion, type Quad } from '@wrybill/core';
-import { DEFINITION_PREFIXES, IDX, generatedDirectories, generatedIndexIri, indexSlug, readDefinition, type Field, type IndexDefinition, type Step } from './index-definition.ts';
+import { readDefinitions } from './definition-rows.ts';
+import { DEFINITION_PREFIXES, IDX, generatedDirectories, generatedIndexIri, indexSlug, type Field, type IndexDefinition, type Step } from './index-definition.ts';
 
 /**
  * The index builder's edits, each one or two calls to the index-config library on a
@@ -52,12 +53,11 @@ const fieldsUsed = (d: IndexDefinition): Set<string> => new Set(d.shapes.flatMap
  * reference index indexes other classes too, or none, they are told apart by their order in the
  * dataset's `text:indexes`: the instance index first, then the reference index.
  */
-export function indexesOf(quads: Quad[]): { instance?: IndexDefinition; reference?: IndexDefinition } {
-  const all = indexIris(quads).map(iri => readDefinition(quads, iri));
+export function indexesOf(all: IndexDefinition[]): { instance?: IndexDefinition; reference?: IndexDefinition } {
   const pure = all.filter(isReference), mixed = all.filter(d => !isReference(d));
   const [instance, reference] = all.length === 1 ? (pure.length ? [undefined, all[0]] : [all[0], undefined])
     : pure.length && mixed.length ? [mixed[0], pure[0]] : [all[0], all[1]];
-  // readDefinition lists every field in the store; each index keeps the fields its shapes use, and the instance index also those no shape uses.
+  // Each definition lists every field in the store; each index keeps the fields its shapes use, and the instance index also those no shape uses.
   const ref = reference ? fieldsUsed(reference) : new Set<string>();
   const inst = instance ? fieldsUsed(instance) : new Set<string>();
   return {
@@ -66,13 +66,11 @@ export function indexesOf(quads: Quad[]): { instance?: IndexDefinition; referenc
   };
 }
 
+/** The instance index and the reference index the store holds, read with the definition-* queries. */
+export const readIndexes = async (b: Builder): Promise<{ instance?: IndexDefinition; reference?: IndexDefinition }> => indexesOf(await readDefinitions(b.store));
+
 /** The instance index, as the page edits it. */
-export const definitionOf = (quads: Quad[]): IndexDefinition | undefined => indexesOf(quads).instance;
-
-/** The index the store holds that the page edits: the instance index. */
-export const currentIndex = (quads: Quad[]): string | undefined => definitionOf(quads)?.iri;
-
-export const definition = async (b: Builder): Promise<IndexDefinition | undefined> => definitionOf(await b.store.quads());
+export const definition = async (b: Builder): Promise<IndexDefinition | undefined> => (await readIndexes(b)).instance;
 
 export interface NewIndex {
   name: string;
@@ -166,8 +164,7 @@ export async function unbind(b: Builder, shape: string, field: string): Promise<
 
 /** Deletes a field that no occurrence and no hierarchy of any index uses. */
 async function dropUnused(b: Builder, field: string): Promise<void> {
-  const quads = await b.store.quads();
-  if (!indexIris(quads).some(iri => fieldsUsed(readDefinition(quads, iri)).has(field))) await b.store.update('remove-field', { field: { iri: field } });
+  if (!(await readDefinitions(b.store)).some(d => fieldsUsed(d).has(field))) await b.store.update('remove-field', { field: { iri: field } });
 }
 
 const pathArgs = (path: Step[]) => {
@@ -259,11 +256,11 @@ export function referenceFields(labels: string[]): { spec: FieldSpec; paths: str
  * Returns its IRI.
  */
 export async function ensureReferenceIndex(b: Builder, labels: string[] = [SKOS + 'prefLabel']): Promise<string> {
-  const quads = await b.store.quads();
-  const have = indexesOf(quads).reference;
+  const all = await readDefinitions(b.store);
+  const have = indexesOf(all).reference;
   if (have) return have.iri;
   const iri = generatedIndexIri(REFERENCE.name);
-  const taken = new Set(quads.filter(q => q.predicate.value === IDX + 'fieldName').map(q => q.object.value));
+  const taken = new Set(all[0]?.fields.map(f => f.name) ?? []);
   if (!await b.store.update('put-index', { index: { iri }, directory: generatedDirectories(REFERENCE.name).lucene, indexId: REFERENCE.name, storeValues: true })) throw new Error('Not applied');
   if (!await b.store.update('add-shape', { index: { iri }, shape: { iri: REFERENCE.shape }, targetClass: { iri: SKOS_CONCEPT } })) throw new Error('Not applied');
   for (const f of referenceFields(labels)) {
