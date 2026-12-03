@@ -169,9 +169,11 @@ function draw() {
     const edge = Math.min(120, window.innerHeight / 5);
     if (r.top < edge || r.bottom > window.innerHeight - edge) el.scrollIntoView({ block: r.height > window.innerHeight - 2 * edge ? 'start' : 'center', inline: 'nearest' });
   }
-  const shown = building ? steps : steps.filter(s => !s.target || present(s));
+  // A step whose `before` action draws its element counts while the element is still missing.
+  const counts = (s: TourStep) => !s.target || !!s.before || !!present(s);
+  const shown = building ? steps : steps.filter(counts);
   const n = shown.indexOf(step) + 1;
-  const last = run.i === steps.length - 1 || (!building && !steps.slice(run.i + 1).some(s => !s.target || present(s)));
+  const last = run.i === steps.length - 1 || (!building && !steps.slice(run.i + 1).some(counts));
   // Next makes the step's edit when it is not made yet, then goes on.
   const canDo = !!step.do && !!handler() && !isDone(step);
   els.card.innerHTML = `
