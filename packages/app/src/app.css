@@ -32,6 +32,8 @@
   .brand .mark { flex: none; width: 24px; height: 24px; margin-top: -3px; }
   /* Hidden, keeping its space, until the deployment's brand settings are applied (deployment.ts applyBrand). */
   .brand.brand-pending { visibility: hidden; }
+  /* The links and the Data button likewise, until the deployment has said which to show (main.ts). */
+  .topbar.bar-pending .nav, .topbar.bar-pending #data-btn { visibility: hidden; }
   .mark-back { fill: var(--wb-accent); }
   .mark-front { fill: var(--wb-fg); }
   .topbar .nav { height: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }

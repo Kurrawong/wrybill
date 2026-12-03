@@ -316,7 +316,9 @@ export function endTour(done: boolean) {
 /**
  * Called after each route change. Shows the help menu's "Tour of this page" when the page has a
  * tour, and starts the tour on a first visit once its first element is drawn. Pages draw after
- * they fetch data, so it waits up to `wait` ms for one, and starts anyway after that.
+ * they fetch data, so it waits up to `wait` ms for one, and starts anyway after that. It watches
+ * the page for the element and starts in the same task that draws it, so a first step's `before`
+ * edit is made before the browser paints the page without it.
  */
 export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: string, wait = 4000) {
   const seq = ++routeSeq;
@@ -331,11 +333,19 @@ export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: 
   const key = tourKey(path, steps);
   if (seen(key)) return;
   const first = steps.find(s => s.target);
-  const t0 = performance.now();
-  const tick = () => {
-    if (seq !== routeSeq) return;
-    if (!first || present(first) || performance.now() - t0 > wait) void startTour(steps, key, path);
-    else setTimeout(tick, 150);
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    watch.disconnect();
+    clearTimeout(timer);
+    if (seq === routeSeq) void startTour(steps, key, path);
   };
-  setTimeout(tick, 300);
+  const watch = new MutationObserver(() => {
+    if (seq !== routeSeq) { watch.disconnect(); clearTimeout(timer); return; }
+    if (first && present(first)) go();
+  });
+  const timer = setTimeout(go, wait);
+  if (!first || present(first)) { go(); return; }
+  watch.observe(document.body, { childList: true, subtree: true });
 }

@@ -1385,15 +1385,16 @@ keepLinksUnderBase(document.body);
 const shipped = await loadDeployment();
 if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(shipped.nav); }
 applyBrand(shipped);
-// Dev mode: the server serves the requirements copy only when it runs in dev mode (dev.ts).
-await loadDev();
-if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 // A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
 if (shipped?.nav) {
   for (const a of document.querySelectorAll<HTMLElement>('.topbar .nav a[data-route], #data-btn')) {
     if (!shipped.nav.includes(a.dataset.route ?? '')) a.dataset.navOff = '';
   }
 }
+document.querySelector('.topbar')?.classList.remove('bar-pending');
+// Dev mode: the server serves the requirements copy only when it runs in dev mode (dev.ts).
+await loadDev();
+if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 if (firstVisit && shipped?.endpoint) Object.assign(state, { mode: 'sparql', via: 'direct', endpoint: shipped.endpoint });
 ttl.value = state.text;
 endpointInput.value = state.endpoint;
