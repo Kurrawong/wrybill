@@ -493,6 +493,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${ttlPanel(ttlOn)}
       <button type="button" class="btn sm ib-prefix-fab" data-prefixes title="The prefixes this page uses to write IRIs">Prefixes</button>
     </div>`);
+    orderFields();
     restore();
     setTimeout(drawLinks);
     void check();
@@ -625,6 +626,18 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     </li>`; })}</ul>`;
   }
 
+  /** Puts the selected class's fields in the order of the rows that feed them, so the lines do not cross. draw() calls it before the browser paints, so the cards never show in another order first. */
+  function orderFields() {
+    const list = el.querySelector<HTMLElement>('.ib-cols .ib-fieldcol .ib-fields');
+    const card = focus ? el.querySelector<HTMLElement>(`.ib-cols .ib-left .ib-card[data-class="${CSS.escape(focus)}"]`) : undefined;
+    if (!card || !list) return;
+    const firstRow = new Map<string, number>();
+    card.querySelectorAll<HTMLElement>('[data-link]').forEach((r, i) => { if (!firstRow.has(r.dataset.link!)) firstRow.set(r.dataset.link!, i); });
+    const items = [...list.children] as HTMLElement[];
+    items.sort((a, z) => (firstRow.get(a.dataset.fieldIri!) ?? 1e9) - (firstRow.get(z.dataset.fieldIri!) ?? 1e9));
+    list.append(...items);
+  }
+
   /** Lines from each path that feeds a field to the field: for the picked field or path, else for the focused class's paths. */
   function drawLinks() {
     const cols = el.querySelector<HTMLElement>('.ib-cols');
@@ -634,16 +647,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const list = cols.querySelector<HTMLElement>('.ib-fieldcol .ib-fields');
     if ((!focus && !pick) || matchMedia('(max-width: 760px)').matches) return;
     const left = cols.querySelector<HTMLElement>('.ib-left');
-    // The selected class's fields, in the order of its rows.
     const card = focus ? left?.querySelector<HTMLElement>(`.ib-card[data-class="${CSS.escape(focus)}"]`) : undefined;
-    if (card && list) {
-      // In the order of the rows that feed them, so the lines do not cross.
-      const firstRow = new Map<string, number>();
-      card.querySelectorAll<HTMLElement>('[data-link]').forEach((r, i) => { if (!firstRow.has(r.dataset.link!)) firstRow.set(r.dataset.link!, i); });
-      const items = [...list.children] as HTMLElement[];
-      items.sort((a, z) => (firstRow.get(a.dataset.fieldIri!) ?? 1e9) - (firstRow.get(z.dataset.fieldIri!) ?? 1e9));
-      list.append(...items);
-    }
     const box = cols.getBoundingClientRect();
     svg.setAttribute('width', String(box.width));
     svg.setAttribute('height', String(box.height));
