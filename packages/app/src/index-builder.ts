@@ -491,13 +491,15 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const restore = keep();
     el.innerHTML = String(html`<div class="doc ib q-room-right${busy ? ' busy' : ''}" aria-busy="${busy}">
       <header class="doc-head ib-head">
-        <h1>Index configuration</h1>
+        <div class="ib-titles">
+          <h1>Index configuration</h1>
+          <p class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></p>
+        </div>
         <div class="seg ib-which" role="group" aria-label="Index" title="${INDEX_TIP}">
           <button type="button" data-idx="inst" aria-pressed="${!ref}">Instance index</button>
           <button type="button" data-idx="ref" aria-pressed="${ref}">Reference index</button>
         </div>
       </header>
-      <p class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></p>
       ${tutorialRow()}
       ${indexPanel(snap.def)}
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
@@ -536,9 +538,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   function tutorialRow() {
     const tuts = hooks.tutorials ?? [];
     return html`<div class="ib-tutorials">
-      ${tuts.length > 0 && html`<span class="muted">Tutorials</span>${tuts.map((t, i) => html`<button type="button" class="btn sm" data-tutorial="${i}">${t.title}</button>`)}`}
+      ${tuts.length > 0 && html`<details class="ib-tutmenu"><summary class="btn sm">Tutorials</summary>
+        <div class="ib-tutlist" role="menu">${tuts.map((t, i) => html`<button type="button" role="menuitem" data-tutorial="${i}">${t.title}</button>`)}</div>
+      </details>`}
       <span class="spacer"></span>
-      ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="The search page uses the full example, indexed offline. Edits here change config.ttl only.">Not the search index</span>`}
+      ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="Edited here. The search page uses the full example, indexed offline; edits change config.ttl only.">Edited</span>`}
       ${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="The configuration the search page's index was built from">Full example</button>`}
       <label class="link ib-upload" title="Replace the index here with a Fuseki config.ttl from your computer">Upload config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
     </div>`;
@@ -1235,6 +1239,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   el.onclick = e => {
     const t = e.target as HTMLElement;
+    const menu = el.querySelector<HTMLDetailsElement>('details.ib-tutmenu[open]');
+    if (menu && (!menu.contains(t) || t.closest('[data-tutorial]'))) menu.open = false;
     const nav = t.closest<HTMLAnchorElement>('a[data-nav]');
     if (nav) { e.preventDefault(); hooks.navigate(nav.getAttribute('href')!); return; }
     const btn = t.closest<HTMLElement>('button');
