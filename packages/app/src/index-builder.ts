@@ -495,7 +495,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     </div>`);
     orderFields();
     restore();
-    setTimeout(drawLinks);
+    drawLinks();
     void check();
   }
 
