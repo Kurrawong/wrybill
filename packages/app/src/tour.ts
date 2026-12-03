@@ -85,6 +85,8 @@ interface Run {
   waiting?: number;
   /** A step's edit is running. */
   doing: boolean;
+  /** A step has been drawn. A tour that ends before any is drawn is not recorded as seen. */
+  shown: boolean;
   els: { wrap: HTMLElement; shade: HTMLElement; spot: HTMLElement; card: HTMLElement };
   observer: MutationObserver;
 }
@@ -101,6 +103,14 @@ export function setTourHandler(path: string, h: ((a: TourAction) => Promise<void
 const handler = () => (run ? handlers.get(run.path.replace(/\/+$/, '') || '/') : undefined);
 
 const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return true; } };
+/**
+ * Forgets that the tour of the page at `path` was seen, so it starts again on that page; main.ts
+ * calls it when the page is reloaded.
+ */
+export function forgetTour(path: string) {
+  const prefix = `wrybill:tour:${path.replace(/\/+$/, '') || '/'}:`;
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k); } catch { /* storage unavailable */ }
+}
 const markSeen = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* storage unavailable: the tour may show again */ } };
 
 function element(selector: string | undefined): Element | null {
@@ -135,7 +145,7 @@ function draw() {
   // A tour that edits the page counts every step, since its elements appear as it goes.
   const building = steps.some(s => s.do);
   if (run.i < 0) { run.i = 0; run.dir = 1; }
-  if (run.i >= steps.length) return endTour(true);
+  if (run.i >= steps.length) return endTour(run.shown);
   const cur = steps[run.i];
   if (cur.target && !present(cur)) {
     run.waiting ??= performance.now();
@@ -176,6 +186,7 @@ function draw() {
       <button type="button" class="btn sm primary" data-tour="next"${run.doing ? ' disabled' : ''}>${run.doing ? 'Working…' : last ? 'Done' : 'Next'}</button>
     </div>`;
   place();
+  run.shown = true;
   els.card.dataset.edit = canDo ? '1' : '';
   els.card.querySelector<HTMLButtonElement>('[data-tour="next"]')?.focus({ preventScroll: true });
 }
@@ -294,7 +305,7 @@ export async function startTour(steps: TourStep[], key: string, path = location.
     });
   });
   observer.observe(document.body, { childList: true, subtree: true });
-  run = { steps, path, key, i: 0, dir: 1, doing: false, els: { wrap, shade, spot, card }, observer };
+  run = { steps, path, key, i: 0, dir: 1, doing: false, shown: false, els: { wrap, shade, spot, card }, observer };
   document.addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);
   addEventListener('scroll', onResize, true);
@@ -316,11 +327,12 @@ export function endTour(done: boolean) {
 /**
  * Called after each route change. Shows the help menu's "Tour of this page" when the page has a
  * tour, and starts the tour on a first visit once its first element is drawn. Pages draw after
- * they fetch data, so it waits up to `wait` ms for one, and starts anyway after that. It watches
+ * they fetch data, which on a first visit with nothing cached can take many seconds, so it waits
+ * up to `wait` ms for one, and starts anyway after that. It watches
  * the page for the element and starts in the same task that draws it, so a first step's `before`
  * edit is made before the browser paints the page without it.
  */
-export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: string, wait = 4000) {
+export function tourRouted(tours: Record<string, TourStep[]> | undefined, path: string, wait = 30000) {
   const seq = ++routeSeq;
   endTour(false);
   const steps = tourFor(tours, path);

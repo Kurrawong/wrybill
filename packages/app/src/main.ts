@@ -15,7 +15,7 @@ import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { leaveForm, showForm } from './form.ts';
 import { showIndexBuilder } from './index-builder.ts';
-import { tourRouted } from './tour.ts';
+import { forgetTour, tourRouted } from './tour.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
 import { closeResourceDesigner } from './resource-designer.ts';
@@ -1408,6 +1408,8 @@ drawPanel();
 if (state.viewId === 'unsaved') state.viewId = undefined;
 // A first visit lands on the Open screen, with the first example already drawn behind it, or on the deployment's start page.
 if (firstVisit && !shipped?.site?.pages['/'] && (currentPath().replace(/\/+$/, '') || '/') === '/' && !location.search) history.replaceState(null, '', siteHref(shipped?.start ?? '/open'));
+// A reload starts the page's tour again (the index builder also starts again from the site's configuration).
+if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') forgetTour(currentPath());
 // A site reads its source when a page first shows what the source holds (see route).
 if (shipped?.site) sourceDeferred = true; else useSource();
 route();

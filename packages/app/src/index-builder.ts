@@ -135,7 +135,19 @@ type Origin = 'shipped' | 'tutorial' | 'edited' | 'empty';
 interface Saved { nt: string; prefixes: Record<string, string>; origin?: Origin }
 let origin: Origin = 'empty';
 
+/**
+ * A reload of the page (F5 or a hard reload; browsers do not tell them apart) starts the builder
+ * again from the site's configuration, dropping the definition this browser saved. Moving between
+ * the site's pages keeps it. Read once per page load.
+ */
+let reloaded = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
+
 function load(): Saved | undefined {
+  if (reloaded) {
+    reloaded = false;
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable: nothing was saved */ }
+    return undefined;
+  }
   try {
     const v = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     return v && typeof v.nt === 'string' ? v : undefined;
