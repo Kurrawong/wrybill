@@ -8,6 +8,7 @@ import { highlightTurtleLines, occurrenceLines } from './turtle-view.ts';
 import { analyzerClasses, definitionsFromRows, readDefinitionRows, readDefinitions, readService, type ServiceSettings } from './definition-rows.ts';
 import { setTourHandler, startTour, type TourAction, type Tutorial } from './tour.ts';
 import { labelsFor } from './labels.ts';
+import { docUrl } from './docs-links.ts';
 import { compact, iriLink, prefixes as registryPrefixes, registerFrom, showPrefixes } from './prefix-registry.ts';
 import {
   DEFINITION_PREFIXES, FIELD_FLAGS, FIELD_TYPES, generatedDirectories, indexSlug,
@@ -491,15 +492,13 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const restore = keep();
     el.innerHTML = String(html`<div class="doc ib q-room-right${busy ? ' busy' : ''}" aria-busy="${busy}">
       <header class="doc-head ib-head">
-        <div class="ib-titles">
-          <h1>Index configuration</h1>
-          <p class="ib-source muted">${hooks.source ? hooks.sourceName : 'No data'} <a href="/open" data-nav>Data</a></p>
-        </div>
+        <h1>Index configuration</h1>
         <div class="seg ib-which" role="group" aria-label="Index" title="${INDEX_TIP}">
           <button type="button" data-idx="inst" aria-pressed="${!ref}">Instance index</button>
           <button type="button" data-idx="ref" aria-pressed="${ref}">Reference index</button>
         </div>
       </header>
+      ${intro()}
       ${tutorialRow()}
       ${indexPanel(snap.def)}
       ${status && html`<p class="ib-status bad" role="status">${status}</p>`}
@@ -535,6 +534,21 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   }
 
   /** The tutorials, the site's full configuration, and whether the search page's index matches what is here. */
+  /** What the page is for, in a few points: the builder is half a teaching tool, so they always show. */
+  function intro() {
+    const docs = docUrl('index.overview');
+    // A page of this site opens in place; anywhere else, in a new tab.
+    const here = docs ? new URL(docs, location.href) : undefined;
+    const local = here?.origin === location.origin ? here.pathname + here.search + here.hash : undefined;
+    return html`<ul class="ib-intro">
+      <li>This page is a form for configuring a Jena SHACL Lucene index.</li>
+      <li>Choose the classes to index. Each instance of a class becomes one Lucene document.</li>
+      <li>Choose the Lucene fields each document holds. A SHACL property path leads from the instance to each field's values.</li>
+      <li>Fields can be text, keyword, integer, long, double, date and time, or latitude and longitude. Text fields take an analyzer.</li>
+      ${docs && html`<li>${local ? html`<a href="${local}" data-nav>Full documentation</a>` : html`<a href="${docs}" target="_blank" rel="noopener">Full documentation</a>`}</li>`}
+    </ul>`;
+  }
+
   function tutorialRow() {
     const tuts = hooks.tutorials ?? [];
     return html`<div class="ib-tutorials">

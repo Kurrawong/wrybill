@@ -20,11 +20,12 @@ import { deployment } from './deployment.ts';
  * | `lucene.typeahead` | The designer's typeahead field for a lookup; without a URL here, the app's own |
  * | `index.flags` | The index builder's field flags (facetable, sortable, stored and the rest) |
  * | `index.analyzer`, `index.queryAnalyzer`, `index.normalizer` | The index builder's analyzer settings for a field |
+ * | `index.overview` | The index builder's introduction: its last point links here as Full documentation |
  *
  * A URL of "" leaves the control without a link.
  */
 
-export const DOC_KEYS = ['lucene.match', 'lucene.defaultFields', 'lucene.facet.flat', 'lucene.facet.range', 'lucene.facet.hierarchy', 'lucene.sort', 'lucene.paging', 'index.flags', 'index.analyzer', 'index.queryAnalyzer', 'index.normalizer'] as const;
+export const DOC_KEYS = ['lucene.match', 'lucene.defaultFields', 'lucene.facet.flat', 'lucene.facet.range', 'lucene.facet.hierarchy', 'lucene.sort', 'lucene.paging', 'index.flags', 'index.analyzer', 'index.queryAnalyzer', 'index.normalizer', 'index.overview'] as const;
 export type DocKey = typeof DOC_KEYS[number];
 
 /** The deployment's URL for a control, `fallback` when it maps none, or undefined when it maps "". */
