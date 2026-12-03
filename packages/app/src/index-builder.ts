@@ -441,7 +441,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     for (const x of el.querySelectorAll<HTMLInputElement | HTMLSelectElement>(sel)) if (!dropForm || !id(x).startsWith(dropForm)) values.set(id(x), x.value);
     dropForm = undefined;
     const open = new Set([...el.querySelectorAll('details[open]')].map(id));
-    const focused = document.activeElement && el.contains(document.activeElement) ? id(document.activeElement) : undefined;
+    const active = document.activeElement && el.contains(document.activeElement) ? document.activeElement : undefined;
+    const focused = active ? id(active) : undefined;
+    const caret = active instanceof HTMLInputElement && active.type !== 'checkbox' && active.type !== 'file' ? [active.selectionStart, active.selectionEnd] : undefined;
     return () => {
       for (const x of el.querySelectorAll<HTMLInputElement | HTMLSelectElement>(sel)) {
         const v = values.get(id(x));
@@ -453,6 +455,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       // The class filter's value is the page's own, which a tutorial can set.
       const cf = el.querySelector<HTMLInputElement>('input[data-cfilter]');
       if (cf) cf.value = classFilter;
+      // A redrawn input starts with its caret at 0, so typing into it would write backwards.
+      const now = document.activeElement;
+      if (caret && now instanceof HTMLInputElement && focused && id(now) === focused) {
+        try { now.setSelectionRange(caret[0], caret[1]); } catch { /* the input type has no selection */ }
+      }
     };
   }
 
