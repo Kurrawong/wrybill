@@ -538,8 +538,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   function tutorialRow() {
     const tuts = hooks.tutorials ?? [];
     return html`<div class="ib-tutorials">
-      ${tuts.length > 0 && html`<details class="ib-tutmenu"><summary class="btn sm">Tutorials</summary>
-        <div class="ib-tutlist" role="menu">${tuts.map((t, i) => html`<button type="button" role="menuitem" data-tutorial="${i}">${t.title}</button>`)}</div>
+      ${tuts.length > 0 && html`<details class="menu ib-tutmenu"><summary class="btn sm">Tutorials <svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="menu-pop" role="menu">${tuts.map((t, i) => html`<button type="button" class="menu-row" role="menuitem" data-tutorial="${i}">${t.title}</button>`)}</div>
       </details>`}
       <span class="spacer"></span>
       ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="Edited here. The search page uses the full example, indexed offline; edits change config.ttl only.">Edited</span>`}
