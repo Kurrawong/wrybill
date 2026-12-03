@@ -7,7 +7,7 @@ import { readProfile, suggestField, fieldNameFor, EDGE_NGRAM } from '../packages
 import type { Quad, Term } from '../packages/core/src/term.ts';
 import {
   addNested, bindAlternatives, bindNested, putHierarchy, removeHierarchy, removeNested, unbindNested,
-  bind, createIndex, definition, fieldOfSameKind, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind,
+  bind, createIndex, definition, fieldOfSameKind, ensureReferenceIndex, exportConfig, indexesOf, referenceFields, fieldIri, importConfig, indexClass, newBuilder, skipClass, specFrom, unbind, rebind,
 } from '../packages/app/src/index-builder-model.ts';
 import { readDefinitions } from '../packages/app/src/definition-rows.ts';
 
@@ -175,6 +175,37 @@ describe('index builder edits', () => {
     expect(out).toContain('text:directory "/fuseki/run/databases/mining/lucene"');
     expect(out).toMatch(/sh:path \( <http:\/\/example\.org\/site> <http:\/\/example\.org\/state> \)/);
     expect(isomorphic(parseQuads(out, CONFIG_BASE), await b.store.quads())).toBe(true);
+  });
+
+  it('moves one path to an existing field, keeps the shape\'s other paths on the old field, and drops a field nothing uses', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'Mining' });
+    const site = await indexClass(b, index, `${EX}Site`);
+    const prefLabel = [{ iri: `${EX}prefLabel`, inverse: false }];
+    await bind(b, site, [{ iri: RDFS_LABEL, inverse: false }], fieldIri('label'), { name: 'label', type: 'TextField' });
+    await bind(b, site, prefLabel, fieldIri('prefLabel'), { name: 'prefLabel', type: 'KeywordField' });
+    await bind(b, site, [{ iri: `${EX}altLabel`, inverse: false }], fieldIri('prefLabel'));
+    await rebind(b, site, prefLabel, fieldIri('prefLabel'), fieldIri('label'));
+    let def = (await definition(b))!;
+    const fed = (f: string) => def.shapes[0].occurrences.filter(o => o.field === fieldIri(f)).map(o => o.path[0].iri).sort();
+    expect(fed('label')).toEqual([`${EX}prefLabel`, RDFS_LABEL].sort());
+    expect(fed('prefLabel')).toEqual([`${EX}altLabel`]);
+    await rebind(b, site, [{ iri: `${EX}altLabel`, inverse: false }], fieldIri('prefLabel'), fieldIri('label'));
+    def = (await definition(b))!;
+    expect(def.fields.map(f => f.name)).toEqual(['label']);
+    expect(fed('label')).toHaveLength(3);
+  });
+
+  it('moves a path to a new field it creates', async () => {
+    const b = await newBuilder(bundle);
+    const index = await createIndex(b, { name: 'Mining' });
+    const site = await indexClass(b, index, `${EX}Site`);
+    const path = [{ iri: RDFS_LABEL, inverse: false }];
+    await bind(b, site, path, fieldIri('label'), { name: 'label', type: 'TextField' });
+    await rebind(b, site, path, fieldIri('label'), fieldIri('name'), { name: 'name', type: 'KeywordField' });
+    const def = (await definition(b))!;
+    expect(def.fields.map(f => [f.name, f.type])).toEqual([['name', 'KeywordField']]);
+    expect(def.shapes[0].occurrences.map(o => o.field)).toEqual([fieldIri('name')]);
   });
 
   it('unbinds, removes an unused field, and skips a class', async () => {

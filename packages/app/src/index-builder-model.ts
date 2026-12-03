@@ -162,6 +162,26 @@ export async function unbind(b: Builder, shape: string, field: string): Promise<
   await dropUnused(b, field);
 }
 
+/**
+ * Moves one path of a shape from field `from` to field `to`, creating `to` first when `create` is
+ * given. `unbind-field` takes every occurrence of `from` off the shape, so the shape's other
+ * occurrences of `from` are bound again; their sh:class, sh:datatype and sh:nodeKind filters are not
+ * kept. `from` is deleted when nothing uses it any more.
+ */
+export async function rebind(b: Builder, shape: string, path: Step[], from: string, to: string, create?: FieldSpec): Promise<void> {
+  const same = (a: Step[]) => a.length === path.length && a.every((s, i) => s.iri === path[i].iri && s.inverse === path[i].inverse);
+  const own = (await readDefinitions(b.store)).flatMap(d => d.shapes).find(s => s.iri === shape);
+  const others = (own?.occurrences ?? []).filter(o => o.field === from && (o.self || !!o.alternatives || !same(o.path)));
+  await b.store.update('unbind-field', { shape: { iri: shape }, field: { iri: from } });
+  await bind(b, shape, path, to, create);
+  for (const o of others) {
+    if (o.alternatives) await bindAlternatives(b, shape, from, o.alternatives);
+    else if (o.self) await apply(b, 'bind-field', { shape: { iri: shape }, field: { iri: from }, self: true });
+    else await bind(b, shape, o.path, from);
+  }
+  await dropUnused(b, from);
+}
+
 /** Deletes a field that no occurrence and no hierarchy of any index uses. */
 async function dropUnused(b: Builder, field: string): Promise<void> {
   if (!(await readDefinitions(b.store)).some(d => fieldsUsed(d).has(field))) await b.store.update('remove-field', { field: { iri: field } });

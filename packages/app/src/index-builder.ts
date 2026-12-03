@@ -15,7 +15,7 @@ import {
 } from './index-definition.ts';
 import {
   SKOS_CONCEPT, TERM_LABELS, addNested, fieldOfSameKind, bind, bindNested, createIndex, ensureReferenceIndex, fieldIri, importConfig, indexClass, indexesOf, newBuilder, putField,
-  putHierarchy, removeHierarchy, removeNested, skipClass, specFrom, unbind, unbindNested,
+  putHierarchy, rebind, removeHierarchy, removeNested, skipClass, specFrom, unbind, unbindNested,
   type Builder, type FieldSpec,
 } from './index-builder-model.ts';
 
@@ -58,6 +58,12 @@ const STORAGE_KEY = 'wrybill.index-builder';
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 export const SAMPLE_SIZE = 1000;
 const CLASS_LIMIT = 200;
+/** A field name the field-name box accepts for a new field. */
+const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** The focusout handler each page element has, so a second mount replaces it. */
+const focusOutBound = new WeakMap<HTMLElement, (e: FocusEvent) => void>();
+
 /** A step list longer than this gets a filter box. */
 const FILTER_FROM = 8;
 
@@ -92,7 +98,8 @@ let busy = false;
 /** The field whose editor is open in the fields column. */
 let editing: string | undefined;
 /** The row whose field editor is open before binding: `class|path`. */
-let rowEditing: string | undefined;
+/** The class row whose field-name box takes focus at the next draw: the row just ticked. */
+let nameFocus: string | undefined;
 /** The shape or nested block whose Add hierarchy form is open. */
 let hierForm: string | undefined;
 /** The class or field the reader picked: the other column shows what it links to, and lines join them. */
@@ -443,6 +450,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const open = new Set([...el.querySelectorAll('details[open]')].map(id));
     const active = document.activeElement && el.contains(document.activeElement) ? document.activeElement : undefined;
     const focused = active ? id(active) : undefined;
+    const typing = active instanceof HTMLInputElement && active.dataset.fname !== undefined ? { row: active.dataset.fname, value: active.value } : undefined;
     const caret = active instanceof HTMLInputElement && active.type !== 'checkbox' && active.type !== 'file' ? [active.selectionStart, active.selectionEnd] : undefined;
     return () => {
       for (const x of el.querySelectorAll<HTMLInputElement | HTMLSelectElement>(sel)) {
@@ -455,6 +463,10 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       // The class filter's value is the page's own, which a tutorial can set.
       const cf = el.querySelector<HTMLInputElement>('input[data-cfilter]');
       if (cf) cf.value = classFilter;
+      if (typing) {
+        const x = el.querySelector<HTMLInputElement>(`input[data-fname="${CSS.escape(typing.row)}"]`);
+        if (x) { x.value = typing.value; x.focus(); showAdd(x); }
+      }
       // A redrawn input starts with its caret at 0, so typing into it would write backwards.
       const now = document.activeElement;
       if (caret && now instanceof HTMLInputElement && focused && id(now) === focused) {
@@ -495,6 +507,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     </div>`);
     orderFields();
     restore();
+    if (nameFocus && !busy) {
+      const x = el.querySelector<HTMLInputElement>(`input[data-fname="${CSS.escape(nameFocus)}"]`);
+      nameFocus = undefined;
+      if (x) { x.focus(); x.select(); }
+    }
     drawLinks();
     void check();
   }
@@ -574,7 +591,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       <section class="${`ib-panel ${which} ib-left`}" aria-labelledby="ib-h-left">
         <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-left" title="The classes in the data. Each instance of an indexed class becomes one Lucene document.">Classes</h2>
           <span class="ib-key">
-            <button type="button" class="link" data-rules title="A grey field name is a suggestion, worked out from the property's values by a rule. Opens the rules.">Suggestion rules</button>
+            <button type="button" class="link" data-rules title="Ticking a property names its field by these rules, from the property's values. Opens the rules.">Suggestion rules</button>
             <button type="button" class="link ib-ex" data-examples aria-pressed="${flag('ex')}" title="Sample values from the data under each property">${flag('ex') ? 'Hide sample values' : 'Sample values'}</button>
           </span></header>
         ${classView(def, extras)}
@@ -583,6 +600,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-fields" title="The index's Lucene fields: each has a type and flags, and is fed by one or more paths from the classes">Fields</h2></header>
         ${fieldList(def, ref, extras)}
       </section>
+      <datalist id="ib-field-names">${(def?.fields ?? []).map(f => html`<option value="${f.name}">${typeLabel(f.type)}</option>`)}</datalist>
       <svg class="ib-links" aria-hidden="true"></svg>
     </div>`;
   }
@@ -917,8 +935,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     return html`<li class="${`ib-prop${occ ? ' bound' : ''}${selField && occ?.field !== selField ? ' dim' : ''}`}" data-path="${key}" data-name="${name}"${occ && html` data-link="${occ.field}"`}>
       <label class="ib-tick" title="${shape ? (occ ? 'Unbind' : 'Bind') : 'Index the class first'}"><input type="checkbox" aria-label="${`Index ${name}`}" data-bind="${key}" data-cls="${cls}"${occ && html` checked`}${!shape && html` disabled`}></label>
       <div class="ib-pfield">
-        ${occ ? html`<button type="button" class="link ib-fieldname" data-select-field="${occ.field}" title="${occ.field}">${field?.name ?? c(occ.field)}</button>`
-          : shape && !sameTypes ? suggestion(cls, key, x, def) : ''}
+        ${occ && html`<input class="ib-fname-input" name="fname" data-fname="${rowKey}" list="ib-field-names" value="${field?.name ?? c(occ.field)}" title="${occ.field}" aria-label="${`Field for ${name}`}" autocomplete="off" spellcheck="false"><button type="button" class="btn sm ib-addfield" data-addfield="${rowKey}" hidden>Add field</button>`}
       </div>
       <div class="ib-pmain">
         <div class="ib-pname">${path.length > 1 && html`<span class="muted">${path.slice(0, -1).map(stepName).join(' › ')} › </span>`}${last.inverse ? '‹ ' : ''}${occ && shape ? html`<button type="button" class="link ib-cpath" data-select-path="${occ.field}" data-shape="${shape.iri}" title="${`${tip(last.iri)}\nShow in config.ttl`}">${label(last.iri)}</button>` : html`<span title="${tip(last.iri)}">${label(last.iri)}</span>`}${sameTypes && html` <span class="tag" title="Every instance has the same classes. Index rdf:type to filter or count by class across several classes.">same on all</span>`}</div>
@@ -930,10 +947,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         </div>
         ${examples && sampleValue(x.samples[0])}
       </div>
-      ${rowEditing === rowKey && !occ && html`<div class="ib-feditor ib-row-editor" data-key="${rowKey}">${fieldEditor(undefined, {
-        compact: c, example: exampleOf(cls, key, x, def), submit: 'Index', cancel: true,
-        existing: (def?.fields ?? []).map(f => ({ iri: f.iri, name: f.name, type: typeLabel(f.type) })), chosen: suggested(cls, key, x, def).existing?.iri,
-      })}</div>`}
       ${stepOpen && html`<div class="ib-next">${listOf(cls, key, path, def, shape, false)}</div>`}
     </li>`;
   }
@@ -961,13 +974,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   }
 
   /** An unbound row's suggested field, greyed: the name, with the type and the rule on hover. A click opens the field editor to bind it. */
-  function suggestion(cls: string, key: string, x: ValueProfile, def: IndexDefinition | undefined) {
-    const s = suggested(cls, key, x, def);
-    const rule = s.existing ? s.why! : `${s.sug!.reason}, ${x.distinct} distinct → ${typeLabel(s.sug!.type)}`;
-    const what = s.existing ? `${s.existing.name} · ${typeLabel(s.existing.type)}` : `${s.spec.name} · ${suggestionText(s.sug!)}`;
-    return html`<button type="button" class="link ib-ghost" data-rowedit="${`${cls}|${key}`}" title="${`Suggested: ${what}\nRule: ${rule}`}">${s.existing ? s.existing.name : s.spec.name}</button>`;
-  }
-
 
   /** The field editor's starting values for a row: the suggestion's. */
   function exampleOf(cls: string, key: string, x: ValueProfile, def: IndexDefinition | undefined): Record<string, string[]> {
@@ -1256,7 +1262,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.terms && d.cls) { const { terms, cls } = d; void act(() => indexTerms(cls, terms)); }
     else if (d.download !== undefined) download();
     else if (d.editField) { editing = d.editField; draw(); }
-    else if (d.rowedit) { rowEditing = rowEditing === d.rowedit ? undefined : d.rowedit; draw(); }
+    else if (d.addfield) { const i = el.querySelector<HTMLInputElement>(`input[data-fname="${CSS.escape(d.addfield)}"]`); if (i) commitName(i, true); }
     else if (d.hadd) { hierForm = hierForm === d.hadd ? undefined : d.hadd; draw(); }
     else if (btn.hasAttribute('data-hcancel')) { hierForm = undefined; draw(); }
     else if (d.hrm) { const owner = d.hrm, dim = d.dim || undefined; void act(() => removeHierarchy(b, owner, dim)); }
@@ -1267,7 +1273,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const shape = shapeFor(def, cls);
       if (shape) void act(() => addNested(b, shape.iri, path));
     }
-    else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; rowEditing = undefined; draw(); }
+    else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
     else if (d.resetConfig !== undefined && hooks.configUrl) {
       const u = hooks.configUrl;
@@ -1283,17 +1289,92 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     else if (d.cancelNew !== undefined) { newOpen = false; draw(); }
   };
 
+  /** The row's class, path and current field, for a field-name box. */
+  function nameRow(t: HTMLInputElement) {
+    const k = t.dataset.fname!;
+    const cls = k.slice(0, k.indexOf('|')), key = k.slice(k.indexOf('|') + 1);
+    const def = cur();
+    const shape = shapeFor(def, cls);
+    const path = parsePath(key);
+    const occ = shape?.occurrences.find(o => !o.self && samePath(o.path, path));
+    return { cls, key, def, shape, path, occ };
+  }
+
+  function currentName(t: HTMLInputElement): string {
+    const { occ } = nameRow(t);
+    return occ ? fieldOf(occ.field)?.name ?? '' : '';
+  }
+
+  /** Shows Add field beside a field-name box while its text names no field yet. */
+  function showAdd(t: HTMLInputElement) {
+    const add = t.parentElement?.querySelector<HTMLButtonElement>('[data-addfield]');
+    if (!add) return;
+    const v = t.value.trim();
+    add.hidden = !v || v === currentName(t) || !!cur()?.fields.some(f => f.name === v);
+    add.disabled = !FIELD_NAME.test(v);
+  }
+
+  /**
+   * Feeds the row's path to the field the box names: an existing field by its name, or, when
+   * `allowNew`, a new field of that name with the row's suggested type. Anything else puts the
+   * current name back.
+   */
+  function commitName(t: HTMLInputElement, allowNew: boolean) {
+    const { cls, key, def, shape, path, occ } = nameRow(t);
+    const v = t.value.trim();
+    const back = () => { t.value = currentName(t); showAdd(t); };
+    if (!def || !shape || !occ || busy) return back();
+    if (!v || v === fieldOf(occ.field)?.name) return back();
+    const existing = def.fields.find(f => f.name === v);
+    if (existing) { void act(() => rebind(b, shape.iri, path, occ.field, existing.iri)); return; }
+    if (!allowNew || !FIELD_NAME.test(v)) return back();
+    const list = path.length === 1 ? (path[0].inverse ? 'inv' : '') : pathKey(path.slice(0, -1));
+    const x = profiled(cls, list)?.props.find(p => p.property === path[path.length - 1].iri);
+    const was = fieldOf(occ.field);
+    const sug = x ? suggested(cls, key, x, def).sug ?? suggestField(x) : undefined;
+    if (!sug && !was) return back();
+    const spec: FieldSpec = sug ? specFrom(v, sug) : { name: v, type: was!.type };
+    let iri = fieldIri(v);
+    for (let i = 2; def.fields.some(f => f.iri === iri); i++) iri = fieldIri(`${v}${i}`);
+    void act(() => rebind(b, shape.iri, path, occ.field, iri, spec));
+  }
+
   el.oninput = e => {
     const t = e.target as HTMLInputElement;
     if (t.dataset.filter !== undefined) applyFilter(t);
     if (t.dataset.cfilter !== undefined) { classFilter = t.value; draw(); }
+    if (t.dataset.fname !== undefined) {
+      // A pick from the list replaces the text in one go; typing the same name letter by letter waits for Enter.
+      if ((e as InputEvent).inputType === 'insertReplacementText' || !(e instanceof InputEvent)) commitName(t, false);
+      else showAdd(t);
+    }
   };
+
+  el.onkeydown = e => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset?.fname === undefined) return;
+    if (e.key === 'Enter') { e.preventDefault(); commitName(t, true); }
+    else if (e.key === 'Escape') { t.value = currentName(t); showAdd(t); t.blur(); }
+  };
+
+  // A field-name box that loses focus takes an existing field's name, or goes back to its own.
+  const prior = focusOutBound.get(el);
+  if (prior) el.removeEventListener('focusout', prior);
+  const onFocusOut = (e: FocusEvent) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset?.fname === undefined) return;
+    const to = e.relatedTarget as HTMLElement | null;
+    if (to?.dataset?.addfield === t.dataset.fname) return;
+    commitName(t, false);
+  };
+  focusOutBound.set(el, onFocusOut);
+  el.addEventListener('focusout', onFocusOut);
 
   el.onchange = e => {
     const t = e.target as HTMLInputElement;
     const d = t.dataset;
     const def = cur();
-    if (t.name === 'existingField') { const nf = t.closest('form')?.querySelector<HTMLElement>('.ix-new'); if (nf) nf.hidden = !!t.value; return; }
+    if (t.dataset.fname !== undefined) return;
     if (busy || t.closest('form[data-form="field"]')) return;
     if (d.upload !== undefined && t.files?.[0]) {
       const file = t.files[0];
@@ -1325,6 +1406,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const x = profiled(d.cls, list)?.props.find(p => p.property === path[path.length - 1].iri);
       if (!x) return;
       const s = suggested(d.cls, d.bind, x, def);
+      nameFocus = `${d.cls}|${d.bind}`;
       void act(() => (s.existing ? bind(b, shape.iri, path, s.existing.iri) : bind(b, shape.iri, path, fieldIri(s.spec.name), s.spec)));
     }
   };
@@ -1360,22 +1442,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         // A temporal field needs literal metadata; the fork refuses one without it.
         analyzer: fe.analyzer, queryAnalyzer: fe.queryAnalyzer, normalizer: fe.normalizer,
       };
-      const rowEl = form.closest<HTMLElement>('.ib-row-editor');
-      const row = rowEl?.dataset.key;
-      if (row && rowEl?.dataset.field) {
-        const iri = rowEl.dataset.field;
-        rowEditing = undefined;
-        void act(() => putField(b, iri, spec));
-      } else if (row) {
-        // Before binding: bind the row to the field as edited, or to the field of that name.
-        const cls = row.slice(0, row.indexOf('|')), key = row.slice(row.indexOf('|') + 1);
-        const shape = shapeFor(cur(), cls);
-        if (!shape) return;
-        const chosen = String(fd.get('existingField') ?? '');
-        const existing = chosen ? fieldOf(chosen) : cur()?.fields.find(f => f.name === fe.name);
-        rowEditing = undefined;
-        void act(() => (existing ? bind(b, shape.iri, parsePath(key), existing.iri) : bind(b, shape.iri, parsePath(key), fe.iri ?? fieldIri(fe.name), spec)));
-      } else if (editing) {
+      if (editing) {
         const f = fieldOf(editing);
         if (!f) return;
         editing = undefined;
@@ -1413,5 +1480,5 @@ function showRules() {
 /** For tests: forget the builder, the profiles and the labels. */
 export function resetIndexBuilder() {
   builder = undefined; builderUrl = undefined; classes = undefined; profiles.clear(); labels.clear(); breaches = undefined; status = ''; newOpen = false;
-  snap = { quads: [], extras: [], ttl: '', analyzers: new Map(), service: {} }; busy = false; editing = undefined; rowEditing = undefined; schemeUses.clear();
+  snap = { quads: [], extras: [], ttl: '', analyzers: new Map(), service: {} }; busy = false; editing = undefined; nameFocus = undefined; schemeUses.clear();
 }

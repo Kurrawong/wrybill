@@ -1111,7 +1111,9 @@
   .ib-title .ib-label.link { color: var(--wb-fg); text-decoration: none; text-align: left; }
   .ib-title .ib-label.link:hover, .ib-title .ib-label[aria-pressed="true"] { text-decoration: underline; }
   .ib-fieldname { font-weight: var(--wb-weight-medium); }
-  .ib-ghost { color: var(--wb-muted); font-style: italic; }
+  .ib-fname-input { width: 100%; min-width: 0; padding: 1px var(--wb-space-1); border: 1px solid transparent; border-radius: var(--wb-radius-sm); background: transparent; color: var(--wb-fg); font: inherit; font-weight: var(--wb-weight-medium); }
+  .ib-fname-input:hover { border-color: var(--wb-border); }
+  .ib-fname-input:focus { border-color: var(--ib-inst); background: var(--wb-bg); outline: none; }
   .ib-selbar { display: flex; align-items: center; gap: var(--wb-space-3); margin-bottom: var(--wb-space-3); padding: var(--wb-space-2) var(--wb-space-3); border-radius: var(--wb-radius-md); background: var(--ib-inst-soft); font-size: var(--wb-text-sm); }
   .ib-prefix-fab { position: fixed; left: var(--wb-space-4); bottom: var(--wb-space-4); z-index: 15; box-shadow: var(--wb-shadow); }
   .ib-csamples { grid-column: 2; order: 3; }
@@ -1167,7 +1169,6 @@
   .ib-ttl-block.ref { border-left-color: var(--ib-ref); }
   a.iri-link { color: inherit; text-decoration: underline dotted var(--wb-border-strong); text-underline-offset: 2px; }
   a.iri-link:hover { color: var(--wb-accent); }
-  .ib-row-editor { grid-column: 1 / -1; }
   .ib-path-row .ib-chip { justify-self: start; }
   .prefix-dialog { max-width: min(760px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); color: var(--wb-fg); padding: var(--wb-space-4); }
   .prefix-dialog::backdrop { background: color-mix(in srgb, var(--wb-fg) 35%, transparent); }
