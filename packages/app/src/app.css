@@ -178,6 +178,8 @@
   .panel dt { font: var(--wb-weight-medium) var(--wb-text-2xs) var(--wb-mono); color: var(--wb-muted); padding-top: var(--wb-space-1); overflow-wrap: anywhere; }
   .panel dd { margin: 0; min-width: 0; }
   .text { padding-top: var(--wb-space-0-5); overflow-wrap: anywhere; }
+  /* A property's linked values, one to a line, as its literal values are. */
+  .panel dd > a.text { display: block; width: fit-content; max-width: 100%; }
   .text.warn { color: var(--wb-warn); }
   .num { font: var(--wb-weight-medium) var(--wb-text-md) var(--wb-mono); font-variant-numeric: tabular-nums; padding-top: var(--wb-space-0-5); }
   .panel pre { max-height: 360px; }
