@@ -119,6 +119,8 @@ let hierForm: string | undefined;
  * two columns and marks its lines in config.ttl.
  */
 let focus: string | undefined;
+/** Whether the page has been shown in this page load. */
+let openedOnce = false;
 let pick: { kind: 'field' | 'path'; iri: string; shape?: string } | undefined;
 const unselect = () => { focus = undefined; pick = undefined; };
 /** The class whose card is open for editing: every property, to tick, follow or nest. */
@@ -1160,6 +1162,16 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
    * Selects a class, or picks a field or path, or lets go of it when chosen again (unless `keep`).
    * One selection at a time. A picked field scrolls into view.
    */
+  /**
+   * The reference index opens showing only skos:Concept, the class its terms usually are; Show all
+   * lists the data's other classes, any of which can be indexed for lookup too.
+   */
+  function conceptsFirst() {
+    if (!refMode()) return;
+    focus = SKOS_CONCEPT;
+    pick = undefined;
+  }
+
   function select(kind: 'class' | 'field' | 'path', iri: string, shape?: string, keep = false) {
     if (kind === 'class') {
       focus = focus === iri && !keep ? undefined : iri;
@@ -1307,7 +1319,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const def = cur();
     const viewOnly = d.idx || d.editClass || d.selectClass || d.selectField || d.selectPath || d.clearSel !== undefined || d.toggle || d.step || d.inv || d.ttl !== undefined || d.swap !== undefined || d.examples !== undefined || d.prefixes !== undefined || d.rules !== undefined || d.tutorial !== undefined;
     if (busy && !viewOnly) return;
-    if (d.idx) { setParams(p => { if (d.idx === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); unselect(); editing = undefined; draw(); }
+    if (d.idx) { setParams(p => { if (d.idx === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); unselect(); conceptsFirst(); editing = undefined; draw(); }
     else if (d.selectClass) { select('class', d.selectClass); }
     else if (d.selectField) { select('field', d.selectField); }
     else if (d.selectPath) { select('path', d.selectPath, d.shape); }
@@ -1525,6 +1537,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     addEventListener('prefixeschange', () => { void builder?.then(async bb => { await refresh(bb); redraw?.(); }); });
   }
   redraw = draw;
+  // Opened at the reference index (?idx=ref) for the first time in this page load: concepts first, as from the switch.
+  if (!openedOnce) { openedOnce = true; if (!focus && !pick) conceptsFirst(); }
   draw();
 }
 
