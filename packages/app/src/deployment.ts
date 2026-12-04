@@ -41,7 +41,7 @@
  *   index-config library with its updates, which the index builder (`/index-builder`) runs in the
  *   page to edit and check an index definition (index-builder.ts); `config`, optional, the URL,
  *   relative to the file, of a Fuseki config.ttl that a browser with no definition of its own
- *   starts from, and that the builder's Full example loads; `start`, optional: `empty` starts a
+ *   starts from, and that the builder's Reset loads; `start`, optional: `empty` starts a
  *   browser with no definition of its own from nothing, and `config`, the default, from `config`;
  *   `data`, optional, a list of RDF files (Turtle, or N-Triples by a `.nt` name), relative to the
  *   file, that the builder loads into a store in the page and reads its classes, fields and sample

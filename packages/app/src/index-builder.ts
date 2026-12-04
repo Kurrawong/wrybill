@@ -426,11 +426,14 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   }
 
   /**
-   * Another data source for the builder. Leaving the example with its full index still loaded, the
-   * reader is asked whether to start from an empty index, since the example's classes are not in their data.
+   * Another data source for the builder. Leaving the example, the index starts empty, since the
+   * example's classes and fields are not in the reader's data; coming back, the example's full index
+   * returns. Between two sources of the reader's own, the index stays.
    */
   async function chooseData(c: DataChoice) {
-    if (c.kind !== 'example' && origin === 'shipped' && (snap.def || snap.ref) && confirm('Start from an empty index?')) await emptyIndex('empty');
+    const was = hooks.data?.shown;
+    if (c.kind !== 'example' && was === 'example' && (snap.def || snap.ref)) await emptyIndex('empty');
+    else if (c.kind === 'example' && was !== 'example' && hooks.configUrl) { const u = hooks.configUrl; await act(() => importShipped(b, u), 'shipped'); }
     hooks.data?.choose(c);
   }
 
@@ -581,22 +584,23 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         <div class="menu-pop" role="menu">${tuts.map((t, i) => html`<button type="button" class="menu-row" role="menuitem" data-tutorial="${i}">${t.title}</button>`)}</div>
       </details>`}
       ${hooks.data && dataMenu(hooks.data)}
+      ${classes?.error && html`<span class="ib-dataerr" role="alert">${classes.error}</span>`}
       <span class="spacer"></span>
       ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="Edited here. The search page uses the full example, indexed offline; edits change config.ttl only.">Edited</span>`}
       ${!!(snap.def || snap.ref) && html`<button type="button" class="link" data-empty-config title="Start from an index with no classes or fields">Empty</button>`}
-      ${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="The configuration the search page's index was built from">Full example</button>`}
-      <label class="link ib-upload" title="Replace the index here with a Fuseki config.ttl from your computer. Its text:TextIndexShacl indexes (text:shapes) are read; a classic text:entityMap index is left out.">Upload config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
+      ${!!hooks.configUrl && (hooks.data?.shown ?? 'example') === 'example' && html`<button type="button" class="link" data-reset-config title="Back to the index the search page was built from">Reset</button>`}
+      <label class="link ib-upload" title="Edit a configuration from your computer: its text:TextIndexShacl indexes (text:shapes). Download the result from config.ttl.">Open config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
     </div>`;
   }
 
   /** The data menu: the example, files from this computer, or a SPARQL endpoint. */
   function dataMenu(data: NonNullable<BuilderHooks['data']>) {
-    const shown = data.shown === 'example' ? 'Example' : data.name;
+    const shown = data.shown === 'example' ? 'Birds example' : data.name;
     return html`<details class="menu ib-datamenu"><summary class="btn sm" title="${`The data the classes and properties are read from: ${data.shown === 'example' ? 'the birds example' : data.name}`}">${`Data: ${shown}`} <svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <div class="menu-pop ib-datapop" role="menu">
-        <button type="button" class="menu-row" role="menuitemradio" aria-checked="${String(data.shown === 'example')}" data-data-example>Example</button>
-        <label class="menu-row" role="menuitemradio" aria-checked="${String(data.shown === 'files')}" title="Turtle, N-Triples, RDF/XML or JSON-LD, read in this browser">Files…<input type="file" multiple accept=".ttl,.nt,.rdf,.owl,.xml,.jsonld,.json" data-data-files hidden></label>
-        <form class="ib-endpoint" data-form="endpoint"><input type="url" name="endpoint" placeholder="SPARQL endpoint" aria-label="SPARQL endpoint" title="The endpoint must allow requests from this page (CORS)" value="${data.shown === 'endpoint' ? data.name : ''}" required><button type="submit" class="btn sm">Use</button></form>
+        <button type="button" class="menu-row" role="menuitemradio" aria-checked="${String(data.shown === 'example')}" data-data-example>Birds example</button>
+        <label class="menu-row" role="menuitemradio" aria-checked="${String(data.shown === 'files')}" title="One or more files of your instance data: Turtle (.ttl), N-Triples (.nt), RDF/XML (.rdf, .owl, .xml) or JSON-LD (.jsonld, .json). Read in this browser.">Sample data files…<input type="file" multiple accept=".ttl,.nt,.rdf,.owl,.xml,.jsonld,.json" data-data-files hidden></label>
+        <form class="ib-endpoint" data-form="endpoint"><input type="url" name="endpoint" placeholder="Your SPARQL endpoint" aria-label="Your SPARQL endpoint" title="An endpoint holding your instance data. It must allow requests from this page (CORS)." value="${data.shown === 'endpoint' ? data.name : ''}" required><button type="submit" class="btn sm">Use</button></form>
       </div>
     </details>`;
   }
@@ -766,7 +770,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
 
   function classView(def: IndexDefinition | undefined, extras: NotEditable[]) {
     if (!hooks.source) return html`<p class="empty"><a href="/open" data-nav>Open data</a></p>`;
-    if (classes?.error) return html`<p class="empty">${classes.error}</p>`;
+    // The error is shown beside the data menu, where the data was chosen.
+    if (classes?.error) return html`<p class="empty">No classes</p>`;
     if (!classes?.rows) return html`<p class="empty">Loading…</p>`;
     // Classes that describe the data, such as owl:Class or sh:NodeShape, are left out unless indexed.
     const rows: ClassRow[] = classes.rows.filter(r => !META_NS.some(ns => r.iri.startsWith(ns)) || shapeFor(def, r.iri));
@@ -1289,7 +1294,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (menu && (!menu.contains(t) || t.closest('[data-tutorial]'))) menu.open = false;
     const dataMenuEl = el.querySelector<HTMLDetailsElement>('details.ib-datamenu[open]');
     if (dataMenuEl && !dataMenuEl.contains(t)) dataMenuEl.open = false;
-    if (t.closest('[data-data-example]')) { if (hooks.data?.shown !== 'example') hooks.data?.choose({ kind: 'example' }); else if (dataMenuEl) dataMenuEl.open = false; return; }
+    if (t.closest('[data-data-example]')) { if (hooks.data?.shown !== 'example') void chooseData({ kind: 'example' }); else if (dataMenuEl) dataMenuEl.open = false; return; }
     const nav = t.closest<HTMLAnchorElement>('a[data-nav]');
     if (nav) { e.preventDefault(); hooks.navigate(nav.getAttribute('href')!); return; }
     const btn = t.closest<HTMLElement>('button');
