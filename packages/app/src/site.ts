@@ -78,12 +78,13 @@ export function inApp(site: Site, href: string): boolean {
 
 /** The nav link a path belongs to: the one whose path is the longest prefix of it. */
 export function currentLink(site: Site, path: string): number {
-  // The canvas is Browse's other view of the same scheme (browse.ts viewSwitch): it marks the same link.
-  if (path === '/canvas') path = '/browse';
+  // The canvas is Browse's other view of the same scheme (browse.ts viewSwitch): a link to either marks both.
+  const view = (p: string) => (p === '/canvas' ? '/browse' : p);
+  path = view(path);
   let best = -1, len = -1;
   site.nav.forEach((l, i) => {
     if (!l.href.startsWith('/')) return;
-    const p = new URL(l.href, 'http://x').pathname.replace(/\/+$/, '') || '/';
+    const p = view(new URL(l.href, 'http://x').pathname.replace(/\/+$/, '') || '/');
     const hit = p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`);
     if (hit && p.length > len) { best = i; len = p.length; }
   });
