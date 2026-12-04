@@ -34,6 +34,8 @@ export interface Dataset {
   setLang: (lang: string) => void;
   /** Labels for IRIs the loaded data does not label, from the label lookup (labels.ts). */
   labels?: (iris: string[]) => Promise<Map<string, string>>;
+  /** The label the lookup already gave for an IRI, or undefined when not yet asked (labels.ts labelNow). */
+  labelNow?: (iri: string) => string | null | undefined;
   /** For a SKOS scheme: whether the scheme designer is open, and the way to open or close it. */
   design?: { open: boolean; toggle: () => void };
 }

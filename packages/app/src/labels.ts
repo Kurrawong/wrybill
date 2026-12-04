@@ -134,6 +134,17 @@ export function labelClient(endpoint?: string): LabelClient {
   return c;
 }
 
+/** Answers labelsFor has given in this page load, by endpoint, language and IRI: a label, or null for none. */
+const answered = new Map<string, string | null>();
+const answerKey = (endpoint: string | undefined, lang: string, iri: string) => `${endpoint ?? ''}\u0000${lang}\u0000${iri}`;
+
+/**
+ * The label labelsFor already found for an IRI in this page load: the label, null when it found
+ * none, undefined when it has not been asked. A page draws a known label at once with this, and
+ * waits only for the IRIs it has not seen.
+ */
+export const labelNow = (endpoint: string | undefined, iri: string, lang: string): string | null | undefined => answered.get(answerKey(endpoint, lang, iri));
+
 /** Labels for many IRIs in one language, falling back as the label cache does. Missing ones are absent. */
 export async function labelsFor(endpoint: string | undefined, iris: string[], lang: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
@@ -141,10 +152,12 @@ export async function labelsFor(endpoint: string | undefined, iris: string[], la
   if (!unique.length) return out;
   const found = await labelClient(endpoint).resolveMany(unique, { lang });
   for (const [iri, label] of Object.entries(found)) if (label) out.set(iri, label);
+  for (const iri of unique) answered.set(answerKey(endpoint, lang, iri), out.get(iri) ?? null);
   return out;
 }
 
 /** Empties the label cache, for when labels have changed at the endpoint. */
 export async function clearLabels(): Promise<void> {
+  answered.clear();
   if ('caches' in globalThis) await caches.delete(CACHE);
 }

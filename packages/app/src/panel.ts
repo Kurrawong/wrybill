@@ -22,24 +22,42 @@ export interface PanelOptions {
   setLang?: (lang: string) => void;
   /** Labels for IRIs the loaded data does not label, from the label lookup (labels.ts); a name falls back to its IRI. */
   labels?: (iris: string[]) => Promise<Map<string, string>>;
+  /** The label the lookup already gave for an IRI: the label, null for none, undefined when not yet asked. */
+  labelNow?: (iri: string) => string | null | undefined;
 }
 
 /** An IRI's scheme and host, or '' for one that is not a URL. */
 const originOf = (iri: string) => { try { return new URL(iri).origin; } catch { return ''; } };
 
-/** An IRI's name until the label lookup answers: `fallback`, replaced by the label when one is found. */
-const labelled = (iri: string, fallback: string) => `<span data-label="${esc(iri)}">${esc(fallback)}</span>`;
+/** The lookup's answers known while a panel is drawn; set by renderPanel. */
+let knownLabel: PanelOptions['labelNow'];
 
-/** Puts the label lookup's answers into the names `labelled` drew, for as long as they are still on the page. */
+/**
+ * An IRI's name. A label the lookup already gave is drawn at once, and so is `fallback` when it
+ * found none. An IRI not yet asked about is a placeholder, which shows only if the answer takes
+ * longer than a moment (app.css .lbl-wait), and gets the label or `fallback` when the answer comes.
+ * So a name is drawn once: no IRI that turns into a label a moment later.
+ */
+const labelled = (iri: string, fallback: string) => {
+  const known = knownLabel?.(iri);
+  if (known !== undefined) return esc(known ?? fallback);
+  return `<span class="lbl-wait" data-label="${esc(iri)}" data-fallback="${esc(fallback)}" aria-busy="true"></span>`;
+};
+
+/** Puts the label lookup's answers into the placeholders `labelled` drew, for as long as they are still on the page. */
 function fillLabels(el: HTMLElement, opts: PanelOptions) {
   const spots = [...el.querySelectorAll<HTMLElement>('[data-label]')];
-  if (!spots.length || !opts.labels) return;
-  void opts.labels([...new Set(spots.map(s => s.dataset.label!))]).then(found => {
+  if (!spots.length) return;
+  const put = (found: Map<string, string>) => {
     for (const s of spots) {
-      const l = found.get(s.dataset.label!);
-      if (l && s.isConnected) s.textContent = l;
+      if (!s.isConnected) continue;
+      s.textContent = found.get(s.dataset.label!) ?? s.dataset.fallback ?? s.dataset.label!;
+      s.classList.remove('lbl-wait');
+      s.removeAttribute('aria-busy');
     }
-  }).catch(() => undefined);
+  };
+  if (!opts.labels) { put(new Map()); return; }
+  void opts.labels([...new Set(spots.map(s => s.dataset.label!))]).then(put, () => put(new Map()));
 }
 
 
@@ -198,7 +216,8 @@ const SHOWN = new Set([
 ]);
 
 export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?: ViewResult, opts: PanelOptions = {}) {
-  drawPanel(el, vocab, tree, id, view, opts);
+  knownLabel = opts.labelNow;
+  try { drawPanel(el, vocab, tree, id, view, opts); } finally { knownLabel = undefined; }
   fillLabels(el, opts);
 }
 

@@ -30,7 +30,7 @@ import './app.css';
 import { currentColors, effectiveTheme } from './palette.ts';
 import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
-import { labelsFor, setLabelCache } from './labels.ts';
+import { labelNow, labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
 import { applyBrand, canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
 import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
@@ -923,7 +923,7 @@ document.addEventListener('keydown', e => {
 // ---------- details panel ----------
 
 /** The panel's options on the canvas page: the language drawn and the way to change it. */
-const panelOpts = (): PanelOptions => ({ lang: state.lang, setLang: l => openHooks.setLang(l), labels: iris => labelsFor(sourceKey(), iris, state.lang) });
+const panelOpts = (): PanelOptions => ({ lang: state.lang, setLang: l => openHooks.setLang(l), labels: iris => labelsFor(sourceKey(), iris, state.lang), labelNow: iri => labelNow(sourceKey(), iri, state.lang) });
 
 canvas.addEventListener('select', e => {
   if (vocab && tree) renderPanel(panel, vocab, tree, (e as CustomEvent<{ id: string }>).detail.id, currentView, panelOpts());
@@ -1024,7 +1024,7 @@ let page: Page = 'canvas';
 
 const dataset = (): Dataset | undefined =>
   vocab && tree ? {
-    vocab, tree, view: currentView, viewName: loadedBy.get(sourceKey())?.viewName, lang: state.lang, order: state.order, density: state.density, setOrder, setDensity, setLang: l => openHooks.setLang(l), labels: panelOpts().labels,
+    vocab, tree, view: currentView, viewName: loadedBy.get(sourceKey())?.viewName, lang: state.lang, order: state.order, density: state.density, setOrder, setDensity, setLang: l => openHooks.setLang(l), labels: panelOpts().labels, labelNow: panelOpts().labelNow,
     design: openScheme() ? { open: schemeDesignerOpen(), toggle: toggleDesign } : undefined,
   } : undefined;
 
