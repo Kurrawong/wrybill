@@ -1417,6 +1417,7 @@
   .lucene .hit > .hit-head, .lucene .hit-matches > .m-head { grid-column: 1 / -1; }
   .lucene .hit-matches { display: block; margin-top: var(--wb-space-1); font-size: var(--wb-text-sm); }
   .lucene .hit-matches .m-head { display: flex; align-items: center; gap: var(--wb-space-1); color: var(--wb-muted); }
+  .lucene .m-unstored { font-family: inherit; cursor: help; }
   .lucene .hit-matches .m-list { margin-top: 2px; padding-left: var(--wb-space-3); border-left: 2px solid var(--wb-border); }
   /* A line under the last hit closes the list when space separates it from the pager; the
      pager's line is a shadow, which paints over the list's line when the two meet, so they read as one. */

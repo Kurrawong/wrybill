@@ -1151,7 +1151,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
           ${h.types.size > 0 && html`<span class="hit-types">${[...h.types].map(t => html`<span class="tag" title="${t}">${valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')}</span>`)}</span>`}
         </div>
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
-        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><div class="m-head"><span title="Fields the search text matched, from luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}</div><dl class="hit-props m-list">${[...h.matches].map(([f, vs]) => html`<div><dt title="${f}">${fieldName(f)}</dt><dd>${[...vs].join(' · ')}</dd></div>`)}</dl></div>`}
+        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><div class="m-head"><span title="Fields the search text matched, from luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}</div><dl class="hit-props m-list">${[...h.matches].map(([f, vs]) => html`<div><dt title="${f}">${fieldName(f)}</dt><dd>${vs.size ? [...vs].join(' · ') : fieldOf(f)?.stored === false && html`<span class="tag m-unstored" title="idx:stored false: Lucene searches this field and keeps no copy of its value, so luc:match names the field alone.">not stored</span>`}</dd></div>`)}</dl></div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
     ${page.total > 0 && pager()}`); });
