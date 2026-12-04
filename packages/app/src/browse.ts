@@ -1,6 +1,6 @@
 import { ConceptSearch, ancestorsOf, conceptParent, narrowerOf, type Tree } from '@wrybill/core';
 import { canvasPath } from './deployment.ts';
-import { html, type SafeHtml } from '@wrybill/render';
+import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { renderPanel } from './panel.ts';
 import { members } from './terms.ts';
@@ -146,6 +146,15 @@ function jumpList(t: Tree, q: string): SafeHtml {
   })}`;
 }
 
+/**
+ * Columns or Canvas: the same scheme as columns to drill into, or as a canvas of cards. The
+ * other view opens at the same concept; main.ts follows data-view-go.
+ */
+export const viewSwitch = (shown: 'columns' | 'canvas', other: string) => html`<div class="seg view-switch" role="group" aria-label="View">
+  <button type="button" aria-pressed="${String(shown === 'columns')}"${shown !== 'columns' && html` data-view-go="${other}"`} title="Columns to drill into">Columns</button>
+  <button type="button" aria-pressed="${String(shown === 'canvas')}"${shown !== 'canvas' && html` data-view-go="${other}"`} title="The scheme as a canvas of cards">Canvas</button>
+</div>`;
+
 const seg = (label: string, choices: [string, string][], current: string, attr: string) =>
   html`<div class="seg" role="group" aria-label="${label}">${choices.map(([v, text]) => html`<button type="button" data-set="${attr}" data-value="${v}" aria-pressed="${v === current}">${text}</button>`)}</div>`;
 
@@ -178,6 +187,7 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   el.innerHTML = String(html`
     <div class="${d.density === 'comfortable' ? 'browse comfortable' : 'browse'}">
       <div class="b-bar">
+        ${viewSwitch('columns', canvasHref(current))}
         ${schemeMenu && html`<select class="b-scheme" aria-label="Scheme" data-scheme>${choice!.schemes.map(s => html`<option value="${s.iri}"${s.iri === choice!.current && html` selected`}>${s.label}</option>`)}</select>`}
         <nav class="crumbs" aria-label="Path">${path.map((p, i) => {
           if (i === 0 && schemeMenu) return '';
@@ -193,7 +203,6 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
           <ul class="jump-list" hidden></ul>
         </div>
         ${d.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${d.design.open}" title="Design what this page fetches and shows">${icon('design')} Design</button>`}
-        <a class="btn" href="${canvasHref(current)}" data-nav title="${`Show this ${one} on the canvas`}">${icon('grid')} Canvas</a>
       </div>
       <div class="cols" role="group" aria-label="Hierarchy">
         ${parents.map(p => {
@@ -228,9 +237,14 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   const lists = cols.querySelectorAll<HTMLElement>('.col[data-parent]');
   const last = lists[lists.length - 1];
   if (last) cols.scrollLeft = Math.max(0, last.offsetLeft - 8);
-  if (focusAfter) el.querySelector<HTMLElement>(`.item:not(.ghost)[data-id="${CSS.escape(focusAfter)}"]`)?.focus();
+  // The keys work on the row that has focus: after a redraw that row is the one moved to, or, when
+  // nothing else has focus (a click, or the page just opened), the current concept's row.
+  const idle = !document.activeElement || document.activeElement === document.body;
+  const row = (id: string) => el.querySelector<HTMLElement>(`.item:not(.ghost)[data-id="${CSS.escape(id)}"]`);
+  if (focusAfter) row(focusAfter)?.focus();
   // A phone stacks the details under the list, so a tapped concept's details are brought into view.
   else if (at && matchMedia('(max-width: 760px)').matches) cols.querySelector<HTMLElement>('.col.detail')?.scrollIntoView({ block: 'start' });
+  else if (idle) (row(current) ?? el.querySelector<HTMLElement>('.col-list .item:not(.ghost)'))?.focus({ preventScroll: true });
   focusAfter = undefined;
 
   // Column filters redraw only their own list, so typing keeps focus. The jump box draws its list.
@@ -290,6 +304,8 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
       else if (e.key === 'Escape') { jump.value = ''; jumpList_.hidden = true; jump.blur(); }
       return;
     }
+    const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+    if (e.key === '/' && !typing) { e.preventDefault(); jump.focus(); return; }
     const item = (e.target as Element).closest<HTMLAnchorElement>('.item');
     if (!item) return;
     const id = item.dataset.id!;
@@ -306,6 +322,9 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
       const first = narrowerOf(t, id)[0];
       focusAfter = first ?? id;
       navigate(browseHref(id));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      navigate(resourceHref(id));
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       const parent = item.closest<HTMLElement>('.col')!.dataset.parent!;

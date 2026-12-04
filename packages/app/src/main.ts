@@ -1325,6 +1325,14 @@ document.addEventListener('click', e => {
   navigate(a.getAttribute('href')!);
 });
 document.addEventListener('navigate', e => navigate((e as CustomEvent<{ path: string }>).detail.path));
+// The Columns / Canvas switch (browse.ts viewSwitch) opens the other view of the scheme.
+document.addEventListener('click', e => {
+  const go = (e.target as Element).closest<HTMLElement>('[data-view-go]')?.dataset.viewGo;
+  if (!go) return;
+  // From the canvas, the columns open at the concept the canvas has open.
+  const at = go === '/browse' ? new URLSearchParams(location.search).get('at') : null;
+  navigate(at ? `/browse?at=${encodeURIComponent(at)}` : go);
+});
 
 addEventListener('popstate', route);
 // A page that changes its own path in place, such as the search designer, asks for the nav to follow.

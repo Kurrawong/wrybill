@@ -85,6 +85,10 @@
   <div class="app">
     <section class="main">
       <div class="toolbar">
+        <div class="seg view-switch" role="group" aria-label="View" id="view-seg">
+          <button type="button" data-view-go="/browse" aria-pressed="false" title="Columns to drill into">Columns</button>
+          <button type="button" aria-pressed="true" title="The scheme as a canvas of cards">Canvas</button>
+        </div>
         <div class="seg" role="group" aria-label="Layout" id="layout-seg">
           <button data-view="nested" title="Narrower concepts inside their broader concept">Nested</button>
           <button data-view="compact" title="Leaf siblings in a column; branches in a row">Compact</button>

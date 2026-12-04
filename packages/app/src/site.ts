@@ -78,6 +78,8 @@ export function inApp(site: Site, href: string): boolean {
 
 /** The nav link a path belongs to: the one whose path is the longest prefix of it. */
 export function currentLink(site: Site, path: string): number {
+  // The canvas is Browse's other view of the same scheme (browse.ts viewSwitch): it marks the same link.
+  if (path === '/canvas') path = '/browse';
   let best = -1, len = -1;
   site.nav.forEach((l, i) => {
     if (!l.href.startsWith('/')) return;
