@@ -36,7 +36,12 @@ import {
  * jena-lucene-demo is the design.
  */
 
+/** The data the builder profiles: the site's example, files from this computer, or a SPARQL endpoint. */
+export type DataChoice = { kind: 'example' } | { kind: 'files'; files: File[] } | { kind: 'endpoint'; url: string };
+
 export interface BuilderHooks {
+  /** With the site's own example data (wrybill.json `indexBuilder.data`): which data is shown, and how to choose another. */
+  data?: { shown: 'example' | 'files' | 'endpoint'; name: string; choose: (c: DataChoice) => void };
   /** The current source's key, for its runner and labels; undefined with no source. */
   source: string | undefined;
   sourceName: string;
@@ -555,11 +560,24 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${tuts.length > 0 && html`<details class="menu ib-tutmenu"><summary class="btn sm">Tutorials <svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
         <div class="menu-pop" role="menu">${tuts.map((t, i) => html`<button type="button" class="menu-row" role="menuitem" data-tutorial="${i}">${t.title}</button>`)}</div>
       </details>`}
+      ${hooks.data && dataMenu(hooks.data)}
       <span class="spacer"></span>
       ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="Edited here. The search page uses the full example, indexed offline; edits change config.ttl only.">Edited</span>`}
       ${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="The configuration the search page's index was built from">Full example</button>`}
-      <label class="link ib-upload" title="Replace the index here with a Fuseki config.ttl from your computer">Upload config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
+      <label class="link ib-upload" title="Replace the index here with a Fuseki config.ttl from your computer. Its text:TextIndexShacl indexes (text:shapes) are read; a classic text:entityMap index is left out.">Upload config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
     </div>`;
+  }
+
+  /** The data menu: the example, files from this computer, or a SPARQL endpoint. */
+  function dataMenu(data: NonNullable<BuilderHooks['data']>) {
+    const shown = data.shown === 'example' ? 'Example' : data.name;
+    return html`<details class="menu ib-datamenu"><summary class="btn sm" title="${`The data the classes and properties are read from: ${data.shown === 'example' ? 'the birds example' : data.name}`}">${`Data: ${shown}`} <svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <div class="menu-pop ib-datapop" role="menu">
+        <button type="button" class="menu-row" role="menuitemradio" aria-checked="${String(data.shown === 'example')}" data-data-example>Example</button>
+        <label class="menu-row" role="menuitemradio" aria-checked="${String(data.shown === 'files')}" title="Turtle, N-Triples, RDF/XML or JSON-LD, read in this browser">Files…<input type="file" multiple accept=".ttl,.nt,.rdf,.owl,.xml,.jsonld,.json" data-data-files hidden></label>
+        <form class="ib-endpoint" data-form="endpoint"><input type="url" name="endpoint" placeholder="SPARQL endpoint" aria-label="SPARQL endpoint" title="The endpoint must allow requests from this page (CORS)" value="${data.shown === 'endpoint' ? data.name : ''}" required><button type="submit" class="btn sm">Use</button></form>
+      </div>
+    </details>`;
   }
 
   /** The form for a new index, after New index. */
@@ -1255,6 +1273,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const t = e.target as HTMLElement;
     const menu = el.querySelector<HTMLDetailsElement>('details.ib-tutmenu[open]');
     if (menu && (!menu.contains(t) || t.closest('[data-tutorial]'))) menu.open = false;
+    const dataMenuEl = el.querySelector<HTMLDetailsElement>('details.ib-datamenu[open]');
+    if (dataMenuEl && !dataMenuEl.contains(t)) dataMenuEl.open = false;
+    if (t.closest('[data-data-example]')) { if (hooks.data?.shown !== 'example') hooks.data?.choose({ kind: 'example' }); else if (dataMenuEl) dataMenuEl.open = false; return; }
     const nav = t.closest<HTMLAnchorElement>('a[data-nav]');
     if (nav) { e.preventDefault(); hooks.navigate(nav.getAttribute('href')!); return; }
     const btn = t.closest<HTMLElement>('button');
@@ -1396,6 +1417,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const def = cur();
     if (t.dataset.fname !== undefined) return;
     if (busy || t.closest('form[data-form="field"]')) return;
+    if (d.dataFiles !== undefined && t.files?.length) { hooks.data?.choose({ kind: 'files', files: [...t.files] }); return; }
     if (d.upload !== undefined && t.files?.[0]) {
       const file = t.files[0];
       if ((def || snap.ref) && !confirm('Replace the current index?')) return;
@@ -1437,6 +1459,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const form = e.target as HTMLFormElement;
     const fd = new FormData(form);
     const val = (k: string) => String(fd.get(k) ?? '').trim();
+    if (form.dataset.form === 'endpoint') { if (val('endpoint')) hooks.data?.choose({ kind: 'endpoint', url: val('endpoint') }); return; }
     if (form.dataset.form === 'new') {
       const name = val('name');
       if (!indexSlug(name)) { form.querySelector<HTMLInputElement>('[name=name]')?.focus(); return; }

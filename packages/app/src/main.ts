@@ -14,7 +14,7 @@ import { showList, showResource, showStyles, showViews, type Dataset } from './p
 import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { leaveForm, showForm } from './form.ts';
-import { showIndexBuilder } from './index-builder.ts';
+import { showIndexBuilder, type DataChoice } from './index-builder.ts';
 import { forgetTour, tourRouted } from './tour.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
@@ -627,6 +627,35 @@ function builderData(urls: string[]): string {
   return BUILDER_DATA_KEY;
 }
 
+/**
+ * The index builder's data when the reader chose their own in place of the site's example: files
+ * read into a store in the page, or a SPARQL endpoint. Held for this page load.
+ */
+const BUILDER_FILES_KEY = 'page:index-builder-files';
+let builderOwn: { kind: 'files'; name: string } | { kind: 'endpoint'; url: string } | undefined;
+
+/** The media type for a data file, from its extension; Turtle for any other. */
+function fileFormat(name: string): string | undefined {
+  const ext = name.toLowerCase().split('.').pop();
+  return ext === 'nt' ? 'application/n-triples'
+    : ext === 'rdf' || ext === 'owl' || ext === 'xml' ? 'application/rdf+xml'
+      : ext === 'jsonld' || ext === 'json' ? 'application/ld+json' : undefined;
+}
+
+function chooseBuilderData(c: DataChoice) {
+  if (c.kind === 'example') builderOwn = undefined;
+  else if (c.kind === 'endpoint') builderOwn = { kind: 'endpoint', url: c.url };
+  else {
+    const docs = Promise.all(c.files.map(async f => {
+      const format = fileFormat(f.name);
+      return { content: await f.text(), graph: `urn:wrybill:file:${encodeURIComponent(f.name)}`, label: f.name, ...(format ? { format } : {}) };
+    }));
+    openStore(BUILDER_FILES_KEY, docs).catch(e => showStatus(`Data: ${(e as Error).message}`, true));
+    builderOwn = { kind: 'files', name: c.files.length === 1 ? c.files[0].name : `${c.files.length} files` };
+  }
+  route();
+}
+
 async function fetchUrl(url: string, signal: AbortSignal): Promise<string> {
   if (fetched?.url === url) return fetched.text;
   let res: Response;
@@ -1114,10 +1143,13 @@ function renderPage() {
   }, params);
   else if (page === 'index-builder') {
     // With indexBuilder.data, the builder reads those files in a store in the page, apart from the site's source.
+    // The reader can swap it for files of their own or a SPARQL endpoint (chooseBuilderData).
     const data = deployment()?.indexBuilder?.data;
-    const ibKey = data ? builderData(data) : key;
+    const own = data ? builderOwn : undefined;
+    const ibKey = own?.kind === 'endpoint' ? own.url : own ? BUILDER_FILES_KEY : data ? builderData(data) : key;
     void showIndexBuilder(pageEl, {
     source: ibKey, sourceName: ibKey ? (data ? 'Site data' : sourceInfo(ibKey, sourceName()).name) : '', runner: ibKey ? runnerFor(ibKey) : undefined, lang: state.lang,
+    data: data ? { shown: own?.kind ?? 'example', name: own?.kind === 'endpoint' ? own.url : own?.name ?? '', choose: chooseBuilderData } : undefined,
     bundleUrl: deployment()?.indexBuilder?.bundle,
     configUrl: deployment()?.indexBuilder?.config,
     startEmpty: deployment()?.indexBuilder?.start === 'empty',
