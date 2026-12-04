@@ -218,7 +218,7 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
       <div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Home</kbd><kbd>End</kbd> ends</span><span>type to jump</span><span><kbd>→</kbd> narrower</span><span><kbd>←</kbd> broader</span><span><kbd>/</kbd> jump box</span><span><kbd>Enter</kbd> open the page</span></div>
     </div>`);
 
-  renderPanel(el.querySelector<HTMLElement>('.col.detail .panel')!, d.vocab, t, current, d.view, { where: 'browse', lang: d.lang, setLang: d.setLang });
+  renderPanel(el.querySelector<HTMLElement>('.col.detail .panel')!, d.vocab, t, current, d.view, { where: 'browse', lang: d.lang, setLang: d.setLang, labels: d.labels });
   for (const col of el.querySelectorAll<HTMLElement>('.col[data-parent]')) col.querySelector('.col-list')!.scrollTop = scrolls.get(col.dataset.parent!) ?? 0;
   const cols = el.querySelector<HTMLElement>('.cols')!;
   fitColumns(cols);

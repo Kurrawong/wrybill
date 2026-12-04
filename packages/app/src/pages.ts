@@ -32,6 +32,8 @@ export interface Dataset {
   setDensity: (density: 'compact' | 'comfortable') => void;
   /** Changes the label language of what is loaded. */
   setLang: (lang: string) => void;
+  /** Labels for IRIs the loaded data does not label, from the label lookup (labels.ts). */
+  labels?: (iris: string[]) => Promise<Map<string, string>>;
   /** For a SKOS scheme: whether the scheme designer is open, and the way to open or close it. */
   design?: { open: boolean; toggle: () => void };
 }

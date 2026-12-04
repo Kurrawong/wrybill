@@ -20,6 +20,26 @@ export interface PanelOptions {
   lang?: string;
   /** Called when the language picker in the head changes. */
   setLang?: (lang: string) => void;
+  /** Labels for IRIs the loaded data does not label, from the label lookup (labels.ts); a name falls back to its IRI. */
+  labels?: (iris: string[]) => Promise<Map<string, string>>;
+}
+
+/** An IRI's scheme and host, or '' for one that is not a URL. */
+const originOf = (iri: string) => { try { return new URL(iri).origin; } catch { return ''; } };
+
+/** An IRI's name until the label lookup answers: `fallback`, replaced by the label when one is found. */
+const labelled = (iri: string, fallback: string) => `<span data-label="${esc(iri)}">${esc(fallback)}</span>`;
+
+/** Puts the label lookup's answers into the names `labelled` drew, for as long as they are still on the page. */
+function fillLabels(el: HTMLElement, opts: PanelOptions) {
+  const spots = [...el.querySelectorAll<HTMLElement>('[data-label]')];
+  if (!spots.length || !opts.labels) return;
+  void opts.labels([...new Set(spots.map(s => s.dataset.label!))]).then(found => {
+    for (const s of spots) {
+      const l = found.get(s.dataset.label!);
+      if (l && s.isConnected) s.textContent = l;
+    }
+  }).catch(() => undefined);
 }
 
 
@@ -110,16 +130,20 @@ function wireHead(el: HTMLElement, id: string, opts: PanelOptions) {
 
 /** Statements as "predicate: values" rows, for what an entry's fields or a record's fields do not show. */
 function statementRows(vocab: Vocab, tree: Tree, quads: Quad[], chips: (ids: string[]) => string): string {
+  const home = originOf(quads[0]?.subject.value ?? '');
   const byPred = new Map<string, RdfTerm[]>();
   for (const q of quads) byPred.set(q.predicate.value, [...(byPred.get(q.predicate.value) ?? []), q.object]);
   let out = '';
   for (const [p, terms] of byPred) {
     const concepts = terms.filter(t => t.termType === 'NamedNode' && tree.nodes.has(t.value)).map(t => t.value);
+    // An IRI outside the tree, named by its label where the lookup has one: on the subject's host it
+    // opens on its resource page here; on another host, such as a web page it cites, it opens there.
     const parts = terms.filter(t => !(t.termType === 'NamedNode' && tree.nodes.has(t.value))).map(t => t.termType === 'NamedNode'
-      ? `<a class="text" href="${esc(safeUrl(t.value))}" target="_blank" rel="noopener">${esc(compact(t.value, vocab.prefixes) ?? t.value)}</a>`
+      ? `<a class="text" ${originOf(t.value) === home ? `href="${esc(resourceHref(t.value))}" data-nav` : `href="${esc(safeUrl(t.value))}" target="_blank" rel="noopener"`} title="${esc(t.value)}">${labelled(t.value, compact(t.value, vocab.prefixes) ?? t.value)}</a>`
       : t.termType === 'BlankNode' ? nested(vocab, t.value)
       : `<div class="text">${esc(t.value)}${t.language ? ' ' + tag(t.language) : ''}</div>`);
-    out += `<dt title="${esc(p)}">${esc(fieldName(p) ?? compact(p, vocab.prefixes) ?? p)}</dt><dd>${concepts.length ? chips(concepts) : ''}${parts.join('')}</dd>`;
+    const name = fieldName(p);
+    out += `<dt title="${esc(p)}">${name ? esc(name) : labelled(p, compact(p, vocab.prefixes) ?? p)}</dt><dd>${concepts.length ? chips(concepts) : ''}${parts.join('')}</dd>`;
   }
   return out;
 }
@@ -174,6 +198,11 @@ const SHOWN = new Set([
 ]);
 
 export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?: ViewResult, opts: PanelOptions = {}) {
+  drawPanel(el, vocab, tree, id, view, opts);
+  fillLabels(el, opts);
+}
+
+function drawPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?: ViewResult, opts: PanelOptions = {}) {
   if (vocab.style === 'owl') {
     const entry = ontologyEntry(vocab, id);
     if (entry) { renderEntryPanel(el, vocab, tree, entry, opts); return; }
@@ -273,8 +302,11 @@ export function renderPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: strin
     if (!owl && declared) dl += skosRow('topConceptOf', chips([tree.root]));
     else if (!owl && c.schemes.length) {
       const inTreeSchemes = c.schemes.filter(s => s === tree.root);
-      const others = c.schemes.filter(s => s !== tree.root).map(s => vocab.schemes.find(x => x.iri === s)?.label ?? compact(s, vocab.prefixes) ?? s);
-      dl += skosRow('inScheme', (inTreeSchemes.length ? chips(inTreeSchemes) : '') + (others.length ? plainChips(others) : ''));
+      const others = c.schemes.filter(s => s !== tree.root).map(s => {
+        const known = vocab.schemes.find(x => x.iri === s)?.label;
+        return `<a class="chip" href="${esc(resourceHref(s))}" data-nav title="${esc(s)}">${known ? esc(known) : labelled(s, compact(s, vocab.prefixes) ?? s)}</a>`;
+      });
+      dl += skosRow('inScheme', (inTreeSchemes.length ? chips(inTreeSchemes) : '') + (others.length ? `<div class="chips">${others.join('')}</div>` : ''));
     }
     if (c.collections?.length) dl += row(esc(term(SKOS + 'Collection')), collectionChips(c.collections), SKOS + 'Collection');
     // Every other statement about the concept, in source order, including a view's details properties.
