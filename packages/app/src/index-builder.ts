@@ -576,7 +576,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     return html`<ul class="ib-intro">
       <li>This page is a form for configuring a Jena SHACL Lucene index.</li>
       <li>Choose the classes to index. Each instance of a class becomes one Lucene document.</li>
-      <li>Choose the Lucene fields each document holds. A SHACL property path leads from the instance to each field's values.</li>
+      <li>Choose the Lucene fields each document holds. A SHACL property path leads from the instance to each field's values. Ticking a property suggests a field by <button type="button" class="link ib-rules" data-rules title="How a ticked property's values give its field's name and type">these rules</button>.</li>
       <li>Fields can be text, keyword, integer, long, double, date and time, or latitude and longitude. Text fields take an analyzer.</li>
       ${docs && html`<li>${local ? html`<a href="${local}" data-nav>Full documentation</a>` : html`<a href="${docs}" target="_blank" rel="noopener">Full documentation</a>`}</li>`}
     </ul>`;
@@ -657,7 +657,6 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       <section class="${`ib-panel ${which} ib-left`}" aria-labelledby="ib-h-left">
         <header class="ib-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2 id="ib-h-left" title="The classes in the data. Each instance of an indexed class becomes one Lucene document.">Classes</h2>
           <span class="ib-key">
-            <button type="button" class="link" data-rules title="Ticking a property names its field by these rules, from the property's values. Opens the rules.">Suggestion rules</button>
             <button type="button" class="link ib-ex" data-examples aria-pressed="${flag('ex')}" title="Sample values from the data under each property">${flag('ex') ? 'Hide sample values' : 'Sample values'}</button>
           </span></header>
         ${classView(def, extras)}
