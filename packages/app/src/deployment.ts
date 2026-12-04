@@ -31,7 +31,8 @@
  *   `nav` replaces the top bar's links. Each link has a `label` and an `href`; with `library`, it
  *   shows only when the sqlib server has that library. `pages` maps an app path to an HTML file,
  *   relative to the file, drawn as that page; `/` is the home page. `sqlibUi` is the path of sqlib's
- *   own web UI, which each query page links to. `libraries` lists the sqlib
+ *   own web UI, which each query page links to. `browseNote`, `{ text, title }`, is a tag beside the
+ *   Columns / Canvas switch on Browse and the canvas, its title the tag's tooltip. `libraries` lists the sqlib
  *   libraries, by slug or as `{ slug, label }`, that `/queries` lists and runs. `tools` adds a page for a library whose
  *   tools edit something: its `path`, `title`, `library`, the tool forms in `groups`, the tool
  *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
@@ -96,6 +97,8 @@ export interface Site {
   tools: ToolPage[];
   /** sqlib's own web UI, as a path or URL; each query page links to its query there. */
   sqlibUi?: string;
+  /** A tag beside the Columns / Canvas switch, such as "For context", with its tooltip. */
+  browseNote?: { text: string; title?: string };
 }
 
 export interface Deployment {
@@ -333,6 +336,11 @@ function parseSite(v: unknown, fileUrl: string, problems: string[]): Site | unde
   const site: Site = { title: '', nav: [], pages: {}, libraries: [], tools: [] };
   if (isText(s.title)) site.title = s.title; else problems.push('site.title is not text');
   if (s.sqlibUi !== undefined) { if (isText(s.sqlibUi)) site.sqlibUi = s.sqlibUi.replace(/\/+$/, ''); else problems.push('site.sqlibUi is not a path'); }
+  if (s.browseNote !== undefined) {
+    const n = s.browseNote as { text?: unknown; title?: unknown };
+    if (isText(n?.text)) site.browseNote = { text: n.text, ...(isText(n.title) ? { title: n.title } : {}) };
+    else problems.push('site.browseNote has no text');
+  }
   if (Array.isArray(s.nav)) {
     s.nav.forEach((n, i) => {
       const l = n as Record<string, unknown>;

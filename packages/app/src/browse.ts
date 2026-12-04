@@ -1,5 +1,5 @@
 import { ConceptSearch, ancestorsOf, conceptParent, narrowerOf, type Tree } from '@wrybill/core';
-import { canvasPath } from './deployment.ts';
+import { canvasPath, deployment } from './deployment.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { renderPanel } from './panel.ts';
@@ -153,7 +153,13 @@ function jumpList(t: Tree, q: string): SafeHtml {
 export const viewSwitch = (shown: 'columns' | 'canvas', other: string) => html`<div class="seg view-switch" role="group" aria-label="View">
   <button type="button" aria-pressed="${String(shown === 'columns')}"${shown !== 'columns' && html` data-view-go="${other}"`} title="Columns to drill into">Columns</button>
   <button type="button" aria-pressed="${String(shown === 'canvas')}"${shown !== 'canvas' && html` data-view-go="${other}"`} title="The scheme as a canvas of cards">Canvas</button>
-</div>`;
+</div>${browseNote()}`;
+
+/** The site's note beside the switch (deployment.ts site.browseNote), on Browse and the canvas. */
+export const browseNote = () => {
+  const n = deployment()?.site?.browseNote;
+  return n ? html`<span class="tag view-note" title="${n.title ?? ''}">${n.text}</span>` : '';
+};
 
 const seg = (label: string, choices: [string, string][], current: string, attr: string) =>
   html`<div class="seg" role="group" aria-label="${label}">${choices.map(([v, text]) => html`<button type="button" data-set="${attr}" data-value="${v}" aria-pressed="${v === current}">${text}</button>`)}</div>`;

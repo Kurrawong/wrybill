@@ -1218,6 +1218,7 @@
      answer never shows a flash and a slow one shows that something is coming (panel.ts labelled). */
   .lbl-wait { display: inline-block; width: 7em; max-width: 100%; height: .9em; vertical-align: -.1em; border-radius: var(--wb-radius-xs, 3px); background: var(--wb-border); opacity: 0; animation: lbl-wait-show 0s linear .2s forwards; }
   @keyframes lbl-wait-show { to { opacity: 1; } }
+  .view-note { align-self: center; font-family: var(--wb-sans); cursor: help; }
   .ib-datapop { min-width: 280px; }
   .ib-dataerr { color: var(--wb-danger); font-size: var(--wb-text-sm); max-width: 60ch; }
   .ib-datapop label.menu-row { cursor: pointer; }

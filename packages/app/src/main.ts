@@ -9,7 +9,7 @@ import { GUESSES, rolesFor, saveRoles } from './lucene-indexes.ts';
 import { SQLIB, SQLIB_KEY, declaredFor, kindOf, openStore, pageSizeFor, runnerFor, sourceInfo } from './runner.ts';
 import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
 import { decorate } from './decorate.ts';
-import { showBrowse } from './browse.ts';
+import { showBrowse, browseNote } from './browse.ts';
 import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
 import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
@@ -1452,6 +1452,8 @@ if (firstVisit && !shipped?.site?.pages['/'] && (currentPath().replace(/\/+$/, '
 if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') forgetTour(currentPath());
 // A site reads its source when a page first shows what the source holds (see route).
 if (shipped?.site) sourceDeferred = true; else useSource();
+// The canvas toolbar is in index.html; the site's note beside its view switch is added once.
+document.getElementById('view-seg')?.insertAdjacentHTML('afterend', String(browseNote()));
 route();
 
 /**
