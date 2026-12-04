@@ -35,11 +35,16 @@ export const mappings = (): PrefixMapping[] => read();
 /** The prefixes in force, as prefix → namespace. */
 export const prefixes = (): Record<string, string> => (effective ??= effectivePrefixes(read()));
 
+/** The Abbreviate switch, read from storage once and then kept here. */
+let abbr: boolean | undefined;
+
 export function abbreviating(): boolean {
-  try { return localStorage.getItem(ABBR_KEY) !== 'false'; } catch { return true; }
+  if (abbr === undefined) { try { abbr = localStorage.getItem(ABBR_KEY) !== 'false'; } catch { abbr = true; } }
+  return abbr;
 }
 
 export function setAbbreviating(on: boolean) {
+  abbr = on;
   try { localStorage.setItem(ABBR_KEY, String(on)); } catch { /* per page only */ }
   dispatchEvent(new Event('prefixeschange'));
 }
@@ -52,7 +57,17 @@ export function registerFrom(declared: Record<string, string>, from: string) {
 }
 
 /** An IRI as shown: its prefixed name when one is in force and Abbreviate is on, else the IRI. */
-export const compact = (iri: string): string => (abbreviating() && abbreviate(iri, prefixes())) || iri;
+export const compact = (iri: string): string => {
+  if (!abbreviating()) return iri;
+  // A page draws the same IRIs again on every redraw: each name is worked out once per set of prefixes.
+  const p = prefixes();
+  if (namesFor !== p) { namesFor = p; names = new Map(); }
+  let n = names.get(iri);
+  if (n === undefined) names.set(iri, (n = abbreviate(iri, p) || iri));
+  return n;
+};
+let names = new Map<string, string>();
+let namesFor: Record<string, string> | undefined;
 
 /** An IRI as a link to itself, with the IRI on hover; `text` replaces the shown name, such as a label. */
 export const iriLink = (iri: string, text?: string) =>

@@ -384,7 +384,7 @@ SELECT ?scheme (COUNT(DISTINCT ?c) AS ?n) WHERE {
    * the label cache's GET /label. Parameter: ?resource.
    */
   'wrybill-labels': `${PREFIXES}
-SELECT ?p ?label WHERE {
+SELECT ?resource ?p ?label WHERE {
   VALUES ?resource { UNDEF }
   VALUES ?p { skos:prefLabel rdfs:label dcterms:title schema:name skos:definition }
   ?resource ?p ?label .

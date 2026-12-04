@@ -212,6 +212,26 @@ async function importShipped(b: Builder, url: string) {
   registerFrom(b.prefixes, url.split('/').pop() || 'config.ttl');
 }
 
+/** The count of the current source's classes, while it runs and after. */
+let classesLoading: Promise<void> | undefined;
+
+/** Counts a source's classes, for the class cards; profiles and scheme uses from another source go. */
+function loadClasses(source: string, runner: Runner) {
+  classes = { source };
+  profiles.clear();
+  schemeUses.clear();
+  classesLoading = runner.select('wrybill-profile-classes', { limits: { 1: CLASS_LIMIT } }).then(rows => {
+    if (classes?.source !== source) return;
+    classes.rows = rows.map(r => ({ iri: r.class!.value, instances: Number(r.instances?.value ?? 0), example: r.example?.type === 'uri' ? r.example.value : undefined }));
+  }, e => { if (classes?.source === source) classes.error = (e as Error).message; });
+}
+
+/** Counts a source's classes before the page opens, so its class cards are ready (see preloadBuilder). */
+export const preloadClasses = (source: string, runner: Runner) => { if (classes?.source !== source) loadClasses(source, runner); };
+
+/** Starts loading the builder's index library and definition, so the page is ready when opened. */
+export const preloadBuilder = (url: string, configUrl?: string, startEmpty = false) => { void getBuilder(url, configUrl, startEmpty).catch(() => undefined); };
+
 async function getBuilder(url: string, configUrl?: string, startEmpty = false): Promise<Builder> {
   if (!builder || builderUrl !== url) {
     builderUrl = url;
@@ -303,18 +323,15 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ? html`${o.alternatives.map((a, i) => html`${i > 0 && html` <span class="muted" title="sh:alternativePath">|</span> `}${link(a, label(a))}`)}`
       : html`${o.path.map((s, i) => html`${i > 0 && ' › '}${s.inverse ? '‹ ' : ''}${link(s.iri, label(s.iri))}`)}`);
 
-  // Classes, once per source.
-  if (hooks.source && hooks.runner && classes?.source !== hooks.source) {
-    classes = { source: hooks.source };
-    profiles.clear();
-    schemeUses.clear();
+  // Classes, once per source: counted here, or already by preloadClasses.
+  if (hooks.source && hooks.runner && classes?.source !== hooks.source) loadClasses(hooks.source, hooks.runner);
+  if (hooks.source && classes?.source === hooks.source) {
     const src = hooks.source;
-    hooks.runner.select('wrybill-profile-classes', { limits: { 1: CLASS_LIMIT } }).then(rows => {
-      if (classes?.source !== src) return;
-      classes.rows = rows.map(r => ({ iri: r.class!.value, instances: Number(r.instances?.value ?? 0), example: r.example?.type === 'uri' ? r.example.value : undefined }));
-      void fetchLabels(classes.rows.flatMap(r => [r.iri, ...(r.example ? [r.example] : [])]));
-      draw();
-    }, e => { if (classes?.source === src) { classes.error = (e as Error).message; draw(); } });
+    void classesLoading?.then(() => {
+      if (classes?.source !== src || !alive()) return;
+      if (classes.rows) void fetchLabels(classes.rows.flatMap(r => [r.iri, ...(r.example ? [r.example] : [])]));
+      drawSoon();
+    });
   }
 
   async function fetchLabels(iris: string[]) {
@@ -322,7 +339,17 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     if (!want.length) return;
     const found = await labelsFor(hooks.source, want, hooks.lang).catch(() => new Map<string, string>());
     for (const [k, v] of found) labels.set(k, v);
-    if (found.size && alive()) draw();
+    if (found.size && alive()) drawSoon();
+  }
+
+  /**
+   * A redraw for data that arrived on its own, such as class counts, a profile or labels: they
+   * come in a burst, and each would rebuild the whole page. They share one redraw, a frame later;
+   * a reader's action still redraws at once (draw), which takes the pending one with it.
+   */
+  let drawTimer = 0;
+  function drawSoon() {
+    if (!drawTimer) drawTimer = window.setTimeout(() => { drawTimer = 0; draw(); }, 16);
   }
 
   const instances = (cls: string) => classes?.rows?.find(r => r.iri === cls)?.instances ?? 0;
@@ -356,8 +383,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       const sampled = !path.length && instances(cls) ? Math.min(instances(cls), SAMPLE_SIZE) : most;
       profiles.set(k, { sampled, props });
       void fetchLabels([...props.map(p => p.property), ...props.flatMap(p => p.samples.filter(s => /^https?:/.test(s)))]);
-      draw();
-    }, e => { profiles.set(k, { error: (e as Error).message }); draw(); });
+      drawSoon();
+    }, e => { profiles.set(k, { error: (e as Error).message }); drawSoon(); });
   }
   const profiled = (cls: string, list: string) => { const p = profiles.get(`${cls}|${list}`); return p && p !== 'loading' && !('error' in p) ? p : undefined; };
 
@@ -387,7 +414,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     }).then(rows => {
       schemeUses.set(k, rows.map(r => ({ scheme: r.scheme!.value, terms: Number(r.terms?.value ?? 0), covered: Number(r.coveredTerms?.value ?? 0) })));
       void fetchLabels(rows.map(r => r.scheme!.value));
-      draw();
+      drawSoon();
     }, () => { schemeUses.set(k, []); });
     return undefined;
   }
@@ -519,6 +546,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   }
 
   function draw() {
+    if (drawTimer) { clearTimeout(drawTimer); drawTimer = 0; }
     if (!alive()) return;
     const { extras } = snap;
     const ref = refMode();
@@ -1080,6 +1108,11 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** config.ttl as built, in a drawer at the window's right edge: each block highlighted and marked with the colour of the index it belongs to. */
   function ttlPanel(open: boolean) {
     const mark = checkMark();
+    // Closed, the panel is its tab alone: its highlighted lines are built when it opens.
+    if (!open) return html`<section class="q-drawer q-hits ib-ttl" aria-label="config.ttl">
+      <button class="${`q-tab${mark.bad ? ' bad' : ''}`}" type="button" data-ttl aria-expanded="false" title="${mark.title}">config.ttl${mark.text && ` ${mark.text}`}</button>
+      <div class="q-body"></div>
+    </section>`;
     const inst = new Set<string>(), ref = new Set<string>();
     const add = (set: Set<string>, d?: IndexDefinition) => {
       if (!d) return;

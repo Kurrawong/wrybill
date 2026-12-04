@@ -58,6 +58,46 @@ async function store(key: string, doc: LabelDoc | null): Promise<Response> {
 
 const docOf = async (res: Response): Promise<LabelDoc | null> => (res.ok ? res.json() as Promise<LabelDoc> : null);
 
+type LabelRow = Awaited<ReturnType<Runner['select']>>[number];
+/** IRIs waiting for their label rows, by runner, until the next batch is sent. */
+const waiting = new Map<Runner, Map<string, { resolve: (rows: LabelRow[]) => void; reject: (e: unknown) => void }[]>>();
+/** The most IRIs one label query asks about. */
+const BATCH = 200;
+
+/**
+ * An IRI's rows of the wrybill-labels query. The IRIs asked for within one turn of the event loop
+ * go to the source in one query, in batches of BATCH: a page that draws hundreds of names sends a
+ * few queries, not one per name, which matters most for a store in the page, whose queries run on
+ * the page's own thread.
+ */
+function labelRows(runner: Runner, iri: string): Promise<LabelRow[]> {
+  return new Promise((resolve, reject) => {
+    let queue = waiting.get(runner);
+    if (!queue) {
+      waiting.set(runner, (queue = new Map()));
+      setTimeout(() => void flush(runner), 10);
+    }
+    queue.set(iri, [...(queue.get(iri) ?? []), { resolve, reject }]);
+  });
+}
+
+async function flush(runner: Runner) {
+  const queue = waiting.get(runner);
+  waiting.delete(runner);
+  if (!queue) return;
+  const iris = [...queue.keys()];
+  for (let i = 0; i < iris.length; i += BATCH) {
+    const part = iris.slice(i, i + BATCH);
+    try {
+      const by = new Map<string, LabelRow[]>(part.map(x => [x, []]));
+      for (const r of await runner.select('wrybill-labels', { tables: [table('resource', part)] })) by.get(r.resource?.value ?? '')?.push(r);
+      for (const x of part) for (const w of queue.get(x)!) w.resolve(by.get(x)!);
+    } catch (e) {
+      for (const x of part) for (const w of queue.get(x)!) w.reject(e);
+    }
+  }
+}
+
 /**
  * The endpoint's labels for an IRI, in every language, as a label-cache document. The answer does
  * not depend on the requested language, so it is cached per IRI and the client's language
@@ -67,7 +107,7 @@ async function endpointDoc(runner: Runner, key: string, iri: string): Promise<La
   const hit = await fromCache(key);
   if (hit) return docOf(hit);
   let doc: LabelDoc | null = null;
-  for (const r of await runner.select('wrybill-labels', { tables: [table('resource', [iri])] })) {
+  for (const r of await labelRows(runner, iri)) {
     const term = r.p && TERMS[r.p.value];
     if (!term || !r.label) continue;
     doc ??= { '@id': iri };
@@ -126,7 +166,8 @@ export function labelClient(endpoint?: string): LabelClient {
     c = createLabelClient({
       base: `https://labels.wrybill.invalid/${encodeURIComponent(id)}`,
       fetch: labelFetch(endpoint),
-      concurrency: 6,
+      // Endpoint lookups are batched (labelRows), so many can be asked for at once.
+      concurrency: 64,
       cache: false,
     });
     clients.set(id, c);

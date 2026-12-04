@@ -1012,11 +1012,11 @@ export const BUNDLE: ExportBundle = {
     },
     "wrybill-labels": {
       "template": {
-        "text": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX schema: <https://schema.org/>\n\nSELECT ?p ?label WHERE {\n  VALUES ?resource { UNDEF }\n  VALUES ?p { skos:prefLabel rdfs:label dcterms:title schema:name skos:definition }\n  ?resource ?p ?label .\n  FILTER(isLiteral(?label))\n}",
+        "text": "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\nPREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX schema: <https://schema.org/>\n\nSELECT ?resource ?p ?label WHERE {\n  VALUES ?resource { UNDEF }\n  VALUES ?p { skos:prefLabel rdfs:label dcterms:title schema:name skos:definition }\n  ?resource ?p ?label .\n  FILTER(isLiteral(?label))\n}",
         "slots": [
           {
-            "start": 317,
-            "end": 343,
+            "start": 327,
+            "end": 353,
             "vars": [
               "resource"
             ]
@@ -1058,7 +1058,7 @@ export const BUNDLE: ExportBundle = {
           "resource"
         ]
       ],
-      "textHash": "sha256-1b8f3adf6340daf6c34da4336796eec0f79fe3f27912fe3c2fb45a7b0f364d83"
+      "textHash": "sha256-6c56f7f0874a5bd3b98c5c90dc54f4dda15e171b6b5d35fe8a6b63d5b2da87da"
     },
     "wrybill-scheme-members": {
       "template": {

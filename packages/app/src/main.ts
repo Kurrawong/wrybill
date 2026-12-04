@@ -14,7 +14,7 @@ import { showList, showResource, showStyles, showViews, type Dataset } from './p
 import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { leaveForm, showForm } from './form.ts';
-import { showIndexBuilder, type DataChoice } from './index-builder.ts';
+import { preloadBuilder, preloadClasses, showIndexBuilder, type DataChoice } from './index-builder.ts';
 import { forgetTour, tourRouted } from './tour.ts';
 import { loadLucene, showSearchPage, type Scope } from './search.ts';
 import { closeSearchDesigner } from './search-designer.ts';
@@ -1445,6 +1445,20 @@ if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTimin
 // A site reads its source when a page first shows what the source holds (see route).
 if (shipped?.site) sourceDeferred = true; else useSource();
 route();
+
+/**
+ * Once the first page is drawn and the browser is idle, the index builder's data and index library
+ * start loading in the background, so its page is ready when the reader opens it. The data is a
+ * few hundred kilobytes compressed; reading it into the page's store takes the most time.
+ */
+function preloadPages() {
+  const ib = deployment()?.indexBuilder;
+  if (!ib || currentPath().replace(/\/+$/, '').endsWith('/index-builder')) return;
+  if (ib.data) { const key = builderData(ib.data); preloadClasses(key, runnerFor(key)); }
+  if (ib.bundle) preloadBuilder(ib.bundle, ib.config, ib.start === 'empty');
+}
+const whenIdle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f(), { timeout: 3000 }) : setTimeout(f, 1500));
+if (document.readyState === 'complete') whenIdle(preloadPages); else addEventListener('load', () => whenIdle(preloadPages), { once: true });
 
 // ---------- unlabelled report ----------
 
