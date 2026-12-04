@@ -414,6 +414,26 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   /** The index the page shows and edits. */
   const cur = () => (refMode() ? snap.ref : snap.def);
 
+  /** Clears the definition, and what the page has open or selected in it. */
+  async function emptyIndex(from: Origin) {
+    setParams(p => { for (const k of ['open', 'step', 'inv', 'idx', 'ttl']) p.delete(k); });
+    unselect();
+    classFilter = '';
+    editClass = undefined;
+    editing = undefined;
+    newOpen = false;
+    await act(() => b.store.replace([]), from);
+  }
+
+  /**
+   * Another data source for the builder. Leaving the example with its full index still loaded, the
+   * reader is asked whether to start from an empty index, since the example's classes are not in their data.
+   */
+  async function chooseData(c: DataChoice) {
+    if (c.kind !== 'example' && origin === 'shipped' && (snap.def || snap.ref) && confirm('Start from an empty index?')) await emptyIndex('empty');
+    hooks.data?.choose(c);
+  }
+
   /** Runs one change: Working… while it runs, then a new snapshot, saved, drawn and checked. */
   async function act(f: () => Promise<unknown>, from: Origin = 'edited') {
     if (busy) return;
@@ -563,6 +583,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${hooks.data && dataMenu(hooks.data)}
       <span class="spacer"></span>
       ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="Edited here. The search page uses the full example, indexed offline; edits change config.ttl only.">Edited</span>`}
+      ${!!(snap.def || snap.ref) && html`<button type="button" class="link" data-empty-config title="Start from an index with no classes or fields">Empty</button>`}
       ${!!hooks.configUrl && html`<button type="button" class="link" data-reset-config title="The configuration the search page's index was built from">Full example</button>`}
       <label class="link ib-upload" title="Replace the index here with a Fuseki config.ttl from your computer. Its text:TextIndexShacl indexes (text:shapes) are read; a classic text:entityMap index is left out.">Upload config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
     </div>`;
@@ -1188,14 +1209,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const cls = typeof a.class === 'string' ? a.class : '';
     const path: Step[] = Array.isArray(a.path) ? a.path.map(iri => ({ iri: String(iri), inverse: false })) : [];
     switch (a.action) {
-      case 'clear': {
-        setParams(p => { for (const k of ['open', 'step', 'inv', 'idx', 'ttl']) p.delete(k); });
-        unselect();
-        editClass = undefined;
-        newOpen = false;
-        await act(() => b.store.replace([]), 'tutorial');
-        return;
-      }
+      case 'clear': await emptyIndex('tutorial'); return;
       case 'index': if (!shapeFor(cur(), cls)) await indexAndOpen(cls, 'tutorial'); return;
       case 'open': editClass = cls; select('class', cls, undefined, true); return;
       case 'more': {
@@ -1316,6 +1330,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     }
     else if (btn.hasAttribute('data-cancel-field')) { editing = undefined; draw(); }
     else if (d.new !== undefined) { newOpen = true; draw(); }
+    else if (d.emptyConfig !== undefined) { if (confirm('Remove every class and field from the index?')) void emptyIndex('empty'); }
     else if (d.resetConfig !== undefined && hooks.configUrl) {
       const u = hooks.configUrl;
       newOpen = false;
@@ -1417,7 +1432,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const def = cur();
     if (t.dataset.fname !== undefined) return;
     if (busy || t.closest('form[data-form="field"]')) return;
-    if (d.dataFiles !== undefined && t.files?.length) { hooks.data?.choose({ kind: 'files', files: [...t.files] }); return; }
+    if (d.dataFiles !== undefined && t.files?.length) { void chooseData({ kind: 'files', files: [...t.files] }); return; }
     if (d.upload !== undefined && t.files?.[0]) {
       const file = t.files[0];
       if ((def || snap.ref) && !confirm('Replace the current index?')) return;
@@ -1459,7 +1474,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
     const form = e.target as HTMLFormElement;
     const fd = new FormData(form);
     const val = (k: string) => String(fd.get(k) ?? '').trim();
-    if (form.dataset.form === 'endpoint') { if (val('endpoint')) hooks.data?.choose({ kind: 'endpoint', url: val('endpoint') }); return; }
+    if (form.dataset.form === 'endpoint') { if (val('endpoint')) void chooseData({ kind: 'endpoint', url: val('endpoint') }); return; }
     if (form.dataset.form === 'new') {
       const name = val('name');
       if (!indexSlug(name)) { form.querySelector<HTMLInputElement>('[name=name]')?.focus(); return; }
