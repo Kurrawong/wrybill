@@ -1379,7 +1379,10 @@
   .lucene .hit-matches { display: block; margin-top: var(--wb-space-1); font-size: var(--wb-text-sm); }
   .lucene .hit-matches .m-head { display: flex; align-items: center; gap: var(--wb-space-1); color: var(--wb-muted); }
   .lucene .hit-matches .m-list { margin-top: 2px; padding-left: var(--wb-space-3); border-left: 2px solid var(--wb-border); }
-  .lucene .pager { background: var(--wb-surface); }
+  /* A line under the last hit closes the list when space separates it from the pager; the
+     pager's line is a shadow, which paints over the list's line when the two meet, so they read as one. */
+  .lucene .hits { border-bottom: 1px solid var(--wb-border); }
+  .lucene .pager { background: var(--wb-surface); border-top: 0; box-shadow: 0 -1px 0 var(--wb-border); }
   .lucene .pager .range { font-family: inherit; font-size: var(--wb-text-sm); }
   /* A phone shows no SPARQL panes (see the 760px block above), so no point about them. */
   @media (max-width: 760px) { .lucene .l-sparql-note { display: none; } }

@@ -1,5 +1,5 @@
 import {
-  IDX, SparqlError, callText, migrateSchemeSources, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, highlightRanges, luceneQueryTerms, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
+  IDX, SparqlError, callText, migrateSchemeSources, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
   cardValuesQuery, cardPathValuesQuery, childOptions, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
@@ -1120,17 +1120,9 @@ function drawBar(el: HTMLElement) {
   });
 }
 
-/** `text` with the ranges where `terms` start a word in <mark>. */
-function marked(text: string, terms: string[]): SafeHtml {
-  const parts: (SafeHtml | string)[] = [];
-  let at = 0;
-  for (const [a, b] of highlightRanges(text, terms)) { parts.push(text.slice(at, a), html`<mark>${text.slice(a, b)}</mark>`); at = b; }
-  parts.push(text.slice(at));
-  return html`${parts}`;
-}
-
 function drawResults(el: HTMLElement, ctx: LuceneContext) {
-  const terms = luceneQueryTerms(page.text);
+  // No term is marked in a title or a matched value: a match in the browser's text would not be
+  // what Lucene's analyzers matched. luc:match's ?snippet is where Lucene's highlights will come.
   const results = el.querySelector<HTMLElement>('.s-results');
   if (!results) return;
   if (page.error) { results.innerHTML = String(html`<p class="empty error">${page.error}</p>`); return; }
@@ -1155,11 +1147,11 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
       const label = valueLabels.get(id);
       return html`<li class="hit">
         <div class="hit-head">
-          <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav${!page.sort && html` title="${`Score ${h.score.toFixed(2)}, ${Math.round((h.score / top) * 100)}% of the top hit`}"`}>${terms.length ? marked(label ?? id, terms) : label ?? id}</a>
+          <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav${!page.sort && html` title="${`Score ${h.score.toFixed(2)}, ${Math.round((h.score / top) * 100)}% of the top hit`}"`}>${label ?? id}</a>
           ${h.types.size > 0 && html`<span class="hit-types">${[...h.types].map(t => html`<span class="tag" title="${t}">${valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')}</span>`)}</span>`}
         </div>
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
-        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><div class="m-head"><span title="Fields the search text matched, from luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}</div><dl class="hit-props m-list">${[...h.matches].map(([f, vs]) => html`<div><dt title="${f}">${fieldName(f)}</dt><dd>${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</dd></div>`)}</dl></div>`}
+        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><div class="m-head"><span title="Fields the search text matched, from luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}</div><dl class="hit-props m-list">${[...h.matches].map(([f, vs]) => html`<div><dt title="${f}">${fieldName(f)}</dt><dd>${[...vs].join(' · ')}</dd></div>`)}</dl></div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
     ${page.total > 0 && pager()}`); });
@@ -1953,7 +1945,16 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       since.setUTCFullYear(since.getUTCFullYear() - Number(d.years));
       page.ranges.set(d.preset, { from: since.toISOString().slice(0, 10), to: '' });
       changed();
-    } else if (d.goto) { page.start = Math.max(0, Number(d.goto) * page.size); changed(false); }
+    } else if (d.goto) {
+      page.start = Math.max(0, Number(d.goto) * page.size);
+      changed(false);
+      // Scrolled below the search box, the next page would open part way down: bring the box to the top.
+      const box = el.querySelector<HTMLElement>('.s-box'), scroll = box && scroller(el);
+      if (box && scroll) {
+        const at = box.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 12;
+        if (scroll.scrollTop > at) scroll.scrollTop = at;
+      }
+    }
     else if (d.copyQuery) {
       const q = page.queries[Number(d.copyQuery)];
       if (!q) return;
