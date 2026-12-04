@@ -1327,6 +1327,56 @@
     .site-page .table th, .site-page .table td { display: block; width: auto; padding: 0; border: 0; background: transparent; }
   }
 
+  /* The Jena-Lucene search page, laid out like the index builder: a title with the mode beside
+     it, points on what the page shows, a toolbar, the search box, then a Filters panel and a
+     Results panel. */
+  .lucene .ib-head { margin-bottom: 0; }
+  .lucene .s-box { display: flex; gap: 0; max-width: none; margin: 0 0 var(--wb-space-4); }
+  .lucene .s-box .s-in { flex: none; max-width: 40%; height: 38px; border-radius: var(--wb-radius) 0 0 var(--wb-radius); border-right: 0; }
+  .lucene .s-q { position: relative; flex: 1; min-width: 0; display: block; }
+  .lucene .s-q > svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; color: var(--wb-muted); pointer-events: none; }
+  .lucene .s-q .s-input { width: 100%; height: 38px; padding-left: 32px; font-size: var(--wb-text-md); }
+  .lucene .s-in + .s-q .s-input { border-radius: 0 var(--wb-radius) var(--wb-radius) 0; }
+  .lucene .s-body { grid-template-columns: 270px minmax(0, 1fr); gap: var(--wb-space-4); }
+  .s-panel { border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); padding: var(--wb-space-3); min-width: 0; }
+  .s-panel .ib-dot { background: var(--wb-b1); }
+  .lucene .s-facets { gap: 0; }
+  .lucene .s-facets .facet { padding: var(--wb-space-3) 0; }
+  .lucene .s-facets .facet + .facet { border-top: 1px solid var(--wb-border); }
+  .lucene .s-panel-head + .facet { padding-top: var(--wb-space-1); }
+  /* Floated, a legend is an ordinary item of the fieldset, so the border above sits above it. */
+  .lucene .s-facets .facet > legend { float: left; width: 100%; display: flex; align-items: center; gap: var(--wb-space-1); text-transform: none; letter-spacing: 0; font: var(--wb-weight-heading) var(--wb-text-sm) var(--wb-sans, inherit); color: var(--wb-fg); }
+  .lucene .facet-n { font-family: inherit; font-size: var(--wb-text-xs); min-width: 3ch; text-align: right; }
+  .facet-bar { flex: none; width: 44px; height: 4px; border-radius: 2px; background: var(--wb-border); overflow: hidden; }
+  .facet-bar i { display: block; height: 100%; background: var(--wb-b1); opacity: .55; }
+  .facet-row.off .facet-bar i { opacity: 0; }
+  /* Doc links show on hover, on a device that has it. */
+  @media (hover: hover) {
+    .lucene .s-facets .facet .doc-link, .lucene .s-bar .doc-link, .lucene .pager .doc-link, .lucene .hit .doc-link { opacity: 0; transition: opacity var(--wb-dur-fast, .12s); }
+    .lucene .s-facets .facet:hover .doc-link, .lucene .s-bar:hover .doc-link, .lucene .pager:hover .doc-link, .lucene .hit:hover .doc-link, .lucene .doc-link:focus-visible { opacity: 1; }
+  }
+  .lucene .s-bar { margin-bottom: var(--wb-space-1); }
+  .lucene .s-bar h2 { margin: 0; font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-serif); }
+  .lucene .s-bar .meta { font: var(--wb-text-xs) var(--wb-sans, inherit); color: var(--wb-muted); }
+  .lucene .s-facets .facet > .link { align-self: flex-start; font-size: var(--wb-text-xs); }
+  .lucene .ib-tutorials { margin-bottom: var(--wb-space-3); }
+  .lucene .s-bar select { height: var(--wb-control-h-sm); font-size: var(--wb-text-sm); width: auto; }
+  .lucene .hit { grid-template-columns: minmax(0, 1fr); padding: var(--wb-space-3) 0; }
+  .lucene .hit:hover { background: none; }
+  .lucene .hit-head { flex-wrap: nowrap; align-items: flex-start; }
+  .lucene .hit-label { font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-sans, inherit); }
+  .lucene .hit-label:hover { color: var(--wb-b1); }
+  .hit-types { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--wb-space-1); }
+  .hit-types .tag { font-family: inherit; white-space: nowrap; }
+  .lucene .hit-matches .tag { font-family: inherit; }
+  .lucene .hit-matches .eyebrow { text-transform: none; letter-spacing: 0; font: var(--wb-text-sm) var(--wb-sans, inherit); color: var(--wb-muted); }
+  .lucene .hit-props { display: flex; flex-wrap: wrap; gap: 2px var(--wb-space-4); }
+  .lucene .hit-props > div { display: flex; gap: var(--wb-space-1-5); min-width: 0; }
+  .lucene .pager { background: var(--wb-surface); }
+  .lucene .pager .range { font-family: inherit; font-size: var(--wb-text-sm); }
+  /* A phone shows no SPARQL panes (see the 760px block above), so no point about them. */
+  @media (max-width: 760px) { .lucene .l-sparql-note { display: none; } }
+
 }
 
 /* Pages a deployment leaves out of the top bar (wrybill.json `nav`). */

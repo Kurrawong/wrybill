@@ -687,9 +687,11 @@ function anchorPager(el: HTMLElement) {
   el.style.marginBottom = bottomPaneHeight(el) ? `${bottomPaneHeight(el)}px` : '';
   const results = el.querySelector<HTMLElement>('.s-results');
   if (!results) return;
-  // Less the padding under the page's content, so a page that fits does not scroll.
+  // Less the padding under the page's content and under the results panel's, so a page that fits does not scroll.
   const doc = el.querySelector<HTMLElement>('.lucene');
-  const below = doc ? parseFloat(getComputedStyle(doc).paddingBottom) || 0 : 0;
+  const panel = results.closest<HTMLElement>('.s-main');
+  const px = (e: HTMLElement | null | undefined, ...props: ('paddingBottom' | 'borderBottomWidth')[]) => (e ? props.reduce((n, k) => n + (parseFloat(getComputedStyle(e)[k]) || 0), 0) : 0);
+  const below = px(doc, 'paddingBottom') + px(panel, 'paddingBottom', 'borderBottomWidth');
   results.style.minHeight = `${Math.max(0, resultsRoom(el, results) - below)}px`;
 }
 
@@ -1091,11 +1093,10 @@ function drawBar(el: HTMLElement) {
   const sortable = ix?.fields.filter(f => f.sortable) ?? [];
   keepFocus(el, () => {
     bar.innerHTML = String(html`
-      <span class="pill accent" title="${`luc:query on ${page.index}`}">Lucene</span>
-      <span class="${page.busy ? 'meta busy' : 'meta'}" aria-live="polite" aria-busy="${String(page.busy)}">${page.busy && !page.ms ? 'Searching…' : `${page.total} ${page.total === 1 ? 'hit' : 'hits'}`}</span>
-      <button class="btn s-filters" type="button" data-tray="open" aria-expanded="${String(trayOpen(el))}" aria-controls="l-facets">${page.editing ? 'Form' : 'Filters'}</button>
+      <span class="ib-dot" aria-hidden="true"></span><h2>Results</h2>
+      <span class="${page.busy ? 'meta busy' : 'meta'}" aria-live="polite" aria-busy="${String(page.busy)}" title="${`luc:query on ${page.index}`}">${page.busy && !page.ms ? 'Searching…' : `${page.total.toLocaleString('en')} ${page.total === 1 ? 'hit' : 'hits'}${!page.busy && page.ms > 0 ? ` · ${(page.ms / 1000).toFixed(2)} s` : ''}`}</span>
+      <button class="btn sm s-filters" type="button" data-tray="open" aria-expanded="${String(trayOpen(el))}" aria-controls="l-facets">${page.editing ? 'Form' : 'Filters'}</button>
       <span class="spacer"></span>
-      ${!page.busy && page.ms > 0 && html`<span class="meta">${`${(page.ms / 1000).toFixed(2)} s`}</span>`}
       ${sortable.length > 0 && html`<select aria-label="Sort by" data-key="sort" data-sort>
         <option value="">Relevance</option>
         ${sortable.map(f => html`<option value="${f.iri}"${page.sort === f.iri && html` selected`}>${itemLabel({ field: f.iri, control: 'text' }, f)}</option>`)}
@@ -1143,10 +1144,9 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
       const label = valueLabels.get(id);
       return html`<li class="hit">
         <div class="hit-head">
-          <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav>${terms.length ? marked(label ?? id, terms) : label ?? id}</a>
-          ${!page.sort && html`<span class="score" title="${`Score ${h.score.toFixed(2)}`}"><i style="${`width:${Math.round((h.score / top) * 100)}%`}"></i></span>`}
+          <a class="${label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(id)}" data-nav${!page.sort && html` title="${`Score ${h.score.toFixed(2)}, ${Math.round((h.score / top) * 100)}% of the top hit`}"`}>${terms.length ? marked(label ?? id, terms) : label ?? id}</a>
+          ${h.types.size > 0 && html`<span class="hit-types">${[...h.types].map(t => html`<span class="tag" title="${t}">${valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')}</span>`)}</span>`}
         </div>
-        ${h.types.size > 0 && html`<div class="hit-path">${[...h.types].map(t => valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')).join(' · ')}</div>`}
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
         ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><span class="eyebrow" title="luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
       </li>`;
@@ -1248,9 +1248,9 @@ function histogram(f: IndexField, b: Bounds, display: 'bars' | 'area' | 'steps',
 function cardProps(values: Map<string, Value[]> | undefined, properties: string[]): SafeHtml | '' {
   const shown = properties.filter(p => values?.get(p)?.length);
   if (!shown.length) return '';
-  return html`<dl class="hit-props">${shown.map(p => html`<dt title="${p.split(' ').join('\n')}">${cardPropLabel(p)}</dt><dd>${values!.get(p)!.map((v, i) => html`${i > 0 && ', '}${v.kind === 'uri'
+  return html`<dl class="hit-props">${shown.map(p => html`<div><dt title="${p.split(' ').join('\n')}">${cardPropLabel(p)}</dt><dd>${values!.get(p)!.map((v, i) => html`${i > 0 && ', '}${v.kind === 'uri'
     ? html`<a href="${resourceHref(v.value)}" data-nav title="${v.value}">${v.label ?? valueLabels.get(v.value) ?? iriText(v.value)}</a>`
-    : v.label ?? v.value}`)}</dd>`)}</dl>`;
+    : v.label ?? v.value}`)}</dd></div>`)}</dl>`;
 }
 
 async function termRows(it: FormItem, f: IndexField, lang: string): Promise<SafeHtml> {
@@ -1280,15 +1280,19 @@ async function termRows(it: FormItem, f: IndexField, lang: string): Promise<Safe
   // A collapsed list keeps its ticked values in view.
   const shown = open ? rows : [...rows.slice(0, LIST_ROWS), ...rows.slice(LIST_ROWS).filter(r => r.on)];
   const filterBox = searchable || vs.length > LIST_ROWS + 2;
+  const most = Math.max(1, ...shown.map(r => r.n ?? 0));
   return html`
     ${filterBox && html`<input type="search" class="t-filter" placeholder="Filter" aria-label="${`Filter ${itemLabel(it, f)}`}" data-key="${`lf:${f.iri}`}" data-list-filter="${f.iri}" value="${filter}" autocomplete="off">`}
     ${shown.map(v => {
-      const row = html`<label class="${counts && !v.n && !v.on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-tick="${f.iri}" value="${v.key}" aria-label="${valueLabel(v)}"${v.on && html` checked`}><span class="${valueLabel(v) === v.value && v.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${v.value}">${valueLabel(v)}</span>${counts && html`<span class="facet-n">${v.n ?? 0}</span>`}</label>`;
+      const row = html`<label class="${counts && !v.n && !v.on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-tick="${f.iri}" value="${v.key}" aria-label="${valueLabel(v)}"${v.on && html` checked`}><span class="${valueLabel(v) === v.value && v.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${v.value}">${valueLabel(v)}</span>${counts && html`${countBar(v.n ?? 0, most)}<span class="facet-n">${v.n ?? 0}</span>`}</label>`;
       return tree ? treeNode(it, f, v.key, valueLabel(v), row) : row;
     })}
     ${!shown.length && html`<p class="meta">None</p>`}
-    ${!open && html`<button class="link" type="button" data-open="${f.iri}">${`Show all ${rows.length}`}</button>`}`;
+    ${!open && html`<button class="link" type="button" data-open="${f.iri}">${`All ${rows.length}`}</button>`}`;
 }
+
+/** A count's share of the largest count in its list, as a bar. */
+const countBar = (n: number, most: number) => html`<span class="facet-bar" aria-hidden="true"><i style="${`width:${Math.round((n / most) * 100)}%`}"></i></span>`;
 
 /** A parent row of a nested list, with its expand button and, when expanded, its children. */
 function treeNode(it: FormItem, f: IndexField, parent: string, parentLabel: string, row: SafeHtml): SafeHtml {
@@ -1301,13 +1305,14 @@ function treeNode(it: FormItem, f: IndexField, parent: string, parentLabel: stri
     ? [...kids].filter(([c, n]) => n > 0 || it.showZero || ticked.includes(c)).sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
     : ticked.map(c => [c, undefined] as [string, number | undefined]);
   const childField = fieldOf(it.child!);
+  const most = Math.max(1, ...rows.map(([, n]) => n ?? 0));
   return html`<div class="t-node">
     <div class="t-parent"><button class="t-toggle" type="button" data-expand="${f.iri}" data-parent="${parent}" aria-expanded="${String(open)}" aria-label="${`${parentLabel}: ${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : 'more'}`}">${open ? '▾' : '▸'}</button>${row}</div>
     ${rows.length > 0 && html`<div class="t-kids" aria-label="${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : ''}">${rows.map(([c, n]) => {
       const key = `${parent}${PAIR}${c}`;
       const on = pairs.has(key);
       const cl = valueLabels.get(c) ?? (/^https?:/.test(c) ? iriText(c) : c);
-      return html`<label class="${n === 0 && !on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-pair="${f.iri}" value="${key}" aria-label="${`${parentLabel}, ${cl}`}"${on && html` checked`}><span class="facet-label" title="${c}">${cl}</span>${n !== undefined && html`<span class="facet-n">${n}</span>`}</label>`;
+      return html`<label class="${n === 0 && !on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-pair="${f.iri}" value="${key}" aria-label="${`${parentLabel}, ${cl}`}"${on && html` checked`}><span class="facet-label" title="${c}">${cl}</span>${n !== undefined && html`${countBar(n, most)}<span class="facet-n">${n}</span>`}</label>`;
     })}</div>`}
     ${open && !kids && html`<p class="meta t-kids">…</p>`}
   </div>`;
@@ -1352,6 +1357,9 @@ function blockLabel(id: string): string {
  * Below 760px the form is a tray over the results, as on the browser scope's Search page,
  * opened from the Filters button in the bar. Wider, the tray head and the button are hidden.
  */
+/** A panel's heading: its name, and on the right what acts on the whole panel. */
+const panelHead = (name: string, key: SafeHtml | '') => html`<header class="ib-panel-head s-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2>${name}</h2>${key && html`<span class="ib-key">${key}</span>`}</header>`;
+
 const trayOpen = (el: HTMLElement) => !!el.querySelector('.lucene.tray-open');
 
 function trayHead(): SafeHtml {
@@ -1380,7 +1388,7 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   if (!aside || !page.form) return;
   // The same panel holds the facets or, in the designer, the form editor: two parts of the screen.
   aside.dataset.part = page.editing ? 'search-designer' : 'search-form';
-  if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${editor(ctx)}`); }); return; }
+  if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${panelHead('Form', '')}${editor(ctx)}`); }); return; }
   const items = page.form.items.map((it, n) => ({ it, n, f: fieldOf(it.field) })).filter(x => !x.it.hidden && x.f);
   // A nested block's shown fields form one group, where the first of them falls: their
   // clauses share one CQL subtree, so they must match on the same child record.
@@ -1406,7 +1414,7 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   if (!alive(el)) return;
   const filtering = page.typed.size || [...page.ticked.values(), ...page.pairs.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
   keepFocus(el, () => {
-    aside.innerHTML = String(html`${trayHead()}${drawn}${filtering && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
+    aside.innerHTML = String(html`${trayHead()}${panelHead('Filters', filtering ? html`<button class="link" type="button" data-clear>Clear</button>` : '')}${drawn}`);
   });
   drawSuggest(el);
 }
@@ -1530,7 +1538,7 @@ function searchInSelect(): SafeHtml | '' {
   return html`<select class="s-in" data-key="searchin" data-search-in aria-label="Search in">
     <option value=""${!page.searchIn && html` selected`}>${usual}</option>
     ${alts.map(f => html`<option value="${f.iri}"${page.searchIn === f.iri && html` selected`}>${itemLabel({ field: f.iri, control: 'text' }, f)}</option>`)}
-  </select>${docLink('lucene.defaultFields', 'idx:defaultSearch')}`;
+  </select>`;
 }
 
 /** Which fields the main search box searches: the default-search fields, or chosen TEXT fields. */
@@ -1593,35 +1601,56 @@ function editor(ctx: LuceneContext): SafeHtml {
     </div>`;
 }
 
-/** The button that shows or hides the search form's designer, named for what it does. */
-const designerToggle = () => html`<button class="${page.editing ? 'btn primary' : 'btn'}" type="button" data-edit aria-expanded="${String(page.editing)}" aria-controls="l-facets"
-  title="${page.editing ? 'Back to the search form' : 'Choose the search form\'s fields, their value sources and the result card'}">${page.editing ? 'Hide designer' : 'Show designer'}</button>`;
+/** Search or Designer: the search form, or its designer in the same place. */
+const modeSwitch = () => html`<div class="seg l-mode" role="group" aria-label="Mode">
+  <button type="button" data-edit="0" aria-pressed="${String(!page.editing)}" aria-controls="l-facets" title="The search form">Search</button>
+  <button type="button" data-edit="1" aria-pressed="${String(page.editing)}" aria-controls="l-facets" title="Choose the search form's fields, their value sources and the result card">Designer</button>
+</div>`;
+
+/** Points on what the page shows, last a link to the deployment's documentation. */
+function searchIntro(): SafeHtml {
+  const docs = docUrl('lucene.overview');
+  // A page of this site opens in place; anywhere else, in a new tab.
+  const here = docs ? new URL(docs, location.href) : undefined;
+  const local = here?.origin === location.origin ? here.pathname + here.search + here.hash : undefined;
+  const layout = queryLayout();
+  return html`<ul class="ib-intro">
+    <li>Each hit is one Lucene document: one instance of an indexed class.</li>
+    <li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>
+    ${layout === 'sides' && html`<li class="l-sparql-note">The tabs at the page's edges show the SPARQL each search runs.</li>`}
+    ${layout === 'bottom' && html`<li class="l-sparql-note">The SPARQL tab below shows the queries each search runs.</li>`}
+    ${docs && html`<li>${local ? html`<a href="${local}" data-nav>Full documentation</a>` : html`<a href="${docs}" target="_blank" rel="noopener">Full documentation</a>`}</li>`}
+  </ul>`;
+}
 
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
   const fixed = fixedLucene(ctx.endpoint);
+  const names = [page.index, page.reference].filter(Boolean).join(', ');
   el.innerHTML = String(html`
     <div class="${`doc wide search lucene${queryLayout() === 'sides' ? ' q-room' : ''}`}">
-      <header class="doc-head">
-        <div class="l-head">
-          <span class="spacer"></span>
-          ${!fixed && html`<span class="pill" title="Instance index">${page.index}</span>
-          ${page.reference && html`<span class="pill" title="Reference index">${page.reference}</span>`}
-          <select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
-            ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
-          </select>`}
-          ${designerToggle()}
-          <button class="link" type="button" data-config>Indexes</button>
-        </div>
-        ${page.configError && html`<p class="meta error">${page.configError}</p>`}
-        <div class="s-box">
-          ${searchInSelect()}
-          <input class="s-input" type="search" placeholder="Search" aria-label="Search the index" data-key="q" value="${page.text}" autocomplete="off" spellcheck="false">
-        </div>
+      <header class="doc-head ib-head">
+        <h1>Search</h1>
+        ${modeSwitch()}
       </header>
-      <div class="s-bar" data-part="search-bar"></div>
+      ${page.configError && html`<p class="meta error">${page.configError}</p>`}
+      ${searchIntro()}
+      <div class="ib-tutorials l-head">
+        ${!fixed && html`<select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
+          ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
+        </select>`}
+        <span class="spacer"></span>
+        <button class="link" type="button" data-config title="The instance and reference indexes: text:indexId, fields and counts">${`Indexes: ${names}`}</button>
+      </div>
+      <div class="s-box">
+        ${searchInSelect()}
+        <label class="s-q"><svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg><input class="s-input" type="search" placeholder="Search" aria-label="Search the index" data-key="q" value="${page.text}" autocomplete="off" spellcheck="false"></label>
+      </div>
       <div class="s-body">
-        <aside class="s-facets" id="l-facets" aria-label="Search form" data-part="search-form"></aside>
-        <section class="s-results" data-part="search-results"></section>
+        <aside class="s-facets s-panel" id="l-facets" aria-label="Search form" data-part="search-form"></aside>
+        <section class="s-panel s-main" aria-label="Results">
+          <div class="s-bar" data-part="search-bar"></div>
+          <div class="s-results" data-part="search-results"></div>
+        </section>
       </div>
       ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
     </div>`);
@@ -1929,17 +1958,14 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     else if (d.open) { page.opened.add(d.open); void drawForm(el, ctx); }
     else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
+      if ((d.edit === '1') === page.editing) return;
       page.editing = !page.editing;
       history.pushState(null, '', withDesigner(new URL(location.href), page.editing, shippedDesigner(ctx.endpoint)));
       document.dispatchEvent(new CustomEvent('pathchange'));
       // On a narrow window the editor is in the tray; open it with the editor, close it after.
       if (matchMedia('(max-width: 760px)').matches) setTray(el, page.editing);
       // Changed in place, so the button keeps focus.
-      const t = document.createElement('template');
-      t.innerHTML = String(designerToggle());
-      const next = t.content.firstElementChild as HTMLButtonElement;
-      b.className = next.className; b.title = next.title; b.textContent = next.textContent;
-      b.setAttribute('aria-expanded', String(page.editing));
+      for (const m of el.querySelectorAll<HTMLElement>('.l-mode [data-edit]')) m.setAttribute('aria-pressed', String((m.dataset.edit === '1') === page.editing));
       const tray = el.querySelector<HTMLButtonElement>('[data-tray="open"]');
       if (tray) tray.textContent = page.editing ? 'Form' : 'Filters';
       void drawForm(el, ctx);
