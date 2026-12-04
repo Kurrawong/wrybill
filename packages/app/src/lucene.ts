@@ -669,14 +669,25 @@ function bottomPaneHeight(el: HTMLElement): number {
   return pane.classList.contains('open') ? pane.offsetHeight + tab : tab;
 }
 
-/** The height of the page element left visible. */
-const visibleHeight = (el: HTMLElement) => el.clientHeight;
+/**
+ * The element that scrolls the page: the nearest ancestor that scrolls its overflow, else the
+ * document. The page element itself grows with its content, so its own height is no measure of
+ * what is visible: the filters column is often taller than the window.
+ */
+function scroller(el: HTMLElement): HTMLElement | undefined {
+  for (let e: HTMLElement | null = el; e && e !== document.body; e = e.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(e).overflowY)) return e;
+  }
+  return undefined;
+}
 
 /** The height from the top of the results to the bottom of the visible page, with the page scrolled to the top. */
 function resultsRoom(el: HTMLElement, results: HTMLElement): number {
-  // The page element scrolls; the results' top is measured from the top of its content.
-  const top = results.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
-  return visibleHeight(el) - top;
+  const box = scroller(el);
+  // The results' top is measured from the top of the scrolled content.
+  if (!box) return innerHeight - (results.getBoundingClientRect().top + scrollY);
+  const top = results.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  return box.clientHeight - top;
 }
 
 /**
@@ -1148,7 +1159,7 @@ function drawResults(el: HTMLElement, ctx: LuceneContext) {
           ${h.types.size > 0 && html`<span class="hit-types">${[...h.types].map(t => html`<span class="tag" title="${t}">${valueLabels.get(t) ?? t.replace(/^.*[#/]/, '')}</span>`)}</span>`}
         </div>
         ${card && card.properties.length > 0 && cardProps(page.cardValues.get(id), card.properties)}
-        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><span class="eyebrow" title="luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}${[...h.matches].map(([f, vs]) => html`<span class="tag" title="${f}">${fieldName(f)}${vs.size > 0 && html`<span class="m-value">${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</span>`}</span>`)}</div>`}
+        ${card?.matches && h.matches.size > 0 && html`<div class="hit-matches"><div class="m-head"><span title="Fields the search text matched, from luc:match">Matches</span>${docLink('lucene.match', 'luc:match')}</div><dl class="hit-props m-list">${[...h.matches].map(([f, vs]) => html`<div><dt title="${f}">${fieldName(f)}</dt><dd>${[...vs].map((v, i) => html`${i > 0 && ' · '}${marked(v, terms)}`)}</dd></div>`)}</dl></div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
     ${page.total > 0 && pager()}`); });

@@ -1368,10 +1368,11 @@
   .lucene .hit-label:hover { color: var(--wb-b1); }
   .hit-types { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--wb-space-1); }
   .hit-types .tag { font-family: inherit; white-space: nowrap; }
-  .lucene .hit-matches .tag { font-family: inherit; }
-  .lucene .hit-matches .eyebrow { text-transform: none; letter-spacing: 0; font: var(--wb-text-sm) var(--wb-sans, inherit); color: var(--wb-muted); }
-  .lucene .hit-props { display: flex; flex-wrap: wrap; gap: 2px var(--wb-space-4); }
-  .lucene .hit-props > div { display: flex; gap: var(--wb-space-1-5); min-width: 0; }
+  /* A card's values and its matches: one row each, names in a column to scan down. */
+  .lucene .hit-props > div { display: contents; }
+  .lucene .hit-matches { display: block; margin-top: var(--wb-space-1); font-size: var(--wb-text-sm); }
+  .lucene .hit-matches .m-head { display: flex; align-items: center; gap: var(--wb-space-1); color: var(--wb-muted); }
+  .lucene .hit-matches .m-list { margin-top: 2px; padding-left: var(--wb-space-3); border-left: 2px solid var(--wb-border); }
   .lucene .pager { background: var(--wb-surface); }
   .lucene .pager .range { font-family: inherit; font-size: var(--wb-text-sm); }
   /* A phone shows no SPARQL panes (see the 760px block above), so no point about them. */
