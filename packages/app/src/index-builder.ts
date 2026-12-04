@@ -67,6 +67,9 @@ const CLASS_LIMIT = 200;
 /** A field name the field-name box accepts for a new field. */
 const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+/** Mounts of the page so far; only the latest draws. */
+let mounts = 0;
+
 /** The focusout handler each page element has, so a second mount replaces it. */
 const focusOutBound = new WeakMap<HTMLElement, (e: FocusEvent) => void>();
 
@@ -272,7 +275,9 @@ const suggestionText = (s: FieldSuggestion) =>
   [typeLabel(s.type) + (s.analyzer ? ' n-gram' : ''), s.facetable && 'facet', s.sortable && 'sort', s.multiValued && 'multi', s.defaultSearch && 'search'].filter(Boolean).join(', ');
 
 export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Promise<void> {
-  const alive = () => el.isConnected && location.pathname.replace(/\/+$/, '').endsWith('/index-builder');
+  // A later mount, such as one for other data, takes the page: this one's pending work stops drawing.
+  const mount = ++mounts;
+  const alive = () => mount === mounts && el.isConnected && location.pathname.replace(/\/+$/, '').endsWith('/index-builder');
   const shell = (body: string) => { el.innerHTML = String(html`<div class="doc ib"><header class="doc-head"><h1>Index configuration</h1></header><p class="empty">${body}</p></div>`); };
   if (!hooks.bundleUrl) { shell('No index library'); return; }
   shell('Loading…');
