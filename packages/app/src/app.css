@@ -1370,6 +1370,12 @@
   .hit-types .tag { font-family: inherit; white-space: nowrap; }
   /* A card's values and its matches: one row each, names in a column to scan down. */
   .lucene .hit-props > div { display: contents; }
+  /* One label column for every hit on the page: the list is the grid, and each hit, its values
+     and its matches take their columns from it, so values start at the same x in every card.
+     The matches list's indent is a margin on the label column, so its values line up as well. */
+  .lucene .hits { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--wb-space-3); }
+  .lucene .hits > .hit, .lucene .hit > .hit-props, .lucene .hit > .hit-matches, .lucene .hit-matches > .m-list { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: inherit; }
+  .lucene .hit > .hit-head, .lucene .hit-matches > .m-head { grid-column: 1 / -1; }
   .lucene .hit-matches { display: block; margin-top: var(--wb-space-1); font-size: var(--wb-text-sm); }
   .lucene .hit-matches .m-head { display: flex; align-items: center; gap: var(--wb-space-1); color: var(--wb-muted); }
   .lucene .hit-matches .m-list { margin-top: 2px; padding-left: var(--wb-space-3); border-left: 2px solid var(--wb-border); }
