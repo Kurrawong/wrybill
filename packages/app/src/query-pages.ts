@@ -32,9 +32,17 @@ export const firstSentence = (s: string | undefined) => (s ?? '').split(/(?<=\.)
 
 const loading = html`<p class="empty">Loading…</p>`;
 
-export async function showQueryList(el: HTMLElement, api: SqlibApi, libraries: { slug: string; label?: string }[], alive: () => boolean) {
+/** sqlib's source and documentation. */
+export const SQLIB_REPO = 'https://github.com/recalcitrantsupplant/sqlib';
+
+export async function showQueryList(el: HTMLElement, api: SqlibApi, libraries: { slug: string; label?: string }[], alive: () => boolean, sqlibUi?: string) {
   el.innerHTML = String(html`<div class="doc site-doc" data-part="query-list">
     <header class="doc-head"><h1>Example queries</h1></header>
+    <ul class="ib-intro">
+      <li>Each query is kept in <a href="${SQLIB_REPO}" target="_blank" rel="noopener">sqlib</a>, a library of parameterised SPARQL queries: its text, a description and example arguments.</li>
+      <li>A query's page shows its SPARQL and runs it here with those arguments.</li>
+      ${sqlibUi && html`<li>The sqlib column opens the query in sqlib's own UI, read-only.</li>`}
+    </ul>
     <div id="ql-body">${loading}</div>
   </div>`);
   const body = el.querySelector<HTMLElement>('#ql-body')!;
@@ -44,9 +52,10 @@ export async function showQueryList(el: HTMLElement, api: SqlibApi, libraries: {
     const shown = libs.filter(l => l.lib);
     body.innerHTML = String(shown.length ? html`${shown.map(({ slug, label, lib, queries }) => html`
       <section class="ql-lib" id="${slug}" aria-labelledby="${slug}-h">
-        <h2 id="${slug}-h" title="${[lib!.name, lib!.description].filter(Boolean).join(': ')}">${label ?? lib!.name}</h2>
+        <h2 id="${slug}-h" title="${lib!.name}">${label ?? lib!.name}</h2>
+        ${lib!.description && html`<p class="meta">${lib!.description}</p>`}
         <table class="table ql-table">
-          <tbody>${queries.map(q => html`<tr><th scope="row"><a href="${queryHref(slug, q.name)}" data-nav>${queryTitle(q.name)}</a><span class="mono muted ql-slug">${q.name}</span></th><td>${firstSentence(q.description)}</td></tr>`)}</tbody>
+          <tbody>${queries.map(q => html`<tr><th scope="row"><a href="${queryHref(slug, q.name)}" data-nav>${queryTitle(q.name)}</a><span class="mono muted ql-slug">${q.name}</span></th><td>${firstSentence(q.description)}</td>${sqlibUi && html`<td class="ql-ext"><a href="${sqlibQueryHref(sqlibUi, q.id)}" target="_blank" rel="noopener" title="${`Open ${q.name} in sqlib`}">sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a></td>`}</tr>`)}</tbody>
         </table>
       </section>`)}` : html`<p class="empty">No query libraries</p>`);
   } catch (e) {

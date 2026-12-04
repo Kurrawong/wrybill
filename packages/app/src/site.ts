@@ -225,7 +225,7 @@ export async function showSiteRoute(el: HTMLElement, site: Site, sqlib: string |
     }
     return;
   }
-  if (route.kind === 'queries' && s) return showQueryList(el, s, site.libraries, alive);
+  if (route.kind === 'queries' && s) return showQueryList(el, s, site.libraries, alive, site.sqlibUi);
   if (route.kind === 'query' && s) return showQueryPage(el, s, route.slug, route.name, alive, n => nameSitePage(site, n), site.libraries.find(l => l.slug === route.slug)?.label, site.sqlibUi);
   if (route.kind === 'tools' && s) {
     const t = site.tools[route.index];
