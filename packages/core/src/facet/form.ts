@@ -1,3 +1,4 @@
+import MiniSearch from 'minisearch';
 import { literals, table } from '../sparql/params.ts';
 import type { QueryCall } from '../sparql/client.ts';
 import { WB } from '../view.ts';
@@ -313,9 +314,11 @@ export type Criterion =
   | { field: string; control: 'range'; from?: string | number; to?: string | number }
   /**
    * A nested list: parent values ticked on their own, and (parent, child) pairs, each pair
-   * matching the parent and the child together (on one record, within a nested block).
+   * matching the parent and the child together (on one record, within a nested block), and
+   * values ticked at deeper levels of the list's hierarchy, each matched on its own level's
+   * field. A value at a level implies its ancestors, so it needs no clause on them.
    */
-  | { field: string; control: 'tree'; child: string; values: (string | number)[]; pairs: [string, string][] };
+  | { field: string; control: 'tree'; child: string; values: (string | number)[]; pairs: [string, string][]; levels?: { field: string; values: string[] }[] };
 
 const prop = (field: string) => ({ property: field });
 
@@ -329,6 +332,7 @@ function clause(c: Criterion): object | undefined {
     const parts: object[] = [
       ...(c.values.length ? [{ op: 'in', args: [prop(c.field), c.values] }] : []),
       ...c.pairs.map(([p, ch]) => ({ op: 'and', args: [{ op: '=', args: [prop(c.field), p] }, { op: '=', args: [prop(c.child), ch] }] })),
+      ...(c.levels ?? []).filter(l => l.values.length).map(l => ({ op: 'in', args: [prop(l.field), l.values] })),
     ];
     return parts.length > 1 ? { op: 'or', args: parts } : parts[0];
   }
@@ -337,6 +341,20 @@ function clause(c: Criterion): object | undefined {
   if (has(c.from)) return { op: '>=', args: [prop(c.field), c.from] };
   if (has(c.to)) return { op: '<=', args: [prop(c.field), c.to] };
   return undefined;
+}
+
+/**
+ * The rows whose label matches typed text: word prefixes, with one typo allowed in words of five
+ * letters or more, all words required. Blank text matches every row.
+ */
+export function labelMatches<T>(rows: T[], label: (row: T) => string, text: string): T[] {
+  if (!text.trim()) return rows;
+  const ms = new MiniSearch<{ id: number; label: string }>({
+    fields: ['label'],
+    searchOptions: { prefix: true, fuzzy: t => (t.length >= 5 ? 1 : 0), combineWith: 'AND' },
+  });
+  ms.addAll(rows.map((r, id) => ({ id, label: label(r) })));
+  return ms.search(text).map(h => rows[h.id as number]);
 }
 
 /** The CQL2-JSON filter for some criteria, as the string luc:query takes, or "" when none apply. */

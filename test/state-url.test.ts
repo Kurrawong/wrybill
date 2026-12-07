@@ -6,13 +6,14 @@ import { readSearchParams, writeSearchParams, type SearchUrlState } from '@wrybi
 const F = 'urn:jena:lucene:field#';
 const fields = ['state', 'commodity', 'year', 'title', 'depth'].map(name => ({ iri: F + name, name }));
 const SEP = '\u001f';
-const empty = (): SearchUrlState => ({ ticked: new Map(), pairs: new Map(), ranges: new Map(), typed: new Map(), sort: '', order: 'asc', searchIn: '', page: 0 });
+const empty = (): SearchUrlState => ({ ticked: new Map(), pairs: new Map(), levels: new Map(), ranges: new Map(), typed: new Map(), sort: '', order: 'asc', searchIn: '', page: 0 });
 
 describe('search state in the address', () => {
   const state: SearchUrlState = {
     ...empty(),
     ticked: new Map([[F + 'state', new Set(['http://example.org/state/WA', 'http://example.org/state/NT'])]]),
     pairs: new Map([[F + 'state', new Set([`http://example.org/state/QLD${SEP}http://example.org/commodity/Coal`])]]),
+    levels: new Map([[F + 'state', new Set([`${F}commodity${SEP}http://example.org/commodity/Coal`, `${F}year${SEP}a b`])]]),
     ranges: new Map([[F + 'year', { from: '1990', to: '' }], [F + 'depth', { from: '', to: '' }]]),
     typed: new Map([[F + 'title', 'a=b c']]),
     sort: F + 'year', order: 'desc', searchIn: F + 'title', page: 2,
@@ -24,6 +25,7 @@ describe('search state in the address', () => {
     expect(p.get('q')).toBe('gold');
     expect(p.getAll('f')).toEqual(['state=http://example.org/state/WA', 'state=http://example.org/state/NT']);
     expect(p.getAll('p')).toEqual(['state=http://example.org/state/QLD http://example.org/commodity/Coal']);
+    expect(p.getAll('l')).toEqual(['state=commodity http://example.org/commodity/Coal', 'state=year a b']);
     // An empty range is not written.
     expect(p.getAll('r')).toEqual(['year=1990..']);
     expect(p.get('t')).toBe('title=a=b c');
@@ -40,7 +42,7 @@ describe('search state in the address', () => {
   });
 
   it('skips what names no field of the index, or is malformed', () => {
-    const s = readSearchParams(new URLSearchParams('f=nope=1&f=state=&f=noequals&p=state=onlyone&r=year=1990&sort=nope&order=desc&page=0&page=x'), fields, SEP);
+    const s = readSearchParams(new URLSearchParams('f=nope=1&f=state=&f=noequals&p=state=onlyone&l=state=nope%20x&l=state=commodity&r=year=1990&sort=nope&order=desc&page=0&page=x'), fields, SEP);
     expect(s).toEqual(empty());
   });
 });

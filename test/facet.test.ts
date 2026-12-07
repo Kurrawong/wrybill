@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseQuads } from '@wrybill/core/n3';
 import {
-  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, QUERIES, hitsQuery, countedSideways, facetGroups, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, labelMatches, QUERIES, hitsQuery, countedSideways, facetGroups, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
 } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
@@ -193,6 +193,27 @@ describe('nested lists', () => {
       { op: 'and', args: [{ op: '=', args: [{ property: F + 'role' }, 'Reviewer'] }, { op: '=', args: [{ property: F + 'agent' }, 'Dr Sarah Jones'] }] },
     ] });
     expect(cqlFilter([{ ...c, values: [], pairs: [] }])).toBe('');
+  });
+
+  it('match a ticked value at a deeper level on that level\'s field, or-ed with the other ticks', () => {
+    const c = { field: F + 'region', control: 'tree' as const, child: F + 'subregion', values: ['Oceania'], pairs: [], levels: [{ field: F + 'subregion', values: ['ANZ'] }, { field: F + 'country', values: ['AU', 'NZ'] }] };
+    expect(JSON.parse(cqlFilter([c]))).toEqual({ op: 'or', args: [
+      { op: 'in', args: [{ property: F + 'region' }, ['Oceania']] },
+      { op: 'in', args: [{ property: F + 'subregion' }, ['ANZ']] },
+      { op: 'in', args: [{ property: F + 'country' }, ['AU', 'NZ']] },
+    ] });
+    expect(JSON.parse(cqlFilter([{ ...c, values: [], levels: [{ field: F + 'country', values: ['AU'] }] }]))).toEqual({ op: 'in', args: [{ property: F + 'country' }, ['AU']] });
+    expect(cqlFilter([{ ...c, values: [], levels: [{ field: F + 'country', values: [] }] }])).toBe('');
+  });
+});
+
+describe('labelMatches', () => {
+  const rows = ['Australia and New Zealand', 'Australia', 'Austria', 'Oceania'];
+  it('finds labels by word prefix and, from five letters, one typo', () => {
+    expect(labelMatches(rows, r => r, 'austral').sort()).toEqual(['Australia', 'Australia and New Zealand']);
+    expect(labelMatches(rows, r => r, 'oceana')).toEqual(['Oceania']);
+    expect(labelMatches(rows, r => r, 'zeal')).toEqual(['Australia and New Zealand']);
+    expect(labelMatches(rows, r => r, '  ')).toEqual(rows);
   });
 });
 
