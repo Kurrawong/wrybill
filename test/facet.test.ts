@@ -186,24 +186,17 @@ describe('lookups', () => {
 });
 
 describe('nested lists', () => {
-  it('match a ticked pair on the parent and the child together, or-ed with ticked parents', () => {
-    const c = { field: F + 'role', control: 'tree' as const, child: F + 'agent', values: ['Data Steward'], pairs: [['Reviewer', 'Dr Sarah Jones']] as [string, string][] };
+  const levels = [F + 'region', F + 'subregion', F + 'country'];
+  it('match a ticked path with = on each of its levels, or-ed with ticked top values', () => {
+    const c = { field: F + 'region', control: 'tree' as const, levels, values: ['Africa'], paths: [['Oceania', 'ANZ'], ['Oceania', 'ANZ', 'AU']] };
+    const eq = (i: number, v: string) => ({ op: '=', args: [{ property: levels[i] }, v] });
     expect(JSON.parse(cqlFilter([c]))).toEqual({ op: 'or', args: [
-      { op: 'in', args: [{ property: F + 'role' }, ['Data Steward']] },
-      { op: 'and', args: [{ op: '=', args: [{ property: F + 'role' }, 'Reviewer'] }, { op: '=', args: [{ property: F + 'agent' }, 'Dr Sarah Jones'] }] },
+      { op: 'in', args: [{ property: F + 'region' }, ['Africa']] },
+      { op: 'and', args: [eq(0, 'Oceania'), eq(1, 'ANZ')] },
+      { op: 'and', args: [eq(0, 'Oceania'), eq(1, 'ANZ'), eq(2, 'AU')] },
     ] });
-    expect(cqlFilter([{ ...c, values: [], pairs: [] }])).toBe('');
-  });
-
-  it('match a ticked value at a deeper level on that level\'s field, or-ed with the other ticks', () => {
-    const c = { field: F + 'region', control: 'tree' as const, child: F + 'subregion', values: ['Oceania'], pairs: [], levels: [{ field: F + 'subregion', values: ['ANZ'] }, { field: F + 'country', values: ['AU', 'NZ'] }] };
-    expect(JSON.parse(cqlFilter([c]))).toEqual({ op: 'or', args: [
-      { op: 'in', args: [{ property: F + 'region' }, ['Oceania']] },
-      { op: 'in', args: [{ property: F + 'subregion' }, ['ANZ']] },
-      { op: 'in', args: [{ property: F + 'country' }, ['AU', 'NZ']] },
-    ] });
-    expect(JSON.parse(cqlFilter([{ ...c, values: [], levels: [{ field: F + 'country', values: ['AU'] }] }]))).toEqual({ op: 'in', args: [{ property: F + 'country' }, ['AU']] });
-    expect(cqlFilter([{ ...c, values: [], levels: [{ field: F + 'country', values: [] }] }])).toBe('');
+    expect(JSON.parse(cqlFilter([{ ...c, values: [], paths: [['Oceania', 'ANZ', 'AU']] }]))).toEqual({ op: 'and', args: [eq(0, 'Oceania'), eq(1, 'ANZ'), eq(2, 'AU')] });
+    expect(cqlFilter([{ ...c, values: [], paths: [] }])).toBe('');
   });
 });
 

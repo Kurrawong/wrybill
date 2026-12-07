@@ -317,12 +317,12 @@ export type Criterion =
   | { field: string; control: 'terms'; values: (string | number)[] }
   | { field: string; control: 'range'; from?: string | number; to?: string | number }
   /**
-   * A nested list: parent values ticked on their own, and (parent, child) pairs, each pair
-   * matching the parent and the child together (on one record, within a nested block), and
-   * values ticked at deeper levels of the list's hierarchy, each matched on its own level's
-   * field. A value at a level implies its ancestors, so it needs no clause on them.
+   * A nested list over the levels of a facet hierarchy (`levels`, the list's field first): top
+   * values ticked, and ticked paths, each a value at every level from the top down to the one
+   * ticked. A path matches with `=` on each of its levels together, so a record matches only
+   * where the whole path is indexed.
    */
-  | { field: string; control: 'tree'; child: string; values: (string | number)[]; pairs: [string, string][]; levels?: { field: string; values: string[] }[] };
+  | { field: string; control: 'tree'; levels: string[]; values: (string | number)[]; paths: string[][] };
 
 const prop = (field: string) => ({ property: field });
 
@@ -335,8 +335,10 @@ function clause(c: Criterion): object | undefined {
   if (c.control === 'tree') {
     const parts: object[] = [
       ...(c.values.length ? [{ op: 'in', args: [prop(c.field), c.values] }] : []),
-      ...c.pairs.map(([p, ch]) => ({ op: 'and', args: [{ op: '=', args: [prop(c.field), p] }, { op: '=', args: [prop(c.child), ch] }] })),
-      ...(c.levels ?? []).filter(l => l.values.length).map(l => ({ op: 'in', args: [prop(l.field), l.values] })),
+      ...c.paths.filter(p => p.length).map(p => {
+        const eqs = p.map((v, i) => ({ op: '=', args: [prop(c.levels[i]), v] }));
+        return eqs.length > 1 ? { op: 'and', args: eqs } : eqs[0];
+      }),
     ];
     return parts.length > 1 ? { op: 'or', args: parts } : parts[0];
   }

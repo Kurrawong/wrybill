@@ -5,9 +5,8 @@
  * read back.
  *
  * - `f=<field>=<value>`, once per ticked value of a term list
- * - `p=<field>=<parent> <child>`, once per ticked child of a nested list
- * - `l=<field>=<level> <value>`, once per value ticked at a deeper level of a nested list's
- *   hierarchy, `level` being that level's field name
+ * - `p=<field>=<value> <value>…`, once per value ticked below the top of a nested list, as
+ *   its path of values from the top level down
  * - `r=<field>=<from>..<to>`, a range; either end may be empty
  * - `t=<field>=<text>`, text typed into a field's box
  * - `sort=<field>`, `order=desc`, `in=<field>` (the field the main box searches), `page=<n>`
@@ -17,10 +16,8 @@
 
 export interface SearchUrlState {
   ticked: Map<string, Set<string>>;
-  /** Ticked children of nested lists, per field IRI, as `parent` + `sep` + `child`. */
-  pairs: Map<string, Set<string>>;
-  /** Values ticked at deeper levels of nested lists, per list field IRI, as level field IRI + `sep` + value. */
-  levels: Map<string, Set<string>>;
+  /** Paths ticked in nested lists, per field IRI, each its values from the top down joined by `sep`. */
+  paths: Map<string, Set<string>>;
   ranges: Map<string, { from: string; to: string }>;
   typed: Map<string, string>;
   sort: string;
@@ -31,7 +28,7 @@ export interface SearchUrlState {
 }
 
 /** The parameters this module owns, which `writeSearchParams` replaces. */
-export const SEARCH_PARAMS = ['f', 'p', 'l', 'r', 't', 'sort', 'order', 'in', 'page'] as const;
+export const SEARCH_PARAMS = ['f', 'p', 'r', 't', 'sort', 'order', 'in', 'page'] as const;
 
 type Names = { iri: string; name: string }[];
 
@@ -41,8 +38,7 @@ export function writeSearchParams(params: URLSearchParams, s: SearchUrlState, fi
   for (const k of SEARCH_PARAMS) params.delete(k);
   const each = <T>(m: Map<string, T>, fn: (n: string, v: T) => void) => { for (const [iri, v] of m) { const n = name.get(iri); if (n) fn(n, v); } };
   each(s.ticked, (n, vs) => { for (const v of vs) params.append('f', `${n}=${v}`); });
-  each(s.pairs, (n, vs) => { for (const v of vs) params.append('p', `${n}=${v.split(sep).join(' ')}`); });
-  each(s.levels, (n, vs) => { for (const v of vs) { const i = v.indexOf(sep); const l = name.get(v.slice(0, i)); if (l) params.append('l', `${n}=${l} ${v.slice(i + 1)}`); } });
+  each(s.paths, (n, vs) => { for (const v of vs) params.append('p', `${n}=${v.split(sep).join(' ')}`); });
   each(s.ranges, (n, r) => { if (r.from || r.to) params.append('r', `${n}=${r.from}..${r.to}`); });
   each(s.typed, (n, v) => { if (v) params.append('t', `${n}=${v}`); });
   if (s.sort && name.has(s.sort)) {
@@ -57,7 +53,7 @@ export function writeSearchParams(params: URLSearchParams, s: SearchUrlState, fi
 /** Reads a state from `params`, skipping what names no field of `fields`. */
 export function readSearchParams(params: URLSearchParams, fields: Names, sep: string): SearchUrlState {
   const iri = new Map(fields.map(f => [f.name, f.iri]));
-  const s: SearchUrlState = { ticked: new Map(), pairs: new Map(), levels: new Map(), ranges: new Map(), typed: new Map(), sort: '', order: 'asc', searchIn: '', page: 0 };
+  const s: SearchUrlState = { ticked: new Map(), paths: new Map(), ranges: new Map(), typed: new Map(), sort: '', order: 'asc', searchIn: '', page: 0 };
   const split = (raw: string): [string, string] | undefined => {
     const i = raw.indexOf('=');
     const f = i > 0 ? iri.get(raw.slice(0, i)) : undefined;
@@ -68,13 +64,7 @@ export function readSearchParams(params: URLSearchParams, fields: Names, sep: st
   for (const raw of params.getAll('p')) {
     const x = split(raw);
     const parts = x?.[1].split(' ');
-    if (x && parts?.length === 2 && parts[0] && parts[1]) add(s.pairs, x[0], parts.join(sep));
-  }
-  for (const raw of params.getAll('l')) {
-    const x = split(raw);
-    const i = x ? x[1].indexOf(' ') : -1;
-    const level = x && i > 0 ? iri.get(x[1].slice(0, i)) : undefined;
-    if (x && level && x[1].slice(i + 1)) add(s.levels, x[0], level + sep + x[1].slice(i + 1));
+    if (x && parts && parts.length >= 2 && parts.every(Boolean)) add(s.paths, x[0], parts.join(sep));
   }
   for (const raw of params.getAll('r')) {
     const x = split(raw);

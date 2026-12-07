@@ -144,8 +144,8 @@ const page = {
   typed: new Map<string, string>(),
   ticked: new Map<string, Set<string>>(),
   ranges: new Map<string, { from: string; to: string }>(),
-  /** Values ticked at deeper levels of nested lists' hierarchies, per list field IRI, as `level field PAIR value`. */
-  levels: new Map<string, Set<string>>(),
+  /** Paths ticked below the top of nested lists, per field IRI, each its values from the top down joined by PAIR. */
+  paths: new Map<string, Set<string>>(),
   /**
    * Nodes of nested lists opened or closed by hand, per field IRI, keyed by the node's path (its
    * values from the list's level down, joined by PAIR). Other nodes open as the list's filter and
@@ -257,7 +257,7 @@ function openIndex() {
   values.clear();
   // A reloaded or shared address brings its filters, order and page back.
   const s = readSearchParams(new URLSearchParams(location.search), ix.fields, PAIR);
-  Object.assign(page, { ticked: s.ticked, levels: s.levels, ranges: s.ranges, typed: s.typed, sort: s.sort, order: s.order, searchIn: s.searchIn, start: s.page * page.size });
+  Object.assign(page, { ticked: s.ticked, paths: s.paths, ranges: s.ranges, typed: s.typed, sort: s.sort, order: s.order, searchIn: s.searchIn, start: s.page * page.size });
 }
 
 /** Writes the form's filters, order and page into the address, keeping its other parameters. */
@@ -265,7 +265,7 @@ function writeUrl() {
   const ix = currentIndex();
   if (!ix || new URLSearchParams(location.search).get('scope') !== 'lucene') return;
   const u = new URL(location.href);
-  writeSearchParams(u.searchParams, { ticked: page.ticked, pairs: new Map(), levels: page.levels, ranges: page.ranges, typed: page.typed, sort: page.sort, order: page.order, searchIn: page.searchIn, page: Math.floor(page.start / page.size) }, ix.fields, PAIR);
+  writeSearchParams(u.searchParams, { ticked: page.ticked, paths: page.paths, ranges: page.ranges, typed: page.typed, sort: page.sort, order: page.order, searchIn: page.searchIn, page: Math.floor(page.start / page.size) }, ix.fields, PAIR);
   if (u.href !== location.href) history.replaceState(null, '', u);
 }
 
@@ -410,11 +410,10 @@ function criterion(item: FormItem, f: IndexField): Criterion | undefined {
     const keys = [...new Set(l.values.map(v => indexedKey(f, v)))];
     return { field: f.iri, control: 'terms', values: keys.length ? keys : [NOTHING] };
   }
-  if (item.control === 'terms' && treeOf(item)) {
-    const byLevel = new Map<string, string[]>();
-    for (const k of page.levels.get(f.iri) ?? []) { const [l, v] = k.split(PAIR); byLevel.set(l, [...byLevel.get(l) ?? [], v]); }
-    const levels = [...byLevel].map(([field, values]) => ({ field, values }));
-    return { field: f.iri, control: 'tree', child: item.child!, values: [...page.ticked.get(f.iri) ?? []], pairs: [], levels };
+  const tree = item.control === 'terms' ? treeOf(item) : undefined;
+  if (tree) {
+    const paths = [...page.paths.get(f.iri) ?? []].map(k => k.split(PAIR));
+    return { field: f.iri, control: 'tree', levels: tree.levels.slice(tree.levels.indexOf(f.iri)), values: [...page.ticked.get(f.iri) ?? []], paths };
   }
   if (item.control === 'terms') {
     const numeric = f.type === 'INT' || f.type === 'LONG' || f.type === 'DOUBLE';
@@ -447,7 +446,7 @@ function formFacetGroups(serverSideways: boolean): FacetGroup<FormItem>[] {
   for (const it of (page.form?.items ?? []).filter(it => !it.hidden && fieldOf(it.field)?.facetable)) {
     const tree = treeOf(it);
     // A tree list counts its hierarchy's dimension, which luc:facet does not count sideways.
-    if (tree) lists.push({ item: it, field: it.field, request: tree.dimension, selected: !!(page.ticked.get(it.field)?.size || page.levels.get(it.field)?.size), sideways: false });
+    if (tree) lists.push({ item: it, field: it.field, request: tree.dimension, selected: !!(page.ticked.get(it.field)?.size || page.paths.get(it.field)?.size), sideways: false });
     else if (it.control === 'terms') lists.push({ item: it, field: it.field, request: it.field, selected: !!page.ticked.get(it.field)?.size, sideways: countedSideways(ix, it.field) });
     const b = it.control === 'range' ? page.bounds.get(it.field) : undefined;
     if (b) { const r = page.ranges.get(it.field); lists.push({ item: it, field: it.field, request: { field: it.field, ranges: b.edges }, selected: !!(r?.from || r?.to), sideways: countedSideways(ix, it.field) }); }
@@ -1334,24 +1333,26 @@ interface TreeRow extends LabelledNode { value: string; kind: Value['kind']; pat
 /**
  * A nested list: its top values (`top`, counted and with ticks) as a tree through every level of
  * its hierarchy below (`levels`, the list's field first). A node's children are counted when it
- * is open; with text in the filter box or values ticked below the top, the whole tree is, and the
- * tree is filtered in place: rows that neither match nor lead to a match or a tick are hidden,
- * and the nodes leading to them open.
+ * is open or leads to a ticked path. With text in the filter box the whole tree is counted and
+ * filtered in place: rows that neither match nor lead to a match or a tick are hidden, and the
+ * nodes leading to them open. A row below the top ticks its whole path (see the 'tree' criterion).
  */
 async function treeRows(it: FormItem, f: IndexField, dimension: string, levels: string[], top: (Value & { key: string; n?: number; on: boolean })[], filter: string, lang: string): Promise<SafeHtml> {
-  const ticks = page.levels.get(f.iri) ?? new Set<string>();
+  const ticks = page.paths.get(f.iri) ?? new Set<string>();
   const hand = page.expanded.get(f.iri) ?? new Map<string, boolean>();
-  const whole = !!filter.trim() || ticks.size > 0;
+  const whole = !!filter.trim();
+  // The nodes on the way to a ticked path are counted, so the tick shows in place.
+  const toTicks = new Set([...ticks].flatMap(k => { const p = k.split(PAIR); return p.slice(1).map((_, i) => p.slice(0, i + 1).join(PAIR)); }));
   let rows: TreeRow[];
   try {
     const grow = async (r: TreeRow): Promise<TreeRow> => {
       const depth = r.path.length;
-      if (depth >= levels.length || !(whole || hand.get(r.path.join(PAIR)))) return r;
+      if (depth >= levels.length || !(whole || hand.get(r.path.join(PAIR)) || toTicks.has(r.path.join(PAIR)))) return r;
       const counts = await childrenOf(it, dimension, levels, r.path, lang);
       const kids = [...counts]
         .map(([v, n]): TreeRow => {
           const kind = /^[a-z][\w+.-]*:/i.test(v) ? 'uri' : 'literal';
-          return { value: v, kind, label: valueLabel({ value: v, kind }), path: [...r.path, v], n, on: ticks.has(levels[depth] + PAIR + v), children: [] };
+          return { value: v, kind, label: valueLabel({ value: v, kind }), path: [...r.path, v], n, on: ticks.has([...r.path, v].join(PAIR)), children: [] };
         })
         .filter(k => k.on || (k.n ?? 0) > 0 || it.showZero);
       r.children = await Promise.all(kids.map(grow));
@@ -1369,7 +1370,7 @@ async function treeRows(it: FormItem, f: IndexField, dimension: string, levels: 
     const depth = r.path.length - 1;
     const box = depth === 0
       ? html`<input type="checkbox" data-tick="${f.iri}" value="${r.value}" aria-label="${r.label}"${r.on && html` checked`}>`
-      : html`<input type="checkbox" data-level="${f.iri}" value="${levels[depth] + PAIR + r.value}" aria-label="${r.label}"${r.on && html` checked`}>`;
+      : html`<input type="checkbox" data-path-tick="${f.iri}" value="${r.path.join(PAIR)}" aria-label="${r.label}"${r.on && html` checked`}>`;
     const row = html`<label class="${r.n === 0 && !r.on ? 'facet-row off' : 'facet-row'}">${box}<span class="${r.label === r.value && r.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${r.value}">${r.label}</span>${r.n !== undefined && html`${countBar(r.n, most)}<span class="facet-n">${r.n}</span>`}</label>`;
     if (depth >= levels.length - 1) return row;
     const o = isOpen(r);
@@ -1395,7 +1396,7 @@ async function treeRows(it: FormItem, f: IndexField, dimension: string, levels: 
 }
 
 /** Whether the search filters on a field: text typed, values ticked, a range or a lookup. */
-const selectedIn = (field: string) => !!(page.typed.get(field) || page.ticked.get(field)?.size || page.levels.get(field)?.size || page.ranges.get(field)?.from || page.ranges.get(field)?.to);
+const selectedIn = (field: string) => !!(page.typed.get(field) || page.ticked.get(field)?.size || page.paths.get(field)?.size || page.ranges.get(field)?.from || page.ranges.get(field)?.to);
 
 /** A facet's heading, which opens and closes it. */
 const foldButton = (key: string, label: string | SafeHtml, open: boolean) =>
@@ -1503,7 +1504,7 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   }
   const drawn = await Promise.all(parts);
   if (!alive(el)) return;
-  const filtering = page.typed.size || [...page.ticked.values(), ...page.levels.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
+  const filtering = page.typed.size || [...page.ticked.values(), ...page.paths.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
   keepFocus(el, () => {
     aside.innerHTML = String(html`${trayHead()}${panelHead('Filters', filtering ? html`<button class="link" type="button" data-clear>Clear</button>` : '')}${drawn}`);
   });
@@ -1907,10 +1908,10 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     const t = e.target as HTMLInputElement & HTMLSelectElement;
     const form = page.form;
     if (t.dataset.slide) { changed(); return; }
-    if (t.dataset.level) {
-      const set = page.levels.get(t.dataset.level) ?? new Set<string>();
+    if (t.dataset.pathTick) {
+      const set = page.paths.get(t.dataset.pathTick) ?? new Set<string>();
       if (t.checked) set.add(t.value); else set.delete(t.value);
-      page.levels.set(t.dataset.level, set);
+      page.paths.set(t.dataset.pathTick, set);
       changed();
     } else if (t.dataset.tick) {
       const set = page.ticked.get(t.dataset.tick) ?? new Set<string>();
@@ -1957,7 +1958,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       page.refit = true;
       changed(false);
     }
-    else if (t.dataset.nest) { const it = item('nest', t); it.child = t.value || undefined; page.levels.delete(it.field); page.expanded.delete(it.field); edited(); changed(); }
+    else if (t.dataset.nest) { const it = item('nest', t); it.child = t.value || undefined; page.paths.delete(it.field); page.expanded.delete(it.field); edited(); changed(); }
     else if (t.dataset.collapsed) { item('collapsed', t).collapsed = t.checked || undefined; saveForm(); void drawForm(el, ctx); }
     else if (t.dataset.showZero) { item('showZero', t).showZero = t.checked || undefined; saveForm(); void drawForm(el, ctx); }
     else if (t.dataset.display) { const it = item('display', t); it.display = t.value === 'bars' ? undefined : t.value as FormItem['display']; edited(); }
@@ -2059,7 +2060,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       refitAfterLayout(el, ctx);
     }
     else if (d.open) { page.opened.add(d.open); void drawForm(el, ctx); }
-    else if ('clear' in d) { closeSuggest(el); page.levels.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
+    else if ('clear' in d) { closeSuggest(el); page.paths.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       if ((d.edit === '1') === page.editing) return;
       page.editing = !page.editing;
