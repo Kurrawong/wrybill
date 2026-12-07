@@ -1,6 +1,6 @@
 import {
   IDX, SparqlError, callText, migrateSchemeSources, countedSideways, facetGroups, type FacetGroup, type FacetList, cursorPlan, readSearchParams, writeSearchParams, wellKnownPrefixes, constructCall, selectCall, boundsQuery, controlsFor, cqlFilter, dateEdges, defaultForm, facetQuery, fieldSpec, numericEdges, formFromJsonLd, formToJsonLd,
-  cardValuesQuery, cardPathValuesQuery, childOptions, labelMatches, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
+  cardValuesQuery, cardPathValuesQuery, childOptions, filterTree, labelMatches, type LabelledNode, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
 } from '@wrybill/core';
@@ -144,14 +144,16 @@ const page = {
   typed: new Map<string, string>(),
   ticked: new Map<string, Set<string>>(),
   ranges: new Map<string, { from: string; to: string }>(),
-  /** Ticked (parent, child) pairs of nested lists, per field IRI, as `parent PAIR child`. */
-  pairs: new Map<string, Set<string>>(),
   /** Values ticked at deeper levels of nested lists' hierarchies, per list field IRI, as `level field PAIR value`. */
   levels: new Map<string, Set<string>>(),
-  /** Parent values expanded in nested lists, per field IRI. */
-  expanded: new Map<string, Set<string>>(),
-  /** Child counts under each expanded parent, keyed `field PAIR parent`. */
-  childCounts: new Map<string, Map<string, number>>(),
+  /**
+   * Nodes of nested lists opened or closed by hand, per field IRI, keyed by the node's path (its
+   * values from the list's level down, joined by PAIR). Other nodes open as the list's filter and
+   * ticks need.
+   */
+  expanded: new Map<string, Map<string, boolean>>(),
+  /** Facets opened or closed by hand, per field IRI or nested block; others follow the form's `collapsed`. */
+  folded: new Map<string, boolean>(),
   /** Text typed into a term list's own filter, per field IRI. */
   listFilter: new Map<string, string>(),
   opened: new Set<string>(),
@@ -255,7 +257,7 @@ function openIndex() {
   values.clear();
   // A reloaded or shared address brings its filters, order and page back.
   const s = readSearchParams(new URLSearchParams(location.search), ix.fields, PAIR);
-  Object.assign(page, { ticked: s.ticked, pairs: s.pairs, levels: s.levels, ranges: s.ranges, typed: s.typed, sort: s.sort, order: s.order, searchIn: s.searchIn, start: s.page * page.size });
+  Object.assign(page, { ticked: s.ticked, levels: s.levels, ranges: s.ranges, typed: s.typed, sort: s.sort, order: s.order, searchIn: s.searchIn, start: s.page * page.size });
 }
 
 /** Writes the form's filters, order and page into the address, keeping its other parameters. */
@@ -263,7 +265,7 @@ function writeUrl() {
   const ix = currentIndex();
   if (!ix || new URLSearchParams(location.search).get('scope') !== 'lucene') return;
   const u = new URL(location.href);
-  writeSearchParams(u.searchParams, { ticked: page.ticked, pairs: page.pairs, levels: page.levels, ranges: page.ranges, typed: page.typed, sort: page.sort, order: page.order, searchIn: page.searchIn, page: Math.floor(page.start / page.size) }, ix.fields, PAIR);
+  writeSearchParams(u.searchParams, { ticked: page.ticked, pairs: new Map(), levels: page.levels, ranges: page.ranges, typed: page.typed, sort: page.sort, order: page.order, searchIn: page.searchIn, page: Math.floor(page.start / page.size) }, ix.fields, PAIR);
   if (u.href !== location.href) history.replaceState(null, '', u);
 }
 
@@ -409,11 +411,10 @@ function criterion(item: FormItem, f: IndexField): Criterion | undefined {
     return { field: f.iri, control: 'terms', values: keys.length ? keys : [NOTHING] };
   }
   if (item.control === 'terms' && treeOf(item)) {
-    const pairs = [...page.pairs.get(f.iri) ?? []].map(k => k.split(PAIR) as [string, string]);
     const byLevel = new Map<string, string[]>();
     for (const k of page.levels.get(f.iri) ?? []) { const [l, v] = k.split(PAIR); byLevel.set(l, [...byLevel.get(l) ?? [], v]); }
     const levels = [...byLevel].map(([field, values]) => ({ field, values }));
-    return { field: f.iri, control: 'tree', child: item.child!, values: [...page.ticked.get(f.iri) ?? []], pairs, levels };
+    return { field: f.iri, control: 'tree', child: item.child!, values: [...page.ticked.get(f.iri) ?? []], pairs: [], levels };
   }
   if (item.control === 'terms') {
     const numeric = f.type === 'INT' || f.type === 'LONG' || f.type === 'DOUBLE';
@@ -446,7 +447,7 @@ function formFacetGroups(serverSideways: boolean): FacetGroup<FormItem>[] {
   for (const it of (page.form?.items ?? []).filter(it => !it.hidden && fieldOf(it.field)?.facetable)) {
     const tree = treeOf(it);
     // A tree list counts its hierarchy's dimension, which luc:facet does not count sideways.
-    if (tree) lists.push({ item: it, field: it.field, request: tree.dimension, selected: !!(page.ticked.get(it.field)?.size || page.pairs.get(it.field)?.size || page.levels.get(it.field)?.size), sideways: false });
+    if (tree) lists.push({ item: it, field: it.field, request: tree.dimension, selected: !!(page.ticked.get(it.field)?.size || page.levels.get(it.field)?.size), sideways: false });
     else if (it.control === 'terms') lists.push({ item: it, field: it.field, request: it.field, selected: !!page.ticked.get(it.field)?.size, sideways: countedSideways(ix, it.field) });
     const b = it.control === 'range' ? page.bounds.get(it.field) : undefined;
     if (b) { const r = page.ranges.get(it.field); lists.push({ item: it, field: it.field, request: { field: it.field, ranges: b.edges }, selected: !!(r?.from || r?.to), sideways: countedSideways(ix, it.field) }); }
@@ -491,56 +492,50 @@ function searchSpec(): string {
   return fieldSpec(page.form);
 }
 
+const childCache = new Map<string, Promise<Map<string, number>>>();
+
 /**
- * Counts of the children under each expanded parent of each nested list: the hierarchy's
- * dimension, drilled down with `=` on the parent, under the rest of the search without the
- * list's own selection.
+ * Counts of the children of a node of a nested list, the node given by its `path` of values
+ * down `levels` (the list's field first): the hierarchy's dimension drilled down with `=` on
+ * each level of the path, under the rest of the search without the list's own selection. The
+ * top level's are the list's own counts. IRIs are labelled from the label cache.
  */
-async function loadChildCounts(lang: string, signal?: AbortSignal) {
-  page.childCounts.clear();
-  const jobs: Promise<void>[] = [];
-  for (const it of page.form?.items ?? []) {
-    const tree = treeOf(it);
-    if (!tree || it.hidden) continue;
-    for (const parent of page.expanded.get(it.field) ?? []) {
-      // The drill-down has to be `=` on the parent level; luc:facet does not drill on `in`.
-      const filter = cqlFilter([...criteria(it.field), { field: it.field, control: 'text', type: 'KEYWORD', text: parent }]);
-      jobs.push(selectCall(runner(), facetQuery(page.index, page.text, filter, [tree.dimension], 0, searchSpec()), signal).then(rows => {
-        page.childCounts.set(`${it.field}${PAIR}${parent}`, new Map(rows.filter(r => r.value).map(r => [r.value!.value, Number(r.count?.value ?? 0)])));
-      }));
-    }
+function childrenOf(it: FormItem, dimension: string, levels: string[], path: string[], lang: string): Promise<Map<string, number>> {
+  if (!path.length) return Promise.resolve(page.counts.get(dimension) ?? new Map());
+  // luc:facet drills down on `=` only, one clause per level.
+  const drill = path.map((v, i): Criterion => ({ field: levels[i], control: 'text', type: 'KEYWORD', text: v }));
+  const spec = searchSpec();
+  const filter = cqlFilter([...criteria(it.field), ...drill]);
+  const key = JSON.stringify([page.index, page.text, spec, filter, dimension, lang]);
+  let p = childCache.get(key);
+  if (!p) {
+    if (childCache.size > 500) childCache.clear();
+    p = selectCall(runner(), facetQuery(page.index, page.text, filter, [dimension], 0, spec)).then(async rows => {
+      // luc:facet returns values as literals; those that are IRIs are labelled.
+      const want = [...new Set(rows.map(r => r.value?.value ?? '').filter(v => /^https?:/.test(v) && !valueLabels.has(v)))];
+      if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, lang)) valueLabels.set(iri, l);
+      return new Map(rows.filter(r => r.value).map(r => [r.value!.value, Number(r.count?.value ?? 0)]));
+    });
+    p.catch(() => childCache.delete(key));
+    childCache.set(key, p);
   }
-  await Promise.all(jobs);
-  // The children are IRIs, labelled from the label cache as the term lists' values are.
-  const want = [...new Set([...page.childCounts.values()].flatMap(m => [...m.keys()]))].filter(c => /^https?:/.test(c) && !valueLabels.has(c));
-  if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, lang)) valueLabels.set(iri, l);
+  return p;
 }
 
-const levelCache = new Map<string, Promise<Map<string, Map<string, Value & { n: number }>>>>();
+const sizeCache = new Map<string, Promise<number>>();
 
-/**
- * The values of the levels of a nested list's hierarchy below the list's own field, with
- * counts: luc:facet on each level field, under the rest of the search without the list's own
- * selection, as the list's own counts are. IRIs are labelled from the label cache.
- */
-function levelValues(it: FormItem, levels: string[], lang: string): Promise<Map<string, Map<string, Value & { n: number }>>> {
+/** How many distinct values the levels below a nested list's own field hold under the search, from one luc:facet call. */
+function belowSize(it: FormItem, levels: string[]): Promise<number> {
+  if (!levels.length) return Promise.resolve(0);
   const spec = searchSpec();
   const filter = cqlFilter(criteria(it.field));
-  const key = JSON.stringify([page.index, page.text, spec, filter, levels, lang]);
-  let p = levelCache.get(key);
+  const key = JSON.stringify([page.index, page.text, spec, filter, levels]);
+  let p = sizeCache.get(key);
   if (!p) {
-    if (levelCache.size > 50) levelCache.clear();
-    p = selectCall(runner(), facetQuery(page.index, page.text, filter, levels, 0, spec)).then(async rows => {
-      const want = [...new Set(rows.filter(r => r.value?.type === 'uri' && !valueLabels.has(r.value.value)).map(r => r.value!.value))];
-      if (want.length) for (const [iri, l] of await labelsFor(page.endpoint, want, lang)) valueLabels.set(iri, l);
-      const m = new Map(levels.map(l => [l, new Map<string, Value & { n: number }>()]));
-      for (const r of rows) {
-        if (r.field && r.value) m.get(r.field.value)?.set(r.value.value, { value: r.value.value, kind: r.value.type === 'uri' ? 'uri' : 'literal', n: Number(r.count?.value ?? 0) });
-      }
-      return m;
-    });
-    p.catch(() => levelCache.delete(key));
-    levelCache.set(key, p);
+    if (sizeCache.size > 50) sizeCache.clear();
+    p = selectCall(runner(), facetQuery(page.index, page.text, filter, levels, 0, spec)).then(rows => rows.filter(r => r.value && Number(r.count?.value ?? 0) > 0).length);
+    p.catch(() => sizeCache.delete(key));
+    sizeCache.set(key, p);
   }
   return p;
 }
@@ -631,7 +626,6 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       m.set(row.value.value, Number(row.count?.value ?? 0));
       page.counts.set(row.field.value, m);
     }
-    await loadChildCounts(ctx.lang, ctl.signal);
     page.error = '';
   } catch (e) {
     if ((e as Error).name === 'AbortError') return;
@@ -1301,6 +1295,8 @@ async function termRows(it: FormItem, f: IndexField, lang: string): Promise<Safe
   }
   const tree = treeOf(it);
   const counts = tree ? page.counts.get(tree.dimension) : f.facetable ? page.counts.get(f.iri) : undefined;
+  // A list whose source gives no values, such as a query not yet written, lists the values counted.
+  if (!vs.length && counts?.size && !searchable) vs = await labelled([...counts.keys()].map((v): Value => ({ value: v, kind: /^https?:/.test(v) ? 'uri' : 'literal' })), lang);
   const ticked = page.ticked.get(f.iri) ?? new Set<string>();
   // Each row is keyed by the term the field indexes, which for IRIs in a label field is the label;
   // values with the same key are one row.
@@ -1311,27 +1307,20 @@ async function termRows(it: FormItem, f: IndexField, lang: string): Promise<Safe
   let rows = keyed.map(v => ({ ...v, n: counts?.get(v.key), on: ticked.has(v.key) }));
   // Without counts for this field there is nothing to hide by.
   if (counts && !it.showZero) rows = rows.filter(r => r.on || (r.n ?? 0) > 0);
-  const levelTicks = page.levels.get(f.iri) ?? new Set<string>();
-  // A nested list's filter searches every level of its hierarchy from the list's field down.
-  const levels = tree ? tree.levels.slice(tree.levels.indexOf(f.iri)) : [];
-  if (tree && filter) return html`${filterInput(it, f, filter)}${await levelRows(it, f, levels, rows, filter, levelTicks, lang)}`;
-  // Values ticked below the list's own level are listed after its tree.
-  const below = tree && levelTicks.size ? await levelRows(it, f, levels, [], '', levelTicks, lang) : '';
+  if (tree) return treeRows(it, f, tree.dimension, tree.levels.slice(tree.levels.indexOf(f.iri)), rows, filter, lang);
   if (filter && !searchable) rows = rows.filter(r => r.on || valueLabel(r).toLowerCase().includes(filter.toLowerCase()));
   rows.sort((a, b) => (b.n ?? 0) - (a.n ?? 0) || collator.compare(valueLabel(a), valueLabel(b)));
   const open = page.opened.has(f.iri) || rows.length <= LIST_ROWS + 2;
   // A collapsed list keeps its ticked values in view.
   const shown = open ? rows : [...rows.slice(0, LIST_ROWS), ...rows.slice(LIST_ROWS).filter(r => r.on)];
-  const filterBox = searchable || !!tree || vs.length > LIST_ROWS + 2;
+  const filterBox = searchable || !!filter || vs.length > LIST_ROWS + 2;
   const most = Math.max(1, ...shown.map(r => r.n ?? 0));
   return html`
     ${filterBox && filterInput(it, f, filter)}
     ${shown.map(v => {
-      const row = html`<label class="${counts && !v.n && !v.on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-tick="${f.iri}" value="${v.key}" aria-label="${valueLabel(v)}"${v.on && html` checked`}><span class="${valueLabel(v) === v.value && v.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${v.value}">${valueLabel(v)}</span>${counts && html`${countBar(v.n ?? 0, most)}<span class="facet-n">${v.n ?? 0}</span>`}</label>`;
-      return tree ? treeNode(it, f, v.key, valueLabel(v), row) : row;
+      return html`<label class="${counts && !v.n && !v.on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-tick="${f.iri}" value="${v.key}" aria-label="${valueLabel(v)}"${v.on && html` checked`}><span class="${valueLabel(v) === v.value && v.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${v.value}">${valueLabel(v)}</span>${counts && html`${countBar(v.n ?? 0, most)}<span class="facet-n">${v.n ?? 0}</span>`}</label>`;
     })}
-    ${below}
-    ${!shown.length && !below && html`<p class="meta">None</p>`}
+    ${!shown.length && html`<p class="meta">None</p>`}
     ${!open && html`<button class="link" type="button" data-open="${f.iri}">${`All ${rows.length}`}</button>`}`;
 }
 
@@ -1339,70 +1328,81 @@ async function termRows(it: FormItem, f: IndexField, lang: string): Promise<Safe
 const filterInput = (it: FormItem, f: IndexField, filter: string) =>
   html`<input type="search" class="t-filter" placeholder="Filter" aria-label="${`Filter ${itemLabel(it, f)}`}" data-key="${`lf:${f.iri}`}" data-list-filter="${f.iri}" value="${filter}" autocomplete="off">`;
 
+/** A value of a nested list, at some depth of its hierarchy. */
+interface TreeRow extends LabelledNode { value: string; kind: Value['kind']; path: string[]; n?: number; on: boolean; children: TreeRow[] }
+
 /**
- * Rows of a nested list across the levels of its hierarchy (`levels`, the list's own field
- * first), each marked with its level: the values of `top` and of the deeper levels whose labels
- * match `filter`, and the ticked deeper values. With a blank filter, only the ticked ones.
+ * A nested list: its top values (`top`, counted and with ticks) as a tree through every level of
+ * its hierarchy below (`levels`, the list's field first). A node's children are counted when it
+ * is open; with text in the filter box or values ticked below the top, the whole tree is, and the
+ * tree is filtered in place: rows that neither match nor lead to a match or a tick are hidden,
+ * and the nodes leading to them open.
  */
-async function levelRows(it: FormItem, f: IndexField, levels: string[], top: (Value & { key: string; n?: number; on: boolean })[], filter: string, ticked: Set<string>, lang: string): Promise<SafeHtml> {
-  let deeper: Map<string, Map<string, Value & { n: number }>>;
+async function treeRows(it: FormItem, f: IndexField, dimension: string, levels: string[], top: (Value & { key: string; n?: number; on: boolean })[], filter: string, lang: string): Promise<SafeHtml> {
+  const ticks = page.levels.get(f.iri) ?? new Set<string>();
+  const hand = page.expanded.get(f.iri) ?? new Map<string, boolean>();
+  const whole = !!filter.trim() || ticks.size > 0;
+  let rows: TreeRow[];
   try {
-    deeper = await levelValues(it, levels.slice(1), lang);
+    const grow = async (r: TreeRow): Promise<TreeRow> => {
+      const depth = r.path.length;
+      if (depth >= levels.length || !(whole || hand.get(r.path.join(PAIR)))) return r;
+      const counts = await childrenOf(it, dimension, levels, r.path, lang);
+      const kids = [...counts]
+        .map(([v, n]): TreeRow => {
+          const kind = /^[a-z][\w+.-]*:/i.test(v) ? 'uri' : 'literal';
+          return { value: v, kind, label: valueLabel({ value: v, kind }), path: [...r.path, v], n, on: ticks.has(levels[depth] + PAIR + v), children: [] };
+        })
+        .filter(k => k.on || (k.n ?? 0) > 0 || it.showZero);
+      r.children = await Promise.all(kids.map(grow));
+      return r;
+    };
+    rows = await Promise.all(top.map(v => grow({ value: v.key, kind: v.kind, label: valueLabel(v), path: [v.key], n: v.n, on: v.on, children: [] })));
   } catch (e) {
     return html`<p class="meta error">${e instanceof SparqlError ? e.message : String(e)}</p>`;
   }
-  type LevelRow = Value & { level: string; key: string; n?: number; on: boolean };
-  const all: LevelRow[] = top.map(r => ({ ...r, level: f.iri }));
-  for (const [level, vs] of deeper) {
-    for (const v of vs.values()) all.push({ ...v, level, key: v.value, on: ticked.has(level + PAIR + v.value) });
-  }
-  // Ticked values the counts no longer return.
-  for (const k of ticked) {
-    const [level, v] = k.split(PAIR);
-    if (!deeper.get(level)?.has(v)) all.push({ value: v, kind: /^[a-z][\w+.-]*:/i.test(v) ? 'uri' : 'literal', level, key: v, on: true });
-  }
-  const counted = all.filter(r => r.on || it.showZero || (r.n ?? 0) > 0);
-  const matched = new Set(labelMatches(counted, valueLabel, filter));
-  const rows = counted.filter(r => r.on || (filter && matched.has(r)))
-    .sort((a, b) => levels.indexOf(a.level) - levels.indexOf(b.level) || (b.n ?? 0) - (a.n ?? 0) || collator.compare(valueLabel(a), valueLabel(b)));
-  const levelName = (iri: string) => { const lf = fieldOf(iri); return lf ? itemLabel({ field: iri, control: 'terms' }, lf) : iriText(iri); };
-  const most = Math.max(1, ...rows.map(r => r.n ?? 0));
-  return html`${rows.map(r => {
-      const own = r.level === f.iri;
-      const box = own
-        ? html`<input type="checkbox" data-tick="${f.iri}" value="${r.key}" aria-label="${valueLabel(r)}"${r.on && html` checked`}>`
-        : html`<input type="checkbox" data-level="${f.iri}" value="${r.level + PAIR + r.key}" aria-label="${`${levelName(r.level)}: ${valueLabel(r)}`}"${r.on && html` checked`}>`;
-      return html`<label class="${r.n === 0 && !r.on ? 'facet-row off' : 'facet-row'}">${box}<span class="facet-label" title="${r.value}">${valueLabel(r)}</span><span class="tag" title="${r.level}">${levelName(r.level)}</span>${r.n !== undefined && html`${countBar(r.n, most)}<span class="facet-n">${r.n}</span>`}</label>`;
-    })}
-    ${filter && !rows.length && html`<p class="meta">None</p>`}`;
+  const { shown, open } = filterTree(rows, filter, r => r.on);
+  const isOpen = (r: TreeRow) => hand.get(r.path.join(PAIR)) ?? open.has(r);
+  const byCount = (a: TreeRow, b: TreeRow) => (b.n ?? 0) - (a.n ?? 0) || collator.compare(a.label, b.label);
+  const levelName = (i: number) => { const lf = fieldOf(levels[i]); return lf ? itemLabel({ field: levels[i], control: 'terms' }, lf) : iriText(levels[i]); };
+  const node = (r: TreeRow, most: number): SafeHtml => {
+    const depth = r.path.length - 1;
+    const box = depth === 0
+      ? html`<input type="checkbox" data-tick="${f.iri}" value="${r.value}" aria-label="${r.label}"${r.on && html` checked`}>`
+      : html`<input type="checkbox" data-level="${f.iri}" value="${levels[depth] + PAIR + r.value}" aria-label="${r.label}"${r.on && html` checked`}>`;
+    const row = html`<label class="${r.n === 0 && !r.on ? 'facet-row off' : 'facet-row'}">${box}<span class="${r.label === r.value && r.kind === 'uri' ? 'facet-label iri' : 'facet-label'}" title="${r.value}">${r.label}</span>${r.n !== undefined && html`${countBar(r.n, most)}<span class="facet-n">${r.n}</span>`}</label>`;
+    if (depth >= levels.length - 1) return row;
+    const o = isOpen(r);
+    const kids = r.children.filter(k => shown.has(k)).sort(byCount);
+    const kidMost = Math.max(1, ...kids.map(k => k.n ?? 0));
+    return html`<div class="t-node">
+      <div class="t-parent"><button class="t-toggle" type="button" data-expand="${f.iri}" data-path="${r.path.join(PAIR)}" aria-expanded="${String(o)}" aria-label="${`${r.label}: ${levelName(depth + 1)}`}">${o ? '▾' : '▸'}</button>${row}</div>
+      ${o && kids.length > 0 && html`<div class="${depth + 1 < levels.length - 1 ? 't-kids nodes' : 't-kids'}" aria-label="${levelName(depth + 1)}">${kids.map(k => node(k, kidMost))}</div>`}
+    </div>`;
+  };
+  let roots = rows.filter(r => shown.has(r)).sort(byCount);
+  // An unfiltered list shows its first rows, and those with ticks, until it is opened in full.
+  const all = page.opened.has(f.iri) || whole || roots.length <= LIST_ROWS + 2;
+  const count = roots.length;
+  if (!all) roots = [...roots.slice(0, LIST_ROWS), ...roots.slice(LIST_ROWS).filter(r => r.on)];
+  // The filter box shows on a tree of more nodes than a short list holds.
+  const filterBox = !!filter || top.length > LIST_ROWS + 2 || top.length + await belowSize(it, levels.slice(1)).catch(() => 0) > LIST_ROWS + 2;
+  const most = Math.max(1, ...roots.map(r => r.n ?? 0));
+  return html`${filterBox && filterInput(it, f, filter)}
+    ${roots.map(r => node(r, most))}
+    ${!roots.length && html`<p class="meta">None</p>`}
+    ${!all && html`<button class="link" type="button" data-open="${f.iri}">${`All ${count}`}</button>`}`;
 }
+
+/** Whether the search filters on a field: text typed, values ticked, a range or a lookup. */
+const selectedIn = (field: string) => !!(page.typed.get(field) || page.ticked.get(field)?.size || page.levels.get(field)?.size || page.ranges.get(field)?.from || page.ranges.get(field)?.to);
+
+/** A facet's heading, which opens and closes it. */
+const foldButton = (key: string, label: string | SafeHtml, open: boolean) =>
+  html`<button class="f-head" type="button" data-fold="${key}" aria-expanded="${String(open)}"><span class="f-caret" aria-hidden="true">${open ? '▾' : '▸'}</span>${label}</button>`;
 
 /** A count's share of the largest count in its list, as a bar. */
 const countBar = (n: number, most: number) => html`<span class="facet-bar" aria-hidden="true"><i style="${`width:${Math.round((n / most) * 100)}%`}"></i></span>`;
-
-/** A parent row of a nested list, with its expand button and, when expanded, its children. */
-function treeNode(it: FormItem, f: IndexField, parent: string, parentLabel: string, row: SafeHtml): SafeHtml {
-  const open = page.expanded.get(f.iri)?.has(parent) ?? false;
-  const kids = page.childCounts.get(`${f.iri}${PAIR}${parent}`);
-  const pairs = page.pairs.get(f.iri) ?? new Set<string>();
-  const ticked = [...pairs].filter(k => k.startsWith(parent + PAIR)).map(k => k.slice(parent.length + 1));
-  // Ticked children stay listed under their parent while it is collapsed.
-  const rows = open && kids
-    ? [...kids].filter(([c, n]) => n > 0 || it.showZero || ticked.includes(c)).sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
-    : ticked.map(c => [c, undefined] as [string, number | undefined]);
-  const childField = fieldOf(it.child!);
-  const most = Math.max(1, ...rows.map(([, n]) => n ?? 0));
-  return html`<div class="t-node">
-    <div class="t-parent"><button class="t-toggle" type="button" data-expand="${f.iri}" data-parent="${parent}" aria-expanded="${String(open)}" aria-label="${`${parentLabel}: ${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : 'more'}`}">${open ? '▾' : '▸'}</button>${row}</div>
-    ${rows.length > 0 && html`<div class="t-kids" aria-label="${childField ? itemLabel({ field: childField.iri, control: 'terms' }, childField) : ''}">${rows.map(([c, n]) => {
-      const key = `${parent}${PAIR}${c}`;
-      const on = pairs.has(key);
-      const cl = valueLabels.get(c) ?? (/^https?:/.test(c) ? iriText(c) : c);
-      return html`<label class="${n === 0 && !on ? 'facet-row off' : 'facet-row'}"><input type="checkbox" data-pair="${f.iri}" value="${key}" aria-label="${`${parentLabel}, ${cl}`}"${on && html` checked`}><span class="facet-label" title="${c}">${cl}</span>${n !== undefined && html`${countBar(n, most)}<span class="facet-n">${n}</span>`}</label>`;
-    })}</div>`}
-    ${open && !kids && html`<p class="meta t-kids">…</p>`}
-  </div>`;
-}
 
 /** The control for one form item, without its fieldset. */
 async function control(it: FormItem, f: IndexField, label: string, n: number, lang: string): Promise<SafeHtml> {
@@ -1476,6 +1476,9 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   aside.dataset.part = page.editing ? 'search-designer' : 'search-form';
   if (page.editing) { keepFocus(el, () => { aside.innerHTML = String(html`${trayHead()}${panelHead('Form', '')}${editor(ctx)}`); }); return; }
   const items = page.form.items.map((it, n) => ({ it, n, f: fieldOf(it.field) })).filter(x => !x.it.hidden && x.f);
+  // A facet opened or closed by hand stays so; otherwise one starts closed when the form says so
+  // and nothing in it is selected.
+  const isOpen = (key: string, its: FormItem[]) => page.folded.get(key) ?? !its.every(it => it.collapsed && !selectedIn(it.field));
   // A nested block's shown fields form one group, where the first of them falls: their
   // clauses share one CQL subtree, so they must match on the same child record.
   const done = new Set<string>();
@@ -1485,20 +1488,22 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
     if (!block) {
       const label = itemLabel(x.it, x.f);
       const doc = facetDoc(x.it, x.f!);
-      parts.push(control(x.it, x.f!, label, x.n, ctx.lang).then(c => html`<fieldset class="facet"><legend class="eyebrow">${label}${doc}</legend>${c}</fieldset>`));
+      const open = isOpen(x.it.field, [x.it]);
+      parts.push((open ? control(x.it, x.f!, label, x.n, ctx.lang) : Promise.resolve('')).then(c => html`<fieldset class="facet"><legend class="eyebrow">${foldButton(x.it.field, label, open)}${doc}</legend>${c}</fieldset>`));
       continue;
     }
     if (done.has(block)) continue;
     done.add(block);
     const members = items.filter(y => y.f!.nestedIn === block);
-    parts.push(Promise.all(members.map(async y => {
+    const open = isOpen(block, members.map(y => y.it));
+    parts.push(Promise.all((open ? members : []).map(async y => {
       const label = itemLabel(y.it, y.f);
       return html`<div class="sub"><span class="sub-l">${label}</span>${await control(y.it, y.f!, label, y.n, ctx.lang)}</div>`;
-    })).then(cs => html`<fieldset class="facet group"><legend class="eyebrow" title="Matched on one record">${blockLabel(block)}</legend>${cs}</fieldset>`));
+    })).then(cs => html`<fieldset class="facet group"><legend class="eyebrow" title="Matched on one record">${foldButton(block, blockLabel(block), open)}</legend>${cs}</fieldset>`));
   }
   const drawn = await Promise.all(parts);
   if (!alive(el)) return;
-  const filtering = page.typed.size || [...page.ticked.values(), ...page.pairs.values(), ...page.levels.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
+  const filtering = page.typed.size || [...page.ticked.values(), ...page.levels.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
   keepFocus(el, () => {
     aside.innerHTML = String(html`${trayHead()}${panelHead('Filters', filtering ? html`<button class="link" type="button" data-clear>Clear</button>` : '')}${drawn}`);
   });
@@ -1676,6 +1681,7 @@ function editor(ctx: LuceneContext): SafeHtml {
         ${it.control === 'terms' && html`<div class="e-src">${sourceEditor(it, i, f)}
           ${f.facetable && html`<label class="facet-row"><input type="checkbox" data-show-zero="${i}"${it.showZero && html` checked`}><span>Show 0 count items</span></label>`}
           ${nestEditor(it, i, f)}</div>`}
+        <label class="facet-row"><input type="checkbox" data-collapsed="${i}"${it.collapsed && html` checked`}><span>Starts closed</span></label>
         ${it.control === 'range' && html`<div class="e-src"><select data-key="${`d:${i}`}" data-display="${i}" aria-label="Histogram">${(['bars', 'area', 'steps', 'none'] as const).map(d => html`<option value="${d}"${(it.display ?? 'bars') === d && html` selected`}>${DISPLAY_NAMES[d]}</option>`)}</select></div>`}
         ${it.control === 'lookup' && it.source?.kind === 'ref' && html`<div class="e-src">${refScope(i, it.source, false)}</div>`}
       </li>`;
@@ -1891,7 +1897,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       page.ranges.set(t.dataset.range!, r);
       changed();
     }, 400);
-    else if (t.dataset.listFilter) later(() => { page.listFilter.set(t.dataset.listFilter!, t.value); void drawForm(el, ctx); }, 200);
+    else if (t.dataset.listFilter) later(() => { page.listFilter.set(t.dataset.listFilter!, t.value); page.expanded.delete(t.dataset.listFilter!); void drawForm(el, ctx); }, 200);
     else if ('editFilter' in t.dataset) later(() => { editFilter = t.value; void drawForm(el, ctx); }, 150);
     else if (t.dataset.name) { const it = item('name', t); it.name = t.value.trim() || undefined; saveForm(); }
     else if (t.dataset.query) later(() => { const it = item('query', t); if (it.source?.kind === 'query') it.source.query = t.value; edited(); }, 600);
@@ -1901,12 +1907,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     const t = e.target as HTMLInputElement & HTMLSelectElement;
     const form = page.form;
     if (t.dataset.slide) { changed(); return; }
-    if (t.dataset.pair) {
-      const set = page.pairs.get(t.dataset.pair) ?? new Set<string>();
-      if (t.checked) set.add(t.value); else set.delete(t.value);
-      page.pairs.set(t.dataset.pair, set);
-      changed();
-    } else if (t.dataset.level) {
+    if (t.dataset.level) {
       const set = page.levels.get(t.dataset.level) ?? new Set<string>();
       if (t.checked) set.add(t.value); else set.delete(t.value);
       page.levels.set(t.dataset.level, set);
@@ -1956,7 +1957,8 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       page.refit = true;
       changed(false);
     }
-    else if (t.dataset.nest) { const it = item('nest', t); it.child = t.value || undefined; page.pairs.delete(it.field); page.levels.delete(it.field); page.expanded.delete(it.field); edited(); changed(); }
+    else if (t.dataset.nest) { const it = item('nest', t); it.child = t.value || undefined; page.levels.delete(it.field); page.expanded.delete(it.field); edited(); changed(); }
+    else if (t.dataset.collapsed) { item('collapsed', t).collapsed = t.checked || undefined; saveForm(); void drawForm(el, ctx); }
     else if (t.dataset.showZero) { item('showZero', t).showZero = t.checked || undefined; saveForm(); void drawForm(el, ctx); }
     else if (t.dataset.display) { const it = item('display', t); it.display = t.value === 'bars' ? undefined : t.value as FormItem['display']; edited(); }
     else if (t.dataset.show) { item('show', t).hidden = !t.checked || undefined; edited(); changed(); }
@@ -2021,13 +2023,14 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.tray) { setTray(el, d.tray === 'open'); return; }
-    if (d.expand) {
-      const set = page.expanded.get(d.expand) ?? new Set<string>();
-      if (set.has(d.parent!)) set.delete(d.parent!); else set.add(d.parent!);
-      page.expanded.set(d.expand, set);
+    if (d.fold) {
+      page.folded.set(d.fold, b.getAttribute('aria-expanded') !== 'true');
       void drawForm(el, ctx);
-      // Children are counted only once their parent is open.
-      if (set.has(d.parent!)) void loadChildCounts(ctx.lang).then(() => drawForm(el, ctx));
+    } else if (d.expand) {
+      const m = page.expanded.get(d.expand) ?? new Map<string, boolean>();
+      m.set(d.path!, b.getAttribute('aria-expanded') !== 'true');
+      page.expanded.set(d.expand, m);
+      void drawForm(el, ctx);
     } else if (d.preset) {
       const since = new Date();
       since.setUTCFullYear(since.getUTCFullYear() - Number(d.years));
@@ -2056,7 +2059,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       refitAfterLayout(el, ctx);
     }
     else if (d.open) { page.opened.add(d.open); void drawForm(el, ctx); }
-    else if ('clear' in d) { closeSuggest(el); page.pairs.clear(); page.levels.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
+    else if ('clear' in d) { closeSuggest(el); page.levels.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }
     else if ('edit' in d) {
       if ((d.edit === '1') === page.editing) return;
       page.editing = !page.editing;

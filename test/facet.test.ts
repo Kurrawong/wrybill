@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseQuads } from '@wrybill/core/n3';
 import {
-  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, labelMatches, QUERIES, hitsQuery, countedSideways, facetGroups, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
+  SHOWN_LIMIT, childOptions, controlsFor, hierarchyFor, holdsLabels, searchAlternatives, cqlFilter, dateEdges, fieldSpec, numericEdges, indexFromLucConfig, lookupQuery, lucConfigQuery, lucStatsQuery, callText, filterTree, labelMatches, QUERIES, hitsQuery, countedSideways, facetGroups, cursorPlan, luceneQueryTerms, facetQuery, coverageQuery, cardValuesQuery, refValuesQuery, schemeValuesQuery, boundsQuery, suggestQuery, parseLucStats, defaultForm, formFromJsonLd, formToJsonLd, parseFacetConfig, reconcileForm, serviceFor,
 } from '@wrybill/core';
 import { describe, expect, it } from 'vitest';
 
@@ -150,7 +150,7 @@ describe('search forms', () => {
     form.items[1] = { ...form.items[1], name: 'Land cover', source: { kind: 'ref', field: F + 'scheme', values: ['https://example.org/def/land-cover'], prefixField: F + 'conceptLabelPrefix' } };
     form.items[2] = { ...form.items[2], source: { kind: 'schemes', schemes: ['https://example.org/def/rock-types'] } };
     form.items[3] = { ...form.items[3], control: 'lookup', source: { kind: 'ref', field: '', values: [] } };
-    form.items[2] = { ...form.items[2], showZero: true };
+    form.items[2] = { ...form.items[2], showZero: true, collapsed: true };
     const json = formToJsonLd(form) as { property: object[] };
     json.property.reverse();
     expect(formFromJsonLd(JSON.parse(JSON.stringify(json)))).toEqual(form);
@@ -214,6 +214,29 @@ describe('labelMatches', () => {
     expect(labelMatches(rows, r => r, 'oceana')).toEqual(['Oceania']);
     expect(labelMatches(rows, r => r, 'zeal')).toEqual(['Australia and New Zealand']);
     expect(labelMatches(rows, r => r, '  ')).toEqual(rows);
+  });
+});
+
+describe('filterTree', () => {
+  const leaf = (label: string) => ({ label, children: [] });
+  const au = leaf('Australia'), nz = leaf('New Zealand'), anz = { label: 'Australia and New Zealand', children: [au, nz] };
+  const mel = { label: 'Melanesia', children: [leaf('Fiji')] };
+  const oceania = { label: 'Oceania', children: [anz, mel] };
+  const at = leaf('Austria'), europe = { label: 'Europe', children: [{ label: 'Western Europe', children: [at] }] };
+  const roots = [oceania, europe];
+  it('keeps matches and their ancestors, and opens the ancestors', () => {
+    const r = filterTree(roots, 'australia', () => false);
+    expect([...r.shown].map(n => n.label).sort()).toEqual(['Australia', 'Australia and New Zealand', 'Oceania']);
+    expect([...r.open].map(n => n.label).sort()).toEqual(['Australia and New Zealand', 'Oceania']);
+  });
+  it('keeps the nodes `keep` names, such as ticked ones, whatever the text', () => {
+    const r = filterTree(roots, 'fiji', n => n === at);
+    expect([...r.shown].map(n => n.label).sort()).toEqual(['Austria', 'Europe', 'Fiji', 'Melanesia', 'Oceania', 'Western Europe']);
+  });
+  it('shows every node for blank text and opens only towards kept ones', () => {
+    const r = filterTree(roots, ' ', n => n === au);
+    expect(r.shown.size).toBe(9);
+    expect([...r.open].map(n => n.label).sort()).toEqual(['Australia and New Zealand', 'Oceania']);
   });
 });
 

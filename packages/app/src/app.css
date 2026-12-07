@@ -530,6 +530,8 @@
   .s-facets { display: flex; flex-direction: column; gap: var(--wb-space-4); position: sticky; top: var(--wb-space-4); }
   .facet { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--wb-space-1); }
   .facet legend { padding: 0; margin-bottom: var(--wb-space-1-5); }
+  .f-head { display: inline-flex; align-items: center; gap: var(--wb-space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+  .f-caret { width: 10px; color: var(--wb-muted); }
   .facet-row { display: flex; align-items: center; gap: var(--wb-space-2); font-size: var(--wb-text-sm); cursor: pointer; }
   .facet-row:has(input:checked) { color: var(--wb-accent); font-weight: var(--wb-weight-medium); }
   .facet-row.off { opacity: .45; }
@@ -621,6 +623,8 @@
   .t-toggle { width: 16px; padding: 0; border: 0; background: none; color: var(--wb-muted); cursor: pointer; font-size: var(--wb-text-xs); }
   /* A level's children start under their parent's label, with a guide line down from the parent's toggle. */
   .t-kids { display: flex; flex-direction: column; gap: var(--wb-space-1); margin: var(--wb-space-1) 0 var(--wb-space-1) 7px; padding-left: 34px; border-left: 1px solid var(--wb-border); }
+  /* Children that are nodes have toggles of their own, which take the space a leaf leaves blank. */
+  .t-kids.nodes { padding-left: 14px; }
   .e-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--wb-space-2); }
   .e-item { display: flex; flex-direction: column; gap: var(--wb-space-1-5); padding: var(--wb-space-2); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-sm); background: var(--wb-surface); }
   .e-item.off { opacity: .55; }

@@ -57,6 +57,8 @@ export interface FormItem {
   display?: RangeDisplay;
   /** For a term list with counts: also list values whose count is 0. Ticked values are always listed. */
   showZero?: boolean;
+  /** Starts closed on the search page, showing only its heading. */
+  collapsed?: boolean;
   /**
    * For a term list: the field listed under each value, the next level of a facet hierarchy
    * whose levels include `field` followed by it. Counted with that hierarchy's dimension.
@@ -226,6 +228,7 @@ export const FORM_CONTEXT = {
   searchField: { '@id': 'wb:searchField', '@type': '@id', '@container': '@set' },
   display: 'wb:display',
   showZero: 'wb:showZero',
+  collapsed: 'wb:collapsed',
   child: { '@id': 'wb:child', '@type': '@id' },
   searchAlternative: { '@id': 'wb:searchAlternative', '@type': '@id', '@container': '@list' },
 } as const;
@@ -251,6 +254,7 @@ export function formToJsonLd(form: SearchForm): object {
       ...(it.source ? { source: sourceToJson(it.source) } : {}),
       ...(it.display ? { display: it.display } : {}),
       ...(it.showZero ? { showZero: true } : {}),
+      ...(it.collapsed ? { collapsed: true } : {}),
       ...(it.child ? { child: it.child } : {}),
     })),
     // An ordered list (@list), unlike the items, which carry sh:order.
@@ -293,7 +297,7 @@ export function formFromJsonLd(json: unknown): SearchForm {
       else if (kind === 'query') source = { kind, query: String(src!.query ?? '') };
       else if (kind === 'ref') source = { kind, field: String(src!.refField ?? ''), values: asArray(src!.refValue as string[]).map(String), ...(src!.prefixField ? { prefixField: String(src!.prefixField) } : {}) };
       const display = (['bars', 'area', 'steps', 'none'] as const).find(d => d === p.display);
-      return { field: p.field, ...(typeof p.name === 'string' ? { name: p.name } : {}), control, ...(p.hidden === true ? { hidden: true } : {}), ...(source ? { source } : {}), ...(display ? { display } : {}), ...(p.showZero === true ? { showZero: true } : {}), ...(typeof p.child === 'string' ? { child: p.child } : {}) };
+      return { field: p.field, ...(typeof p.name === 'string' ? { name: p.name } : {}), control, ...(p.hidden === true ? { hidden: true } : {}), ...(source ? { source } : {}), ...(display ? { display } : {}), ...(p.showZero === true ? { showZero: true } : {}), ...(p.collapsed === true ? { collapsed: true } : {}), ...(typeof p.child === 'string' ? { child: p.child } : {}) };
     });
   const c = j.card as Record<string, unknown> | undefined;
   const card = c ? { properties: asArray(c.cardProperty as (string | string[])[]).map(p => (Array.isArray(p) ? p.map(String).join(' ') : String(p))), matches: c.showMatches === true } : undefined;
@@ -355,6 +359,30 @@ export function labelMatches<T>(rows: T[], label: (row: T) => string, text: stri
   });
   ms.addAll(rows.map((r, id) => ({ id, label: label(r) })));
   return ms.search(text).map(h => rows[h.id as number]);
+}
+
+/** A node of a tree of values, for `filterTree`. */
+export interface LabelledNode { label: string; children: LabelledNode[] }
+
+/**
+ * An in-place filter over a tree: the nodes to show, being those whose label matches `text`
+ * (see labelMatches), those `keep` names, and the ancestors of both; and the nodes to open, the
+ * ancestors of those matched or kept. Blank text shows every node.
+ */
+export function filterTree<T extends LabelledNode>(roots: T[], text: string, keep: (node: T) => boolean): { shown: Set<T>; open: Set<T> } {
+  const parent = new Map<T, T | undefined>();
+  const walk = (ns: T[], up?: T) => { for (const n of ns) { parent.set(n, up); walk(n.children as T[], n); } };
+  walk(roots);
+  const all = [...parent.keys()];
+  const blank = !text.trim();
+  const hits = [...(blank ? [] : labelMatches(all, n => n.label, text)), ...all.filter(keep)];
+  const shown = new Set<T>(blank ? all : []);
+  const open = new Set<T>();
+  for (const h of hits) {
+    shown.add(h);
+    for (let up = parent.get(h); up; up = parent.get(up)) { shown.add(up); open.add(up); }
+  }
+  return { shown, open };
 }
 
 /** The CQL2-JSON filter for some criteria, as the string luc:query takes, or "" when none apply. */
