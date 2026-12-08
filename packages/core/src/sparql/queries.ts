@@ -437,6 +437,14 @@ SELECT ?s (MAX(?m) AS ?modified) WHERE {
    * reject an unbound argument, so every parameter must be given.
    */
 
+  /**
+   * Whether the endpoint runs Apache Jena: ARQ's afn:now gives a time there, and nothing, or an
+   * error, elsewhere. No parameters.
+   */
+  'wrybill-probe-jena': `SELECT ?now WHERE {
+  BIND(<http://jena.apache.org/ARQ/function#now>() AS ?now)
+}`,
+
   /** One index's configuration as written, from luc:config. Parameter: ?selector, the index id. */
   'wrybill-lucene-config': `${LUC}
 CONSTRUCT { ?s ?p ?o } WHERE {

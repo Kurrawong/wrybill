@@ -3,6 +3,7 @@ import { html, unsafe, type SafeHtml } from '@wrybill/render';
 import { sparqlButton } from './sparql-chip.ts';
 import { ENDPOINTS, EXAMPLES, VOCAB_URLS, type Remote } from './examples.ts';
 import { forgetRecent, loadRecent, whenText, type Recent } from './recent.ts';
+import type { StoreFacts } from './store-probe.ts';
 
 /**
  * The Open screen (/open): where data comes in. A source list on the left (paste, file, URL,
@@ -43,6 +44,8 @@ export interface Detected {
   collections: number;
   /** Whether any concept has a notation. */
   notation: boolean;
+  /** For a SPARQL endpoint, what it answered to the probe queries (store-probe.ts); absent until they return. */
+  store?: StoreFacts;
 }
 
 /** A scheme with more concepts than this is offered in Browse first. */
@@ -98,6 +101,12 @@ function facts(d: Detected): SafeHtml {
   if (d.poly) tags.push(html`<span class="tag" title="Concepts with more than one broader concept">${d.poly} with 2+ broader</span>`);
   if (d.collections) tags.push(html`<span class="tag" title="skos:Collection">${d.collections} collection${d.collections === 1 ? '' : 's'}</span>`);
   if (d.notation) tags.push(html`<span class="tag" title="skos:notation">notation</span>`);
+  const st = d.store;
+  if (st) {
+    tags.push(html`<span class="tag" title="The time the first query took to come back">${`connected · ${Math.round(st.ms)} ms`}</span>`);
+    if (st.jena) tags.push(html`<span class="tag" title="ARQ's afn:now answered">Apache Jena</span>`);
+    if (st.lucene.length) tags.push(html`<a class="tag" href="/search?scope=lucene" data-nav title="These indexes answered luc:config">${`Jena-Lucene · ${st.lucene.join(', ')}`}</a>`);
+  }
   return tags.length ? html`<div class="detect-tags">${tags}</div>` : html``;
 }
 
@@ -130,12 +139,17 @@ const parseExamples = () => (parsing ??= import('@wrybill/core/n3').then(({ pars
 
 const icon = (name: string) => html`<svg class="i" aria-hidden="true"><use href="${`#i-${name}`}"/></svg>`;
 
-const SOURCES: { id: Source; icon: string; label: string; sub: string }[] = [
-  { id: 'paste', icon: 'paste', label: 'Paste Turtle', sub: 'or type it' },
-  { id: 'file', icon: 'file', label: 'Open a file', sub: '.ttl · .nt · .trig' },
-  { id: 'url', icon: 'link', label: 'From a URL', sub: 'raw GitHub, any host' },
-  { id: 'endpoint', icon: 'db', label: 'SPARQL endpoint', sub: 'needs CORS' },
-  { id: 'sqlib', icon: 'db', label: 'sqlib server', sub: 'stored queries' },
+/** The sources in two groups: data read into a store in this browser, and data that stays on a server. */
+const SOURCES: { group: string; title: string; items: { id: Source; icon: string; label: string; sub: string }[] }[] = [
+  { group: 'Browser', title: 'Read into a store in this browser; queries run here', items: [
+    { id: 'paste', icon: 'paste', label: 'Paste', sub: 'Turtle' },
+    { id: 'file', icon: 'file', label: 'File', sub: '.ttl · .nt · .trig' },
+    { id: 'url', icon: 'link', label: 'URL', sub: 'raw GitHub, any host' },
+  ] },
+  { group: 'SPARQL', title: 'The data stays on the server; queries are sent to it', items: [
+    { id: 'endpoint', icon: 'db', label: 'Endpoint', sub: 'needs CORS' },
+    { id: 'sqlib', icon: 'db', label: 'sqlib server', sub: 'stored queries' },
+  ] },
 ];
 
 /** One chip per remote vocabulary; the URL is in the tooltip. */
@@ -241,13 +255,12 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
   el.innerHTML = String(html`
     <div class="doc open">
       <header class="lede">
-        <span class="eyebrow">Open</span>
-        <h1>Open data</h1>
-        <p>A vocabulary, an ontology, or any RDF, as Turtle or from an endpoint. wrybill reads it, says what it found, and draws it. Everything stays in this browser.</p>
+        <h1>Data</h1>
       </header>
       <div class="card split" id="open-sources">
-        <div class="srclist" role="tablist" aria-label="Source">${SOURCES.filter(s => s.id !== 'sqlib' || h.sqlib).map(s => html`
-          <button role="tab" type="button" aria-selected="${s.id === page.source}" data-source="${s.id}">${icon(s.icon)}<span>${s.label}<small>${s.sub}</small></span></button>`)}
+        <div class="srclist" role="tablist" aria-label="Source">${SOURCES.map(g => html`
+          <div class="src-group" role="presentation"><span class="src-h" title="${g.title}">${g.group}</span>${g.items.filter(s => s.id !== 'sqlib' || h.sqlib).map(s => html`
+          <button role="tab" type="button" aria-selected="${s.id === page.source}" data-source="${s.id}">${icon(s.icon)}<span>${s.label}<small>${s.sub}</small></span></button>`)}</div>`)}
         </div>
         <div class="pane" role="tabpanel">${pane(h)}</div>
       </div>

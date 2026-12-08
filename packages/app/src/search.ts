@@ -8,6 +8,9 @@ import { showBackendSearch } from './backend-search.ts';
 import { closeSearchDesigner, type SearchDesignHooks } from './search-designer.ts';
 import type { SchemeSummary } from '@wrybill/core';
 import { fixedLucene, canvasPath } from './deployment.ts';
+import { kindOf } from './runner.ts';
+
+const hostOf = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
 /**
  * One Search page with three scopes. Browser: the scheme loaded in this browser, with facets
@@ -43,6 +46,8 @@ export const loadLucene = () => (lucene ??= import('./lucene.ts'));
 
 export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: string, setQuery: (q: string) => void) {
   const src = !!ctx.source, ep = !!ctx.endpoint;
+  // The data the other pages read is in this browser; Jena-Lucene search reads an endpoint's indexes.
+  const inBrowser = !ctx.source || kindOf(ctx.source) === 'page';
   const scopes: [Scope, string, string, boolean][] = [
     ['browser', 'Browser', 'The data loaded in this browser. Search, facets and filters run here.', true],
     ['sparql', 'SPARQL', src ? 'The source matches and ranks, over every concept it holds' : 'Needs a source', src],
@@ -58,6 +63,7 @@ export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: strin
           <button type="button" data-scope="${id}" aria-pressed="${id === ctx.scope}" title="${title}" ${!on && html`disabled`}>${label}</button>`)}
         </div>
         ${!ep && html`<span class="meta">Jena-Lucene needs an endpoint. <a href="/open" data-nav>Connect one</a></span>`}
+        ${ctx.scope === 'lucene' && ep && inBrowser && html`<span class="warn-note" role="note" title="${`No Jena Fuseki runs in a browser, so Jena-Lucene search sends its queries to ${ctx.endpoint}. Every other page reads the data loaded in this browser.`}"><svg class="i sm" aria-hidden="true"><use href="#i-help"/></svg>${`Runs at ${hostOf(ctx.endpoint!)}, not in this browser`}</span>`}
         ${ctx.scope === 'lucene' && ep && html`<form class="lucene-idx" data-indexes>
           <label class="field"><span title="text:indexId of the index holding the data searched">Instance</span><input name="instance" list="lucene-names" value="${ix.instance}" required autocomplete="off" spellcheck="false"></label>
           <label class="field"><span title="text:indexId of the index holding the controlled terms. Empty when one index holds both.">Terminology</span><input name="reference" list="lucene-names" value="${ix.reference}" autocomplete="off" spellcheck="false"></label>

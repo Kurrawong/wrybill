@@ -1281,6 +1281,19 @@ export const BUNDLE: ExportBundle = {
       ],
       "textHash": "sha256-6c7028214401c76638e6b0abcd10a71a209d5ad0c4efb0ccae52b83a593936b9"
     },
+    "wrybill-probe-jena": {
+      "template": {
+        "text": "SELECT ?now WHERE {\n  BIND(<http://jena.apache.org/ARQ/function#now>() AS ?now)\n}",
+        "slots": [],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [],
+      "textHash": "sha256-03b4989c5818da34ae4b69ff881b831cf85818538a773052a616a31a00d3601d"
+    },
     "wrybill-lucene-config": {
       "template": {
         "text": "PREFIX luc: <urn:jena:lucene:index#>\nCONSTRUCT { ?s ?p ?o } WHERE {\n  VALUES ?selector { UNDEF }\n  (?s ?p ?o) luc:config (?selector) .\n}",

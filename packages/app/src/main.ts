@@ -6,6 +6,7 @@ import {
 } from '@wrybill/core';
 import { renderMarkdown, resourceHref } from '@wrybill/render';
 import { GUESSES, rolesFor, saveRoles } from './lucene-indexes.ts';
+import { knownFacts, probeStore } from './store-probe.ts';
 import { resetPart, scoped } from './sparql-chip.ts';
 import { SQLIB, SQLIB_KEY, declaredFor, kindOf, openStore, pageSizeFor, runnerFor, sourceInfo } from './runner.ts';
 import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
@@ -343,6 +344,8 @@ async function connect() {
   }
   if (ctl !== inflight) return;
   contentsBy.set(key, contents);
+  // An endpoint is asked what it runs, for the Data page, once per page load.
+  if (kindOf(key) === 'direct' && !knownFacts.has(key)) void probeStore(key, runnerFor(key)).then(() => { if (page === 'open' && key === sourceKey()) renderPage(); }, () => undefined);
   forgetModel(key);
   drawModelNav();
   void labelClasses(key, contents);
@@ -1370,6 +1373,7 @@ const openHooks: OpenHooks = {
       poly: ids.filter(id => concept(id).broader.filter(b => tree!.nodes.has(b)).length > 1).length,
       collections: vocab.collections?.length ?? 0,
       notation: ids.some(id => !!concept(id).notation),
+      store: knownFacts.get(key),
     };
   },
   loading: () => loading,
