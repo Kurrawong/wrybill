@@ -32,7 +32,7 @@ import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelNow, labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
-import { applyBrand, canvasPath, deployment, fixedLucene, loadDeployment } from './deployment.ts';
+import { applyBrand, canvasPath, deployment, fixedLucene, loadDeployment, shippedFiles } from './deployment.ts';
 import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 import { DEV_PAGE, devData, devRouted, loadDev, showDevPage } from './dev.ts';
 
@@ -317,7 +317,16 @@ async function connect() {
   let contents: Contents;
   try {
     if (state.mode === 'turtle') await openStore(key, [{ content: state.text, graph: `urn:wrybill:page:${state.source}` }]);
-    if (state.mode === 'url') await openStore(key, [{ content: await fetchUrl(state.url, ctl.signal), graph: state.url, baseIri: state.url }]);
+    if (state.mode === 'url') {
+      const [first, ...more] = shippedFiles(state.url);
+      const docs = [{ content: await fetchUrl(first, ctl.signal), graph: first, baseIri: first }];
+      for (const u of more) {
+        const res = await fetch(u, { signal: ctl.signal });
+        if (!res.ok) throw new Error(`Could not load ${u}: ${res.status}`);
+        docs.push({ content: await res.text(), graph: u, baseIri: u });
+      }
+      await openStore(key, docs);
+    }
     contents = await discover(runnerFor(key), state.lang, ctl.signal);
   } catch (e) {
     if ((e as Error).name === 'AbortError' || ctl !== inflight) return;
@@ -1436,6 +1445,7 @@ document.querySelector('.topbar')?.classList.remove('bar-pending');
 await loadDev();
 if (shipped?.labelCache !== undefined) setLabelCache(shipped.labelCache);
 if (firstVisit && shipped?.endpoint) Object.assign(state, { mode: 'sparql', via: 'direct', endpoint: shipped.endpoint });
+else if (firstVisit && shipped?.data) Object.assign(state, { mode: 'url', url: shipped.data[0] });
 ttl.value = state.text;
 endpointInput.value = state.endpoint;
 urlInput.value = state.url;

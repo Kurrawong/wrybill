@@ -42,6 +42,12 @@ describe('wrybill.json', () => {
   const file = 'http://localhost:8080/wrybill/wrybill.json';
   const form = { '@context': {}, index: 'instance', property: [] };
 
+  it('reads data files\' URLs against the file, and refuses one that is not http(s)', () => {
+    expect(parseDeployment({ data: 'birds.ttl' }, 'https://x.test/app/wrybill.json').data).toEqual(['https://x.test/app/birds.ttl']);
+    expect(parseDeployment({ data: ['a.ttl', 'b/c.ttl'] }, 'https://x.test/app/wrybill.json').data).toEqual(['https://x.test/app/a.ttl', 'https://x.test/app/b/c.ttl']);
+    expect(() => parseDeployment({ data: 'ftp://x.test/a.ttl' }, 'https://x.test/wrybill.json')).toThrow(/data/);
+  });
+
   it('reads the index builder\'s bundle URL, and refuses a setting that is not an object', () => {
     expect(parseDeployment({ indexBuilder: { bundle: 'index-config.bundle.json' } }, 'https://x.test/app/wrybill.json').indexBuilder)
       .toEqual({ bundle: 'https://x.test/app/index-config.bundle.json' });

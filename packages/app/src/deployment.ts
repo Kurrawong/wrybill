@@ -11,6 +11,9 @@
  * ```
  *
  * - `endpoint`: the SPARQL endpoint a first visit connects to, Direct. Relative to the file.
+ * - `data`: Turtle files a first visit reads into the store in the page, each into a named graph
+ *   of its own URL, as the URL tab reads one. A URL or a list, relative to the file. The URL tab
+ *   shows the first. Ignored when `endpoint` is set.
  * - `start`: the app path a first visit opens instead of the Open page.
  * - `labelCache`: the label cache asked for IRIs the endpoint has no label for (see labels.ts),
  *   or "" to ask the endpoint only.
@@ -106,6 +109,7 @@ export interface Deployment {
   site?: Site;
   docs?: Record<string, string>;
   endpoint?: string;
+  data?: string[];
   start?: string;
   labelCache?: string;
   nav?: string[];
@@ -168,6 +172,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     return u.href;
   };
   if (j.endpoint !== undefined) out.endpoint = url('endpoint', j.endpoint);
+  if (j.data !== undefined) {
+    const list = Array.isArray(j.data) ? j.data : [j.data];
+    const urls = list.map((v, i) => url(`data[${i}]`, v));
+    if (urls.length && urls.every(u => u)) out.data = urls as string[];
+    else if (!urls.length) problems.push('data is an empty list');
+  }
   if (j.start !== undefined) {
     if (typeof j.start === 'string' && j.start.startsWith('/') && !j.start.startsWith('//')) out.start = j.start;
     else problems.push('start is not a path starting with /');
@@ -235,7 +245,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
+  const known = new Set(['endpoint', 'data', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;
@@ -395,6 +405,9 @@ export const canvasPath = (d = current): string => (d?.site?.pages['/'] ? '/canv
 
 /** The page sizes the Lucene page offers. */
 export const PAGE_SIZES = [5, 10, 15, 20];
+
+/** The files the deployment ships for the store in the page when `url` is the first of them, or `url` alone. */
+export const shippedFiles = (url: string, d = current): string[] => (d?.data?.[0] === url ? d.data : [url]);
 
 /** The deployment's hits per page for an endpoint's Lucene page, when it ships one. */
 export const shippedPageSize = (endpoint: string, d = current): number | undefined => (d?.endpoint === endpoint ? d.lucene?.pageSize : undefined);
