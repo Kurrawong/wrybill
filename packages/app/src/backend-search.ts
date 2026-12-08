@@ -75,7 +75,7 @@ function hitsFrom(rows: Row[], lang: string): Hit[] {
 async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
   const bar = el.querySelector<HTMLElement>('.s-bar')!, facets = el.querySelector<HTMLElement>('.s-facets')!, results = el.querySelector<HTMLElement>('.s-results')!;
   inflight?.abort();
-  if (!q.trim()) { bar.innerHTML = facets.innerHTML = results.innerHTML = ''; return; }
+  // An empty search matches every concept, so the page opens with its results and counts, as the Jena-Lucene page does.
   const ctl = inflight = new AbortController();
   resetPart('search');
   const runner = scoped('search', runnerFor(ctx.endpoint!));
@@ -141,7 +141,7 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
           ${h.score !== undefined && html`<span class="hit-rank" title="${`Score ${h.score.toFixed(3)}`}">${state.start + i + 1}</span>`}
           <a class="${h.label ? 'hit-label' : 'hit-label iri'}" href="${resourceHref(h.id)}" data-nav>${marked(shown, q.trim())}</a>
         </div>
-        ${h.matched && h.matched !== h.label && html`<div class="hit-path">${marked(h.matched, q.trim())}</div>`}
+        ${q.trim() && h.matched && h.matched !== h.label && html`<div class="hit-path">${marked(h.matched, q.trim())}</div>`}
         ${h.schemes.length > 0 && html`<div class="hit-path">${h.schemes.map(s => ctx.schemeLabel(s) ?? s).join(' · ')}</div>`}
       </li>`;
     })}</ol>` : html`<p class="empty">No hits</p>`}
