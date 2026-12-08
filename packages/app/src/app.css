@@ -1484,5 +1484,9 @@ ul.tour-text li + li { margin-top: var(--wb-space-1); }
   .sparql-pop .sp-head .spacer { flex: 1; }
   .sparql-pop pre { margin: 0; overflow: auto; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); }
   .sparql-pop .sp-args { margin-top: var(--wb-space-1); }
-  .sparql-pop .sp-args pre { white-space: pre-wrap; color: var(--wb-muted); }
+  .sparql-pop .sp-args { display: grid; gap: var(--wb-space-1); justify-items: start; }
+  .sparql-pop .sp-table { border-collapse: collapse; font: var(--wb-text-2xs) / 1.45 var(--wb-mono); max-width: 100%; }
+  .sparql-pop .sp-table th, .sparql-pop .sp-table td { padding: 2px 8px; border: 1px solid var(--wb-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .sparql-pop .sp-table th { background: var(--wb-surface-2, color-mix(in oklab, var(--wb-text) 5%, transparent)); font-weight: 600; }
+  .sparql-pop .sp-nums { margin: 0; color: var(--wb-muted); font-size: var(--wb-text-2xs); }
 }

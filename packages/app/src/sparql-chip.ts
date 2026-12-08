@@ -1,4 +1,4 @@
-import { QUERIES, callText, wellKnownPrefixes, type Parameters as WbParameters, type Runner } from '@wrybill/core';
+import { QUERIES, callText, compact, wellKnownPrefixes, type Parameters as WbParameters, type Runner } from '@wrybill/core';
 import { highlightQuery } from './sparql-view.ts';
 import { escapeHtml } from '@wrybill/render';
 
@@ -28,12 +28,20 @@ const parts = new Map<string, Map<string, Call>>();
 /** Forgets the calls recorded for a part, before it is drawn for something else. */
 export const resetPart = (part: string) => { parts.delete(part); };
 
-/** Records a call under a part, for a page that reads through a cache and so does not always call. */
+/**
+ * Records a call under a part, for a page that reads through a cache and so does not always call.
+ * A text call is kept under its label and operation, so a text that changes with each edit, such
+ * as a form's write query, replaces its earlier version.
+ */
 export const noteCall = (part: string, c: Call) => {
   let calls = parts.get(part);
   if (!calls) parts.set(part, (calls = new Map()));
-  calls.set(c.name ?? c.text, c);
+  calls.set(c.name ?? `${textLabel(c.text)}\u0000${operation(c.text)}`, c);
 };
+
+/** The query's operation keyword, after its comments and prologue: SELECT, CONSTRUCT, INSERT and so on. */
+const operation = (text: string) =>
+  /\b(SELECT|CONSTRUCT|ASK|DESCRIBE|INSERT|DELETE|WITH|LOAD|CLEAR|DROP|CREATE)\b/i.exec(text.replace(/^\s*#.*$/gm, '').replace(/<[^>]*>/g, ''))?.[1].toUpperCase() ?? '';
 
 /** A runner that records each call it passes on under `part`. */
 export function scoped(part: string, r: Runner): Runner {
@@ -61,25 +69,34 @@ export const setSqlibLinks = (f: typeof sqlibLink) => { sqlibLink = f; };
 const textLabel = (text: string) => {
   const design = /^# wrybill-design: /.test(text);
   const comment = text.split('\n').find(l => /^#\s*\S/.test(l) && !l.startsWith('# wrybill-design:'));
-  return design ? 'Design query' : comment?.replace(/^#\s*/, '').slice(0, 60) ?? 'Query';
+  return design ? (/^(SELECT|CONSTRUCT|ASK|DESCRIBE)$/.test(operation(text)) ? 'Design query' : 'Design update') : comment?.replace(/^#\s*/, '').slice(0, 60) ?? 'Query';
 };
 
-/** The arguments of a call, one `?var = value` line per row and variable. */
-function argLines(params: Params): string[] {
-  const out: string[] = [];
-  for (const t of params?.tables ?? []) {
-    for (const row of t.rows.slice(0, 8)) {
-      out.push(t.vars.map(k => {
-        const v = row[k];
-        if (v === undefined) return `?${k} = UNDEF`;
-        return `?${k} = ${v.type === 'uri' ? `<${v.value}>` : JSON.stringify(v.value)}${v.type === 'literal' && v.lang ? `@${v.lang}` : ''}`;
-      }).join('  '));
-    }
-    if (t.rows.length > 8) out.push(`… ${t.rows.length - 8} more rows`);
-  }
-  for (const [k, v] of Object.entries(params?.limits ?? {})) out.push(`LIMIT ${k} = ${v}`);
-  for (const [k, v] of Object.entries(params?.offsets ?? {})) out.push(`OFFSET ${k} = ${v}`);
-  return out;
+const ROWS_SHOWN = 8;
+
+/** A term as a table cell: an IRI as a prefixed name where a prefix fits, a literal with its tag or type. */
+function cell(v: { type: string; value: string; lang?: string; datatype?: string } | undefined, prefixes: Record<string, string>): string {
+  if (v === undefined) return '<td class="muted" title="No value: the variable is unconstrained in this row">UNDEF</td>';
+  if (v.type === 'uri') return `<td title="${escapeHtml(v.value)}">${escapeHtml(compact(v.value, prefixes) ?? `<${v.value}>`)}</td>`;
+  const dt = v.datatype && !v.datatype.endsWith('#string') ? `^^${compact(v.datatype, prefixes) ?? `<${v.datatype}>`}` : '';
+  return `<td>${escapeHtml(JSON.stringify(v.value))}${v.lang ? escapeHtml(`@${v.lang}`) : ''}<span class="muted">${escapeHtml(dt)}</span></td>`;
+}
+
+/**
+ * The arguments of a call: one table per VALUES clause, its variables as the header and one row
+ * per binding, as a SELECT result is read; then the LIMIT and OFFSET values.
+ */
+function argTables(params: Params, prefixes: Record<string, string>): string {
+  const tables = (params?.tables ?? []).map(t => `<table class="sp-table">
+    <thead><tr>${t.vars.map(v => `<th>?${escapeHtml(v)}</th>`).join('')}</tr></thead>
+    <tbody>${t.rows.slice(0, ROWS_SHOWN).map(r => `<tr>${t.vars.map(v => cell(r[v], prefixes)).join('')}</tr>`).join('')}${t.rows.length > ROWS_SHOWN ? `<tr><td class="muted" colspan="${t.vars.length}">${t.rows.length - ROWS_SHOWN} more rows</td></tr>` : ''}</tbody>
+  </table>`);
+  const nums = [
+    ...Object.entries(params?.limits ?? {}).map(([k, v]) => `LIMIT 000${k} = ${v}`),
+    ...Object.entries(params?.offsets ?? {}).map(([k, v]) => `OFFSET 000${k} = ${v}`),
+  ];
+  if (!tables.length && !nums.length) return '';
+  return `${tables.join('')}${nums.length ? `<p class="mono sp-nums">${nums.map(escapeHtml).join(' · ')}</p>` : ''}`;
 }
 
 const shown = (text: string) => text.replace(/^# wrybill-design: .*\n/, '');
@@ -105,7 +122,7 @@ function open(btn: HTMLElement) {
   pop.setAttribute('aria-label', 'SPARQL');
   pop.innerHTML = calls.length ? calls.map((c, i) => {
     const label = c.name ?? textLabel(c.text);
-    const args = argLines(c.params);
+    const args = argTables(c.params, prefixes);
     const link = c.name ? sqlibLink?.(c.name) : undefined;
     return `<section class="sp-q">
       <div class="sp-head"><b class="mono">${escapeHtml(label)}</b><span class="spacer"></span>
@@ -114,7 +131,7 @@ function open(btn: HTMLElement) {
         ${link ? `<a class="btn sm" href="${escapeHtml(link)}" target="_blank" rel="noopener" title="Open this query in sqlib, to change it and run it">sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>` : ''}
       </div>
       <pre class="sq">${String(highlightQuery(shown(c.text), prefixes))}</pre>
-      ${args.length ? `<div class="sp-args"><span class="eyebrow">Arguments</span><pre class="mono">${args.map(escapeHtml).join('\n')}</pre></div>` : ''}
+      ${args && `<div class="sp-args"><span class="eyebrow">Arguments</span>${args}</div>`}
     </section>`;
   }).join('') : '<p class="meta">No query has run here yet.</p>';
   pop.addEventListener('click', e => {
