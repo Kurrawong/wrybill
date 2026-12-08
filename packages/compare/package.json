@@ -2,6 +2,7 @@
   "name": "@wrybill/compare",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Views for comparing observations across dimensions: a comparison matrix, distributions, bars and side-by-side text. No data access.",
   "exports": {

@@ -2,6 +2,7 @@
   "name": "@wrybill/core",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Parsing, tree building, layouts, search and SPARQL access for wrybill. No DOM.",
   "exports": {

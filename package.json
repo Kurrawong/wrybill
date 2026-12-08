@@ -1,8 +1,9 @@
 {
   "name": "wrybill",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "description": "Card-based layouts for SKOS vocabularies: Turtle in, interactive canvas or SVG out.",
+  "description": "A library for rendering and editing RDF on the web: SKOS, OWL, resources, search and forms.",
   "scripts": {
     "dev": "pnpm --filter @wrybill/app dev",
     "build": "tsc && pnpm -r build",

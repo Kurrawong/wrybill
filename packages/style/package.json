@@ -2,6 +2,7 @@
   "name": "@wrybill/style",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Design tokens and shared CSS for wrybill: tokens.css, base.css, primitives.css.",
   "exports": {

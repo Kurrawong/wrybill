@@ -2,6 +2,7 @@
   "name": "@wrybill/cli",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Command-line SVG and Markdown output from Turtle files or SPARQL endpoints.",
   "bin": {

@@ -2,6 +2,7 @@
   "name": "@wrybill/canvas",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "The <wrybill-canvas> web component.",
   "exports": {
