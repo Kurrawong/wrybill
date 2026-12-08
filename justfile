@@ -105,3 +105,11 @@ clean: down _clean-volumes
 
 _clean-volumes:
     docker volume rm -f {{container}}-db {{container}}-lucene {{container}}-lucene-reference {{container}}-taxonomy >/dev/null
+
+# Build the birds demo as a static site and serve it from nginx at http://localhost:5180
+birds-demo:
+    demo/birds/build.sh
+    docker build -t wrybill-birds-demo demo/birds
+    docker rm -f wrybill-birds-demo >/dev/null 2>&1 || true
+    docker run -d --name wrybill-birds-demo -p 127.0.0.1:5180:8080 wrybill-birds-demo
+    @echo "Birds demo: http://localhost:5180"

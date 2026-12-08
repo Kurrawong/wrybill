@@ -1,0 +1,16 @@
+{
+  "data": [
+    "birds/ontology/birds.ttl",
+    "birds/vocab/taxonomy.ttl",
+    "birds/vocab/former-genera.ttl",
+    "birds/vocab/concepts.ttl",
+    "birds/vocab/regions.ttl",
+    "birds/data/species.ttl",
+    "birds/data/names.ttl",
+    "birds/data/sites.ttl",
+    "birds/data/banded-birds.ttl",
+    "birds/data/food-web.ttl",
+    "birds/data/occurrences.ttl",
+    "birds/data/monthly-counts.ttl"
+  ]
+}
