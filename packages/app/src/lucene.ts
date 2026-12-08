@@ -5,7 +5,7 @@ import {
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
 } from '@wrybill/core';
 import { parseQuads } from '@wrybill/core/n3';
-import { IN_PAGE_LUCENE, runnerFor } from './runner.ts';
+import { runnerFor, searchVia } from './runner.ts';
 import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
@@ -754,7 +754,7 @@ function pageNumbers(current: number, count: number): (number | null)[] {
 type QueryLayout = 'off' | 'sides' | 'bottom';
 type QueryPane = 'facets' | 'hits' | 'bottom';
 /** True when the calls are answered in the page, where no SPARQL runs for them. */
-const inPage = () => page.endpoint?.startsWith(IN_PAGE_LUCENE) ?? false;
+const inPage = () => !!searchVia(page.endpoint);
 
 function queryLayout(): QueryLayout {
   if (inPage()) return 'off';
@@ -1712,7 +1712,7 @@ function searchIntro(): SafeHtml {
   const local = here?.origin === location.origin ? here.pathname + here.search + here.hash : undefined;
   const layout = queryLayout();
   return html`<ul class="ib-intro">
-    <li>Each hit is one Lucene document: one instance of an indexed class.</li>
+    ${!inPage() && html`<li>Each hit is one Lucene document: one instance of an indexed class.</li>`}
     ${!inPage() && html`<li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>`}
     ${layout === 'sides' && html`<li class="l-sparql-note">The tabs at the page's edges show the SPARQL each search runs.</li>`}
     ${layout === 'bottom' && html`<li class="l-sparql-note">The SPARQL tab below shows the queries each search runs.</li>`}

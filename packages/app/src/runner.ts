@@ -1,4 +1,4 @@
-import { BUNDLE, InPageLucene, RuntimeRunner, STORE_PAGE_SIZE, SqlibRunner, storeSource, type ParsedQuads, type Runner, type StoreDocument, type StoreSource } from '@wrybill/core';
+import { BUNDLE, InPageLucene, RuntimeRunner, SparqlLucene, TripleGraph, type SearchDocuments, type SparqlSearch, STORE_PAGE_SIZE, SqlibRunner, storeSource, type ParsedQuads, type Runner, type StoreDocument, type StoreSource } from '@wrybill/core';
 
 /**
  * Where the app's queries go. Every page asks `runnerFor` for the runner of the current source,
@@ -22,28 +22,41 @@ export const SQLIB_KEY = 'sqlib:';
 
 export type SourceKind = 'page' | 'direct' | 'sqlib';
 
-export const kindOf = (key: string): SourceKind =>
-  key.startsWith(IN_PAGE_LUCENE) ? kindOf(key.slice(IN_PAGE_LUCENE.length))
-    : key.startsWith('page:') || key.startsWith('url:') ? 'page' : key.startsWith(SQLIB_KEY) ? 'sqlib' : 'direct';
+export const kindOf = (key: string): SourceKind => {
+  const via = searchVia(key);
+  if (via) return kindOf(key.slice(via.length));
+  return key.startsWith('page:') || key.startsWith('url:') ? 'page' : key.startsWith(SQLIB_KEY) ? 'sqlib' : 'direct';
+};
 
 /**
- * The prefix of a source key whose Jena-Lucene calls are answered in the page (InPageLucene in
- * @wrybill/core), from the source the rest of the key names, with the indexes the deployment's
- * `lucene.config` describes.
+ * Prefixes of a source key whose Jena-Lucene calls are answered in the page, from the source the
+ * rest of the key names: in JavaScript (InPageLucene in @wrybill/core), or by SPARQL
+ * (SparqlLucene). The deployment's `lucene` block gives the fields, the code and the queries.
  */
 export const IN_PAGE_LUCENE = 'lucene-in:';
+export const IN_PAGE_SPARQL = 'lucene-sparql:';
 
-let inPageConfig: Promise<ParsedQuads> | undefined;
+/** The in-page search prefix a key starts with, if any. */
+export const searchVia = (key: string | undefined): string | undefined =>
+  key?.startsWith(IN_PAGE_LUCENE) ? IN_PAGE_LUCENE : key?.startsWith(IN_PAGE_SPARQL) ? IN_PAGE_SPARQL : undefined;
+
+/** What search in the page reads: the fields, as jena-text configuration, and the code and queries that answer it. */
+export interface InPageSearch {
+  config: Promise<ParsedQuads>;
+  javascript?: () => Promise<SearchDocuments>;
+  sparql?: () => Promise<SparqlSearch>;
+}
+
+let inPageSearch: InPageSearch | undefined;
 const inPage = new Map<string, Runner>();
 
-/** Sets the jena-text configuration that search in the page reads, as Turtle parsed into quads. */
-export function setInPageLuceneConfig(config: Promise<ParsedQuads> | undefined) {
-  inPageConfig = config;
+export function setInPageSearch(search: InPageSearch | undefined) {
+  inPageSearch = search;
   inPage.clear();
 }
 
-/** Whether search in the page has a configuration to read. */
-export const inPageLuceneReady = () => !!inPageConfig;
+/** Whether search in the page can be answered the way `via` names. */
+export const inPageSearchReady = (via: string) => (via === IN_PAGE_LUCENE ? !!inPageSearch?.javascript : !!inPageSearch?.sparql);
 
 /** Concepts per closure query: one query for a store in the page, the loaders' default otherwise. */
 export const pageSizeFor = (key: string): number | undefined => (kindOf(key) === 'page' ? STORE_PAGE_SIZE : undefined);
@@ -90,7 +103,7 @@ class Deferred implements Runner {
 }
 
 let sqlib: Promise<SqlibRunner> | undefined;
-const stores = new Map<string, { promise: Promise<StoreSource>; source?: StoreSource }>();
+const stores = new Map<string, { promise: Promise<StoreSource>; source?: StoreSource; documents: Promise<StoreDocument[]>; graph?: Promise<TripleGraph> }>();
 const direct = new Map<string, RuntimeRunner>();
 
 /**
@@ -98,10 +111,28 @@ const direct = new Map<string, RuntimeRunner>();
  * same key. Rejects with a ParseError when a document cannot be read.
  */
 export function openStore(key: string, documents: StoreDocument[] | Promise<StoreDocument[]>): Promise<StoreSource> {
-  const entry: { promise: Promise<StoreSource>; source?: StoreSource } = { promise: Promise.resolve(documents).then(d => storeSource(key, d, BUNDLE)) };
+  const docs = Promise.resolve(documents);
+  const entry: { promise: Promise<StoreSource>; source?: StoreSource; documents: Promise<StoreDocument[]> } = { promise: docs.then(d => storeSource(key, d, BUNDLE)), documents: docs };
   entry.promise.then(s => { entry.source = s; }, () => { if (stores.get(key) === entry) stores.delete(key); });
   stores.set(key, entry);
   return entry.promise;
+}
+
+/**
+ * The triples of an in-page source's documents, parsed in JavaScript: the dump that search in
+ * JavaScript reads. Turtle, TriG, N-Triples and N-Quads documents are read; others are skipped.
+ */
+function graphOf(key: string): Promise<TripleGraph> {
+  const s = stores.get(key);
+  if (!s) return Promise.reject(new Error(`No data loaded for ${key}`));
+  return s.graph ??= Promise.all([s.documents, import('@wrybill/core/n3')]).then(([docs, { parseQuads }]) => {
+    const quads = docs.flatMap(d => {
+      const f = d.format ?? 'text/turtle';
+      if (!/turtle|trig|n-triples|n-quads/.test(f)) return [];
+      return parseQuads(d.content, d.baseIri ?? d.graph, f.includes('n-triples') ? 'N-Triples' : f.includes('n-quads') ? 'N-Quads' : f.includes('trig') ? 'TriG' : 'Turtle');
+    });
+    return new TripleGraph(quads);
+  });
 }
 
 /** The prefixes an in-page source's documents declare. */
@@ -112,13 +143,18 @@ export function runnerFor(key: string): Runner {
 }
 
 function rawRunnerFor(key: string): Runner {
-  if (key.startsWith(IN_PAGE_LUCENE)) {
+  const via = searchVia(key);
+  if (via) {
     // One per source, so the indexes it builds are kept while the page is open.
     let r = inPage.get(key);
     if (!r) {
-      const base = rawRunnerFor(key.slice(IN_PAGE_LUCENE.length));
-      const config = inPageConfig;
-      const ready = config ? config.then(c => new InPageLucene(base, c)) : Promise.reject(new Error('No jena-text configuration for search in the page'));
+      const sourceKey = key.slice(via.length);
+      const base = rawRunnerFor(sourceKey);
+      const s = inPageSearch;
+      const ready: Promise<Runner> = !s ? Promise.reject(new Error('No search in the page is configured'))
+        : via === IN_PAGE_LUCENE
+          ? (s.javascript ? Promise.all([s.config, s.javascript()]).then(([c, docs]) => new InPageLucene(base, c, () => graphOf(sourceKey), docs)) : Promise.reject(new Error('No lucene.javascript')))
+          : (s.sparql ? Promise.all([s.config, s.sparql()]).then(([c, q]) => new SparqlLucene(base, c, q)) : Promise.reject(new Error('No lucene.sparql')));
       inPage.set(key, (r = new Deferred(() => ready)));
     }
     return r;
@@ -154,9 +190,10 @@ export interface SourceInfo {
 const shortUrl = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
 export function sourceInfo(key: string, name?: string): SourceInfo {
-  if (key.startsWith(IN_PAGE_LUCENE)) {
-    const inner = sourceInfo(key.slice(IN_PAGE_LUCENE.length), name);
-    return { ...inner, detail: `${inner.detail}\nJena-Lucene calls answered in this page` };
+  const via = searchVia(key);
+  if (via) {
+    const inner = sourceInfo(key.slice(via.length), name);
+    return { ...inner, detail: `${inner.detail}\nSearch answered in this page by ${via === IN_PAGE_LUCENE ? 'JavaScript' : 'SPARQL'}` };
   }
   const kind = kindOf(key);
   if (kind === 'page') {

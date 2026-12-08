@@ -7,18 +7,19 @@ import type { Binding, Quad, Row } from '../term.ts';
 import { indexFromLucConfig, type IndexField, type TextIndexConfig } from './config.ts';
 
 /**
- * Jena-Lucene search answered in the page. A runner that takes the calls the Jena-Lucene search
- * page makes (luc:config, luc:query, luc:facet and luc:match, through the wrybill-lucene-*
- * queries) and answers them from data another runner reads, such as a store in the page. Every
- * other call goes to that runner. So the search page, its form and its cards run unchanged on
- * data that has no Lucene index.
+ * Jena-Lucene search answered in the page, in plain JavaScript. A runner that takes the calls the
+ * Jena-Lucene search page makes (luc:config, luc:query, luc:facet and luc:match, through the
+ * wrybill-lucene-* queries) and answers them from documents that code in the page builds: one per
+ * searchable entity, with its values by field. Every other call goes to another runner, such as
+ * a store in the page. So the search page, its form and its cards run unchanged with no Lucene
+ * index and no SPARQL for the search.
  *
- * The indexes are described by a jena-text configuration, as luc:config returns it. On first use
- * an index is built in memory: the entities of its target classes, and each field's values read
- * through the field's paths. The paths are written into query text, as luc:config gives them,
- * because SPARQL cannot take a property path as a parameter; the classes are parameters.
+ * The documents come from a `SearchDocuments` function, which a deployment writes for its data
+ * (see demo/birds/search/birds.js); it reads the triples through a `TripleGraph`. The
+ * configuration given to the constructor names the fields, their types and hierarchies, as
+ * luc:config would; its paths are not read.
  *
- * Differences from jena-facet, by design of a small in-page index:
+ * Differences from jena-facet:
  * - The query string is matched with MiniSearch: all words, by prefix, with one typo allowed in
  *   words of five letters or more. Lucene operators, field prefixes and phrases are read as words.
  * - Fields in an idx:nested block are matched as values of the entity, not per child record.
@@ -26,6 +27,50 @@ import { indexFromLucConfig, type IndexField, type TextIndexConfig } from './con
  *   fallbacks: no figures, offset paging, and one facet call per selected list.
  * - Scores are MiniSearch's.
  */
+
+/** One searchable entity: its IRI, its classes and its values by field IRI. */
+export interface SearchDocument {
+  id: string;
+  types: string[];
+  values: Record<string, (string | number)[]>;
+}
+
+/** The documents of the index named `index`, read from `graph`. */
+export type SearchDocuments = (index: string, graph: TripleGraph) => SearchDocument[] | Promise<SearchDocument[]>;
+
+/** Triples indexed by subject and by object, for code that walks them. Values are IRIs or literal values as strings. */
+export class TripleGraph {
+  #out = new Map<string, Map<string, string[]>>();
+  #in = new Map<string, Map<string, string[]>>();
+
+  constructor(quads: Iterable<Quad>) {
+    const add = (m: Map<string, Map<string, string[]>>, a: string, p: string, b: string) => {
+      let byP = m.get(a);
+      if (!byP) m.set(a, (byP = new Map()));
+      const vs = byP.get(p);
+      if (!vs) byP.set(p, [b]);
+      else if (!vs.includes(b)) vs.push(b);
+    };
+    for (const q of quads) {
+      if (q.subject.termType === 'BlankNode' || q.object.termType === 'BlankNode') continue;
+      add(this.#out, q.subject.value, q.predicate.value, q.object.value);
+      if (q.object.termType === 'NamedNode') add(this.#in, q.object.value, q.predicate.value, q.subject.value);
+    }
+  }
+
+  /** The values at the end of a chain of predicates from `s`. */
+  path(s: string, ...predicates: string[]): string[] {
+    let at = [s];
+    for (const p of predicates) at = [...new Set(at.flatMap(x => this.#out.get(x)?.get(p) ?? []))];
+    return at;
+  }
+
+  /** The subjects with `o` as a value of `p`. */
+  subjects(p: string, o: string): string[] { return this.#in.get(o)?.get(p) ?? []; }
+
+  /** The instances of a class. */
+  instances(cls: string): string[] { return this.subjects('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', cls); }
+}
 
 type Value = string | number;
 
@@ -85,12 +130,19 @@ const asValue = (f: IndexField | undefined, v: unknown): Value => (f && NUMERIC.
 export class InPageLucene implements Runner {
   #base: Runner;
   #config: ParsedQuads;
+  #graph: () => Promise<TripleGraph>;
+  #documents: SearchDocuments;
   #built = new Map<string, Promise<Built>>();
 
-  /** `config`: the jena-text configuration of every index, as luc:config would return it. */
-  constructor(base: Runner, config: ParsedQuads) {
+  /**
+   * `config`: the fields of every index, as luc:config would return them. `graph`: the triples
+   * the documents are read from. `documents`: the code that reads them.
+   */
+  constructor(base: Runner, config: ParsedQuads, graph: () => Promise<TripleGraph>, documents: SearchDocuments) {
     this.#base = base;
     this.#config = config;
+    this.#graph = graph;
+    this.#documents = documents;
   }
 
   // ---------- building an index ----------
@@ -108,38 +160,17 @@ export class InPageLucene implements Runner {
   async #build(selector: string): Promise<Built> {
     const ix = indexFromLucConfig(this.#config, selector);
     if (!ix) throw new SparqlError(`No index ${selector} in the configuration`);
-    const classes = { tables: [table('class', ix.targetClasses)] };
-    const typed = await this.#base.select('wrybill-instances-typed', classes);
-    const byId = new Map<string, Doc>();
-    for (const r of typed) {
-      if (r.entity?.type !== 'uri') continue;
-      let d = byId.get(r.entity.value);
-      if (!d) byId.set(r.entity.value, (d = { id: r.entity.value, types: [], values: new Map() }));
-      if (r.type?.type === 'uri' && !d.types.includes(r.type.value)) d.types.push(r.type.value);
-    }
-    // One query per field and shape: the shape's paths for the field, as alternatives, are the
-    // query's only text that is not a parameter. Without shapes, the field's merged paths.
-    const fieldsRead = ix.fields.filter(f => f.paths.length && f.type !== 'LATLON');
-    const jobs = ix.shapePaths?.length
-      ? ix.shapePaths.flatMap(e => { const f = fieldsRead.find(x => x.iri === e.field); return f ? [{ f, classes: e.classes, paths: e.paths }] : []; })
-      : fieldsRead.map(f => ({ f, classes: ix.targetClasses, paths: f.paths }));
-    await Promise.all(jobs.map(async ({ f, classes: cs, paths }) => {
-      const rows = await this.#base.selectText(`SELECT ?entity ?value WHERE {
-  VALUES ?class { UNDEF }
-  ?entity a ?class .
-  ?entity ${paths.map(p => `(${p})`).join('|')} ?value .
-}`, { tables: [table('class', cs)] });
-      for (const r of rows) {
-        const d = r.entity && byId.get(r.entity.value);
-        if (!d || !r.value || r.value.type === 'bnode') continue;
-        const v = asValue(f, r.value.value);
-        if (typeof v === 'number' && Number.isNaN(v)) continue;
-        const vs = d.values.get(f.iri) ?? [];
-        if (!vs.includes(v)) vs.push(v);
-        d.values.set(f.iri, vs);
+    const found = await this.#documents(selector, await this.#graph());
+    const docs: Doc[] = found.map(d => {
+      const values = new Map<string, Value[]>();
+      for (const [field, vs] of Object.entries(d.values)) {
+        const f = ix.fields.find(x => x.iri === field);
+        const kept = [...new Set(vs.map(v => asValue(f, v)))].filter(v => !(typeof v === 'number' && Number.isNaN(v)));
+        if (kept.length) values.set(field, kept);
       }
-    }));
-    const docs = [...byId.values()];
+      return { id: d.id, types: d.types, values };
+    });
+    const byId = new Map(docs.map(d => [d.id, d]));
     const textFields = ix.fields.filter(f => f.type === 'TEXT' || f.type === 'KEYWORD');
     const slot = new Map(textFields.map((f, i) => [f.iri, `f${i}`]));
     const text = new MiniSearch<{ id: number } & Record<string, string>>({

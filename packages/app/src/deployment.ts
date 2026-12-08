@@ -27,8 +27,10 @@
  *   indexes, and names saved in the browser are not used. `pageSize` (5, 10, 15 or 20) is
  *   the hits per page until the visitor chooses another size or Fit, which fits the window.
  *   `config` is a jena-text configuration (a Fuseki configuration file, or luc:config's
- *   result) as Turtle: with it, the Browser search scope is the Jena-Lucene page, with its
- *   calls answered from the data in the page (InPageLucene in @wrybill/core).
+ *   result) as Turtle, read for the fields the search page shows. With it, `javascript` (an ES
+ *   module exporting `documents`, see InPageLucene in @wrybill/core) makes the JavaScript
+ *   scope, and `sparql` (JSON, see SparqlLucene) the SPARQL scope: the same search page,
+ *   answered in the page from the data in the page.
  *   With `designer: true` the page opens with the search form's designer shown; `design=0` or
  *   `design=1` in the address overrides that.
  * - `sqlib`: a sqlib server's API, relative to the file. The site's query and tool pages read
@@ -116,7 +118,7 @@ export interface Deployment {
   start?: string;
   labelCache?: string;
   nav?: string[];
-  lucene?: { endpoint?: string; instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean; config?: string };
+  lucene?: { endpoint?: string; instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean; config?: string; javascript?: string; sparql?: string };
   indexBuilder?: { bundle: string; config?: string; start?: 'empty'; data?: string[] };
   /** A page tour per app path (tour.ts). */
   tours?: Record<string, TourStep[]>;
@@ -206,6 +208,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       if (l.fixed !== undefined) { if (typeof l.fixed === 'boolean') out.lucene.fixed = l.fixed; else problems.push('lucene.fixed is not true or false'); }
       if (l.designer !== undefined) { if (typeof l.designer === 'boolean') out.lucene.designer = l.designer; else problems.push('lucene.designer is not true or false'); }
       if (l.config !== undefined) { if (typeof l.config === 'string' && l.config) out.lucene.config = url('lucene.config', l.config); else problems.push('lucene.config is not a URL'); }
+      for (const k of ['javascript', 'sparql'] as const) {
+        if (l[k] === undefined) continue;
+        if (typeof l[k] !== 'string' || !l[k]) problems.push(`lucene.${k} is not a URL`);
+        else if (l.config === undefined) problems.push(`lucene.${k} needs lucene.config`);
+        else out.lucene[k] = url(`lucene.${k}`, l[k]);
+      }
       if (typeof l.form === 'string') out.lucene.form = url('lucene.form', l.form);
       else if (l.form && typeof l.form === 'object' && !Array.isArray(l.form)) out.lucene.form = l.form;
       else if (l.form !== undefined) problems.push('lucene.form is neither a URL nor a form');
@@ -421,7 +429,7 @@ export const shippedFiles = (url: string, d = current): string[] => (d?.data?.[0
  */
 const luceneOf = (d = current): string | undefined => d?.lucene?.endpoint ?? d?.endpoint;
 export const luceneEndpointOf = luceneOf;
-const sameLucene = (endpoint: string | undefined, d = current) => !!endpoint && (endpoint.startsWith('lucene-in:') ? !!d?.lucene?.config : luceneOf(d) === endpoint);
+const sameLucene = (endpoint: string | undefined, d = current) => !!endpoint && (/^lucene-(in|sparql):/.test(endpoint) ? !!d?.lucene?.config : luceneOf(d) === endpoint);
 
 /** The deployment's hits per page for an endpoint's Lucene page, when it ships one. */
 export const shippedPageSize = (endpoint: string, d = current): number | undefined => (sameLucene(endpoint, d) ? d?.lucene?.pageSize : undefined);

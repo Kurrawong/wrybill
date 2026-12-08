@@ -21,11 +21,12 @@ cp "$here/birds-search.jsonld" "$site/"
 node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(process.argv[1]));
-  d.lucene = { instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10, config: "birds/fuseki/config.ttl" };
+  d.lucene = { instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10, config: "birds/fuseki/config.ttl", javascript: "birds/search/birds.js", sparql: "birds/search/queries.json" };
   if (process.argv[2]) d.lucene.endpoint = process.argv[2];
   fs.writeFileSync(process.argv[3], JSON.stringify(d, null, 2) + "\n");
 ' "$here/wrybill.json" "${LUCENE_ENDPOINT:-}" "$site/wrybill.json"
-mkdir -p "$site/birds"
+mkdir -p "$site/birds/search"
+cp "$here/search/birds.js" "$here/search/queries.json" "$site/birds/search/"
 if [[ -n "${BIRDS_DIR:-}" ]]; then
   for part in ontology vocab data rules; do cp -r "$BIRDS_DIR/$part" "$site/birds/"; done
   mkdir -p "$site/birds/fuseki" && cp "$BIRDS_DIR/fuseki/config.ttl" "$site/birds/fuseki/"

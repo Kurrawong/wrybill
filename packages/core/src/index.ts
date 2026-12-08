@@ -34,6 +34,7 @@ export * from './values.ts';
 export * from './facet/config.ts';
 export * from './facet/form.ts';
 export * from './facet/in-page.ts';
+export * from './facet/sparql-search.ts';
 export * from './facet/state-url.ts';
 export * from './indexconfig/profile.ts';
 export * from './indexconfig/roundtrip.ts';
