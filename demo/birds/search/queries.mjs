@@ -37,7 +37,7 @@ const ENTITIES = `  VALUES ?class { bird:Species bird:Occurrence bird:Site bird:
 const FILTERS = `  VALUES ?text { UNDEF }
   FILTER(!BOUND(?text) || EXISTS { ?entity ${LABEL}|${TEXT} ?t . FILTER(CONTAINS(LCASE(STR(?t)), LCASE(?text))) })
   VALUES ?place { UNDEF }
-  FILTER(!BOUND(?place) || EXISTS { ?entity ${COUNTRY}/skos:broader* ?place } || EXISTS { ?entity bird:recordedIn ?place })
+  FILTER(!BOUND(?place) || EXISTS { ?entity ${COUNTRY}/skos:broader* ?place })
   VALUES ?taxon { UNDEF }
   FILTER(!BOUND(?taxon) || EXISTS { ?entity ${SPECIES_TAXON}/skos:broader* ?taxon })
   VALUES ?habitat { UNDEF }

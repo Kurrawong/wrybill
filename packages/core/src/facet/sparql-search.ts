@@ -15,8 +15,8 @@ import { indexFromLucConfig, type TextIndexConfig } from './config.ts';
  * The search's filter, a CQL2-JSON tree, becomes the queries' parameters: each field the
  * deployment maps names the VALUES variable its values go in, or a pair of variables for a range.
  * Values of one variable are OR'd and variables are AND'd, which is the shape of a search form's
- * filter: an `or` across fields that map to different variables is refused. Within an `or`, an
- * `and` of clauses on one variable, such as a drill-down path in a hierarchy, keeps its last value.
+ * filter: an `or` across fields that map to different variables is refused. An `and` of clauses
+ * that all set one variable, such as a drill-down path in a hierarchy, keeps its last value.
  *
  * The page's other calls: luc:stats, cursor paging, luc:facet's count mode and the coverage
  * queries are refused, so the page uses its fallbacks; typeahead suggestions are empty.
@@ -90,14 +90,17 @@ export function filterParams(ix: SparqlSearchIndex, filter: string): TableArgume
   };
   const walk = (c: Clause) => {
     if (!c?.op) return;
-    if (c.op === 'and') { (c.args as Clause[]).forEach(walk); return; }
+    if (c.op === 'and') {
+      const parts = c.args as Clause[];
+      // A drill-down path: clauses on the levels of one hierarchy, which share a variable. Its
+      // last clause is the most specific value, and implies the others.
+      if (parts.length > 1 && parts.every(x => x.op === '=' || x.op === 'in') && varsOf(c).length === 1) walk(parts.at(-1)!);
+      else parts.forEach(walk);
+      return;
+    }
     if (c.op === 'or') {
       if (varsOf(c).length > 1) throw new SparqlError('The SPARQL search cannot OR filters on different fields');
-      for (const x of c.args as Clause[]) {
-        // A drill-down path: its last clause is the most specific value.
-        if (x.op === 'and') walk((x.args as Clause[]).at(-1)!);
-        else walk(x);
-      }
+      (c.args as Clause[]).forEach(walk);
       return;
     }
     if (c.op === 'not') throw new SparqlError('The SPARQL search cannot apply not');
