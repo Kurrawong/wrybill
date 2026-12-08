@@ -6,6 +6,7 @@ import {
 } from '@wrybill/core';
 import { renderMarkdown, resourceHref } from '@wrybill/render';
 import { GUESSES, rolesFor, saveRoles } from './lucene-indexes.ts';
+import { resetPart, scoped } from './sparql-chip.ts';
 import { SQLIB, SQLIB_KEY, declaredFor, kindOf, openStore, pageSizeFor, runnerFor, sourceInfo } from './runner.ts';
 import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
 import { decorate } from './decorate.ts';
@@ -327,7 +328,8 @@ async function connect() {
       }
       await openStore(key, docs);
     }
-    contents = await discover(runnerFor(key), state.lang, ctl.signal);
+    resetPart('discover');
+    contents = await discover(scoped('discover', runnerFor(key)), state.lang, ctl.signal);
   } catch (e) {
     if ((e as Error).name === 'AbortError' || ctl !== inflight) return;
     showStatus(errorText(e), true);
@@ -400,7 +402,8 @@ async function openItem(item: Item, spent = 0) {
   showStatus(`Loading ${label}…`);
   const t0 = performance.now();
   try {
-    const l = await loadItem(runnerFor(key), item, { signal: ctl.signal, query, pageSize: pageSizeFor(key), onProgress: n => showStatus(`Loading ${label}… ${n}`) });
+    resetPart('closure');
+    const l = await loadItem(scoped('closure', runnerFor(key)), item, { signal: ctl.signal, query, pageSize: pageSizeFor(key), onProgress: n => showStatus(`Loading ${label}… ${n}`) });
     if (ctl !== inflight) return;
     loadedBy.set(key, { ...l, key, ms: spent + performance.now() - t0, viewName: name });
   } catch (e) {
@@ -1177,7 +1180,7 @@ function renderPage() {
 /** What the Model page needs from the app: the source, its contents, and ways to open what it shows. */
 function modelHooks(key: string): ModelHooks {
   return {
-    source: key, runner: runnerFor(key), lang: state.lang,
+    source: key, runner: scoped('model', runnerFor(key)), lang: state.lang,
     contents: () => contentsBy.get(key),
     openOntology: () => (state.open[key]?.kind === 'ontology' ? state.open[key].iri : undefined),
     classLabel: iri => classLabelsBy.get(key)?.get(iri),

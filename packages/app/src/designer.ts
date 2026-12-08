@@ -1,12 +1,9 @@
-import { wellKnownPrefixes } from '@wrybill/core';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
-import { unsafeHTML } from 'lit-html/directives/unsafe-html.js';
-import { highlightQuery } from './sparql-view.ts';
 
 /**
- * The designer: a drawer at the right of a page holding the controls that shape the page's query,
- * and a pane along the bottom showing the SPARQL those controls generate. The page beside them
- * redraws as the controls change, so what is designed is what is shown.
+ * The designer: a drawer at the right of a page holding the controls that shape the page's query.
+ * The page beside it redraws as the controls change, so what is designed is what is shown, and
+ * the page's SPARQL buttons show the query the controls wrote.
  *
  * The SPARQL is read only. It is written from the controls (see @wrybill/core design.ts) and the
  * controls are the only way to change it, so the two cannot disagree.
@@ -62,13 +59,6 @@ export interface DesignerSpec {
 let spec: DesignerSpec | undefined;
 let host: HTMLElement | undefined;
 let status = '';
-const QUERY_OPEN_KEY = 'wrybill:design-query-open';
-
-const queryOpen = () => { try { return localStorage.getItem(QUERY_OPEN_KEY) !== 'false'; } catch { return true; } };
-const setQueryOpen = (open: boolean) => { try { localStorage.setItem(QUERY_OPEN_KEY, String(open)); } catch { /* storage unavailable */ } };
-
-/** The text without the settings line, which only the designer reads. */
-const shown = (text: string) => text.replace(/^# wrybill-design: .*\n/, '');
 
 const plain = (line: string) => line.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -92,8 +82,6 @@ export function markedQuery(htmlText: string, mark: DesignMark | undefined): str
   return lines.map((l, i) => `<span class="${lit.has(i) ? 'ln hot' : 'ln'}">${l || ' '}</span>`).join('');
 }
 
-let lastMark = '';
-
 export const designerOpen = () => !!spec;
 
 export function openDesigner(s: DesignerSpec) {
@@ -109,7 +97,7 @@ export function openDesigner(s: DesignerSpec) {
 export function closeDesigner() {
   const s = spec;
   spec = undefined;
-  document.body.classList.remove('designing', 'design-query-open');
+  document.body.classList.remove('designing');
   if (host) render(nothing, host);
   s?.closed?.();
 }
@@ -120,14 +108,11 @@ export function designStatus(text: string) { status = text; redrawDesigner(); }
 export function redrawDesigner() {
   const s = spec;
   if (!s || !host) return;
-  let queries: DesignQuery[] = [];
+  // The queries are not shown here: each part of the page has a SPARQL button (sparql-chip.ts)
+  // showing what ran. A design the queries cannot be written from cannot be saved.
   let error = '';
-  try { queries = s.queries(); } catch (e) { error = (e as Error).message; }
-  const open = queryOpen();
-  document.body.classList.toggle('design-query-open', open);
-  const prefixes = { ...wellKnownPrefixes(), ...(s.prefixes?.() ?? {}) };
+  try { s.queries(); } catch (e) { error = (e as Error).message; }
   const saved = s.saved(), current = s.current() ?? '';
-  const mark = s.mark?.();
   render(html`
     <aside class="designer" aria-label=${`Design: ${s.title}`}>
       <header class="dz-head">
@@ -149,27 +134,7 @@ export function redrawDesigner() {
         <button class="btn primary" type="button" ?disabled=${!!error} @click=${() => { status = s.save(); redrawDesigner(); }}>Save</button>
         ${status ? html`<span class="meta" role="status">${status}</span>` : nothing}
       </footer>
-    </aside>
-    <section class=${open ? 'design-query open' : 'design-query'} aria-label="SPARQL">
-      <button class="q-tab" type="button" aria-expanded=${String(open)} @click=${() => { setQueryOpen(!open); redrawDesigner(); }}>SPARQL</button>
-      ${open ? html`<div class="dq-body">
-        ${error ? html`<p class="error">${error}</p>` : queries.map((q, i) => html`<div class="q-item">
-          <div class="q-head"><span class="eyebrow" title=${q.title ?? ''}>${q.label}</span><span class="spacer"></span>
-            <button class="btn sm" type="button" title="Copy, with the settings line" @click=${(e: Event) => copy(e.currentTarget as HTMLButtonElement, queries[i].text)}>Copy</button></div>
-          <pre class="sq lines">${unsafeHTML(markedQuery(String(highlightQuery(shown(q.text), prefixes)), mark))}</pre>
-        </div>`)}
-      </div>` : nothing}
-    </section>`, host);
-  // Bring the lit lines into view when what is lit changes.
-  const key = mark ? JSON.stringify({ ...mark, until: String(mark.until ?? '') }) : '';
-  if (key !== lastMark) {
-    lastMark = key;
-    host.querySelector('.dq-body .ln.hot')?.scrollIntoView({ block: 'nearest' });
-  }
-}
-
-function copy(b: HTMLButtonElement, text: string) {
-  void navigator.clipboard?.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1200); });
+    </aside>`, host);
 }
 
 document.addEventListener('keydown', e => {

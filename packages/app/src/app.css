@@ -727,8 +727,6 @@
    */
   body.designing { --dz-w: 440px; }
   body.designing > .app, body.designing > .page { margin-right: var(--dz-w); }
-  body.designing.design-query-open { --dq-h: min(38vh, 360px); }
-  body.designing.design-query-open > .app, body.designing.design-query-open > .page { margin-bottom: var(--dq-h); }
   .designer {
     position: fixed; top: 48px; right: 0; bottom: 0; z-index: 25; width: var(--dz-w);
     display: flex; flex-direction: column; background: var(--wb-surface); border-left: 1px solid var(--wb-border); box-shadow: var(--wb-shadow-lg);
@@ -758,17 +756,6 @@
   .dz-props .cov i { display: block; height: 100%; background: var(--wb-accent); }
   .dz-props select { width: 100%; height: var(--wb-control-h-sm); font-size: var(--wb-text-xs); }
   .dz-props td.part { width: 92px; }
-  .design-query { position: fixed; left: 0; right: var(--dz-w); bottom: 0; z-index: 24; }
-  .design-query.open { height: var(--dq-h); background: var(--wb-surface); border-top: 1px solid var(--wb-border); box-shadow: var(--wb-shadow-lg); }
-  .design-query .q-tab { position: absolute; bottom: 100%; left: var(--wb-space-4); border-bottom: 0; border-radius: var(--wb-radius-sm) var(--wb-radius-sm) 0 0; }
-  .design-query:not(.open) .q-tab { bottom: 0; }
-  .design-query.open .q-tab { background: var(--wb-surface); }
-  .dq-body { height: 100%; overflow: auto; padding: var(--wb-space-3) var(--wb-space-4); display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: var(--wb-space-4); align-items: start; }
-  .dq-body pre.sq { margin: 0; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .dq-body .q-item + .q-item { margin-top: 0; }
-  .dq-body pre.sq.lines, .f-sparql pre.sq.lines { white-space: normal; }
-  .dq-body pre.sq.lines .ln, .f-sparql pre.sq.lines .ln { display: block; white-space: pre-wrap; padding: 0 var(--wb-space-1); margin: 0 calc(-1 * var(--wb-space-1)); border-radius: var(--wb-radius-xs); }
-  .dq-body pre.sq.lines .ln.hot, .f-sparql pre.sq.lines .ln.hot { background: var(--wb-accent-soft); }
   /* The view designer's focus nodes and path fields. */
   .dz-h { margin: 0; display: flex; align-items: baseline; gap: var(--wb-space-2); font: var(--wb-weight-medium) var(--wb-text-sm) var(--wb-sans); color: var(--wb-fg); }
   .dz-h .meta { text-transform: none; letter-spacing: 0; font-family: inherit; }
@@ -880,7 +867,6 @@
   @media (max-width: 760px) {
     body.designing { --dz-w: 100vw; }
     body.designing > .app, body.designing > .page { margin-right: 0; }
-    .design-query { right: 0; }
   }
 
   /* The Form page. Design mode marks the field whose settings are in the drawer. */
@@ -1470,3 +1456,21 @@ ul.tour-text li + li { margin-top: var(--wb-space-1); }
 .tour-acts .spacer { flex: 1; }
 .tour-skip, .tour-doc { font-size: var(--wb-text-xs); }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
+@layer wb.app {
+  .f-sparql pre.sq.lines { white-space: normal; }
+  .f-sparql pre.sq.lines .ln { display: block; white-space: pre-wrap; padding: 0 var(--wb-space-1); margin: 0 calc(-1 * var(--wb-space-1)); border-radius: var(--wb-radius-xs); }
+  .f-sparql pre.sq.lines .ln.hot { background: var(--wb-accent-soft); }
+}
+
+/* Inline SPARQL: a part's button and the popover of its queries (sparql-chip.ts). */
+@layer wb.app {
+  .sparql-btn { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1px solid color-mix(in oklab, var(--wb-accent) 45%, transparent); border-radius: 999px; background: color-mix(in oklab, var(--wb-accent) 10%, transparent); color: var(--wb-accent); font: 600 10px/1 var(--wb-mono); letter-spacing: .06em; cursor: pointer; flex: none; }
+  .sparql-btn:hover, .sparql-btn[aria-expanded="true"] { background: var(--wb-accent); color: var(--wb-on-accent); }
+  .sparql-pop { position: fixed; z-index: 60; overflow: auto; padding: var(--wb-space-3); background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius); box-shadow: var(--wb-shadow-lg); display: grid; gap: var(--wb-space-3); }
+  .sparql-pop .sp-head { display: flex; align-items: center; gap: var(--wb-space-2); margin-bottom: var(--wb-space-1); }
+  .sparql-pop .sp-head .spacer { flex: 1; }
+  .sparql-pop pre { margin: 0; overflow: auto; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); }
+  .sparql-pop .sp-args { margin-top: var(--wb-space-1); }
+  .sparql-pop .sp-args pre { white-space: pre-wrap; color: var(--wb-muted); }
+}

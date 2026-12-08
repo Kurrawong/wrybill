@@ -1,5 +1,6 @@
+import { noteCall, resetPart, sparqlButton } from './sparql-chip.ts';
 import {
-  ConceptSearch, MAPPING_PROPERTIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, exportView, prefixesFor, pickLiterals,
+  ConceptSearch, MAPPING_PROPERTIES, QUERIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, exportView, prefixesFor, pickLiterals,
   saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan, resourceQuery, DEFAULT_RESOURCE_DESIGN,
   type Quad, type RdfTerm, type ShownValue, type SiblingOrder, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
@@ -7,7 +8,7 @@ import { SQLIB, kindOf, runnerFor, sourceInfo } from './runner.ts';
 import { closeResourceDesigner, openResourceDesigner, resourceDesignerOpen, retargetResourceDesigner, type ResourceDesignContext } from './resource-designer.ts';
 import '@wrybill/canvas';
 import {
-  html, renderInbound, renderListResults, renderResourcePage, resourceHref, resourceTop,
+  html, unsafe, renderInbound, renderListResults, renderResourcePage, resourceHref, resourceTop,
   type ListColumn, type ListRow, type ListSort, type ResourceRow, type ResourceSection,
 } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
@@ -158,6 +159,7 @@ export function showList(el: HTMLElement, d: Dataset | undefined) {
       </header>
       <div class="list-tools">
         <input type="search" id="list-q" placeholder="Filter" aria-label="${`Filter ${names.many}`}" autocomplete="off" value="${listState.q}">
+        ${unsafe(sparqlButton('closure'))}
         ${d.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${d.design.open}" title="Design what this page fetches and shows"><svg class="i sm" aria-hidden="true"><use href="#i-design"/></svg> Design</button>`}
       </div>
       <div id="list-results"></div>
@@ -245,6 +247,10 @@ async function designedRead(endpoint: string, iri: string, query: string): Promi
  */
 function describe(endpoint: string, iri: string, query = resourceQuery(DEFAULT_RESOURCE_DESIGN)) {
   const key = `${endpoint} ${iri} ${query}`;
+  // Recorded on every read, cached or not, so the page's SPARQL button shows this resource's arguments.
+  resetPart('resource');
+  noteCall('resource', { text: query, params: { tables: [table('resource', [iri])] } });
+  if (resourceRunPlan(query).inbound) noteCall('resource', { name: 'wrybill-referrers', text: QUERIES['wrybill-referrers'], params: { tables: [table('resource', [iri])], limits: { 1: INBOUND_PAGE + 1 }, offsets: { 2: 0 } } });
   let p = described.get(key);
   if (!p) {
     p = designedRead(endpoint, iri, query);
@@ -374,6 +380,7 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
       inbound: withInbound ? inbound : undefined,
       inboundMore: more,
       design: src.design && { open: resourceDesignerOpen() },
+      sparql: 'resource',
     }));
 
     // The designer for the page's query, open beside it while the page redraws with each change.

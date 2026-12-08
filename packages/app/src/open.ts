@@ -1,5 +1,6 @@
 import { buildClassTree, buildTree, prefixesOf, sameItem, vocabOf, type Item, type Tree } from '@wrybill/core';
-import { html, type SafeHtml } from '@wrybill/render';
+import { html, unsafe, type SafeHtml } from '@wrybill/render';
+import { sparqlButton } from './sparql-chip.ts';
 import { ENDPOINTS, EXAMPLES, VOCAB_URLS, type Remote } from './examples.ts';
 import { forgetRecent, loadRecent, whenText, type Recent } from './recent.ts';
 
@@ -171,7 +172,7 @@ function detected(h: OpenHooks, items: OpenItem[]): SafeHtml {
   const current = h.current();
   return html`<div class="card detect-card" id="detected">
     <div class="detect-head">
-      <span class="eyebrow">Detected</span>
+      <span class="eyebrow">Detected</span>${unsafe(sparqlButton('discover', 'The SPARQL that found what the source holds'))}
       <div class="found"><span class="pill accent">${d.style === 'owl' ? 'OWL' : d.style === 'data' ? 'RDF' : 'SKOS'}</span><b>${d.label}</b><span class="meta">${d.note}</span></div>
       ${facts(d)}
       <span class="meta">${d.extra}</span>

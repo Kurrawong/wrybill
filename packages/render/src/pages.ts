@@ -151,6 +151,8 @@ export interface ResourceModel {
   inboundMore?: boolean;
   /** Draw the Design button; `open` while the designer is open. */
   design?: { open: boolean };
+  /** The part name of the page's SPARQL button (app sparql-chip.ts), or no button. */
+  sparql?: string;
 }
 
 export interface InboundRow { subject: ShownValue; key: string; title?: string }
@@ -169,11 +171,12 @@ export function renderInbound(rows: InboundRow[], label: string, more: boolean):
  * The row above a resource page: a link back to where it was opened from, a field to open another
  * IRI and, when `design` is given, the button that opens the designer for the page's query.
  */
-export function resourceTop(back: ResourceModel['back'], iri = '', design?: ResourceModel['design']): SafeHtml {
+export function resourceTop(back: ResourceModel['back'], iri = '', design?: ResourceModel['design'], sparql?: string): SafeHtml {
   return html`<div class="res-top">
     ${back ? html`<a class="link back" href="${back.href}" data-nav>Back to ${back.label}</a>` : html`<span></span>`}
     <div class="res-tools">
       <form class="res-go" data-goto><input type="url" name="iri" value="${iri}" placeholder="IRI" aria-label="IRI" autocomplete="off" spellcheck="false" required></form>
+      ${sparql && html`<button class="sparql-btn" type="button" data-sparql="${sparql}" title="The SPARQL that drew this">SPARQL</button>`}
       ${design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${String(design.open)}" title="Design what this page reads"><svg class="i sm" aria-hidden="true"><use href="#i-design"/></svg>Design</button>`}
     </div>
   </div>`;
@@ -184,7 +187,7 @@ const crumbs = (path: ShownValue[]) => path.map((v, i) => html`${i > 0 && html`<
 export function renderResourcePage(m: ResourceModel): SafeHtml {
   return html`
     <article class="doc concept">
-      ${resourceTop(m.back, m.id, m.design)}
+      ${resourceTop(m.back, m.id, m.design, m.sparql)}
       ${m.path.length > 0 && html`<div class="paths">
         <nav class="crumbs" aria-label="Broader concepts">${crumbs(m.path)}</nav>
         ${m.alsoPaths?.map(p => html`<nav class="crumbs" aria-label="Also under">${crumbs(p)}<span class="tag" title="Another broader concept">also</span></nav>`)}

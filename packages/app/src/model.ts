@@ -135,6 +135,7 @@ export function showModel(page: HTMLElement, h: ModelHooks) {
       <button class="btn sm" type="button" title="Actual size" @click=${() => { zoom = 1; showModel(page, h); }}>${Math.round(zoom * 100)}%</button>
       <button class="btn sm" type="button" title="Zoom in" @click=${() => { zoom = Math.min(2.5, zoom * 1.2); showModel(page, h); }}>+</button>
     </div>
+    <button class="sparql-btn" type="button" data-sparql="model" title="The SPARQL that drew this">SPARQL</button>
     <details class="menu export-menu">
       <summary class="btn" ?disabled=${!m}><svg class="i sm" aria-hidden="true"><use href="#i-download"/></svg> Export</summary>
       <div class="menu-pop right" role="menu">

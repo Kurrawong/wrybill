@@ -1,6 +1,7 @@
+import { sparqlButton } from './sparql-chip.ts';
 import { ConceptSearch, ancestorsOf, conceptParent, narrowerOf, type Tree } from '@wrybill/core';
 import { canvasPath, deployment } from './deployment.ts';
-import { html, resourceHref, type SafeHtml } from '@wrybill/render';
+import { html, unsafe, resourceHref, type SafeHtml } from '@wrybill/render';
 import type { Dataset } from './pages.ts';
 import { renderPanel } from './panel.ts';
 import { members } from './terms.ts';
@@ -199,6 +200,7 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
           <input type="search" placeholder="${`Jump to ${aOne}`}" aria-label="${`Jump to ${aOne}`}" autocomplete="off" spellcheck="false" data-jump>
           <ul class="jump-list" hidden></ul>
         </div>
+        ${unsafe(sparqlButton('closure'))}
         ${d.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${d.design.open}" title="Design what this page fetches and shows">${icon('design')} Design</button>`}
       </div>
       <div class="cols" role="group" aria-label="Hierarchy">

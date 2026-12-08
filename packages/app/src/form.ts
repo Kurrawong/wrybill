@@ -1,3 +1,4 @@
+import { noteCall, scoped } from './sparql-chip.ts';
 import {
   DROPDOWN_MAX, FIXED_MAX, SparqlError, XSD, anchored, checkTerm, inputAttrs, compact, designProblem, emptyForm, fieldId, formReadArgs, formReadQuery,
   formWriteArgs, formWriteQuery, literals, optionSearch, patternProblem, profileScheme, readFormDesign, readFormRecord, sameTerm, substitute, table,
@@ -225,7 +226,7 @@ function openRecord(record: string | undefined) {
 async function readRecord(record: string) {
   const s = st!, h = hooksNow!;
   try {
-    const rows = await runnerFor(h.source).selectText(formReadQuery(s.design), formReadArgs(record));
+    const rows = await scoped('form', runnerFor(h.source)).selectText(formReadQuery(s.design), formReadArgs(record));
     if (st !== s || s.record !== record) return;
     fillFrom(readFormRecord(s.design, rows));
   } catch (e) {
@@ -250,7 +251,7 @@ function fillFrom(rec: FormRecord) {
 async function loadRecords() {
   const s = st!, h = hooksNow!;
   try {
-    const rows = await runnerFor(h.source).select('wrybill-form-records', { tables: [table('form', [formIri(s.id)])], limits: { 1: 50 } });
+    const rows = await scoped('form', runnerFor(h.source)).select('wrybill-form-records', { tables: [table('form', [formIri(s.id)])], limits: { 1: 50 } });
     if (st !== s) return;
     s.records = rows.filter(r => r.s?.type === 'uri').map(r => ({ iri: r.s!.value, modified: r.modified?.value }));
     const m = await labelsFor(h.source, s.records.map(r => r.iri), h.lang);
@@ -323,7 +324,7 @@ async function save() {
   s.saving = true;
   s.status = undefined;
   redraw();
-  const runner = runnerFor(h.source);
+  const runner = scoped('form', runnerFor(h.source));
   try {
     await runner.updateText(formWriteQuery(s.design), formWriteArgs(s.design, args));
     const rec = readFormRecord(s.design, await runner.selectText(formReadQuery(s.design), formReadArgs(args.record)));
@@ -443,6 +444,8 @@ function draw(el: HTMLElement, h: FormHooks) {
   const s = st!;
   const d = s.design;
   const designing = designerOpen();
+  // The write query is listed under the form's SPARQL button before anything is saved.
+  try { noteCall('form', { text: formWriteQuery(d) }); } catch { /* a design the update cannot be written from */ }
   const why = cannotSave();
   const groups = [undefined, ...d.groups];
   const fieldsOf = (g?: FormGroup) => d.fields.filter(f => (f.group ?? undefined) === g?.id && (designing || !f.fixed));
@@ -456,6 +459,7 @@ function draw(el: HTMLElement, h: FormHooks) {
         <h1>${d.title || 'Untitled form'}</h1>
         ${s.dirty && !designing ? html`<span class="tag warn" title="Changes to the design are not saved">unsaved</span>` : nothing}
         <span class="spacer"></span>
+        <button class="sparql-btn" type="button" data-sparql="form" title="The SPARQL this form reads and writes with">SPARQL</button>
         ${designing ? html`<button class="btn" type="button" @click=${() => closeDesigner()}>Done</button>`
           : html`<button class="btn" type="button" @click=${() => openFormDesigner()}>Design</button>`}
       </div>

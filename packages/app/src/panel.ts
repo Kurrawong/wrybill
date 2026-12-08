@@ -1,3 +1,4 @@
+import { sparqlButton } from './sparql-chip.ts';
 import {
   MAPPING_PROPERTIES, NO_DOMAIN, ancestorsOf, compact, conceptParent, conceptsOf, narrowerOf, ontologyEntry, ontologyOf, otherStatements, triplesAbout,
   turtleFor, valuesOf, type Concept, type Entry, type Quad, type RdfTerm, type Tree, type ViewResult, type Vocab,
@@ -106,7 +107,7 @@ function head(h: Head): string {
     (paths.length ? paths.map((p, i) => crumbs(p, i > 0)).join('') : `<div class="eyebrow">${esc(h.eyebrow)}</div>`) +
     `<h2 class="${[h.unlabelled ? 'iri' : '', h.deprecated ? 'deprecated' : ''].filter(Boolean).join(' ')}"><span class="dot"></span><span class="name">${esc(h.label)}</span>${(h.tags ?? []).join('')}</h2>` +
     `<div class="iri"><span>${esc(id)}</span><button class="btn icon ghost sm" data-copy="${esc(id)}" title="Copy IRI" aria-label="Copy IRI">${icon('copy')}</button></div>` +
-    `<div class="panel-actions">${h.actions.map(([href, ic, text]) => `<a class="btn sm" href="${esc(href)}" data-nav>${icon(ic)} ${esc(text)}</a>`).join('')}${lang}</div>` +
+    `<div class="panel-actions">${h.actions.map(([href, ic, text]) => `<a class="btn sm" href="${esc(href)}" data-nav>${icon(ic)} ${esc(text)}</a>`).join('')}${lang}${sparqlButton('closure')}</div>` +
     search +
     `</div>`;
 }

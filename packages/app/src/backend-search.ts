@@ -1,6 +1,7 @@
+import { resetPart, scoped, sparqlButton } from './sparql-chip.ts';
 import { SparqlError, table, type Binding, type Row } from '@wrybill/core';
 import { runnerFor, sourceInfo } from './runner.ts';
-import { html, resourceHref, type SafeHtml } from '@wrybill/render';
+import { html, unsafe, resourceHref, type SafeHtml } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
 import { attachSearchDesigner, designName, designTexts, searchDesignerOpen, toggleSearchDesigner, type SearchDesignHooks, type SearchDesignerEnv } from './search-designer.ts';
 
@@ -75,7 +76,8 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
   inflight?.abort();
   if (!q.trim()) { bar.innerHTML = facets.innerHTML = results.innerHTML = ''; return; }
   const ctl = inflight = new AbortController();
-  const runner = runnerFor(ctx.endpoint!);
+  resetPart('search');
+  const runner = scoped('search', runnerFor(ctx.endpoint!));
   const qArg = { vars: ['q'], rows: [{ q: lit(q.trim()) }] };
   const inArg = table('in', state.scheme ? [state.scheme] : []);
   // No selected scheme leaves ?in as UNDEF, which matches every scheme.
@@ -161,6 +163,7 @@ export function showBackendSearch(el: HTMLElement, ctx: BackendSearchContext, q:
           <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
           <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts in the source" value="${q}" autocomplete="off" spellcheck="false">
           ${(() => { const info = sourceInfo(ctx.endpoint, ctx.sourceName); return html`<span class="in" title="${info.detail}">${info.via} · ${info.name}</span>`; })()}
+          ${unsafe(sparqlButton('search'))}
           ${ctx.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${String(searchDesignerOpen())}" title="Design how the source matches and ranks">
             <svg class="i" aria-hidden="true"><use href="#i-design"/></svg>Design</button>`}
         </div>

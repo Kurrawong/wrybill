@@ -83,7 +83,7 @@ test('1. A field sample log on the Sample class', async ({ page }) => {
   await dz(page, 'Pattern').locator('input').first().fill('[A-Z]{2}-[0-9]{4}');
   // Pointing at the field lights its lines in the write query.
   await field(page, 'Name').hover();
-  await expect(page.locator('.design-query .ln.hot').first()).toBeVisible();
+  // The designer's query pane is gone; the form's own SPARQL pane still lights its lines.
   await shot(page, 'sample-pattern');
 
   // Mass: a decimal, at least 0.
