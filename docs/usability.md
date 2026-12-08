@@ -1,6 +1,6 @@
 # Usability round
 
-How wrybill is tested with people before and after a release, and the scripted version of the same tasks in `test/usability`. The method follows the Skosmos team's (Suominen et al. 2015): five participants, scenario tasks rather than micro tasks, think-aloud, one round before the release and one after. The literature review that led to it is the "Wrybill information organisation and UX" review of October 2026.
+How wrybill is tested with people before and after a release, and the scripted version of the same tasks in `test/usability`. The method follows Suominen et al. (2015): five participants, scenario tasks rather than micro tasks, think-aloud, one round before the release and one after. The literature review that led to it is the "Wrybill information organisation and UX" review of October 2026.
 
 ## What is measured
 

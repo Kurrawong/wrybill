@@ -1,6 +1,6 @@
 # Design system
 
-wrybill's look comes from one small package, `@wrybill/style`: design tokens, element defaults and a handful of named components. It is plain CSS with no build step and no framework. The app, the `<wrybill-canvas>` component, the list and resource pages, and the static SVG all use it. `/styles` in the app shows every token and component in the light and dark themes.
+wrybill's look comes from one small package, `@wrybill/style`: design tokens, element defaults and a handful of named components. It is plain CSS. The app, the `<wrybill-canvas>` component, the list and resource pages, and the static SVG all use it. `/styles` in the app shows every token and component in the light and dark themes.
 
 ## Tokens
 

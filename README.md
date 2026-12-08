@@ -1,11 +1,21 @@
 # wrybill
 
-wrybill draws a SKOS concept scheme as nested or tree-shaped cards instead of a force-directed graph. It reads Turtle and shows the scheme as an interactive canvas in the browser, or writes it to a static SVG file from the command line.
+wrybill is a first-principles library for rendering and editing RDF on the web. It is a set of TypeScript packages and a web app built from them. The app reads Turtle in the page, a SPARQL endpoint or a sqlib server, and shows:
+
+- SKOS concept schemes as nested or tree-shaped cards on a canvas, as columns in Browse, and as lists
+- OWL ontologies as documents, and the classes in a source as a model diagram
+- a page for any resource
+- search over the source, over SPARQL, and over Jena-Lucene text indexes with facets
+- forms that write RDF, and designers for views, search cards and forms
+- a builder for Jena-Lucene index definitions
+
+Every query is fixed SPARQL text with parameters, called by name, in the [sqlib](https://github.com/recalcitrantsupplant/sqlib) model. The command-line tool writes a scheme to a static SVG or a Markdown outline.
 
 ## Requirements
 
 - Node.js 26 or later. The version is pinned in `.nvmrc`, so `nvm use` selects it.
 - pnpm 10
+- A [sqlib](https://github.com/recalcitrantsupplant/sqlib) checkout beside this one, at `../sqlib`, built with `pnpm --filter @sparql-query-lib/runtime --filter @sparql-query-lib/runtime-oxigraph build`. `pnpm-workspace.yaml` links the two runtime packages to it until they are on the npm registry.
 
 ## Run the app
 
@@ -154,8 +164,13 @@ The repository is a pnpm workspace:
 | `packages/canvas` | The `<wrybill-canvas>` web component. |
 | `packages/style` | Design tokens and shared CSS. [docs/design.md](docs/design.md) describes them. |
 | `packages/cli` | The command-line tool. |
+| `packages/compare` | Views that compare observations across dimensions, such as benchmark timings. [docs/compare.md](docs/compare.md) describes them. |
 | `packages/app` | The web app. |
 
 Packages import each other's TypeScript source, so only the CLI and the app have a build step.
 
 [docs/architecture.md](docs/architecture.md) records the decisions on where data comes from and how queries run, and which parts of that design are built.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
