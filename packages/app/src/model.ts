@@ -200,7 +200,26 @@ export function showModel(page: HTMLElement, h: ModelHooks) {
     draw(html`<div class="model-canvas" style=${`--zoom:${zoom}`}><div class="model-svg-wrap" style=${`width:${lay.width * zoom}px;height:${lay.height * zoom}px`}>${unsafeHTML(svg)}</div></div>${panel(m)}`, m);
     const wrap = el.querySelector<HTMLElement>('.model-svg-wrap')!;
     const pick = (t: EventTarget | null) => (t as Element | null)?.closest?.('.m-cls')?.getAttribute('data-iri') ?? undefined;
-    wrap.onclick = e => { const iri = pick(e.target); setParam('class', iri === selected ? undefined : iri); };
+    const area = el.querySelector<HTMLElement>('.model-canvas')!;
+    let dragged = false;
+    area.onpointerdown = e => {
+      if (e.button !== 0) return;
+      const start = { x: e.clientX, y: e.clientY, left: area.scrollLeft, top: area.scrollTop };
+      dragged = false;
+      const move = (ev: PointerEvent) => {
+        const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+        if (!dragged && Math.hypot(dx, dy) < 4) return;
+        if (!dragged) { dragged = true; area.setPointerCapture(e.pointerId); area.classList.add('panning'); }
+        area.scrollLeft = start.left - dx;
+        area.scrollTop = start.top - dy;
+      };
+      const up = () => { area.classList.remove('panning'); area.removeEventListener('pointermove', move); area.removeEventListener('pointerup', up); area.removeEventListener('pointercancel', up); };
+      area.addEventListener('pointermove', move);
+      area.addEventListener('pointerup', up);
+      area.addEventListener('pointercancel', up);
+    };
+    // A drag pans the diagram and does not choose the class it started on.
+    wrap.onclick = e => { if (dragged) { dragged = false; return; } const iri = pick(e.target); setParam('class', iri === selected ? undefined : iri); };
     wrap.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { const iri = pick(e.target); if (iri) { e.preventDefault(); setParam('class', iri); } } };
     el.querySelectorAll<HTMLButtonElement>('[data-export]').forEach(b => b.onclick = () => {
       const stem = (ontology ? m.label(ontology) : 'model').toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'model';
