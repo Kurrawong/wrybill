@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-color-mode="light" data-light-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primer specimen</title>
+  <!-- GitHub Primer: @primer/css on plain HTML, with no React. Primer React draws the same look. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/primitives@10.4.0/dist/css/base/size/size.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/primitives@10.4.0/dist/css/functional/size/size.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/primitives@10.4.0/dist/css/base/typography/typography.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/primitives@10.4.0/dist/css/functional/typography/typography.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/primitives@10.4.0/dist/css/functional/themes/light.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@primer/css@21.5.1/dist/primer.css">
+  <style>
+    .spec { padding: 20px; display: flex; flex-direction: column; gap: 22px; }
+    .spec h2 { margin: 0 0 8px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .menu-hold { height: 260px; }
+    .menu-hold .dropdown-menu { width: 220px; }
+    .form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; max-width: 520px; }
+    .form .wide { grid-column: 1 / -1; }
+    .props { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; }
+    .props dd { margin: 0; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  </style>
+</head>
+<body>
+<div class="spec">
+  <section>
+    <h2 class="f6 color-fg-muted text-normal">Toolbar</h2>
+    <div class="row Box p-2 color-bg-subtle">
+      <div class="BtnGroup">
+        <button class="BtnGroup-item btn btn-sm selected" aria-selected="true">Nested</button>
+        <button class="BtnGroup-item btn btn-sm">Compact</button>
+        <button class="BtnGroup-item btn btn-sm">Layered</button>
+      </div>
+      <div class="form-checkbox my-0"><label><input type="checkbox" checked> Related</label></div>
+      <input class="form-control input-sm" type="search" placeholder="Filter" style="width: 200px">
+      <span style="flex: 1"></span>
+      <button class="btn btn-sm">Export <span class="dropdown-caret"></span></button>
+      <button class="btn-octicon" aria-label="Panel"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M0 2.75C0 1.78.78 1 1.75 1h12.5c.97 0 1.75.78 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25zm1.75-.25a.25.25 0 0 0-.25.25v10.5c0 .14.11.25.25.25H10v-11zm9.75 0v11h2.75a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25z"/></svg></button>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="f6 color-fg-muted text-normal">Buttons</h2>
+    <div class="row">
+      <button class="btn btn-primary">Read</button>
+      <button class="btn">Cancel</button>
+      <button class="btn btn-invisible">Show more</button>
+      <button class="btn" disabled>Disabled</button>
+      <button class="btn btn-sm">Small</button>
+      <a class="Link" href="#">Open page</a>
+    </div>
+  </section>
+
+  <section class="menu-hold">
+    <h2 class="f6 color-fg-muted text-normal">Menu</h2>
+    <details class="dropdown details-reset details-overlay d-inline-block" open>
+      <summary class="btn" aria-haspopup="true">Canvas <div class="dropdown-caret"></div></summary>
+      <ul class="dropdown-menu dropdown-menu-se">
+        <li class="dropdown-header">Order</li>
+        <li><a class="dropdown-item" href="#">✓ Notation</a></li>
+        <li><a class="dropdown-item" href="#">Label</a></li>
+        <li class="dropdown-divider" role="separator"></li>
+        <li><a class="dropdown-item" href="#">Expand all</a></li>
+        <li><a class="dropdown-item" href="#">Collapse all</a></li>
+        <li class="dropdown-divider" role="separator"></li>
+        <li><a class="dropdown-item" href="#">Copy link</a></li>
+      </ul>
+    </details>
+  </section>
+
+  <section>
+    <h2 class="f6 color-fg-muted text-normal">Form</h2>
+    <div class="form">
+      <div class="form-group"><div class="form-group-header"><label for="lbl">Label</label></div>
+        <div class="form-group-body"><input id="lbl" class="form-control input-block" value="Granite"></div></div>
+      <div class="form-group"><div class="form-group-header"><label for="br">Broader</label></div>
+        <div class="form-group-body"><select id="br" class="form-select input-block"><option>Igneous rock</option><option>Plutonic rock</option></select></div></div>
+      <div class="form-group wide"><div class="form-group-header"><label for="def">Definition</label></div>
+        <div class="form-group-body"><textarea id="def" class="form-control input-block" rows="3" style="min-height: 0; height: auto">Coarse-grained plutonic rock of quartz and feldspar.</textarea></div></div>
+      <div class="form-checkbox wide mt-0"><label><input type="checkbox"> Top concept</label></div>
+      <div class="row wide"><button class="btn btn-primary">Save</button><button class="btn">Cancel</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="f6 color-fg-muted text-normal">Chips and counts</h2>
+    <div class="row">
+      <span class="Label"><span class="dot" style="background: #bc4c00"></span>Igneous rock</span>
+      <span class="Label"><span class="dot" style="background: #1a7f37"></span>Plutonic rock</span>
+      <span class="Label Label--accent">type: Concept ×</span>
+      <span class="Counter">49</span>
+      <span class="Counter Counter--primary">3</span>
+      <span class="Label Label--secondary text-mono">@en</span>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="f6 color-fg-muted text-normal">Card</h2>
+    <div class="Box">
+      <div class="Box-header">
+        <h3 class="Box-title">Igneous rock</h3>
+        <div class="f6 color-fg-muted text-mono">https://example.org/def/rock-types/igneous</div>
+      </div>
+      <div class="Box-body">
+        <dl class="props">
+          <dt class="f6 color-fg-muted text-normal">preferred label</dt><dd>Igneous rock <span class="Label Label--secondary text-mono">@en</span></dd>
+          <dt class="f6 color-fg-muted text-normal">in scheme</dt><dd><a class="Link" href="#">Rock types</a></dd>
+          <dt class="f6 color-fg-muted text-normal">narrower</dt><dd class="row"><span class="Label">Plutonic rock</span><span class="Label">Volcanic rock</span></dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="f6 color-fg-muted text-normal">Tabs</h2>
+    <nav class="UnderlineNav"><div class="UnderlineNav-body" role="tablist">
+      <a class="UnderlineNav-item" href="#" aria-current="page">Canvas</a>
+      <a class="UnderlineNav-item" href="#">Browse</a>
+      <a class="UnderlineNav-item" href="#">List</a>
+    </div></nav>
+  </section>
+</div>
+</body>
+</html>

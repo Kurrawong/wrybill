@@ -67,7 +67,7 @@ These run as text. With a sqlib server they go to its `POST /sparql` with their 
 
 ### Designed queries
 
-Three pages have a designer: the scheme pages (Canvas, Browse and List share one view query), the resource page and the SPARQL search. A designer is a drawer of controls beside the page, with the SPARQL the controls generate in a pane below it. The page redraws as the controls change. The SPARQL is read only: the controls are the only way to change it.
+Three pages have a designer: the scheme pages (Canvas, Stepped and List share one view query), the resource page and the SPARQL search. A designer is a drawer of controls beside the page, with the SPARQL the controls generate in a pane below it. The page redraws as the controls change. The SPARQL is read only: the controls are the only way to change it.
 
 A designed query starts with one comment line, `# wrybill-design: {...}`, holding the settings it was written from. [packages/core/src/design.ts](../packages/core/src/design.ts) reads and writes that line. The settings are the source and the rest of the text is generated from them, by `buildViewQuery`, `resourceQuery` and `searchQueries`. A query is pristine when generating from its settings gives its text again. Only a pristine query opens in a designer. A query changed by hand, in a sqlib library for example, still runs, and the designer marks it "edited outside wrybill" and starts from the default rather than overwrite it. The line is a comment, so the query runs unchanged as a stored sqlib query.
 

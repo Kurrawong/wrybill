@@ -1,0 +1,24 @@
+/* Font variants for wrybill.html and wrybill-shadcn.html, chosen with ?f=<name>.
+   geist         Geist and Geist Mono, shadcn's typefaces, in place of IBM Plex; same font roles.
+   roles         IBM Plex kept; headings, field labels and the textarea in sans, as in shadcn-tokens.css.
+   geist-roles   both.
+   geist-labels  the suggestion: Geist and Geist Mono, headings, labels and the card title in sans, no
+                 serif face, and textareas kept in mono because most of the app's hold Turtle, SPARQL
+                 or IRIs. */
+
+html[data-font^="geist"] {
+  --wb-sans: "Geist", system-ui, sans-serif;
+  --wb-mono: "Geist Mono", ui-monospace, monospace;
+  --wb-serif: var(--wb-sans);
+}
+html[data-font^="geist"] body { font-family: var(--wb-sans); }
+
+html:is([data-font$="roles"], [data-font="geist-labels"]) .eyebrow,
+html:is([data-font$="roles"], [data-font="geist-labels"]) .field-stack > span {
+  font: 500 var(--wb-text-sm) var(--wb-sans); letter-spacing: 0; color: var(--wb-fg);
+}
+html:is([data-font$="roles"], [data-font="geist-labels"]) details > summary { font-family: var(--wb-sans); }
+html:is([data-font$="roles"], [data-font="geist-labels"]) .card .serif { font-family: var(--wb-sans); }
+
+html[data-font$="roles"] textarea { font: var(--wb-text-sm) / 1.5 var(--wb-sans); }
+html[data-font="geist-labels"] textarea { font: var(--wb-text-sm) / 1.6 var(--wb-mono); }

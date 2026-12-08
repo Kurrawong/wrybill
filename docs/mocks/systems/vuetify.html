@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vuetify specimen</title>
+  <!-- Vuetify 3 with Vue 3, both from the CDN, rendering the components themselves. The menu is the
+       list a v-menu shows, drawn in place so it stays open. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.css">
+  <style>
+    .spec { padding: 20px; display: flex; flex-direction: column; gap: 22px; }
+    h2 { font: 500 12px Roboto; letter-spacing: .4px; color: rgba(0,0,0,.6); margin: 0 0 8px; text-transform: uppercase; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; max-width: 520px; }
+    .form .wide { grid-column: 1 / -1; }
+    .iri { font: 12px 'Roboto Mono'; }
+    dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; font-size: 14px; }
+    dt { color: rgba(0,0,0,.6); font-size: 12px; }
+    dd { margin: 0; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <v-app>
+    <div class="spec">
+      <section>
+        <h2>Toolbar</h2>
+        <v-sheet border rounded class="row pa-2">
+          <v-btn-toggle v-model="layout" mandatory variant="outlined" divided density="compact" color="primary">
+            <v-btn value="nested">Nested</v-btn>
+            <v-btn value="compact">Compact</v-btn>
+            <v-btn value="layered">Layered</v-btn>
+          </v-btn-toggle>
+          <v-checkbox v-model="related" label="Related" hide-details density="compact" color="primary"></v-checkbox>
+          <v-text-field placeholder="Filter" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details style="max-width: 200px"></v-text-field>
+          <v-spacer></v-spacer>
+          <v-btn variant="outlined" append-icon="mdi-chevron-down">Export</v-btn>
+          <v-btn icon="mdi-dock-right" variant="text" size="small"></v-btn>
+        </v-sheet>
+      </section>
+
+      <section>
+        <h2>Buttons</h2>
+        <div class="row">
+          <v-btn color="primary">Read</v-btn>
+          <v-btn variant="outlined">Cancel</v-btn>
+          <v-btn variant="text">Show more</v-btn>
+          <v-btn color="primary" disabled>Disabled</v-btn>
+          <v-btn size="small" variant="tonal">Small</v-btn>
+        </div>
+      </section>
+
+      <section>
+        <h2>Menu</h2>
+        <v-btn variant="outlined" append-icon="mdi-chevron-down" class="mb-1">Canvas</v-btn>
+        <v-card elevation="8" width="240">
+          <v-list density="compact">
+            <v-list-subheader>Order</v-list-subheader>
+            <v-list-item title="Notation" active color="primary"></v-list-item>
+            <v-list-item title="Label"></v-list-item>
+            <v-divider></v-divider>
+            <v-list-item title="Expand all"></v-list-item>
+            <v-list-item title="Collapse all"></v-list-item>
+            <v-divider></v-divider>
+            <v-list-item title="Copy link"></v-list-item>
+          </v-list>
+        </v-card>
+      </section>
+
+      <section>
+        <h2>Form</h2>
+        <div class="form">
+          <v-text-field label="Label" model-value="Granite" variant="outlined" density="comfortable"></v-text-field>
+          <v-select label="Broader" :items="['Igneous rock', 'Plutonic rock']" model-value="Igneous rock" variant="outlined" density="comfortable"></v-select>
+          <v-textarea class="wide" label="Definition" rows="3" variant="outlined" model-value="Coarse-grained plutonic rock of quartz and feldspar."></v-textarea>
+          <v-checkbox class="wide" label="Top concept" hide-details density="compact"></v-checkbox>
+          <div class="row wide"><v-btn color="primary">Save</v-btn><v-btn variant="text">Cancel</v-btn></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Chips and counts</h2>
+        <div class="row">
+          <v-chip prepend-icon="mdi-circle-small" color="deep-orange">Igneous rock</v-chip>
+          <v-chip prepend-icon="mdi-circle-small" color="green">Plutonic rock</v-chip>
+          <v-chip closable>type: Concept</v-chip>
+          <v-badge content="49" inline color="grey-lighten-1"></v-badge>
+          <v-badge content="3" inline color="primary"></v-badge>
+          <v-chip size="x-small" label variant="outlined">@en</v-chip>
+        </div>
+      </section>
+
+      <section>
+        <h2>Card</h2>
+        <v-card>
+          <v-card-item>
+            <v-card-title>Igneous rock</v-card-title>
+            <v-card-subtitle class="iri">https://example.org/def/rock-types/igneous</v-card-subtitle>
+          </v-card-item>
+          <v-card-text>
+            <dl>
+              <dt>preferred label</dt><dd>Igneous rock <v-chip size="x-small" label variant="outlined">@en</v-chip></dd>
+              <dt>in scheme</dt><dd><a href="#">Rock types</a></dd>
+              <dt>narrower</dt><dd class="row"><v-chip size="small">Plutonic rock</v-chip><v-chip size="small">Volcanic rock</v-chip></dd>
+            </dl>
+          </v-card-text>
+        </v-card>
+      </section>
+
+      <section>
+        <h2>Tabs</h2>
+        <v-tabs v-model="tab" color="primary">
+          <v-tab value="canvas">Canvas</v-tab><v-tab value="browse">Browse</v-tab><v-tab value="list">List</v-tab>
+        </v-tabs>
+      </section>
+    </div>
+  </v-app>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.js"></script>
+<script>
+  const app = Vue.createApp({ data: () => ({ layout: 'nested', related: true, tab: 'canvas' }) });
+  app.use(Vuetify.createVuetify());
+  app.mount('#app');
+</script>
+</body>
+</html>

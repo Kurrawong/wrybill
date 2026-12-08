@@ -1,0 +1,39 @@
+/* Colour variants for wrybill-shadcn.html, chosen with ?v=<name>. Each sets a grey scale (the
+   neutrals) and the colour for the primary button, links, focus and selected states. With no ?v the
+   page keeps shadcn-tokens.css: zinc greys, near-black primary, wrybill's blue for links. */
+
+/* Grey scales, from Tailwind's slate and stone. */
+html[data-variant="slate-sky"] {
+  --wb-bg: #f1f5f9; --wb-canvas: #f8fafc; --wb-surface-hover: #f1f5f9;
+  --wb-fg: #020617; --wb-muted: #64748b;
+  --wb-border: #e2e8f0; --wb-border-strong: #e2e8f0; --wb-edge: #cbd5e1;
+}
+html[data-variant="stone-teal"] {
+  --wb-bg: #f5f5f4; --wb-canvas: #fafaf9; --wb-surface-hover: #f5f5f4;
+  --wb-fg: #0c0a09; --wb-muted: #78716c;
+  --wb-border: #e7e5e4; --wb-border-strong: #e7e5e4; --wb-edge: #d6d3d1;
+}
+
+/* wrybill's own blue on the primary button as well as links. */
+html[data-variant="indigo"] {
+  --demo-primary: #3347c9; --demo-primary-hover: #2737a8; --demo-on-primary: #fff;
+}
+/* A brighter blue throughout. */
+html[data-variant="blue"] {
+  --wb-accent: #2563eb; --wb-accent-hover: #1d4ed8; --wb-accent-soft: #eff6ff;
+  --demo-primary: #2563eb; --demo-primary-hover: #1d4ed8; --demo-on-primary: #fff;
+}
+/* Blue-grey greys, dark slate primary, sky-blue links. */
+html[data-variant="slate-sky"] {
+  --wb-accent: #0369a1; --wb-accent-hover: #075985; --wb-accent-soft: #e0f2fe;
+  --demo-primary: #0f172a; --demo-primary-hover: #1e293b; --demo-on-primary: #f8fafc;
+}
+/* Warm greys with teal. */
+html[data-variant="stone-teal"] {
+  --wb-accent: #0f766e; --wb-accent-hover: #115e59; --wb-accent-soft: #ccfbf1;
+  --demo-primary: #0f766e; --demo-primary-hover: #115e59; --demo-on-primary: #fff;
+}
+html[data-variant="violet"] {
+  --wb-accent: #6d28d9; --wb-accent-hover: #5b21b6; --wb-accent-soft: #ede9fe;
+  --demo-primary: #6d28d9; --demo-primary-hover: #5b21b6; --demo-on-primary: #fff;
+}

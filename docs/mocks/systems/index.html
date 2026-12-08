@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design systems side by side</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #e9e9ec; color: #18181b; }
+    header { display: flex; align-items: baseline; gap: 16px; padding: 12px 16px; }
+    header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+    header label { font-size: 13px; color: #52525b; }
+    .grid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 12px; padding: 0 12px 24px; }
+    figure { margin: 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+    figcaption { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #e4e4e7; }
+    figcaption b { font-weight: 600; }
+    figcaption span { color: #71717a; font-size: 12px; }
+    figcaption .css { margin-left: auto; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #f4f4f5; color: #52525b; }
+    iframe { display: block; width: 100%; height: 1150px; border: 0; }
+    @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Design systems side by side</h1>
+  <label>Columns <select id="cols"><option>1</option><option>2</option><option selected>3</option></select></label>
+</header>
+<div class="grid" id="grid">
+  <figure><figcaption><b>wrybill</b><span>lit-html, own CSS</span><span class="css">CSS only</span></figcaption><iframe src="wrybill.html" title="wrybill"></iframe></figure>
+  <figure><figcaption><b>wrybill + shadcn tokens</b><span>same markup, shadcn-tokens.css</span><span class="css">CSS only</span></figcaption><iframe src="wrybill-shadcn.html" title="wrybill with shadcn tokens"></iframe></figure>
+  <figure><figcaption><b>shadcn/ui</b><span>React default</span><span class="css" title="Tailwind class strings; React and Radix add behaviour">Tailwind classes</span></figcaption><iframe src="shadcn.html" title="shadcn/ui"></iframe></figure>
+  <figure><figcaption><b>Material 3</b><span>Angular Material</span><span class="css" title="Drawn with Material Web, Google's framework-free custom elements">Web components</span></figcaption><iframe src="material.html" title="Material 3"></iframe></figure>
+  <figure><figcaption><b>Vuetify</b><span>Vue default</span><span class="css" title="Vue renders the markup; the CSS assumes Vuetify's DOM">Needs Vue</span></figcaption><iframe src="vuetify.html" title="Vuetify"></iframe></figure>
+  <figure><figcaption><b>Carbon</b><span>IBM; React, Angular, Vue, web components</span><span class="css">CSS only</span></figcaption><iframe src="carbon.html" title="Carbon"></iframe></figure>
+  <figure><figcaption><b>Primer</b><span>GitHub; React</span><span class="css">CSS only</span></figcaption><iframe src="primer.html" title="Primer"></iframe></figure>
+</div>
+<script>
+  const grid = document.getElementById('grid');
+  const cols = document.getElementById('cols');
+  cols.onchange = () => grid.style.setProperty('--cols', cols.value);
+  // Same origin: size each frame to its page once it has drawn, so nothing scrolls inside a frame.
+  for (const f of document.querySelectorAll('iframe')) {
+    f.addEventListener('load', () => {
+      const fit = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + 'px'; } catch {} };
+      fit(); setTimeout(fit, 800); setTimeout(fit, 2500);
+    });
+  }
+</script>
+</body>
+</html>

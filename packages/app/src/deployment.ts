@@ -35,7 +35,7 @@
  *   shows only when the sqlib server has that library. `pages` maps an app path to an HTML file,
  *   relative to the file, drawn as that page; `/` is the home page. `sqlibUi` is the path of sqlib's
  *   own web UI, which each query page links to. `browseNote`, `{ text, title }`, is a tag beside the
- *   Columns / Canvas switch on Browse and the canvas, its title the tag's tooltip. `libraries` lists the sqlib
+ *   start of the Stepped bar and the canvas toolbar, its title the tag's tooltip. `libraries` lists the sqlib
  *   libraries, by slug or as `{ slug, label }`, that `/queries` lists and runs. `tools` adds a page for a library whose
  *   tools edit something: its `path`, `title`, `library`, the tool forms in `groups`, the tool
  *   whose rows are the checks (`check`), the tool that exports the result as Turtle (`export`,
@@ -100,7 +100,7 @@ export interface Site {
   tools: ToolPage[];
   /** sqlib's own web UI, as a path or URL; each query page links to its query there. */
   sqlibUi?: string;
-  /** A tag beside the Columns / Canvas switch, such as "For context", with its tooltip. */
+  /** A tag at the start of the Stepped bar and the canvas toolbar, such as "For context", with its tooltip. */
   browseNote?: { text: string; title?: string };
 }
 

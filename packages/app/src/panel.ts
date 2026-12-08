@@ -180,7 +180,7 @@ function renderEntryPanel(el: HTMLElement, vocab: Vocab, tree: Tree, entry: Entr
     [resourceHref(entry.iri), 'open', 'Page'],
     [`/ontology#${anchor(entry.iri)}`, 'doc', 'Document'],
   ];
-  if (tree.nodes.has(entry.iri)) actions.push(opts.where === 'browse' ? [canvasHref(entry.iri), 'grid', 'Canvas'] : [browseHref(entry.iri), 'cols', 'Browse here']);
+  if (tree.nodes.has(entry.iri)) actions.push(opts.where === 'browse' ? [canvasHref(entry.iri), 'grid', 'Canvas'] : [browseHref(entry.iri), 'cols', 'Stepped']);
   const other = otherStatements(vocab, entry.iri, ENTRY_COVERED);
   const chips = (ids: string[]) => `<div class="chips">${ids.map(i => `<button class="chip" data-go="${esc(i)}" title="${esc(i)}">${esc(tree.nodes.get(i)!.label)}</button>`).join('')}</div>`;
   el.innerHTML =
@@ -343,7 +343,7 @@ function drawPanel(el: HTMLElement, vocab: Vocab, tree: Tree, id: string, view?:
   const actions: [string, string, string][] = n.scheme
     ? [['/list', 'open', 'List'], ['/search', 'search', 'Search']]
     : n.collection ? []
-    : [[resourceHref(id), 'open', 'Page'], opts.where === 'browse' ? [canvasHref(id), 'grid', 'Canvas'] : [browseHref(id), 'cols', 'Browse here']];
+    : [[resourceHref(id), 'open', 'Page'], opts.where === 'browse' ? [canvasHref(id), 'grid', 'Canvas'] : [browseHref(id), 'cols', 'Stepped']];
   const eyebrow = n.scheme ? term(owl ? OWL + 'Ontology' : vocab.instancesOf ? 'http://www.w3.org/2000/01/rdf-schema#Class' : SKOS + 'ConceptScheme')
     : n.collection ? term(SKOS + (n.collection.ordered ? 'OrderedCollection' : 'Collection'))
     : n.concept!.group ? 'Group'

@@ -146,16 +146,7 @@ function jumpList(t: Tree, q: string): SafeHtml {
   })}`;
 }
 
-/**
- * Columns or Canvas: the same scheme as columns to drill into, or as a canvas of cards. The
- * other view opens at the same concept; main.ts follows data-view-go.
- */
-export const viewSwitch = (shown: 'columns' | 'canvas', other: string) => html`<div class="seg view-switch" role="group" aria-label="View">
-  <button type="button" aria-pressed="${String(shown === 'columns')}"${shown !== 'columns' && html` data-view-go="${other}"`} title="Columns to drill into">Columns</button>
-  <button type="button" aria-pressed="${String(shown === 'canvas')}"${shown !== 'canvas' && html` data-view-go="${other}"`} title="The scheme as a canvas of cards">Canvas</button>
-</div>${browseNote()}`;
-
-/** The site's note beside the switch (deployment.ts site.browseNote), on Browse and the canvas. */
+/** The site's note at the start of the Stepped bar and the canvas toolbar (deployment.ts site.browseNote). */
 export const browseNote = () => {
   const n = deployment()?.site?.browseNote;
   return n ? html`<span class="tag view-note" title="${n.title ?? ''}">${n.text}</span>` : '';
@@ -193,7 +184,7 @@ export function showBrowse(el: HTMLElement, d: Dataset | undefined, at: string |
   el.innerHTML = String(html`
     <div class="${d.density === 'comfortable' ? 'browse comfortable' : 'browse'}">
       <div class="b-bar">
-        ${viewSwitch('columns', canvasHref(current))}
+        ${browseNote()}
         ${schemeMenu && html`<select class="b-scheme" aria-label="Scheme" data-scheme>${choice!.schemes.map(s => html`<option value="${s.iri}"${s.iri === choice!.current && html` selected`}>${s.label}</option>`)}</select>`}
         <nav class="crumbs" aria-label="Path">${path.map((p, i) => {
           if (i === 0 && schemeMenu) return '';

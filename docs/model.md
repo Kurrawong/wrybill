@@ -51,17 +51,17 @@ The top concepts are the declared ones plus any member that has no broader conce
 
 ## Choosing one broader concept
 
-wrybill runs a breadth-first search from the top concepts. Siblings are visited in the chosen order: by notation when both have one and else by label, or by label alone. The order is one setting, chosen in Canvas, Browse or List, and remembered per scheme in the browser. Each concept goes under the first concept that reaches it at the shallowest depth. Its other broader links become secondary links, which the views draw as dashed lines.
+wrybill runs a breadth-first search from the top concepts. Siblings are visited in the chosen order: by notation when both have one and else by label, or by label alone. The order is one setting, chosen in Canvas, Stepped or List, and remembered per scheme in the browser. Each concept goes under the first concept that reaches it at the shallowest depth. Its other broader links become secondary links, which the views draw as dashed lines.
 
 In the rock-types example, Tuff has two broader concepts: Pyroclastic rock (depth 3) and Clastic sedimentary rock (depth 2). It is placed under Clastic, with a dashed line to Pyroclastic. Limestone's two broader concepts are both at depth 2, so it goes under Biogenic sedimentary rock, which sorts before Chemical sedimentary rock.
 
 The source document's triple order has no effect, because RDF does not define one. A `skos:broader` cycle cannot produce a loop: the search never revisits a concept. A concept that can only be reached through a cycle becomes a top concept.
 
-The canvas keeps this one position for each concept. Browse lists a concept under every broader concept, marking the copies under its other broader concepts as ghost rows that lead to the canonical position. The details show every broader path.
+The canvas keeps this one position for each concept. Stepped lists a concept under every broader concept, marking the copies under its other broader concepts as ghost rows that lead to the canonical position. The details show every broader path.
 
 ## Arrays
 
-A collection whose members all have the same primary parent becomes an array node under that parent, in the place its first member sorted, with the members as its kids. Members of an ordered collection keep the list's order; the rest follow the sibling order. A concept in several such collections goes into the first by label. An array node has a label and no concept: it is drawn as a group frame on the canvas and a group header in Browse, is not searched, not selected and not counted, and its members sit at the same level as the parent's other narrower concepts. A collection whose members have different parents is not drawn; the details still list it. `conceptParent`, `ancestorsOf` and `narrowerOf` in [packages/core/src/tree.ts](../packages/core/src/tree.ts) walk the tree as if the arrays were not there.
+A collection whose members all have the same primary parent becomes an array node under that parent, in the place its first member sorted, with the members as its kids. Members of an ordered collection keep the list's order; the rest follow the sibling order. A concept in several such collections goes into the first by label. An array node has a label and no concept: it is drawn as a group frame on the canvas and a group header in Stepped, is not searched, not selected and not counted, and its members sit at the same level as the parent's other narrower concepts. A collection whose members have different parents is not drawn; the details still list it. `conceptParent`, `ancestorsOf` and `narrowerOf` in [packages/core/src/tree.ts](../packages/core/src/tree.ts) walk the tree as if the arrays were not there.
 
 ## Links to collapsed concepts
 

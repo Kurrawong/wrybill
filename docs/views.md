@@ -4,12 +4,12 @@ A view says which properties of a scheme's concepts to fetch and where to show t
 
 ## The designer
 
-**Design** in the toolbar of Canvas, Browse and List opens the designer for the open SKOS scheme, with any source; it is not offered for an ontology or for concepts in no scheme. **Design view…** on the Open page, **Edit** on the Views page and the old `/build` address open the canvas with the designer open. [packages/app/src/scheme-designer.ts](../packages/app/src/scheme-designer.ts) holds its controls, and [packages/app/src/designer.ts](../packages/app/src/designer.ts) the drawer and query pane it shares with the other designers.
+**Design** in the toolbar of Canvas, Stepped and List opens the designer for the open SKOS scheme, with any source; it is not offered for an ontology or for concepts in no scheme. **Design view…** on the Open page, **Edit** on the Views page and the old `/build` address open the canvas with the designer open. [packages/app/src/scheme-designer.ts](../packages/app/src/scheme-designer.ts) holds its controls, and [packages/app/src/designer.ts](../packages/app/src/designer.ts) the drawer and query pane it shares with the other designers.
 
 The designer has three parts:
 
 - A drawer at the right with the controls, the view in use, and a name and **Save**.
-- The page itself, which stays in view. Every change rewrites the view query and reloads the scheme with it as the unsaved view, 150 ms after the last change for Turtle in the page and 700 ms for an endpoint or sqlib server, on whichever of Canvas, Browse and List is open. The canvas keeps its focus, open cards and selection across the reload.
+- The page itself, which stays in view. Every change rewrites the view query and reloads the scheme with it as the unsaved view, 150 ms after the last change for Turtle in the page and 700 ms for an endpoint or sqlib server, on whichever of Canvas, Stepped and List is open. The canvas keeps its focus, open cards and selection across the reload.
 - A pane along the bottom showing the generated SPARQL: the view query, and for reference the `wrybill-scheme` query that reads the scheme's own triples. The SPARQL is read only. The controls are the only way to change it, so the two cannot disagree. **Copy** copies a query with its settings line.
 
 The designer profiles the scheme when it opens: for up to 1,000 of its concepts, in IRI order, it counts how many concepts use each property. Each property is a row with a coverage bar, and a checkbox for each place it can be shown:
@@ -17,7 +17,7 @@ The designer profiles the scheme when it opens: for up to 1,000 of its concepts,
 | Column | Effect |
 | --- | --- |
 | Canvas | A byline under each card's label on the canvas: the property's values after the notation. In the nested layout a leaf is a one-line row, so the byline follows the label there. |
-| Browse | A byline under each row in Browse, in both densities. |
+| Stepped | A byline under each row in Stepped, in both densities. |
 | List | A column in List. |
 | Details | A row in the details panel. |
 | Search | Searched by the filter, not shown. |
@@ -44,7 +44,7 @@ The top of the drawer chooses the focus nodes, the resources the view is about. 
 
 ### Path fields
 
-Under the properties, **Paths** lists the view's path fields. A path field reaches its values through other nodes: `^bh:alongBorehole/bh:lithology/skos:prefLabel` goes from a borehole back along the intervals that name it, then to each interval's rock type, then to its label. Each field has a name, which is its column heading and its row in the details panel, the same Canvas, Browse, List, Details, Search and Req. choices as a property, and a part.
+Under the properties, **Paths** lists the view's path fields. A path field reaches its values through other nodes: `^bh:alongBorehole/bh:lithology/skos:prefLabel` goes from a borehole back along the intervals that name it, then to each interval's rock type, then to its label. Each field has a name, which is its column heading and its row in the details panel, the same Canvas, Stepped, List, Details, Search and Req. choices as a property, and a part.
 
 **+ Add path** opens the path builder for a new field; **Edit path** opens it for an existing one:
 
@@ -97,7 +97,7 @@ SELECT ?focus ?p1 ?v1 ?n1 ?p2 ?v2 WHERE {
 - Rows are in long format, one per value. A one-step field binds `?p1 ?v1`. A two-step field reaches through an intermediate node, `?n1`, such as a blank node holding an address, and binds `?p1 ?n1 ?p2 ?v2`. Rows that share `?focus` and `?n1` belong to the same intermediate node, so two addresses on one concept keep their own street and locality.
 - The empty first branch gives every focus node one row with no field, so a concept with no values for any field is still listed and can be marked as missing them.
 - The `VALUES (?role ?required ?p1 …)` blocks are the field table. sqlib substitutes only a `VALUES` clause whose only row is all `UNDEF`, so the table is data to it and the query runs unchanged there. The property IRIs in it are chosen in the designer and written into the text; `?scheme` and the page are the only values supplied at run time. The structure properties are always in the table.
-- The settings line holds what the table cannot: the surfaces each property is shown on. A field shown on the canvas, in Browse or in List has the role `card`; one shown only in the details panel, `details`; one only searched or only required, `search`. `readViewSettings` reads the settings line, and falls back to the table for a query without one, accepting full IRIs or prefixed names declared in the query.
+- The settings line holds what the table cannot: the surfaces each property is shown on. A field shown on the canvas, in Stepped or in List has the role `card`; one shown only in the details panel, `details`; one only searched or only required, `search`. `readViewSettings` reads the settings line, and falls back to the table for a query without one, accepting full IRIs or prefixed names declared in the query.
 - Missing required fields are found in the browser: a focus node lacks a field when no row has its path.
 - Blank node labels in a SELECT result are only stable within one response. The app prefixes them per page so two pages cannot share a node; a blank node cannot be fetched again by a later query.
 

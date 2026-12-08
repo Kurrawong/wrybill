@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carbon specimen</title>
+  <!-- IBM Carbon: @carbon/styles' compiled CSS on plain HTML, with no React, Angular or Vue. Carbon's
+       framework packages render this same markup. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@carbon/styles@1.68.0/css/styles.min.css">
+  <style>
+    body { font-family: 'IBM Plex Sans', sans-serif; }
+    .spec { padding: 20px; display: flex; flex-direction: column; gap: 24px; }
+    h2 { margin: 0 0 8px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .row .cds--btn { margin: 0; }
+    .bar { padding: 8px; background: #f4f4f4; }
+    .menu-hold { height: 260px; }
+    .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 520px; }
+    .form .wide { grid-column: 1 / -1; }
+    .props { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; }
+    .props dd { margin: 0; }
+    .cds--overflow-menu-options { position: relative; inset: auto; margin-top: 2px; }
+    .form .cds--text-area__wrapper, .form .cds--text-area { width: 100%; }
+  </style>
+</head>
+<body class="cds--white">
+<div class="spec">
+  <section>
+    <h2 class="cds--label">Toolbar</h2>
+    <div class="row bar">
+      <div class="cds--content-switcher cds--content-switcher--sm" role="tablist" style="width: 300px">
+        <button class="cds--content-switcher-btn cds--content-switcher--selected" role="tab" aria-selected="true"><span class="cds--content-switcher__label">Nested</span></button>
+        <button class="cds--content-switcher-btn" role="tab"><span class="cds--content-switcher__label">Compact</span></button>
+        <button class="cds--content-switcher-btn" role="tab"><span class="cds--content-switcher__label">Layered</span></button>
+      </div>
+      <div class="cds--checkbox-wrapper" style="margin: 0">
+        <input type="checkbox" class="cds--checkbox" id="rel" checked>
+        <label for="rel" class="cds--checkbox-label"><span class="cds--checkbox-label-text">Related</span></label>
+      </div>
+      <div class="cds--search cds--search--sm" role="search" style="width: 200px">
+        <svg class="cds--search-magnifier-icon" width="16" height="16" viewBox="0 0 32 32"><path d="M29 27.59l-7.55-7.56a11 11 0 1 0-1.41 1.41L27.59 29zM4 13a9 9 0 1 1 9 9 9 9 0 0 1-9-9z"/></svg>
+        <input class="cds--search-input" type="search" placeholder="Filter">
+      </div>
+      <span style="flex: 1"></span>
+      <button class="cds--btn cds--btn--tertiary cds--btn--sm">Export</button>
+      <button class="cds--btn cds--btn--ghost cds--btn--sm cds--btn--icon-only" aria-label="Panel">
+        <svg class="cds--btn__icon" width="16" height="16" viewBox="0 0 32 32"><path d="M28 4H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 6h16v20H4zm24 20h-6V6h6z"/></svg></button>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="cds--label">Buttons</h2>
+    <div class="row">
+      <button class="cds--btn cds--btn--primary cds--btn--md">Read</button>
+      <button class="cds--btn cds--btn--secondary cds--btn--md">Cancel</button>
+      <button class="cds--btn cds--btn--ghost cds--btn--md">Show more</button>
+      <button class="cds--btn cds--btn--primary cds--btn--md" disabled>Disabled</button>
+      <button class="cds--btn cds--btn--tertiary cds--btn--sm">Small</button>
+      <a class="cds--link" href="#">Open page</a>
+    </div>
+  </section>
+
+  <section class="menu-hold">
+    <h2 class="cds--label">Menu</h2>
+    <button class="cds--btn cds--btn--tertiary cds--btn--sm">Canvas</button>
+    <ul class="cds--overflow-menu-options cds--overflow-menu-options--open" role="menu" style="width: 220px">
+      <li class="cds--overflow-menu-options__option cds--overflow-menu-options__option--disabled"><button class="cds--overflow-menu-options__btn"><span class="cds--overflow-menu-options__option-content">Order: Notation</span></button></li>
+      <li class="cds--overflow-menu-options__option"><button class="cds--overflow-menu-options__btn"><span class="cds--overflow-menu-options__option-content">Order: Label</span></button></li>
+      <li class="cds--overflow-menu-options__option cds--overflow-menu--divider"><button class="cds--overflow-menu-options__btn"><span class="cds--overflow-menu-options__option-content">Expand all</span></button></li>
+      <li class="cds--overflow-menu-options__option"><button class="cds--overflow-menu-options__btn"><span class="cds--overflow-menu-options__option-content">Collapse all</span></button></li>
+      <li class="cds--overflow-menu-options__option cds--overflow-menu--divider"><button class="cds--overflow-menu-options__btn"><span class="cds--overflow-menu-options__option-content">Copy link</span></button></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="cds--label">Form</h2>
+    <div class="form">
+      <div class="cds--form-item cds--text-input-wrapper">
+        <div class="cds--text-input__label-wrapper"><label class="cds--label" for="lbl">Label</label></div>
+        <div class="cds--text-input__field-outer-wrapper"><div class="cds--text-input__field-wrapper"><input id="lbl" class="cds--text-input" value="Granite"></div></div>
+      </div>
+      <div class="cds--form-item"><div class="cds--select">
+        <label class="cds--label" for="br">Broader</label>
+        <div class="cds--select-input__wrapper"><select id="br" class="cds--select-input"><option>Igneous rock</option><option>Plutonic rock</option></select>
+          <svg class="cds--select__arrow" width="16" height="16" viewBox="0 0 16 16"><path d="M8 11L3 6l.7-.7L8 9.6l4.3-4.3.7.7z"/></svg></div>
+      </div></div>
+      <div class="cds--form-item wide">
+        <div class="cds--text-area__label-wrapper"><label class="cds--label" for="def">Definition</label></div>
+        <div class="cds--text-area__wrapper"><textarea id="def" class="cds--text-area" rows="3">Coarse-grained plutonic rock of quartz and feldspar.</textarea></div>
+      </div>
+      <div class="cds--checkbox-wrapper wide">
+        <input type="checkbox" class="cds--checkbox" id="top">
+        <label for="top" class="cds--checkbox-label"><span class="cds--checkbox-label-text">Top concept</span></label>
+      </div>
+      <div class="row wide"><button class="cds--btn cds--btn--primary cds--btn--md">Save</button><button class="cds--btn cds--btn--secondary cds--btn--md">Cancel</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="cds--label">Chips and counts</h2>
+    <div class="row">
+      <span class="cds--tag cds--tag--red">Igneous rock</span>
+      <span class="cds--tag cds--tag--green">Plutonic rock</span>
+      <span class="cds--tag cds--tag--filter cds--tag--blue"><span class="cds--tag__label">type: Concept</span>
+        <button class="cds--tag__close-icon" aria-label="Remove"><svg width="16" height="16" viewBox="0 0 32 32"><path d="M24 9.4L22.6 8 16 14.6 9.4 8 8 9.4l6.6 6.6L8 22.6 9.4 24l6.6-6.6 6.6 6.6 1.4-1.4-6.6-6.6L24 9.4z"/></svg></button></span>
+      <span class="cds--tag cds--tag--gray cds--tag--sm">49</span>
+      <span class="cds--tag cds--tag--high-contrast cds--tag--sm">3</span>
+      <span class="cds--tag cds--tag--outline cds--tag--sm">@en</span>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="cds--label">Card</h2>
+    <div class="cds--tile" style="background: #f4f4f4">
+      <div style="font-size: 20px; line-height: 28px">Igneous rock</div>
+      <div class="cds--label" style="font-family: 'IBM Plex Mono'; margin-bottom: 12px">https://example.org/def/rock-types/igneous</div>
+      <dl class="props">
+        <dt class="cds--label" style="margin: 0">preferred label</dt><dd>Igneous rock <span class="cds--tag cds--tag--outline cds--tag--sm">@en</span></dd>
+        <dt class="cds--label" style="margin: 0">in scheme</dt><dd><a class="cds--link" href="#">Rock types</a></dd>
+        <dt class="cds--label" style="margin: 0">narrower</dt><dd><span class="cds--tag cds--tag--gray">Plutonic rock</span><span class="cds--tag cds--tag--gray">Volcanic rock</span></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="cds--label">Tabs</h2>
+    <div class="cds--tabs" style="max-width: 360px"><div class="cds--tab--list" role="tablist">
+      <button class="cds--tabs__nav-item cds--tabs__nav-link cds--tabs__nav-item--selected" role="tab" aria-selected="true"><div class="cds--tabs__nav-item-label-wrapper"><span class="cds--tabs__nav-item-label">Canvas</span></div></button>
+      <button class="cds--tabs__nav-item cds--tabs__nav-link" role="tab"><div class="cds--tabs__nav-item-label-wrapper"><span class="cds--tabs__nav-item-label">Browse</span></div></button>
+      <button class="cds--tabs__nav-item cds--tabs__nav-link" role="tab"><div class="cds--tabs__nav-item-label-wrapper"><span class="cds--tabs__nav-item-label">List</span></div></button>
+    </div></div>
+  </section>
+</div>
+</body>
+</html>

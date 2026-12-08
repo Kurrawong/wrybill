@@ -1,0 +1,47 @@
+/* shadcn/ui's sizes, zinc colours and type roles applied to wrybill's own stylesheets. Loaded after
+   them and outside any layer, so these rules win over wb.tokens, wb.base and wb.primitives. The
+   typeface stays IBM Plex Sans, so only size, colour, weight and font role differ. Monospace is kept
+   for IRIs, counts and language tags. */
+
+:root {
+  --wb-control-h: 36px;
+  --wb-control-h-sm: 32px;
+  --wb-text-2xs: 12px;
+  --wb-text-xs: 12.5px;
+  --wb-text-sm: 14px;
+  --wb-text-md: 14px;
+
+  --wb-bg: #f4f4f5;
+  --wb-canvas: #fafafa;
+  --wb-surface: #ffffff;
+  --wb-surface-hover: #f4f4f5;
+  --wb-fg: #09090b;
+  --wb-muted: #71717a;
+  --wb-border: #e4e4e7;
+  --wb-border-strong: #e4e4e7;
+  --wb-edge: #d4d4d8;
+
+  --wb-shadow-sm: 0 1px 2px rgba(0, 0, 0, .05);
+  --wb-shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 1px 2px -1px rgba(0, 0, 0, .1);
+}
+
+/* Near-black primary; the accent stays for links, focus and the selected count. */
+.btn.primary {
+  background: var(--demo-primary, #18181b); border-color: var(--demo-primary, #18181b);
+  color: var(--demo-on-primary, #fafafa); box-shadow: var(--wb-shadow-sm);
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--demo-primary-hover, #27272a); border-color: var(--demo-primary-hover, #27272a);
+}
+
+/* Only the outlined button and the primary carry a shadow. */
+.seg button, .tog, .chip { box-shadow: none; }
+
+/* Sans for headings, labels and prose fields. */
+.eyebrow { font: 500 14px var(--wb-sans); letter-spacing: 0; color: var(--wb-fg); }
+.field-stack > span { font: 500 14px var(--wb-sans); color: var(--wb-fg); }
+textarea { font: 14px / 1.5 var(--wb-sans); background-color: var(--wb-surface); }
+input, select { background-color: var(--wb-surface); }
+
+/* Card title in the body face, as shadcn's CardTitle. */
+.card .serif { font-family: var(--wb-sans); }

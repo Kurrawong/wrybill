@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wrybill with shadcn tokens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="../../../packages/style/tokens.css">
+  <link rel="stylesheet" href="../../../packages/style/base.css">
+  <link rel="stylesheet" href="../../../packages/style/primitives.css">
+  <link rel="stylesheet" href="../../../packages/app/src/app.css">
+  <link rel="stylesheet" href="shadcn-tokens.css">
+  <link rel="stylesheet" href="colour-variants.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="font-variants.css">
+  <script>document.documentElement.dataset.font = new URLSearchParams(location.search).get('f') ?? '';</script>
+  <script>document.documentElement.dataset.variant = new URLSearchParams(location.search).get('v') ?? '';</script>
+  <style>
+    html, body { height: auto; }
+    body { display: block; background: var(--wb-canvas); }
+    .spec { padding: 20px; display: flex; flex-direction: column; gap: 22px; }
+    .spec h2 { margin: 0 0 8px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .bar { padding: 8px 12px; background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius-md); }
+    .menu-hold { height: 250px; }
+    .form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; }
+    .form .wide { grid-column: 1 / -1; }
+    .form input:not([type="checkbox"]), .form select, .form textarea { width: 100%; }
+    .props { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
+    .props dt { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); padding-top: 2px; }
+    .props dd { margin: 0; }
+  </style>
+</head>
+<body>
+<div class="spec">
+  <section>
+    <h2 class="eyebrow">Toolbar</h2>
+    <div class="row bar">
+      <div class="seg" role="group" aria-label="Layout">
+        <button aria-pressed="true">Nested</button><button>Compact</button><button>Layered</button>
+      </div>
+      <label class="tog"><input type="checkbox" checked> Related</label>
+      <div class="filterbox" role="search">
+        <svg class="i sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" placeholder="Filter">
+      </div>
+      <span class="spacer"></span>
+      <button class="btn">Export <svg class="i sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="btn icon ghost" aria-label="Panel"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Buttons</h2>
+    <div class="row">
+      <button class="btn primary">Read</button>
+      <button class="btn">Cancel</button>
+      <button class="btn ghost">Show more</button>
+      <button class="btn" disabled>Disabled</button>
+      <button class="btn sm">Small</button>
+      <button class="link">Open page</button>
+    </div>
+  </section>
+
+  <section class="menu-hold">
+    <h2 class="eyebrow">Menu</h2>
+    <details class="menu" open>
+      <summary class="btn">Canvas <svg class="i sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="menu-pop">
+        <div class="menu-row"><span>Order</span>
+          <div class="seg"><button aria-pressed="true">Notation</button><button>Label</button></div>
+        </div>
+        <div class="menu-sep"></div>
+        <button class="menu-row">Expand all</button>
+        <button class="menu-row">Collapse all</button>
+        <div class="menu-sep"></div>
+        <button class="menu-row">Copy link</button>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Form</h2>
+    <div class="form">
+      <label class="field-stack"><span>Label</span><input type="text" value="Granite"></label>
+      <label class="field-stack"><span>Broader</span><select><option>Igneous rock</option><option>Plutonic rock</option></select></label>
+      <label class="field-stack wide"><span>Definition</span><textarea rows="3">Coarse-grained plutonic rock of quartz and feldspar.</textarea></label>
+      <label class="tog wide"><input type="checkbox"> Top concept</label>
+      <div class="row wide"><button class="btn primary">Save</button><button class="btn">Cancel</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Chips and counts</h2>
+    <div class="row">
+      <a class="chip" style="--branch:#b4532a"><span class="dot"></span>Igneous rock</a>
+      <a class="chip" style="--branch:#3a7a52"><span class="dot"></span>Plutonic rock</a>
+      <span class="chip removable"><span class="facet">type</span> Concept <span class="x">×</span></span>
+      <span class="pill">49</span>
+      <span class="pill accent">3</span>
+      <span class="tag">@en</span>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Card</h2>
+    <div class="card">
+      <div class="serif" style="font-size: var(--wb-text-xl); font-weight: 600">Igneous rock</div>
+      <div class="meta" style="margin-bottom: 12px">https://example.org/def/rock-types/igneous</div>
+      <dl class="props">
+        <dt>preferred label</dt><dd>Igneous rock <span class="tag">@en</span></dd>
+        <dt>in scheme</dt><dd><a class="link" href="#">Rock types</a></dd>
+        <dt>narrower</dt><dd class="row"><a class="chip"><span class="dot"></span>Plutonic rock</a><a class="chip"><span class="dot"></span>Volcanic rock</a></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="eyebrow">Tabs</h2>
+    <div class="tabs" role="tablist">
+      <button aria-selected="true">Canvas</button><button>Browse</button><button>List</button>
+    </div>
+  </section>
+</div>
+</body>
+</html>

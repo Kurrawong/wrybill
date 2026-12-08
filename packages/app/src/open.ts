@@ -181,7 +181,7 @@ function detected(h: OpenHooks, items: OpenItem[]): SafeHtml {
       <label class="profile" title="${o.item.iri}"><input type="radio" name="item" value="${String(i)}" ${sameItem(o.item, current) && html`checked`}><span><b class="${o.unlabelled ? 'iri' : ''}">${o.label}</b><small>${o.note}</small></span></label>`)}
     </div>`}
     ${options(h)}
-    <div class="detect-foot"><span class="spacer"></span>${d.concepts > LARGE_SCHEME && html`<button class="btn" type="button" data-browse title="Large scheme: columns, one level at a time">Open in Browse</button>`}<button class="btn primary" type="button" data-go>Open</button></div>
+    <div class="detect-foot"><span class="spacer"></span>${d.concepts > LARGE_SCHEME && html`<button class="btn" type="button" data-browse title="Large scheme: columns, one level at a time">Open in Stepped</button>`}<button class="btn primary" type="button" data-go>Open</button></div>
   </div>`;
 }
 
@@ -191,7 +191,7 @@ function options(h: OpenHooks): SafeHtml {
   const sel = (opt: string, label: string, value: string, items: { value: string; label: string }[]) => html`<label class="field"><span>${label}</span><select data-opt="${opt}" aria-label="${label}">${items.map(i => html`<option value="${i.value}" ${i.value === value && html`selected`}>${i.label}</option>`)}</select></label>`;
   const parts: SafeHtml[] = [];
   if (langs.length > 1) parts.push(sel('lang', 'Language', h.lang(), langs.map(l => ({ value: l, label: l }))));
-  if (views.length) parts.push(html`${sel('view', 'View', h.view(), views.map(v => ({ value: v.id, label: v.label })))}<button class="btn" type="button" data-build title="Design what Canvas, Browse and List fetch and show">Design view…</button>`);
+  if (views.length) parts.push(html`${sel('view', 'View', h.view(), views.map(v => ({ value: v.id, label: v.label })))}<button class="btn" type="button" data-build title="Design what Canvas, Stepped and List fetch and show">Design view…</button>`);
   if (!parts.length) return html``;
   return html`<div class="detect-opts">${parts}</div>`;
 }

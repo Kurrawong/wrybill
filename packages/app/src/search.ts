@@ -372,7 +372,7 @@ function draw(el: HTMLElement, d: Dataset, q: string, opts: SearchOpts) {
       <div class="actions">
         ${near && html`<button class="chip" type="button" data-q="${near}">Did you mean <b>${near}</b>?</button>`}
         ${active.length > 0 && html`<button class="btn" type="button" data-clear>Clear filters</button>`}
-        <a class="btn" href="${browseHref()}" data-nav>${`Browse top ${members(d.vocab)}`}</a>
+        <a class="btn" href="${browseHref()}" data-nav>${`Step through ${members(d.vocab)}`}</a>
         ${opts.source && html`<button class="btn" type="button" data-scope="sparql">Search the source</button>`}
       </div>
     </div>`;
@@ -401,7 +401,7 @@ function draw(el: HTMLElement, d: Dataset, q: string, opts: SearchOpts) {
           ${def && html`<p class="hit-def">${h && defTerms.length ? snippet(def, defTerms) : def.length > 200 ? `${def.slice(0, 200)}…` : def}</p>`}
         </div>
         <div class="hit-acts">
-          <span class="row"><a class="btn sm ghost" href="${browseHref(id)}" data-nav>Browse</a><a class="btn sm ghost" href="${`${canvasPath()}?at=${encodeURIComponent(id)}`}" data-nav>Canvas</a></span>
+          <span class="row"><a class="btn sm ghost" href="${browseHref(id)}" data-nav>Stepped</a><a class="btn sm ghost" href="${`${canvasPath()}?at=${encodeURIComponent(id)}`}" data-nav>Canvas</a></span>
         </div>
       </li>`;
     })}</ol>` : empty()}

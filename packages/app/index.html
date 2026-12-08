@@ -47,7 +47,7 @@
     <a class="brand brand-pending" href="/" data-nav><svg class="mark" viewBox="6 2 116 116" aria-hidden="true"><path class="mark-back" d="M44 52 H80 Q94 52 94 66 V102 Q94 116 80 116 H44 Q30 116 30 102 V66 Q30 52 44 52 Z"/><path class="mark-front" d="M28 36 H50 C60 36 66 30 72 22 C82 10 98 6 118 6 C104 14 92 26 86 40 C82 48 80 56 80 64 V88 C80 96 74 102 66 102 H28 C20 102 14 96 14 88 V50 C14 42 20 36 28 36 Z"/></svg>wrybill</a>
     <nav class="nav" aria-label="Pages">
       <a href="/" data-nav data-route="canvas">Canvas</a>
-      <a href="/browse" data-nav data-route="browse">Browse</a>
+      <a href="/browse" data-nav data-route="browse" title="One level at a time, each level a column">Stepped</a>
       <a href="/list" data-nav data-route="list">List</a>
       <a href="/resource" data-nav data-route="resource" id="nav-resource">Resource</a>
       <a href="/ontology" data-nav data-route="ontology" id="nav-ontology" hidden>Document</a>
@@ -71,7 +71,7 @@
           <div class="menu-h">Keys</div>
           <div class="menu-keys">
             <span><kbd>/</kbd> filter or search</span><span><kbd>Enter</kbd> next match</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> previous</span><span><kbd>Esc</kbd> clear</span>
-            <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move in Browse</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move in Stepped</span>
           </div>
           <div class="menu-sep"></div>
           <a class="menu-row" href="/styles" data-nav>Styles and tokens</a>
@@ -85,10 +85,6 @@
   <div class="app">
     <section class="main">
       <div class="toolbar">
-        <div class="seg view-switch" role="group" aria-label="View" id="view-seg">
-          <button type="button" data-view-go="/browse" aria-pressed="false" title="Columns to drill into">Columns</button>
-          <button type="button" aria-pressed="true" title="The scheme as a canvas of cards">Canvas</button>
-        </div>
         <div class="seg" role="group" aria-label="Layout" id="layout-seg">
           <button data-view="nested" title="Narrower concepts inside their broader concept">Nested</button>
           <button data-view="compact" title="Leaf siblings in a column; branches in a row">Compact</button>

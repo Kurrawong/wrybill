@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Material 3 specimen</title>
+  <!-- Material 3, the design Angular Material implements since v17, drawn with Google's Material Web
+       components (Lit custom elements, no Angular). Material Web has no segmented button or card, so
+       the layout choice is filter chips and the card is a plain surface with M3's colours. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@material/web@2.2.0/all.js/+esm"></script>
+  <style>
+    :root { --md-ref-typeface-brand: Roboto; --md-ref-typeface-plain: Roboto; }
+    body { margin: 0; font-family: Roboto, sans-serif; background: #fef7ff; color: #1d1b20; }
+    .spec { padding: 20px; display: flex; flex-direction: column; gap: 24px; }
+    h2 { font: 500 12px/16px Roboto; letter-spacing: .5px; color: #49454f; margin: 0 0 8px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .bar { padding: 8px 12px; background: #f3edf7; border-radius: 12px; }
+    .menu-hold { height: 370px; position: relative; }
+    md-menu-item { min-width: 200px; white-space: nowrap; }
+    .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 520px; }
+    .form .wide { grid-column: 1 / -1; }
+    .form md-outlined-text-field, .form md-outlined-select { width: 100%; }
+    label.check { display: inline-flex; align-items: center; gap: 4px; font: 400 14px Roboto; }
+    .card { position: relative; border-radius: 12px; background: #f7f2fa; padding: 16px; --md-elevation-level: 1; }
+    .card .title { font: 400 22px/28px Roboto; }
+    .card .iri { font: 400 12px 'Roboto Mono'; color: #49454f; margin-bottom: 12px; }
+    dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font: 400 14px Roboto; align-items: center; }
+    dt { color: #49454f; font-size: 12px; }
+    dd { margin: 0; }
+    .count { display: inline-flex; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #b3261e; color: #fff; font: 500 11px/16px Roboto; justify-content: center; }
+  </style>
+</head>
+<body>
+<div class="spec">
+  <section>
+    <h2>Toolbar</h2>
+    <div class="row bar">
+      <md-chip-set>
+        <md-filter-chip label="Nested" selected></md-filter-chip>
+        <md-filter-chip label="Compact"></md-filter-chip>
+        <md-filter-chip label="Layered"></md-filter-chip>
+      </md-chip-set>
+      <label class="check"><md-checkbox checked touch-target="wrapper"></md-checkbox> Related</label>
+      <md-outlined-text-field label="Filter" style="width: 200px; --md-outlined-text-field-top-space: 8px; --md-outlined-text-field-bottom-space: 8px">
+        <md-icon slot="leading-icon">search</md-icon>
+      </md-outlined-text-field>
+      <span style="flex: 1"></span>
+      <md-outlined-button>Export<md-icon slot="icon">expand_more</md-icon></md-outlined-button>
+      <md-icon-button aria-label="Panel"><md-icon>right_panel_open</md-icon></md-icon-button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Buttons</h2>
+    <div class="row">
+      <md-filled-button>Read</md-filled-button>
+      <md-outlined-button>Cancel</md-outlined-button>
+      <md-text-button>Show more</md-text-button>
+      <md-filled-button disabled>Disabled</md-filled-button>
+      <md-filled-tonal-button>Tonal</md-filled-tonal-button>
+    </div>
+  </section>
+
+  <section class="menu-hold">
+    <h2>Menu</h2>
+    <span style="position: relative; display: inline-block">
+      <md-outlined-button id="menu-anchor">Canvas<md-icon slot="icon">expand_more</md-icon></md-outlined-button>
+      <md-menu id="menu" quick anchor="menu-anchor" stay-open-on-outside-click stay-open-on-focusout positioning="absolute">
+        <md-menu-item selected><div slot="headline">Order: Notation</div></md-menu-item>
+        <md-menu-item><div slot="headline">Order: Label</div></md-menu-item>
+        <md-divider role="separator"></md-divider>
+        <md-menu-item><div slot="headline">Expand all</div></md-menu-item>
+        <md-menu-item><div slot="headline">Collapse all</div></md-menu-item>
+        <md-divider role="separator"></md-divider>
+        <md-menu-item><div slot="headline">Copy link</div></md-menu-item>
+      </md-menu>
+    </span>
+  </section>
+
+  <section>
+    <h2>Form</h2>
+    <div class="form">
+      <md-outlined-text-field label="Label" value="Granite"></md-outlined-text-field>
+      <md-outlined-select label="Broader" value="igneous">
+        <md-select-option selected value="igneous"><div slot="headline">Igneous rock</div></md-select-option>
+        <md-select-option value="plutonic"><div slot="headline">Plutonic rock</div></md-select-option>
+      </md-outlined-select>
+      <md-outlined-text-field class="wide" label="Definition" type="textarea" rows="3" value="Coarse-grained plutonic rock of quartz and feldspar."></md-outlined-text-field>
+      <label class="check wide"><md-checkbox touch-target="wrapper"></md-checkbox> Top concept</label>
+      <div class="row wide"><md-filled-button>Save</md-filled-button><md-text-button>Cancel</md-text-button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Chips and counts</h2>
+    <div class="row">
+      <md-chip-set>
+        <md-assist-chip label="Igneous rock"></md-assist-chip>
+        <md-assist-chip label="Plutonic rock"></md-assist-chip>
+        <md-input-chip label="type: Concept"></md-input-chip>
+      </md-chip-set>
+      <span class="count">49</span>
+      <span class="count">3</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Card</h2>
+    <div class="card">
+      <md-elevation></md-elevation>
+      <div class="title">Igneous rock</div>
+      <div class="iri">https://example.org/def/rock-types/igneous</div>
+      <dl>
+        <dt>preferred label</dt><dd>Igneous rock (en)</dd>
+        <dt>in scheme</dt><dd><a href="#" style="color: #6750a4">Rock types</a></dd>
+        <dt>narrower</dt><dd><md-chip-set><md-suggestion-chip label="Plutonic rock"></md-suggestion-chip><md-suggestion-chip label="Volcanic rock"></md-suggestion-chip></md-chip-set></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tabs</h2>
+    <md-tabs style="max-width: 360px">
+      <md-primary-tab active>Canvas</md-primary-tab>
+      <md-primary-tab>Browse</md-primary-tab>
+      <md-primary-tab>List</md-primary-tab>
+    </md-tabs>
+  </section>
+</div>
+<script type="module">
+  // Opened once defined, so the menu measures its anchor; the open attribute alone is read too early.
+  await customElements.whenDefined('md-menu');
+  const menu = document.getElementById('menu');
+  await menu.updateComplete;
+  menu.show();
+</script>
+</body>
+</html>

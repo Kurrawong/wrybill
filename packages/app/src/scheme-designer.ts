@@ -41,7 +41,7 @@ export interface SchemeHost {
 
 const SURFACE_COLS: { s: Surface; label: string; tip: string }[] = [
   { s: 'canvas', label: 'Canvas', tip: "Byline under each card's label on the canvas" },
-  { s: 'browse', label: 'Browse', tip: 'Byline under each row in Browse' },
+  { s: 'browse', label: 'Stepped', tip: 'Byline under each row in Stepped' },
   { s: 'list', label: 'List', tip: 'A column in List' },
   { s: 'details', label: 'Details', tip: 'A row in the details panel' },
   { s: 'search', label: 'Search', tip: 'Searched by the filter, not shown' },

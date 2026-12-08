@@ -31,7 +31,7 @@ A deployment can make wrybill one website of its own: the deployment's title and
 | `sqlib` | The sqlib server's API, relative to `wrybill.json`. The query and tool pages read libraries and queries from it and run queries by name through its tool routes, `/tools/{slug}/{name}` |
 | `site.title` | The name in the top bar and the window title |
 | `site.nav` | The top bar's links, in order. A link with `library` shows only when the sqlib server has a library with that slug. The links fold into a **Pages** menu when they do not fit beside the brand and the buttons |
-| `nav` | With a site, the app's own pages the site keeps, by route (`search`, `browse`, `resource` and the others in the README). Any other app page goes to Home, and links to it, such as Browse's **Canvas** and the help menu's **Styles and tokens**, are hidden. Without `nav`, the site keeps every app page |
+| `nav` | With a site, the app's own pages the site keeps, by route (`search`, `browse`, `resource` and the others in the README). Any other app page goes to Home, and links to it, such as Stepped's **Canvas** and the help menu's **Styles and tokens**, are hidden. Without `nav`, the site keeps every app page |
 | `site.pages` | An app path for each HTML file, relative to `wrybill.json`. The file is a fragment, drawn as the page at that path. `/` is the home page, and the canvas moves to `/canvas` |
 | `site.libraries` | The sqlib libraries that `/queries` lists: each a slug, or `{ "slug", "label" }` with a short label to show in place of the library's name |
 | `site.sqlibUi` | The path of sqlib's own web UI. Each query page then links to its query there, at `<sqlibUi>/queries/<query IRI>` |
