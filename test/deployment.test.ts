@@ -42,6 +42,15 @@ describe('wrybill.json', () => {
   const file = 'http://localhost:8080/wrybill/wrybill.json';
   const form = { '@context': {}, index: 'instance', property: [] };
 
+  it('reads lucene.endpoint, and ships the Lucene settings for it in place of endpoint', () => {
+    const d = parseDeployment({ data: 'birds.ttl', lucene: { endpoint: '../birds/sparql', instance: 'birds', pageSize: 10, fixed: true } }, 'https://x.test/app/wrybill.json');
+    expect(d.lucene?.endpoint).toBe('https://x.test/birds/sparql');
+    expect(shippedRoles('https://x.test/birds/sparql', d)).toEqual({ instance: 'birds' });
+    expect(shippedPageSize('https://x.test/birds/sparql', d)).toBe(10);
+    expect(fixedLucene('https://x.test/birds/sparql', d)).toBe(true);
+    expect(() => parseDeployment({ lucene: { instance: 'birds' } }, 'https://x.test/wrybill.json')).toThrow(/lucene needs endpoint/);
+  });
+
   it('reads data files\' URLs against the file, and refuses one that is not http(s)', () => {
     expect(parseDeployment({ data: 'birds.ttl' }, 'https://x.test/app/wrybill.json').data).toEqual(['https://x.test/app/birds.ttl']);
     expect(parseDeployment({ data: ['a.ttl', 'b/c.ttl'] }, 'https://x.test/app/wrybill.json').data).toEqual(['https://x.test/app/a.ttl', 'https://x.test/app/b/c.ttl']);

@@ -1072,8 +1072,8 @@ let lastResource: string | undefined;
 /** The last page other than a resource page, which a resource page links back to. */
 let lastPage: { href: string; label: string } | undefined;
 
-/** The source's key when the SPARQL tab is in use: an endpoint or the sqlib server, which Jena-Lucene searches. */
-const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey()) || undefined;
+/** What Jena-Lucene searches: the source when the SPARQL tab is in use (an endpoint or the sqlib server), else the deployment's lucene.endpoint. */
+const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey()) || deployment()?.lucene?.endpoint || undefined;
 
 function renderPage() {
   const draw = ++drawn;

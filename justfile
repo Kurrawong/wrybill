@@ -106,7 +106,8 @@ clean: down _clean-volumes
 _clean-volumes:
     docker volume rm -f {{container}}-db {{container}}-lucene {{container}}-lucene-reference {{container}}-taxonomy >/dev/null
 
-# Build the birds demo as a static site and serve it from nginx at http://localhost:5180
+# Build the birds demo as a static site and serve it from nginx at http://localhost:5180.
+# Set LUCENE_ENDPOINT to a Fuseki endpoint with the birds Lucene indexes for the Jena-Lucene scope.
 birds-demo:
     demo/birds/build.sh
     docker build -t wrybill-birds-demo demo/birds

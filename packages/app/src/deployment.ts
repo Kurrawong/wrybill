@@ -20,7 +20,7 @@
  * - `nav`: the pages the top bar links to, by route (`canvas`, `browse`, `list`, `resource`,
  *   `ontology`, `model`, `search`, `form`, `views`, and `open` for the Data button). Absent: all.
  *   With `site`, the app's pages the site keeps: any other goes to Home, and links to it are hidden.
- * - `lucene`: for that endpoint, the Jena-Lucene scope's index names, and the search form used
+ * - `lucene`: for that endpoint, or for `lucene.endpoint` when it is set, the Jena-Lucene scope's index names, and the search form used
  *   until the visitor saves their own: a URL relative to the file, or the form itself, as the
  *   JSON-LD that the form editor's Download button writes. With `fixed: true` the Search page
  *   is that scope on those indexes only: it offers no other scope and no way to change the
@@ -113,7 +113,7 @@ export interface Deployment {
   start?: string;
   labelCache?: string;
   nav?: string[];
-  lucene?: { instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
+  lucene?: { endpoint?: string; instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean };
   indexBuilder?: { bundle: string; config?: string; start?: 'empty'; data?: string[] };
   /** A page tour per app path (tour.ts). */
   tours?: Record<string, TourStep[]>;
@@ -193,11 +193,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
   if (j.lucene !== undefined) {
     const l = j.lucene as Record<string, unknown>;
     if (!l || typeof l !== 'object' || Array.isArray(l)) problems.push('lucene is not an object');
-    else if (!out.endpoint) problems.push('lucene needs endpoint');
+    else if (!out.endpoint && l.endpoint === undefined) problems.push('lucene needs endpoint or lucene.endpoint');
     else if (typeof l.instance !== 'string' || !l.instance) problems.push('lucene.instance is not an index name');
     else {
       if (l.reference !== undefined && typeof l.reference !== 'string') problems.push('lucene.reference is not an index name');
       out.lucene = { instance: l.instance, ...(typeof l.reference === 'string' && l.reference ? { reference: l.reference } : {}) };
+      if (l.endpoint !== undefined) out.lucene.endpoint = url('lucene.endpoint', l.endpoint);
       if (l.pageSize !== undefined) { if (PAGE_SIZES.includes(l.pageSize as number)) out.lucene.pageSize = l.pageSize as number; else problems.push(`lucene.pageSize is not one of ${PAGE_SIZES.join(', ')}`); }
       if (l.fixed !== undefined) { if (typeof l.fixed === 'boolean') out.lucene.fixed = l.fixed; else problems.push('lucene.fixed is not true or false'); }
       if (l.designer !== undefined) { if (typeof l.designer === 'boolean') out.lucene.designer = l.designer; else problems.push('lucene.designer is not true or false'); }
@@ -409,27 +410,30 @@ export const PAGE_SIZES = [5, 10, 15, 20];
 /** The files the deployment ships for the store in the page when `url` is the first of them, or `url` alone. */
 export const shippedFiles = (url: string, d = current): string[] => (d?.data?.[0] === url ? d.data : [url]);
 
+/** The endpoint the deployment's Lucene settings are for: `lucene.endpoint`, or else `endpoint`. */
+export const luceneEndpointOf = (d = current): string | undefined => d?.lucene?.endpoint ?? d?.endpoint;
+
 /** The deployment's hits per page for an endpoint's Lucene page, when it ships one. */
-export const shippedPageSize = (endpoint: string, d = current): number | undefined => (d?.endpoint === endpoint ? d.lucene?.pageSize : undefined);
+export const shippedPageSize = (endpoint: string, d = current): number | undefined => (luceneEndpointOf(d) === endpoint ? d?.lucene?.pageSize : undefined);
 
 /** Whether the deployment opens an endpoint's Lucene page with the form's designer shown. */
-export const shippedDesigner = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.designer === true;
+export const shippedDesigner = (endpoint: string | undefined, d = current): boolean => !!endpoint && luceneEndpointOf(d) === endpoint && d?.lucene?.designer === true;
 
 /** The routes `nav` may name. */
 export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'index-builder', 'views', 'open', 'styles'];
 
 /** True when the deployment fixes the Jena-Lucene scope and indexes for this endpoint. */
-export const fixedLucene = (endpoint: string | undefined, d = current): boolean => !!endpoint && d?.endpoint === endpoint && d.lucene?.fixed === true;
+export const fixedLucene = (endpoint: string | undefined, d = current): boolean => !!endpoint && luceneEndpointOf(d) === endpoint && d?.lucene?.fixed === true;
 
 /** The deployment's index names for an endpoint, when it ships them for that endpoint. */
 export function shippedRoles(endpoint: string, d = current): { instance: string; reference?: string } | undefined {
-  if (!d?.lucene || d.endpoint !== endpoint) return undefined;
+  if (!d?.lucene || luceneEndpointOf(d) !== endpoint) return undefined;
   return { instance: d.lucene.instance, ...(d.lucene.reference ? { reference: d.lucene.reference } : {}) };
 }
 
 /** The deployment's search form for an endpoint's instance index, as JSON-LD, when it ships one for both. */
 export function shippedForm(endpoint: string, index: string, d = current): unknown {
-  const form = d?.endpoint === endpoint ? d.lucene?.form : undefined;
+  const form = luceneEndpointOf(d) === endpoint ? d?.lucene?.form : undefined;
   return form && typeof form === 'object' && (form as { index?: unknown }).index === index ? form : undefined;
 }
 

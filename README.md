@@ -90,6 +90,7 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `data` | Turtle files a first visit reads into the store in the page, each into a named graph of its own URL: a URL or a list, relative to `wrybill.json`. Not used with `endpoint`. |
 | `start` | The page a first visit opens instead of the Open page, as a path within the app. |
 | `labelCache` | The label cache asked for IRIs the source has no label for, instead of the default; `""` asks the source only. |
+| `lucene.endpoint` | Optional. The SPARQL endpoint the Jena-Lucene scope searches when the source is not an endpoint, such as Turtle in the page. The other `lucene` settings are for it. |
 | `lucene.instance`, `lucene.reference` | The Jena-Lucene scope's index names for that endpoint, until the visitor sets their own. |
 | `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form's designer writes, as a URL relative to `wrybill.json` or written into the file. |
 | `lucene.pageSize` | The hits per page, 5, 10, 15 or 20, until the visitor chooses another size or **Fit**, which fits the window. |

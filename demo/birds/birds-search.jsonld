@@ -1,0 +1,365 @@
+{
+  "@context": {
+    "sh": "http://www.w3.org/ns/shacl#",
+    "wb": "urn:wrybill:",
+    "property": {
+      "@id": "sh:property",
+      "@container": "@set"
+    },
+    "order": "sh:order",
+    "name": "sh:name",
+    "field": {
+      "@id": "wb:field",
+      "@type": "@id"
+    },
+    "hidden": "wb:hidden",
+    "control": "wb:control",
+    "source": "wb:source",
+    "index": "wb:index",
+    "refIndex": "wb:refIndex",
+    "scheme": {
+      "@id": "wb:scheme",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "query": "wb:query",
+    "refField": {
+      "@id": "wb:refField",
+      "@type": "@id"
+    },
+    "refValue": {
+      "@id": "wb:refValue",
+      "@container": "@set"
+    },
+    "prefixField": {
+      "@id": "wb:prefixField",
+      "@type": "@id"
+    },
+    "card": "wb:card",
+    "cardProperty": {
+      "@id": "wb:cardProperty",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "showMatches": "wb:showMatches",
+    "searchField": {
+      "@id": "wb:searchField",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "display": "wb:display",
+    "showZero": "wb:showZero",
+    "collapsed": "wb:collapsed",
+    "child": {
+      "@id": "wb:child",
+      "@type": "@id"
+    },
+    "searchAlternative": {
+      "@id": "wb:searchAlternative",
+      "@type": "@id",
+      "@container": "@list"
+    }
+  },
+  "@type": "sh:NodeShape",
+  "index": "birds",
+  "refIndex": "vocab",
+  "property": [
+    {
+      "order": 1,
+      "field": "https://example.org/birds/index/field#region",
+      "name": "Region",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/region"
+        ]
+      },
+      "child": "https://example.org/birds/index/field#subregion"
+    },
+    {
+      "order": 2,
+      "field": "https://example.org/birds/index/field#habitat",
+      "name": "Habitat",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/habitat"
+        ]
+      }
+    },
+    {
+      "order": 3,
+      "field": "https://example.org/birds/index/field#order",
+      "name": "Order",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/taxon"
+        ]
+      },
+      "child": "https://example.org/birds/index/field#family",
+      "collapsed": true
+    },
+    {
+      "order": 4,
+      "field": "https://example.org/birds/index/field#family",
+      "name": "Family",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/taxon"
+        ]
+      },
+      "child": "https://example.org/birds/index/field#genus",
+      "hidden": true
+    },
+    {
+      "order": 5,
+      "field": "https://example.org/birds/index/field#genus",
+      "name": "Genus",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/taxon"
+        ]
+      },
+      "hidden": true
+    },
+    {
+      "order": 6,
+      "field": "https://example.org/birds/index/field#subregion",
+      "name": "Subregion",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/region"
+        ]
+      },
+      "child": "https://example.org/birds/index/field#country",
+      "hidden": true
+    },
+    {
+      "order": 7,
+      "field": "https://example.org/birds/index/field#country",
+      "name": "Country",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/region"
+        ]
+      },
+      "hidden": true
+    },
+    {
+      "order": 8,
+      "field": "https://example.org/birds/index/field#redList",
+      "name": "Red List",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/red-list"
+        ]
+      },
+      "collapsed": true
+    },
+    {
+      "order": 9,
+      "field": "https://example.org/birds/index/field#migration",
+      "name": "Migration",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/migration"
+        ]
+      },
+      "collapsed": true
+    },
+    {
+      "order": 10,
+      "field": "https://example.org/birds/index/field#trophicNiche",
+      "name": "Trophic niche",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/trophic"
+        ]
+      },
+      "collapsed": true
+    },
+    {
+      "order": 11,
+      "field": "https://example.org/birds/index/field#lifestyle",
+      "name": "Lifestyle",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/lifestyle"
+        ]
+      },
+      "collapsed": true
+    },
+    {
+      "order": 12,
+      "field": "https://example.org/birds/index/field#siteType",
+      "name": "Site type",
+      "control": "terms",
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/site-type"
+        ]
+      },
+      "collapsed": true
+    },
+    {
+      "order": 13,
+      "field": "https://example.org/birds/index/field#year",
+      "name": "Year",
+      "control": "range",
+      "collapsed": true
+    },
+    {
+      "order": 14,
+      "field": "https://example.org/birds/index/field#mass",
+      "name": "Body mass",
+      "control": "range",
+      "collapsed": true
+    },
+    {
+      "order": 15,
+      "field": "https://example.org/birds/index/field#species",
+      "name": "Species",
+      "control": "terms",
+      "hidden": true,
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/taxon"
+        ]
+      }
+    },
+    {
+      "order": 16,
+      "field": "https://example.org/birds/index/field#month",
+      "name": "Month",
+      "control": "range",
+      "hidden": true
+    },
+    {
+      "order": 17,
+      "field": "https://example.org/birds/index/field#date",
+      "name": "Date",
+      "control": "range",
+      "hidden": true
+    },
+    {
+      "order": 18,
+      "field": "https://example.org/birds/index/field#bandNumber",
+      "name": "Band number",
+      "control": "text",
+      "hidden": true
+    },
+    {
+      "order": 19,
+      "field": "https://example.org/birds/index/field#sightingRegion",
+      "control": "terms",
+      "hidden": true,
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/region"
+        ]
+      },
+      "child": "https://example.org/birds/index/field#sightingSubregion"
+    },
+    {
+      "order": 20,
+      "field": "https://example.org/birds/index/field#sightingSubregion",
+      "control": "terms",
+      "hidden": true,
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/region"
+        ]
+      },
+      "child": "https://example.org/birds/index/field#sightingCountry"
+    },
+    {
+      "order": 21,
+      "field": "https://example.org/birds/index/field#sightingCountry",
+      "control": "terms",
+      "hidden": true,
+      "source": {
+        "@type": "wb:ReferenceIndex",
+        "refField": "https://example.org/birds/index/field#scheme",
+        "refValue": [
+          "https://example.org/birds/vocab/region"
+        ]
+      }
+    },
+    {
+      "order": 22,
+      "field": "https://example.org/birds/index/field#sightingSite",
+      "control": "terms",
+      "hidden": true,
+      "source": {
+        "@type": "wb:DistinctValues"
+      }
+    },
+    {
+      "order": 23,
+      "field": "https://example.org/birds/index/field#sightingDate",
+      "control": "range",
+      "hidden": true
+    },
+    {
+      "order": 24,
+      "field": "https://example.org/birds/index/field#sightingNote",
+      "control": "text",
+      "hidden": true
+    }
+  ],
+  "card": {
+    "cardProperty": [
+      "https://example.org/birds/def/species",
+      "http://www.w3.org/2000/01/rdf-schema#comment",
+      "https://example.org/birds/def/country",
+      "https://example.org/birds/def/redListCategory",
+      "https://example.org/birds/def/migration",
+      "https://example.org/birds/def/siteType",
+      [
+        "http://www.opengis.net/ont/geosparql#hasGeometry",
+        "http://www.opengis.net/ont/geosparql#asWKT"
+      ],
+      "http://rs.tdwg.org/dwc/terms/eventDate"
+    ],
+    "showMatches": true
+  }
+}

@@ -3,6 +3,8 @@
 # birds dataset's Turtle under birds/, each file also gzipped for nginx's gzip_static.
 # BIRDS_VERSION picks the birds-dataset release (default v0.1.0). BIRDS_DIR, when set, copies
 # the Turtle from a local birds-dataset checkout instead of downloading the release.
+# LUCENE_ENDPOINT, when set, is a Fuseki endpoint with the birds dataset's Lucene indexes
+# (birds and vocab); the Jena-Lucene scope searches it with birds-search.jsonld as its form.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -12,7 +14,17 @@ release="https://github.com/recalcitrantsupplant/birds-dataset/releases/download
 
 rm -rf "$site"
 (cd "$root" && pnpm --filter @wrybill/app exec vite build --outDir "$site" --emptyOutDir)
-cp "$here/wrybill.json" "$site/"
+if [[ -n "${LUCENE_ENDPOINT:-}" ]]; then
+  cp "$here/birds-search.jsonld" "$site/"
+  node -e '
+    const fs = require("fs");
+    const d = JSON.parse(fs.readFileSync(process.argv[1]));
+    d.lucene = { endpoint: process.argv[2], instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10 };
+    fs.writeFileSync(process.argv[3], JSON.stringify(d, null, 2) + "\n");
+  ' "$here/wrybill.json" "$LUCENE_ENDPOINT" "$site/wrybill.json"
+else
+  cp "$here/wrybill.json" "$site/"
+fi
 mkdir -p "$site/birds"
 if [[ -n "${BIRDS_DIR:-}" ]]; then
   for part in ontology vocab data; do cp -r "$BIRDS_DIR/$part" "$site/birds/"; done
