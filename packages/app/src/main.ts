@@ -8,7 +8,7 @@ import {
 import { renderMarkdown, resourceHref } from '@wrybill/render';
 import { GUESSES, rolesFor, saveRoles } from './lucene-indexes.ts';
 import { knownFacts, probeStore } from './store-probe.ts';
-import { resetPart, scoped } from './sparql-chip.ts';
+import { resetPart, scoped, setSqlibUi } from './sparql-chip.ts';
 import { IN_PAGE_LUCENE, IN_PAGE_SPARQL, SQLIB, SQLIB_KEY, declaredFor, inPageSearchReady, kindOf, openStore, pageSizeFor, runnerFor, setInPageSearch, sourceInfo } from './runner.ts';
 import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
 import { decorate } from './decorate.ts';
@@ -1441,6 +1441,7 @@ keepLinksUnderBase(document.body);
 const shipped = await loadDeployment();
 if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(shipped.nav); }
 applyBrand(shipped);
+setSqlibUi(shipped?.sqlibUi);
 // Search in the page: the fields from the deployment's jena-text configuration, answered by its
 // JavaScript module or its stored SPARQL queries.
 const inPageConfig = shipped?.lucene?.config;

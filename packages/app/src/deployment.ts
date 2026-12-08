@@ -35,6 +35,9 @@
  *   `design=1` in the address overrides that.
  * - `sqlib`: a sqlib server's API, relative to the file. The site's query and tool pages read
  *   its libraries and run their queries by name through it (sqlib-api.ts).
+ * - `sqlibUi`: `{ url, backend }`, sqlib's web app, relative to the file, with a library that holds
+ *   wrybill's named queries as `urn:sqlib:query:<name>`. The SPARQL popover's "Open in sqlib"
+ *   opens a query there with its arguments, run on `backend`; a text query opens as a draft.
  * - `site`: makes the app one site of its own (site.ts): `title` names it in the top bar, and
  *   `nav` replaces the top bar's links. Each link has a `label` and an `href`; with `library`, it
  *   shows only when the sqlib server has that library. `pages` maps an app path to an HTML file,
@@ -111,6 +114,8 @@ export interface Site {
 
 export interface Deployment {
   sqlib?: string;
+  /** sqlib's web app, where the SPARQL popover opens a query with its arguments (sparql-chip.ts). */
+  sqlibUi?: { url: string; backend?: string };
   site?: Site;
   docs?: Record<string, string>;
   endpoint?: string;
@@ -220,6 +225,13 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (j.sqlib !== undefined) out.sqlib = url('sqlib', j.sqlib)?.replace(/\/+$/, '');
+  if (j.sqlibUi !== undefined) {
+    const u = j.sqlibUi as Record<string, unknown>;
+    if (!u || typeof u !== 'object' || Array.isArray(u)) problems.push('sqlibUi is not an object');
+    else if (typeof u.url !== 'string' || !u.url) problems.push('sqlibUi.url is not a URL');
+    else if (u.backend !== undefined && (typeof u.backend !== 'string' || !u.backend)) problems.push('sqlibUi.backend is not an IRI');
+    else { const base = url('sqlibUi.url', u.url)?.replace(/\/+$/, ''); if (base) out.sqlibUi = { url: base, ...(u.backend ? { backend: u.backend as string } : {}) }; }
+  }
   if (j.brand !== undefined) {
     const br = j.brand as Record<string, unknown>;
     if (!br || typeof br !== 'object' || Array.isArray(br)) problems.push('brand is not an object');
@@ -258,7 +270,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'data', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
+  const known = new Set(['endpoint', 'data', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'sqlibUi', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;

@@ -127,6 +127,13 @@ describe('wrybill.json', () => {
     expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', pageSize: 12 } }, file)).toThrow('lucene.pageSize is not one of 5, 10, 15, 20');
   });
 
+  it('reads sqlib\'s web app relative to the file, with its backend', () => {
+    expect(parseDeployment({ sqlibUi: { url: 'sqlib/', backend: 'urn:sqlib:backend:b' } }, file).sqlibUi)
+      .toEqual({ url: new URL('sqlib', file).href, backend: 'urn:sqlib:backend:b' });
+    expect(() => parseDeployment({ sqlibUi: 'sqlib/' }, file)).toThrow('sqlibUi is not an object');
+    expect(() => parseDeployment({ sqlibUi: { backend: 'urn:b' } }, file)).toThrow('sqlibUi.url is not a URL');
+  });
+
   it('accepts an empty file', () => {
     expect(parseDeployment({}, file)).toEqual({});
   });

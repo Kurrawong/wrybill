@@ -9,8 +9,8 @@ import { escapeHtml } from '@wrybill/render';
  * A page runs a part's queries through `scoped(part, runner)`, which records each call under the
  * part's name. The part's markup carries `sparqlButton(part)`. A click opens a popover beside
  * the button, listing the part's calls in the order they were first made: the template (the
- * query text with its `VALUES … { UNDEF }` slots), the arguments, Copy for either, and a link
- * to the query in sqlib's web app when the deployment names one (`setSqlibLinks`).
+ * query text with its `VALUES … { UNDEF }` slots), the arguments, Copy for either, and Open in
+ * sqlib, which opens the call in sqlib's web app when the deployment names one (`setSqlibUi`).
  */
 
 type Params = WbParameters | undefined;
@@ -61,9 +61,52 @@ export const callsOf = (part: string): Call[] => [...(parts.get(part)?.values() 
 export const sparqlButton = (part: string, title = 'The SPARQL that drew this') =>
   `<button class="sparql-btn" type="button" data-sparql="${escapeHtml(part)}" title="${escapeHtml(title)}">SPARQL</button>`;
 
-let sqlibLink: ((name: string) => string | undefined) | undefined;
-/** Links a named query to its page in sqlib's web app, or to nothing. */
-export const setSqlibLinks = (f: typeof sqlibLink) => { sqlibLink = f; };
+let sqlibUi: { url: string; backend?: string } | undefined;
+/** sqlib's web app, where "Open in sqlib" opens a call, or nothing (deployment `sqlibUi`). */
+export const setSqlibUi = (ui: typeof sqlibUi) => { sqlibUi = ui; };
+
+/** sqlib's share links carry at most this many characters of data (MAX_SHARE_DATA_LENGTH in sqlib's shareLink.ts). */
+const MAX_SHARE = 8000;
+
+/** Bytes as base64url with no padding, as sqlib's share links write them. */
+const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** sqlib's share fragment data: `v1.` and the payload's JSON, deflated (raw) and in base64url. */
+async function shareData(payload: object): Promise<string> {
+  const stream = new Blob([JSON.stringify(payload)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return `v1.${base64url(new Uint8Array(await new Response(stream).arrayBuffer()))}`;
+}
+
+/**
+ * The call opened in sqlib's web app: a named query as its saved query `urn:sqlib:query:<name>`,
+ * a text query as a draft, each with the call's arguments and the deployment's backend. A call
+ * whose arguments make the link too long opens a named query without them, and a text query not at all.
+ */
+async function sqlibHref(c: Call): Promise<string | undefined> {
+  if (!sqlibUi) return undefined;
+  const p = c.params;
+  const args = (p?.tables ?? []).map(t => ({
+    head: { vars: t.vars },
+    results: { bindings: t.rows.map(r => Object.fromEntries(t.vars.flatMap(v => {
+      const term = r[v];
+      if (!term) return [];
+      return [[v, term.type === 'uri' ? { type: 'uri', value: term.value }
+        : { type: 'literal', value: term.value, ...(term.lang ? { 'xml:lang': term.lang } : {}), ...(term.datatype ? { datatype: term.datatype } : {}) }]];
+    }))) },
+  }));
+  const nums = (o?: Record<number, number>) => Object.entries(o ?? {}).map(([name, value]) => ({ name, value }));
+  const payload = {
+    ...(c.name ? {} : { body: shown(c.text), name: textLabel(c.text) }),
+    ...(args.length ? { arguments: args } : {}),
+    ...(nums(p?.limits).length ? { limits: nums(p?.limits) } : {}),
+    ...(nums(p?.offsets).length ? { offsets: nums(p?.offsets) } : {}),
+  };
+  const path = `${sqlibUi.url}/queries${c.name ? `/${encodeURIComponent(`urn:sqlib:query:${c.name}`)}` : ''}`;
+  const query = sqlibUi.backend ? `?backend=${encodeURIComponent(sqlibUi.backend)}` : '';
+  const data = Object.keys(payload).length ? await shareData(payload) : '';
+  if (data.length > MAX_SHARE) return c.name ? `${path}${query}` : undefined;
+  return `${path}${query}${data ? `#share=${data}` : ''}`;
+}
 
 /** The name a text call is shown under: its first comment line, or "Query". */
 const textLabel = (text: string) => {
@@ -123,12 +166,11 @@ function open(btn: HTMLElement) {
   pop.innerHTML = calls.length ? calls.map((c, i) => {
     const label = c.name ?? textLabel(c.text);
     const args = argTables(c.params, prefixes);
-    const link = c.name ? sqlibLink?.(c.name) : undefined;
     return `<section class="sp-q">
       <div class="sp-head"><b class="mono">${escapeHtml(label)}</b><span class="spacer"></span>
         <button class="btn sm" type="button" data-copy="${i}" data-with="0" title="The template, with its VALUES slots">Copy</button>
         ${args.length ? `<button class="btn sm" type="button" data-copy="${i}" data-with="1" title="The query as it ran, with these arguments">Copy as run</button>` : ''}
-        ${link ? `<a class="btn sm" href="${escapeHtml(link)}" target="_blank" rel="noopener" title="Open this query in sqlib, to change it and run it">sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>` : ''}
+        ${sqlibUi ? `<a class="btn sm" data-sqlib="${i}" hidden target="_blank" rel="noopener" title="This query with these arguments in sqlib, to change and run">Open in sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>` : ''}
       </div>
       <pre class="sq">${String(highlightQuery(shown(c.text), prefixes))}</pre>
       ${args && `<div class="sp-args"><span class="eyebrow">Arguments</span>${args}</div>`}
@@ -142,6 +184,10 @@ function open(btn: HTMLElement) {
     void navigator.clipboard?.writeText(text).then(() => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); });
   });
   document.body.append(pop);
+  const thisPop = pop;
+  for (const a of pop.querySelectorAll<HTMLAnchorElement>('[data-sqlib]')) {
+    void sqlibHref(calls[Number(a.dataset.sqlib)]).then(href => { if (href && pop === thisPop) { a.href = href; a.hidden = false; } });
+  }
   const r = btn.getBoundingClientRect();
   const w = Math.min(640, window.innerWidth - 16);
   pop.style.width = `${w}px`;

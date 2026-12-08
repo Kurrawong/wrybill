@@ -8,6 +8,8 @@
 # configuration (fuseki/config.ttl) and answers its Lucene calls in the page.
 # LUCENE_ENDPOINT, when set, is a Fuseki endpoint with the birds dataset's Lucene indexes
 # (birds and vocab); the Jena-Lucene scope searches it. Both use birds-search.jsonld as the form.
+# SQLIB_DIR, when set, is a sqlib checkout: sqlib's web app is built at /sqlib/ with wrybill's
+# queries over the birds data (sqlib/build.sh), and the SPARQL popover opens queries there.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -23,8 +25,9 @@ node -e '
   const d = JSON.parse(fs.readFileSync(process.argv[1]));
   d.lucene = { instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10, config: "birds/fuseki/config.ttl", javascript: "birds/search/birds.js", sparql: "birds/search/queries.json" };
   if (process.argv[2]) d.lucene.endpoint = process.argv[2];
+  if (process.argv[4]) d.sqlibUi = { url: "sqlib/", backend: "urn:sqlib:backend:wrybill-birds" };
   fs.writeFileSync(process.argv[3], JSON.stringify(d, null, 2) + "\n");
-' "$here/wrybill.json" "${LUCENE_ENDPOINT:-}" "$site/wrybill.json"
+' "$here/wrybill.json" "${LUCENE_ENDPOINT:-}" "$site/wrybill.json" "${SQLIB_DIR:-}"
 mkdir -p "$site/birds/search"
 cp "$here/search/birds.js" "$here/search/queries.json" "$site/birds/search/"
 if [[ -n "${BIRDS_DIR:-}" ]]; then
@@ -42,5 +45,6 @@ node -e '
   const missing = JSON.parse(fs.readFileSync(path.join(site, "wrybill.json"))).data.filter(f => !fs.existsSync(path.join(site, f)));
   if (missing.length) { console.error("missing: " + missing.join(", ")); process.exit(1); }
 ' "$site"
+if [[ -n "${SQLIB_DIR:-}" ]]; then "$here/sqlib/build.sh" "$site"; fi
 find "$site" -type f \( -name '*.ttl' -o -name '*.nt' -o -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.wasm' -o -name '*.svg' \) -exec gzip -9 -k -f {} \;
 du -sh "$site"
