@@ -93,6 +93,7 @@ A deployment can ship defaults in a `wrybill.json` file beside `index.html`. The
 | `lucene.endpoint` | Optional. The SPARQL endpoint the Jena-Lucene scope searches when the source is not an endpoint, such as Turtle in the page. The other `lucene` settings are for it. |
 | `lucene.instance`, `lucene.reference` | The Jena-Lucene scope's index names for that endpoint, until the visitor sets their own. |
 | `lucene.form` | The Jena-Lucene search form for that endpoint's instance index, until the visitor saves their own: the JSON-LD that **Download** in the form's designer writes, as a URL relative to `wrybill.json` or written into the file. |
+| `lucene.config` | A jena-text configuration in Turtle, such as a Fuseki configuration file, as a URL relative to `wrybill.json`. With it, the Browser scope of the Search page is the Jena-Lucene page, answered from the data in the page by `InPageLucene` in `@wrybill/core`. |
 | `lucene.pageSize` | The hits per page, 5, 10, 15 or 20, until the visitor chooses another size or **Fit**, which fits the window. |
 | `lucene.fixed` | `true` makes the Search page that scope on those indexes only: no Browser or SPARQL scope, and no controls that change the indexes. Names saved in the browser are not used. |
 | `lucene.designer` | `true` opens the Search page with the search form's designer shown. `design=0` or `design=1` in the address overrides it, and **Hide designer** / **Show designer** set it. |

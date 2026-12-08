@@ -38,6 +38,8 @@ export interface SearchPageContext {
   setScope: (scope: Scope) => void;
   /** The SPARQL scope's search design in use. */
   design?: SearchDesignHooks;
+  /** The key that answers the Jena-Lucene page's calls in this page (runner.ts IN_PAGE_LUCENE), when the deployment ships a jena-text configuration. The Browser scope then draws that page. */
+  inPage?: string;
 }
 
 let lucene: Promise<typeof import('./lucene.ts')> | undefined;
@@ -90,11 +92,12 @@ export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: strin
   if (ctx.scope !== 'sparql') closeSearchDesigner();
   if (ctx.scope === 'sparql') showBackendSearch(body, { endpoint: ctx.source, sourceName: ctx.sourceName, lang: ctx.lang, schemeLabel: ctx.schemeLabel, design: ctx.design }, q, setQuery);
   else if (ctx.scope === 'lucene' && !ep) body.innerHTML = String(html`<div class="doc"><p class="empty">No SPARQL endpoint</p></div>`);
-  else if (ctx.scope === 'lucene') {
+  else if (ctx.scope === 'lucene' || (ctx.scope === 'browser' && ctx.inPage)) {
     body.innerHTML = '<div class="doc"><p class="empty">Loading…</p></div>';
+    const endpoint = ctx.scope === 'lucene' ? ctx.endpoint : ctx.inPage;
     void loadLucene().then(m => {
       if (!body.isConnected) return;
-      m.showLucene(body, { endpoint: ctx.endpoint, lang: ctx.lang, schemes: ctx.schemes, chooseSource: ctx.chooseSource }, q, setQuery);
+      m.showLucene(body, { endpoint, lang: ctx.lang, schemes: ctx.schemes, chooseSource: ctx.chooseSource }, q, setQuery);
     });
   }
   else showSearch(body, ctx.dataset, q, setQuery, { scope: ctx.scope, source: !!ctx.source, setScope: ctx.setScope });

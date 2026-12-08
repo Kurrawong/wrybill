@@ -1,4 +1,4 @@
-import { BUNDLE, RuntimeRunner, STORE_PAGE_SIZE, SqlibRunner, storeSource, type Runner, type StoreDocument, type StoreSource } from '@wrybill/core';
+import { BUNDLE, InPageLucene, RuntimeRunner, STORE_PAGE_SIZE, SqlibRunner, storeSource, type ParsedQuads, type Runner, type StoreDocument, type StoreSource } from '@wrybill/core';
 
 /**
  * Where the app's queries go. Every page asks `runnerFor` for the runner of the current source,
@@ -23,7 +23,27 @@ export const SQLIB_KEY = 'sqlib:';
 export type SourceKind = 'page' | 'direct' | 'sqlib';
 
 export const kindOf = (key: string): SourceKind =>
-  key.startsWith('page:') || key.startsWith('url:') ? 'page' : key.startsWith(SQLIB_KEY) ? 'sqlib' : 'direct';
+  key.startsWith(IN_PAGE_LUCENE) ? kindOf(key.slice(IN_PAGE_LUCENE.length))
+    : key.startsWith('page:') || key.startsWith('url:') ? 'page' : key.startsWith(SQLIB_KEY) ? 'sqlib' : 'direct';
+
+/**
+ * The prefix of a source key whose Jena-Lucene calls are answered in the page (InPageLucene in
+ * @wrybill/core), from the source the rest of the key names, with the indexes the deployment's
+ * `lucene.config` describes.
+ */
+export const IN_PAGE_LUCENE = 'lucene-in:';
+
+let inPageConfig: Promise<ParsedQuads> | undefined;
+const inPage = new Map<string, Runner>();
+
+/** Sets the jena-text configuration that search in the page reads, as Turtle parsed into quads. */
+export function setInPageLuceneConfig(config: Promise<ParsedQuads> | undefined) {
+  inPageConfig = config;
+  inPage.clear();
+}
+
+/** Whether search in the page has a configuration to read. */
+export const inPageLuceneReady = () => !!inPageConfig;
 
 /** Concepts per closure query: one query for a store in the page, the loaders' default otherwise. */
 export const pageSizeFor = (key: string): number | undefined => (kindOf(key) === 'page' ? STORE_PAGE_SIZE : undefined);
@@ -92,6 +112,17 @@ export function runnerFor(key: string): Runner {
 }
 
 function rawRunnerFor(key: string): Runner {
+  if (key.startsWith(IN_PAGE_LUCENE)) {
+    // One per source, so the indexes it builds are kept while the page is open.
+    let r = inPage.get(key);
+    if (!r) {
+      const base = rawRunnerFor(key.slice(IN_PAGE_LUCENE.length));
+      const config = inPageConfig;
+      const ready = config ? config.then(c => new InPageLucene(base, c)) : Promise.reject(new Error('No jena-text configuration for search in the page'));
+      inPage.set(key, (r = new Deferred(() => ready)));
+    }
+    return r;
+  }
   const kind = kindOf(key);
   if (kind === 'page') {
     return new Deferred(() => {
@@ -123,6 +154,10 @@ export interface SourceInfo {
 const shortUrl = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
 export function sourceInfo(key: string, name?: string): SourceInfo {
+  if (key.startsWith(IN_PAGE_LUCENE)) {
+    const inner = sourceInfo(key.slice(IN_PAGE_LUCENE.length), name);
+    return { ...inner, detail: `${inner.detail}\nJena-Lucene calls answered in this page` };
+  }
   const kind = kindOf(key);
   if (kind === 'page') {
     const where = key.startsWith('url:') ? key.slice(4) : name ?? key.slice(5);

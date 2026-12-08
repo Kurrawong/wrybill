@@ -445,6 +445,31 @@ SELECT ?s (MAX(?m) AS ?modified) WHERE {
   BIND(<http://jena.apache.org/ARQ/function#now>() AS ?now)
 }`,
 
+  /** The instances of some classes, with every type of each. For an index built in the page (facet/in-page.ts). Parameter: ?class. */
+  'wrybill-instances-typed': `SELECT DISTINCT ?entity ?type WHERE {
+  VALUES ?class { UNDEF }
+  ?entity a ?class ; a ?type .
+}`,
+
+  /**
+   * For some entities, how many have a value for each predicate, with the kinds of the values,
+   * as wrybill-lucene-coverage-nodes reads them for a Lucene index. Parameter: ?s.
+   */
+  'wrybill-coverage-of': `SELECT ?p (COUNT(DISTINCT ?s) AS ?n)
+  (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks) (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (MAX(IF(isIRI(?o), STR(?o), "")) AS ?iri) WHERE {
+  VALUES ?s { UNDEF }
+  ?s ?p ?o .
+} GROUP BY ?p`,
+
+  /** The predicates of the nodes ?p1 reaches from some entities, with how many entities reach each. Parameters: ?s; ?p1. */
+  'wrybill-coverage-next-of': `SELECT ?p2 (COUNT(DISTINCT ?s) AS ?n) WHERE {
+  VALUES ?s { UNDEF }
+  VALUES ?p1 { UNDEF }
+  ?s ?p1 ?m .
+  FILTER(!isLiteral(?m))
+  ?m ?p2 ?o .
+} GROUP BY ?p2`,
+
   /** One index's configuration as written, from luc:config. Parameter: ?selector, the index id. */
   'wrybill-lucene-config': `${LUC}
 CONSTRUCT { ?s ?p ?o } WHERE {

@@ -1294,6 +1294,91 @@ export const BUNDLE: ExportBundle = {
       "inferredInputs": [],
       "textHash": "sha256-03b4989c5818da34ae4b69ff881b831cf85818538a773052a616a31a00d3601d"
     },
+    "wrybill-instances-typed": {
+      "template": {
+        "text": "SELECT DISTINCT ?entity ?type WHERE {\n  VALUES ?class { UNDEF }\n  ?entity a ?class ; a ?type .\n}",
+        "slots": [
+          {
+            "start": 40,
+            "end": 63,
+            "vars": [
+              "class"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "class"
+        ]
+      ],
+      "textHash": "sha256-620efc096a328deb527383482e12894732c4e90b86b4915bbb8877b2c2abaad7"
+    },
+    "wrybill-coverage-of": {
+      "template": {
+        "text": "SELECT ?p (COUNT(DISTINCT ?s) AS ?n)\n  (SUM(IF(isBlank(?o), 1, 0)) AS ?blanks) (SUM(IF(isIRI(?o), 1, 0)) AS ?iris) (MAX(IF(isIRI(?o), STR(?o), \"\")) AS ?iri) WHERE {\n  VALUES ?s { UNDEF }\n  ?s ?p ?o .\n} GROUP BY ?p",
+        "slots": [
+          {
+            "start": 167,
+            "end": 186,
+            "vars": [
+              "s"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "s"
+        ]
+      ],
+      "textHash": "sha256-ca8c01dc182b229f1ba5541116f2bd92826eb6f424cd33156fe24d8a918df74b"
+    },
+    "wrybill-coverage-next-of": {
+      "template": {
+        "text": "SELECT ?p2 (COUNT(DISTINCT ?s) AS ?n) WHERE {\n  VALUES ?s { UNDEF }\n  VALUES ?p1 { UNDEF }\n  ?s ?p1 ?m .\n  FILTER(!isLiteral(?m))\n  ?m ?p2 ?o .\n} GROUP BY ?p2",
+        "slots": [
+          {
+            "start": 48,
+            "end": 67,
+            "vars": [
+              "s"
+            ]
+          },
+          {
+            "start": 70,
+            "end": 90,
+            "vars": [
+              "p1"
+            ]
+          }
+        ],
+        "prefixes": []
+      },
+      "queryType": "SELECT",
+      "limitParameters": [],
+      "offsetParameters": [],
+      "pageParameters": [],
+      "inferredInputs": [
+        [
+          "s"
+        ],
+        [
+          "p1"
+        ]
+      ],
+      "textHash": "sha256-9365711df860b672d144e590623448d68b1b68a640d48cd87ab76f911d0bd4aa"
+    },
     "wrybill-lucene-config": {
       "template": {
         "text": "PREFIX luc: <urn:jena:lucene:index#>\nCONSTRUCT { ?s ?p ?o } WHERE {\n  VALUES ?selector { UNDEF }\n  (?s ?p ?o) luc:config (?selector) .\n}",

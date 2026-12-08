@@ -8,7 +8,7 @@ import { renderMarkdown, resourceHref } from '@wrybill/render';
 import { GUESSES, rolesFor, saveRoles } from './lucene-indexes.ts';
 import { knownFacts, probeStore } from './store-probe.ts';
 import { resetPart, scoped } from './sparql-chip.ts';
-import { SQLIB, SQLIB_KEY, declaredFor, kindOf, openStore, pageSizeFor, runnerFor, sourceInfo } from './runner.ts';
+import { IN_PAGE_LUCENE, SQLIB, SQLIB_KEY, declaredFor, inPageLuceneReady, kindOf, openStore, pageSizeFor, runnerFor, setInPageLuceneConfig, sourceInfo } from './runner.ts';
 import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
 import { decorate } from './decorate.ts';
 import { showBrowse, browseNote } from './browse.ts';
@@ -1126,6 +1126,7 @@ function renderPage() {
     const roles = endpoint ? rolesFor(endpoint) ?? GUESSES[0] : GUESSES[0];
     showSearchPage(pageEl, {
       scope, dataset: d, source: key, sourceName: sourceName(), endpoint, lang: state.lang,
+      inPage: key && kindOf(key) === 'page' && inPageLuceneReady() ? IN_PAGE_LUCENE + key : undefined,
       schemeLabel: iri => contentsBy.get(key ?? '')?.schemes.find(s => s.iri === iri)?.label,
       schemes: () => contentsBy.get(endpoint ?? '')?.schemes ?? [],
       indexes: { instance: roles.instance, reference: roles.reference ?? '', names: [...new Set(GUESSES.flatMap(g => [g.instance, g.reference ?? '']).filter(Boolean))] },
@@ -1436,6 +1437,13 @@ keepLinksUnderBase(document.body);
 const shipped = await loadDeployment();
 if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(shipped.nav); }
 applyBrand(shipped);
+// Search in the page reads the indexes the deployment's jena-text configuration describes.
+const inPageConfig = shipped?.lucene?.config;
+if (inPageConfig) setInPageLuceneConfig(fetch(inPageConfig).then(async res => {
+  if (!res.ok) throw new Error(`${inPageConfig}: ${res.status}`);
+  const { parseQuads } = await import('@wrybill/core/n3');
+  return parseQuads(await res.text(), inPageConfig);
+}));
 // A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
 if (shipped?.nav) {
   for (const a of document.querySelectorAll<HTMLElement>('.topbar .nav a[data-route], #data-btn, #views-btn')) {

@@ -81,6 +81,11 @@ export interface TextIndexConfig {
   fields: IndexField[];
   nested: NestedBlock[];
   hierarchies: FacetHierarchy[];
+  /**
+   * Each shape's paths, by field: an entity of one of `classes` gets the field's values through
+   * `paths`. A field's `paths` merge every shape's, so they can reach values a shape leaves out.
+   */
+  shapePaths?: { classes: string[]; field: string; paths: string[] }[];
 }
 
 export interface ServiceConfig {
@@ -173,6 +178,8 @@ function reader(store: Store) {
       const dimension = named ? h.value : levels.map(l => l.name).join('_');
       if (!hierarchies.has(dimension)) hierarchies.set(dimension, { dimension, levels: levels.map(l => l.iri), ...(nestedIn ? { nestedIn } : {}) });
     };
+    const shapePaths: NonNullable<TextIndexConfig['shapePaths']> = [];
+    let shapeClasses: string[] = [];
     const occurrence = (occ: Term, nested: boolean, join?: string, block?: NestedBlock) => {
       const f = one(occ, IDX + 'field');
       if (!f) return;
@@ -184,10 +191,16 @@ function reader(store: Store) {
       const sparql = path && sparqlPath(path);
       const full = sparql && (join ? `${join}/${sparql}` : sparql);
       if (full && !fd.paths.includes(full)) fd.paths.push(full);
+      if (full) {
+        const entry = shapePaths.find(e => e.field === fd.iri && e.classes === shapeClasses);
+        if (!entry) shapePaths.push({ classes: shapeClasses, field: fd.iri, paths: [full] });
+        else if (!entry.paths.includes(full)) entry.paths.push(full);
+      }
       used.set(fd.iri, fd);
     };
     for (const shape of members(ix, TEXT + 'shapes')) {
-      for (const c of objs(shape, SH + 'targetClass')) targetClasses.add(c.value);
+      shapeClasses = objs(shape, SH + 'targetClass').map(c => c.value);
+      for (const c of shapeClasses) targetClasses.add(c);
       for (const occ of objs(shape, SH + 'property')) occurrence(occ, false);
       for (const h of objs(shape, IDX + 'facetHierarchy')) hierarchy(h);
       for (const n of objs(shape, IDX + 'nested')) {
@@ -205,7 +218,7 @@ function reader(store: Store) {
         for (const h of objs(n, IDX + 'facetHierarchy')) hierarchy(h, id);
       }
     }
-    return { iri: ix.value, id: one(ix, TEXT + 'indexId')?.value ?? localName(ix.value), targetClasses: [...targetClasses], fields: [...used.values()], nested: [...blocks.values()], hierarchies: [...hierarchies.values()] };
+    return { iri: ix.value, id: one(ix, TEXT + 'indexId')?.value ?? localName(ix.value), targetClasses: [...targetClasses], fields: [...used.values()], nested: [...blocks.values()], hierarchies: [...hierarchies.values()], shapePaths };
   };
 
   return { objs, one, members, isA, readIndex };

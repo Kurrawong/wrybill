@@ -11,6 +11,12 @@
     "birds/data/banded-birds.ttl",
     "birds/data/food-web.ttl",
     "birds/data/occurrences.ttl",
-    "birds/data/monthly-counts.ttl"
+    "birds/data/monthly-counts.ttl",
+    "birds/rules/expected/flyways.nt",
+    "birds/rules/expected/food-web.nt",
+    "birds/rules/expected/name-resolution.nt",
+    "birds/rules/expected/seasonal-status.nt",
+    "birds/rules/expected/trait-inheritance.nt",
+    "birds/rules/expected/trait-inheritance-species.nt"
   ]
 }

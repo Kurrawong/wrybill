@@ -3,8 +3,11 @@
 # birds dataset's Turtle under birds/, each file also gzipped for nginx's gzip_static.
 # BIRDS_VERSION picks the birds-dataset release (default v0.1.0). BIRDS_DIR, when set, copies
 # the Turtle from a local birds-dataset checkout instead of downloading the release.
+# The data includes the triples the dataset's rules infer (rules/expected/*.nt), as the
+# dataset's Fuseki holds them. The Browser search scope reads the dataset's jena-text
+# configuration (fuseki/config.ttl) and answers its Lucene calls in the page.
 # LUCENE_ENDPOINT, when set, is a Fuseki endpoint with the birds dataset's Lucene indexes
-# (birds and vocab); the Jena-Lucene scope searches it with birds-search.jsonld as its form.
+# (birds and vocab); the Jena-Lucene scope searches it. Both use birds-search.jsonld as the form.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -14,23 +17,21 @@ release="https://github.com/recalcitrantsupplant/birds-dataset/releases/download
 
 rm -rf "$site"
 (cd "$root" && pnpm --filter @wrybill/app exec vite build --outDir "$site" --emptyOutDir)
-if [[ -n "${LUCENE_ENDPOINT:-}" ]]; then
-  cp "$here/birds-search.jsonld" "$site/"
-  node -e '
-    const fs = require("fs");
-    const d = JSON.parse(fs.readFileSync(process.argv[1]));
-    d.lucene = { endpoint: process.argv[2], instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10 };
-    fs.writeFileSync(process.argv[3], JSON.stringify(d, null, 2) + "\n");
-  ' "$here/wrybill.json" "$LUCENE_ENDPOINT" "$site/wrybill.json"
-else
-  cp "$here/wrybill.json" "$site/"
-fi
+cp "$here/birds-search.jsonld" "$site/"
+node -e '
+  const fs = require("fs");
+  const d = JSON.parse(fs.readFileSync(process.argv[1]));
+  d.lucene = { instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10, config: "birds/fuseki/config.ttl" };
+  if (process.argv[2]) d.lucene.endpoint = process.argv[2];
+  fs.writeFileSync(process.argv[3], JSON.stringify(d, null, 2) + "\n");
+' "$here/wrybill.json" "${LUCENE_ENDPOINT:-}" "$site/wrybill.json"
 mkdir -p "$site/birds"
 if [[ -n "${BIRDS_DIR:-}" ]]; then
-  for part in ontology vocab data; do cp -r "$BIRDS_DIR/$part" "$site/birds/"; done
+  for part in ontology vocab data rules; do cp -r "$BIRDS_DIR/$part" "$site/birds/"; done
+  mkdir -p "$site/birds/fuseki" && cp "$BIRDS_DIR/fuseki/config.ttl" "$site/birds/fuseki/"
   rm -f "$site/birds/ontology/shapes.ttl"
 else
-  for part in ontology vocab data; do curl -fsSL "$release/$part.tar.gz" | tar xz -C "$site/birds"; done
+  for part in ontology vocab data rules fuseki; do curl -fsSL "$release/$part.tar.gz" | tar xz -C "$site/birds"; done
   rm -f "$site/birds/ontology/shapes.ttl"
 fi
 # Every file the demo's wrybill.json names must be there.
@@ -40,5 +41,5 @@ node -e '
   const missing = JSON.parse(fs.readFileSync(path.join(site, "wrybill.json"))).data.filter(f => !fs.existsSync(path.join(site, f)));
   if (missing.length) { console.error("missing: " + missing.join(", ")); process.exit(1); }
 ' "$site"
-find "$site" -type f \( -name '*.ttl' -o -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.wasm' -o -name '*.svg' \) -exec gzip -9 -k -f {} \;
+find "$site" -type f \( -name '*.ttl' -o -name '*.nt' -o -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.wasm' -o -name '*.svg' \) -exec gzip -9 -k -f {} \;
 du -sh "$site"

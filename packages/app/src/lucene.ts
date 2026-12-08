@@ -5,7 +5,7 @@ import {
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
 } from '@wrybill/core';
 import { parseQuads } from '@wrybill/core/n3';
-import { runnerFor } from './runner.ts';
+import { IN_PAGE_LUCENE, runnerFor } from './runner.ts';
 import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
@@ -753,7 +753,11 @@ function pageNumbers(current: number, count: number): (number | null)[] {
  */
 type QueryLayout = 'off' | 'sides' | 'bottom';
 type QueryPane = 'facets' | 'hits' | 'bottom';
+/** True when the calls are answered in the page, where no SPARQL runs for them. */
+const inPage = () => page.endpoint?.startsWith(IN_PAGE_LUCENE) ?? false;
+
 function queryLayout(): QueryLayout {
+  if (inPage()) return 'off';
   const v = get(QUERY_LAYOUT_KEY);
   return v === 'off' || v === 'sides' || v === 'bottom' ? v : 'sides';
 }
@@ -1709,7 +1713,7 @@ function searchIntro(): SafeHtml {
   const layout = queryLayout();
   return html`<ul class="ib-intro">
     <li>Each hit is one Lucene document: one instance of an indexed class.</li>
-    <li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>
+    ${!inPage() && html`<li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>`}
     ${layout === 'sides' && html`<li class="l-sparql-note">The tabs at the page's edges show the SPARQL each search runs.</li>`}
     ${layout === 'bottom' && html`<li class="l-sparql-note">The SPARQL tab below shows the queries each search runs.</li>`}
     ${docs && html`<li>${local ? html`<a href="${local}" data-nav>Full documentation</a>` : html`<a href="${docs}" target="_blank" rel="noopener">Full documentation</a>`}</li>`}
@@ -1728,7 +1732,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
       ${page.configError && html`<p class="meta error">${page.configError}</p>`}
       ${searchIntro()}
       <div class="ib-tutorials l-head">
-        ${!fixed && html`<select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
+        ${!fixed && !inPage() && html`<select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
           ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
         </select>`}
         <span class="spacer"></span>
