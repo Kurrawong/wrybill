@@ -319,14 +319,18 @@ async function connect() {
   try {
     if (state.mode === 'turtle') await openStore(key, [{ content: state.text, graph: `urn:wrybill:page:${state.source}` }]);
     if (state.mode === 'url') {
+      // The store is registered before its files arrive, so a page that queries it meanwhile
+      // waits for them.
       const [first, ...more] = shippedFiles(state.url);
-      const docs = [{ content: await fetchUrl(first, ctl.signal), graph: first, baseIri: first }];
-      for (const u of more) {
-        const res = await fetch(u, { signal: ctl.signal });
-        if (!res.ok) throw new Error(`Could not load ${u}: ${res.status}`);
-        docs.push({ content: await res.text(), graph: u, baseIri: u });
-      }
-      await openStore(key, docs);
+      await openStore(key, (async () => {
+        const docs = [{ content: await fetchUrl(first, ctl.signal), graph: first, baseIri: first }];
+        for (const u of more) {
+          const res = await fetch(u, { signal: ctl.signal });
+          if (!res.ok) throw new Error(`Could not load ${u}: ${res.status}`);
+          docs.push({ content: await res.text(), graph: u, baseIri: u });
+        }
+        return docs;
+      })());
     }
     resetPart('discover');
     contents = await discover(scoped('discover', runnerFor(key)), state.lang, ctl.signal);

@@ -11,7 +11,7 @@ import {
   html, unsafe, renderInbound, renderListResults, renderResourcePage, resourceHref, resourceTop,
   type ListColumn, type ListRow, type ListSort, type ResourceRow, type ResourceSection,
 } from '@wrybill/render';
-import { labelsFor } from './labels.ts';
+import { labelNow, labelsFor } from './labels.ts';
 import { listChoice } from './list-columns.ts';
 import { SKOS, noteUnlabelled, term, RDFS_RESOURCE } from './terms.ts';
 import { RADIUS, SPACE, TEXT } from '@wrybill/style';
@@ -267,6 +267,13 @@ const defaultPredicates = (endpoint: string, iri: string) =>
 
 let resourceTicket = 0;
 
+/** A resource page's outline, as grey bars, while its triples and names are read. */
+const RESOURCE_SKELETON = `<div class="doc res-skel" aria-busy="true" aria-label="Loading">
+  <p><span class="lbl-wait" style="width:6em"></span></p>
+  <h1><span class="lbl-wait" style="width:14em"></span></h1>
+  ${'<p><span class="lbl-wait" style="width:8em"></span> <span class="lbl-wait" style="width:18em"></span></p>'.repeat(5)}
+</div>`;
+
 /**
  * One resource: what the source says about it, grouped, with labels from the label cache. `keep`
  * leaves the page drawn while it reads again, as when a designer changes the query.
@@ -288,7 +295,9 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   }
   if (!src.endpoint) { closeResourceDesigner(); return noData(el); }
   const endpoint: string = src.endpoint;
-  if (!keep) el.innerHTML = String(html`<div class="doc"><p class="empty">Loading…</p></div>`);
+  // A skeleton until the page can be drawn with its names: it shows only if reading takes more
+  // than a moment (app.css .lbl-wait), so a fast page goes straight from the last one to this one.
+  if (!keep) el.innerHTML = RESOURCE_SKELETON;
 
   let quads: Quad[];
   let referrers: Referrer[];
@@ -308,15 +317,28 @@ export async function showResource(el: HTMLElement, d: Dataset | undefined, iri:
   const shownQuads = quads.filter(q => q.subject.value === iri || q.subject.termType === 'BlankNode');
   const iris = [iri, ...shownQuads.map(q => q.predicate.value), ...shownQuads.filter(q => q.object.termType === 'NamedNode').map(q => q.object.value),
     ...referrers.flatMap(r => [r.s, r.p])];
-  // The page is drawn at once with the labels the data holds, then again when the label cache answers.
-  draw(new Map());
-  const labels = await labelsFor(src.endpoint, iris.filter(i => !vocab.concepts.has(i)), lang);
-  if (my !== resourceTicket) return;
+  // The page is drawn once, when every name on it is known: at once when the label lookup has
+  // answered for all of them in this page load, otherwise after it answers. No IRI is drawn
+  // and then replaced by its label.
+  const want = [...new Set(iris.filter(i => !vocab.concepts.has(i)))];
+  const known = new Map<string, string>();
+  const unasked = want.filter(i => {
+    const l = labelNow(src.endpoint, i, lang);
+    if (typeof l === 'string') known.set(i, l);
+    return l === undefined;
+  });
+  const labels = known;
+  if (unasked.length) {
+    try {
+      for (const [k, v] of await labelsFor(src.endpoint, unasked, lang)) labels.set(k, v);
+    } catch { /* names the lookup could not give are shown as IRIs */ }
+    if (my !== resourceTicket) return;
+  }
   for (const i of new Set(iris)) {
     const c = vocab.concepts.get(i);
     if (c ? c.unlabelled : !labels.has(i)) noteUnlabelled(i, 'resource page');
   }
-  if (labels.size) draw(labels);
+  draw(labels);
 
   function draw(labels: Map<string, string>) {
     const keyOf = (p: string) => labels.get(p) ?? key(vocab, p);
