@@ -3,6 +3,7 @@ import { SparqlError, table, type Binding, type Row } from '@wrybill/core';
 import { runnerFor, sourceInfo } from './runner.ts';
 import { html, unsafe, resourceHref, type SafeHtml } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
+import { countBar } from './facet-bar.ts';
 import { attachSearchDesigner, designName, designTexts, searchDesignerOpen, toggleSearchDesigner, type SearchDesignHooks, type SearchDesignerEnv } from './search-designer.ts';
 
 /**
@@ -120,17 +121,17 @@ async function draw(el: HTMLElement, ctx: BackendSearchContext, q: string) {
     .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
   if (state.scheme && !schemeRows.some(s => s.iri === state.scheme)) schemeRows.unshift({ iri: state.scheme, n: 0, label: ctx.schemeLabel(state.scheme) ?? state.scheme });
 
-  facets.innerHTML = String(html`<fieldset class="facet"><legend class="eyebrow">Scheme</legend>
-    ${schemeRows.map(s => html`<label class="facet-row"><input type="radio" name="be-scheme" value="${s.iri}"${s.iri === state.scheme && html` checked`}><span class="facet-label" title="${s.iri}">${s.label}</span><span class="facet-n">${s.n}</span></label>`)}
-  </fieldset>
-  ${state.scheme && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
+  const most = Math.max(1, ...schemeRows.map(r => r.n));
+  facets.innerHTML = String(html`<header class="ib-panel-head s-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2>Filters</h2>${state.scheme && html`<span class="ib-key"><button class="link" type="button" data-clear>Clear</button></span>`}</header>
+  <fieldset class="facet"><legend class="eyebrow">Scheme</legend>
+    ${schemeRows.map(s => html`<label class="facet-row"><input type="radio" name="be-scheme" value="${s.iri}"${s.iri === state.scheme && html` checked`}><span class="facet-label" title="${s.iri}">${s.label}</span>${countBar(s.n, most)}<span class="facet-n">${s.n}</span></label>`)}
+  </fieldset>`);
 
   bar.innerHTML = String(html`
-    <span class="pill accent" title="Matched and ranked by the source's SPARQL queries">SPARQL</span>
-    ${active && html`<span class="tag" title="Search design in use">${designName(ctx.endpoint!, active.id)}</span>`}
-    <span class="meta">${total} ${total === 1 ? 'hit' : 'hits'}</span>
+    <span class="ib-dot" aria-hidden="true"></span><h2>Results</h2>
+    <span class="meta" title="Matched and ranked by the source's SPARQL queries">${`${total.toLocaleString('en')} ${total === 1 ? 'hit' : 'hits'} · ${(ms / 1000).toFixed(2)} s`}</span>
     <span class="spacer"></span>
-    <span class="meta">${`${(ms / 1000).toFixed(2)} s`}</span>`);
+    ${active && html`<span class="tag" title="Search design in use">${designName(ctx.endpoint!, active.id)}</span>`}`);
 
   results.innerHTML = String(html`
     ${hits.length ? html`<ol class="hits" start="${state.start + 1}">${hits.map((h, i) => {
@@ -158,20 +159,25 @@ export function showBackendSearch(el: HTMLElement, ctx: BackendSearchContext, q:
   }
   el.innerHTML = String(html`
     <div class="doc wide search backend">
-      <header class="doc-head">
-        <div class="bigbox">
-          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-          <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts in the source" value="${q}" autocomplete="off" spellcheck="false">
-          ${(() => { const info = sourceInfo(ctx.endpoint, ctx.sourceName); return html`<span class="in" title="${info.detail}">${info.via} · ${info.name}</span>`; })()}
+      <header class="doc-head ib-head">
+        <h1>Search</h1>
+        <span class="row">
           ${unsafe(sparqlButton('search'))}
           ${ctx.design && html`<button class="btn design-btn" type="button" data-design aria-pressed="${String(searchDesignerOpen())}" title="Design how the source matches and ranks">
             <svg class="i" aria-hidden="true"><use href="#i-design"/></svg>Design</button>`}
-        </div>
+        </span>
       </header>
-      <div class="s-bar"></div>
+      <div class="bigbox">
+        <svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <input class="s-input" type="search" placeholder="Search" aria-label="Search concepts in the source" value="${q}" autocomplete="off" spellcheck="false">
+        ${(() => { const info = sourceInfo(ctx.endpoint, ctx.sourceName); return html`<span class="in" title="${info.detail}">${info.via} · ${info.name}</span>`; })()}
+      </div>
       <div class="s-body">
-        <aside class="s-facets" aria-label="Filters"></aside>
-        <section class="s-results"></section>
+        <aside class="s-facets s-panel" aria-label="Filters"></aside>
+        <section class="s-panel s-main" aria-label="Results">
+          <div class="s-bar"></div>
+          <section class="s-results"></section>
+        </section>
       </div>
     </div>`);
   const input = el.querySelector<HTMLInputElement>('.s-input')!;

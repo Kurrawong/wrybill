@@ -522,7 +522,8 @@
   .bigbox input:focus { outline: none; box-shadow: none; border: 0; }
   .bigbox .in { display: inline-flex; align-items: center; gap: var(--wb-space-1-5); max-width: 34%; font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bigbox .in .dot { flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--wb-fg); }
-  .search .bigbox { position: relative; }
+  .search .bigbox { position: relative; height: 38px; padding: 0 var(--wb-space-2) 0 10px; border-color: var(--wb-border); border-radius: var(--wb-radius-lg); box-shadow: none; margin: var(--wb-space-4) 0; }
+  .search .bigbox input { font-size: var(--wb-text-md); }
   /* Above the dim behind an open suggestion list. */
   .search.suggesting .bigbox { z-index: 20; }
   .s-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wb-space-2); }
@@ -1362,23 +1363,23 @@
   /* The Jena-Lucene search page, laid out like the index builder: a title with the mode beside
      it, points on what the page shows, a toolbar, the search box, then a Filters panel and a
      Results panel. */
-  .lucene .ib-head { margin-bottom: 0; }
+  .search .ib-head { margin-bottom: 0; }
   .lucene .s-box { display: flex; gap: 0; max-width: none; margin: 0 0 var(--wb-space-4); }
   .lucene .s-box .s-in { flex: none; max-width: 40%; height: 38px; border-radius: var(--wb-radius-lg) 0 0 var(--wb-radius-lg); border-right: 0; }
   .lucene .s-q { position: relative; flex: 1; min-width: 0; display: block; }
   .lucene .s-q > svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; color: var(--wb-muted); pointer-events: none; }
   .lucene .s-q .s-input { width: 100%; height: 38px; padding-left: 32px; font-size: var(--wb-text-md); border-radius: var(--wb-radius-lg); }
   .lucene .s-in + .s-q .s-input { border-radius: 0 var(--wb-radius-lg) var(--wb-radius-lg) 0; }
-  .lucene .s-body { grid-template-columns: 270px minmax(0, 1fr); gap: var(--wb-space-4); }
+  .search .s-body { grid-template-columns: 270px minmax(0, 1fr); gap: var(--wb-space-4); }
   .s-panel { border: 1px solid var(--wb-border); border-radius: var(--wb-radius-lg); background: var(--wb-surface); padding: var(--wb-space-3); min-width: 0; }
   .s-panel .ib-dot { background: var(--wb-b1); }
-  .lucene .s-facets { gap: 0; }
-  .lucene .s-facets .facet { padding: var(--wb-space-3) 0; }
-  .lucene .s-facets .facet + .facet { border-top: 1px solid var(--wb-border); }
-  .lucene .s-panel-head + .facet { padding-top: var(--wb-space-1); }
+  .search .s-facets { gap: 0; }
+  .search .s-facets .facet { padding: var(--wb-space-3) 0; }
+  .search .s-facets .facet + .facet { border-top: 1px solid var(--wb-border); }
+  .search .s-panel-head + .facet { padding-top: var(--wb-space-1); }
   /* Floated, a legend is an ordinary item of the fieldset, so the border above sits above it. */
-  .lucene .s-facets .facet > legend { float: left; width: 100%; display: flex; align-items: center; gap: var(--wb-space-1); text-transform: none; letter-spacing: 0; font: var(--wb-weight-heading) var(--wb-text-sm) var(--wb-sans, inherit); color: var(--wb-fg); }
-  .lucene .facet-n { font-family: inherit; font-size: var(--wb-text-xs); min-width: 3ch; text-align: right; }
+  .search .s-facets .facet > legend { float: left; width: 100%; display: flex; align-items: center; gap: var(--wb-space-1); text-transform: none; letter-spacing: 0; font: var(--wb-weight-heading) var(--wb-text-sm) var(--wb-sans, inherit); color: var(--wb-fg); }
+  .search .facet-n { font-family: inherit; font-size: var(--wb-text-xs); min-width: 3ch; text-align: right; }
   .facet-bar { flex: none; width: 44px; height: 4px; border-radius: 2px; background: var(--wb-border); overflow: hidden; }
   .facet-bar i { display: block; height: 100%; background: var(--wb-b1); opacity: .55; }
   .facet-row.off .facet-bar i { opacity: 0; }
@@ -1387,17 +1388,19 @@
     .lucene .s-facets .facet .doc-link, .lucene .s-bar .doc-link, .lucene .pager .doc-link, .lucene .hit .doc-link { opacity: 0; transition: opacity var(--wb-dur-fast, .12s); }
     .lucene .s-facets .facet:hover .doc-link, .lucene .s-bar:hover .doc-link, .lucene .pager:hover .doc-link, .lucene .hit:hover .doc-link, .lucene .doc-link:focus-visible { opacity: 1; }
   }
-  .lucene .s-bar { margin-bottom: var(--wb-space-1); }
-  .lucene .s-bar h2 { margin: 0; font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-serif); }
-  .lucene .s-bar .meta { font: var(--wb-text-xs) var(--wb-sans, inherit); color: var(--wb-muted); }
-  .lucene .s-facets .facet > .link { align-self: flex-start; font-size: var(--wb-text-xs); }
+  .search .s-bar { margin-bottom: var(--wb-space-1); }
+  .search .s-bar h2 { margin: 0; font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-serif); }
+  .search .s-bar .meta { font: var(--wb-text-xs) var(--wb-sans, inherit); color: var(--wb-muted); }
+  .search .s-facets .facet > .link, .search .s-facets > .link { align-self: flex-start; font-size: var(--wb-text-xs); }
   .lucene .ib-tutorials { margin-bottom: var(--wb-space-3); }
-  .lucene .s-bar select { height: var(--wb-control-h-sm); font-size: var(--wb-text-sm); width: auto; }
-  .lucene .hit { grid-template-columns: minmax(0, 1fr); padding: var(--wb-space-3) 0; }
-  .lucene .hit:hover { background: none; }
+  .search .s-bar select { height: var(--wb-control-h-sm); font-size: var(--wb-text-sm); width: auto; }
+  .search .hit { padding: var(--wb-space-3) 0; }
+  .lucene .hit { grid-template-columns: minmax(0, 1fr); }
+  .search .hit:hover { background: none; }
+  .search .hit-def { font-family: inherit; font-size: var(--wb-text-sm); }
   .lucene .hit-head { flex-wrap: nowrap; align-items: flex-start; }
-  .lucene .hit-label { font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-sans, inherit); }
-  .lucene .hit-label:hover { color: var(--wb-b1); }
+  .search .hit-label { font: var(--wb-weight-heading) var(--wb-text-md) var(--wb-sans, inherit); }
+  .search .hit-label:hover { color: var(--wb-b1); }
   .hit-types { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--wb-space-1); }
   .hit-types .tag { font-family: inherit; white-space: nowrap; }
   /* A card's values and its matches: one row each, names in a column to scan down. */
@@ -1414,9 +1417,10 @@
   .lucene .hit-matches .m-list { margin-top: 2px; padding-left: var(--wb-space-3); border-left: 2px solid var(--wb-border); }
   /* A line under the last hit closes the list when space separates it from the pager; the
      pager's line is a shadow, which paints over the list's line when the two meet, so they read as one. */
-  .lucene .hits { border-bottom: 1px solid var(--wb-border); }
+  .search .hits { border-bottom: 1px solid var(--wb-border); }
   .lucene .pager { background: var(--wb-surface); border-top: 0; box-shadow: 0 -1px 0 var(--wb-border); }
-  .lucene .pager .range { font-family: inherit; font-size: var(--wb-text-sm); }
+  .search .pager { padding-top: var(--wb-space-2); }
+  .search .pager .range { font-family: inherit; font-size: var(--wb-text-sm); }
   /* A phone shows no SPARQL panes (see the 760px block above), so no point about them. */
   @media (max-width: 760px) { .lucene .l-sparql-note { display: none; } }
 

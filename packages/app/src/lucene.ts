@@ -10,6 +10,7 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
+import { countBar } from './facet-bar.ts';
 import { fixedLucene, shippedDesigner, shippedForm, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, TYPEAHEAD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 import { docLink, docUrl, type DocKey } from './docs-links.ts';
@@ -1403,7 +1404,6 @@ const foldButton = (key: string, label: string | SafeHtml, open: boolean) =>
   html`<button class="f-head" type="button" data-fold="${key}" aria-expanded="${String(open)}"><span class="f-caret" aria-hidden="true">${open ? '▾' : '▸'}</span>${label}</button>`;
 
 /** A count's share of the largest count in its list, as a bar. */
-const countBar = (n: number, most: number) => html`<span class="facet-bar" aria-hidden="true"><i style="${`width:${Math.round((n / most) * 100)}%`}"></i></span>`;
 
 /** The control for one form item, without its fieldset. */
 async function control(it: FormItem, f: IndexField, label: string, n: number, lang: string): Promise<SafeHtml> {

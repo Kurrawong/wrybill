@@ -1,6 +1,7 @@
 import { ConceptSearch, ancestorsOf, conceptParent, conceptsOf, highlightRanges, matchedAltLabels, narrowerOf, type Hit, type Tree } from '@wrybill/core';
 import { html, resourceHref, type SafeHtml } from '@wrybill/render';
 import { browseHref } from './browse.ts';
+import { countBar } from './facet-bar.ts';
 import type { Dataset } from './pages.ts';
 import { SKOS, members, term } from './terms.ts';
 import { showBackendSearch } from './backend-search.ts';
@@ -341,22 +342,23 @@ function draw(el: HTMLElement, d: Dataset, q: string, opts: SearchOpts) {
 
   el.querySelector('.s-facets')!.innerHTML = String(html`
     <div class="s-tray-head"><span class="meta">${count}</span><button class="btn sm" type="button" data-tray="close">Close</button></div>
+    <header class="ib-panel-head s-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2>Filters</h2>${active.length > 0 && html`<span class="ib-key"><button class="link" type="button" data-clear>Clear</button></span>`}</header>
     ${facets.map(f => {
       const rows = f.values.map(v => ({ ...v, n: base.filter(id => passes(facets, id, f.key) && f.test(id, v.value)).length, on: !!state.picked.get(f.key)?.has(v.value) }));
       // A long facet shows its values with the most results first, then the rest on request.
       const open = state.opened.has(f.key) || rows.length <= FACET_ROWS;
       const shown = open ? rows : [...rows].sort((a, b) => Number(b.on) - Number(a.on) || b.n - a.n).slice(0, FACET_ROWS);
+      const most = Math.max(1, ...rows.map(r => r.n));
       return html`<fieldset class="facet"><legend class="eyebrow">${f.title}</legend>
-        ${shown.map(v => html`<label class="${v.n || v.on ? 'facet-row' : 'facet-row off'}"><input type="checkbox" data-facet="${f.key}" value="${v.value}"${v.on && html` checked`}><span class="facet-label">${f.key === 'under' && html`<span class="dot" style="${`--branch:${color(v.value)}`}"></span>`}${v.label}</span><span class="facet-n">${v.n}</span></label>`)}
+        ${shown.map(v => html`<label class="${v.n || v.on ? 'facet-row' : 'facet-row off'}"><input type="checkbox" data-facet="${f.key}" value="${v.value}"${v.on && html` checked`}><span class="facet-label">${f.key === 'under' && html`<span class="dot" style="${`--branch:${color(v.value)}`}"></span>`}${v.label}</span>${countBar(v.n, most)}<span class="facet-n">${v.n}</span></label>`)}
         ${!open && html`<button class="link" type="button" data-open="${f.key}">${`Show all ${rows.length}`}</button>`}
       </fieldset>`;
-    })}
-    ${active.length > 0 && html`<button class="link" type="button" data-clear>Clear filters</button>`}`);
+    })}`);
 
   el.querySelector('.s-bar')!.innerHTML = String(html`
-    <span class="meta">${count}</span><span class="meta">·</span><span class="meta">${scheme}</span><span class="meta">·</span>
-    <span class="pill" title="Where this search runs">${SCOPE_NAMES[opts.scope]}</span>
-    <button class="btn s-filters" type="button" data-tray="open" aria-expanded="${state.tray}" aria-controls="s-facets">Filters${active.length > 0 && html` <span class="pill accent">${active.length}</span>`}</button>
+    <span class="ib-dot" aria-hidden="true"></span><h2>Results</h2>
+    <span class="meta" title="${`${SCOPE_NAMES[opts.scope]}: ${scheme}`}">${`${count} · ${scheme}`}</span>
+    <button class="btn sm s-filters" type="button" data-tray="open" aria-expanded="${state.tray}" aria-controls="s-facets">Filters${active.length > 0 && html` <span class="pill accent">${active.length}</span>`}</button>
     <span class="spacer"></span>
     <select aria-label="Order" data-sort>${sorts.map(s => html`<option value="${s}"${s === sort && html` selected`}>${sortLabel[s]}</option>`)}</select>`);
 
@@ -418,24 +420,23 @@ export function showSearch(el: HTMLElement, d: Dataset | undefined, q: string, s
     return;
   }
   const t = d.tree;
-  const root = t.nodes.get(t.root)!;
   readUrl(t);
   el.innerHTML = String(html`
     <div class="doc wide search">
-      <header class="doc-head">
-        <div class="bigbox">
-          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <header class="doc-head ib-head"><h1>Search</h1></header>
+      <div class="bigbox">
+          <svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg>
           <input class="s-input" type="search" placeholder="Search" aria-label="${`Search ${members(d.vocab)}`}" value="${q}" autocomplete="off" spellcheck="false"
             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="s-suggest" aria-haspopup="listbox">
-          <span class="in"><span class="dot"></span>${root.label}</span>
           <ul class="suggest" id="s-suggest" role="listbox" aria-label="Suggestions" hidden></ul>
-        </div>
-      </header>
-      <div class="s-bar"></div>
-      <div class="s-applied"></div>
+      </div>
       <div class="s-body">
-        <aside class="s-facets" id="s-facets" aria-label="Filters"></aside>
-        <section class="s-results"></section>
+        <aside class="s-facets s-panel" id="s-facets" aria-label="Filters"></aside>
+        <section class="s-panel s-main" aria-label="Results">
+          <div class="s-bar"></div>
+          <div class="s-applied"></div>
+          <section class="s-results"></section>
+        </section>
       </div>
     </div>`);
   const page = el.querySelector<HTMLElement>('.search')!;
