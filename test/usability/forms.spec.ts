@@ -26,7 +26,7 @@ const setText = async (l: Locator, v: string) => { await l.fill(v); await l.pres
 const field = (page: Page, label: string) => page.locator('.f-form .f-field', { has: page.locator('label, .f-pick', { hasText: label }) });
 
 async function newForm(page: Page, cls: string) {
-  await page.locator('.topbar .nav a', { hasText: 'Forms' }).click();
+  await page.locator('.topbar .nav a', { hasText: 'Form' }).click();
   await page.getByLabel('Class', { exact: true }).selectOption(cls);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(drawer(page)).toBeVisible();
@@ -125,7 +125,7 @@ test('1. A field sample log on the Sample class', async ({ page }) => {
 
 test('2. A contact form with an address and a list of states, to a review graph', async ({ page }) => {
   await openExample(page, 'sites');
-  await page.locator('.topbar .nav a', { hasText: 'Forms' }).click();
+  await page.locator('.topbar .nav a', { hasText: 'Form' }).click();
   await page.getByLabel('Class', { exact: true }).selectOption('*');
   await page.getByLabel('Class IRI').fill('https://schema.org/Person');
   await page.getByRole('button', { name: 'Create' }).click();
@@ -174,7 +174,7 @@ test('2. A contact form with an address and a list of states, to a review graph'
 
 test('3. A concept proposal on Rock types, with a live broader lookup, chosen graph on save', async ({ page }) => {
   await openExample(page, 'rock-types');
-  await page.locator('.topbar .nav a', { hasText: 'Forms' }).click();
+  await page.locator('.topbar .nav a', { hasText: 'Form' }).click();
   await page.getByLabel('Class', { exact: true }).selectOption('http://www.w3.org/2004/02/skos/core#Concept');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(drawer(page)).toBeVisible();

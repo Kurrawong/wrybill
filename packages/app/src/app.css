@@ -33,15 +33,15 @@
   /* Hidden, keeping its space, until the deployment's brand settings are applied (deployment.ts applyBrand). */
   .brand.brand-pending { visibility: hidden; }
   /* The links and the Data button likewise, until the deployment has said which to show (main.ts). */
-  .topbar.bar-pending .nav, .topbar.bar-pending #data-btn { visibility: hidden; }
+  .topbar.bar-pending .nav, .topbar.bar-pending #data-btn, .topbar.bar-pending #views-btn { visibility: hidden; }
   .mark-back { fill: var(--wb-accent); }
   .mark-front { fill: var(--wb-fg); }
   .topbar .nav { height: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .topbar .nav a { padding: 0 var(--wb-space-2-5); font-size: var(--wb-text-md); white-space: nowrap; }
   .topbar .right { margin-left: auto; display: flex; align-items: center; gap: var(--wb-space-1-5); min-width: 0; flex: none; }
   .topbar .btn.icon.ghost { color: var(--wb-muted); }
-  .topbar #data-btn { gap: var(--wb-space-1-5); }
-  .topbar #data-btn[aria-current="page"] { border-color: var(--wb-accent); color: var(--wb-accent); }
+  .topbar #data-btn, .topbar #views-btn { gap: var(--wb-space-1-5); }
+  .topbar #data-btn[aria-current="page"], .topbar #views-btn[aria-current="page"] { border-color: var(--wb-accent); color: var(--wb-accent); }
 
   /* The Jena-Lucene scope's index names */
   .lucene-idx { display: flex; align-items: flex-end; gap: var(--wb-space-2); flex-wrap: wrap; }
@@ -196,8 +196,10 @@
 
   /* Saved views */
   .b-msg { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); }
-  .v-query { margin-top: var(--wb-space-1); font-weight: var(--wb-weight-regular); }
-  .v-query summary { font-size: var(--wb-text-xs); color: var(--wb-muted); }
+  .v-queries { display: flex; flex-wrap: wrap; gap: var(--wb-space-1); align-items: flex-start; }
+  .v-query { font-weight: var(--wb-weight-regular); }
+  .v-query summary { cursor: pointer; list-style: none; }
+  .v-query summary::-webkit-details-marker { display: none; }
   .v-query pre { max-height: 360px; max-width: 70ch; overflow: auto; white-space: pre; }
 
   /* Document pages: list, concept, views, styles */
@@ -796,7 +798,6 @@
   .model-page { height: 100%; display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
   .model-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--wb-space-2); padding: var(--wb-space-2) var(--wb-space-3); border-bottom: 1px solid var(--wb-border); background: var(--wb-surface); }
   .model-tools .spacer { flex: 1; }
-  .model-tools .view-menu summary .eyebrow { margin-right: var(--wb-space-1); }
   .model-tools .menu-row .meta { margin-left: var(--wb-space-3); }
   .model-tools .menu-row[disabled] { cursor: default; color: var(--wb-fg); font-weight: var(--wb-weight-medium); }
   .model-tools .btn-group { display: inline-flex; }

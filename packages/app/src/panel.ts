@@ -179,7 +179,7 @@ function renderEntryPanel(el: HTMLElement, vocab: Vocab, tree: Tree, entry: Entr
   const c = vocab.concepts.get(entry.iri);
   const actions: [string, string, string][] = [
     [resourceHref(entry.iri), 'open', 'Page'],
-    [`/ontology#${anchor(entry.iri)}`, 'doc', 'Document'],
+    [`/ontology#${anchor(entry.iri)}`, 'doc', 'Ontology'],
   ];
   if (tree.nodes.has(entry.iri)) actions.push(opts.where === 'browse' ? [canvasHref(entry.iri), 'grid', 'Canvas'] : [browseHref(entry.iri), 'cols', 'Stepped']);
   const other = otherStatements(vocab, entry.iri, ENTRY_COVERED);

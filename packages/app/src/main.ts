@@ -1194,8 +1194,6 @@ function modelHooks(key: string): ModelHooks {
       void openItem(item);
       navigate(path);
     },
-    views: () => loadViews().filter(v => v.endpoint === key && (v.kind ?? 'scheme') === 'scheme'),
-    openView: v => { useView(v); navigate('/list'); },
   };
 }
 
@@ -1231,6 +1229,7 @@ const viewHooks = {
   edit(v: SavedView) { useView(v); wantDesign = true; navigate(canvasPath()); },
   schemeLabel: (v: SavedView) => contentsBy.get(v.endpoint)?.schemes.find(s => s.iri === v.scheme)?.label ?? classLabelsBy.get(v.endpoint)?.get(v.scheme),
   use: useSavedDesign,
+  sqlibHref: (id: string) => { const ui = deployment()?.site?.sqlibUi; return ui ? `${ui}/queries/${encodeURIComponent(id)}` : undefined; },
 };
 
 /** Puts a saved resource or search design in use for its source, switching to that source, and opens its page. */
@@ -1312,7 +1311,7 @@ function route() {
   pageEl.hidden = !DOC_PAGES.includes(page);
   if (page === 'search') lastSearch = location.pathname + location.search;
   $<HTMLAnchorElement>('nav-search').href = lastSearch;
-  document.querySelectorAll<HTMLAnchorElement>('.topbar .nav a, #data-btn').forEach(a => {
+  document.querySelectorAll<HTMLAnchorElement>('.topbar .nav a, #data-btn, #views-btn').forEach(a => {
     if (a.dataset.route === page) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -1435,7 +1434,7 @@ if (shipped?.site) { drawSiteBar(shipped.site, shipped.sqlib); hideClosedLinks(s
 applyBrand(shipped);
 // A deployment can link fewer pages from the top bar; the pages themselves stay reachable.
 if (shipped?.nav) {
-  for (const a of document.querySelectorAll<HTMLElement>('.topbar .nav a[data-route], #data-btn')) {
+  for (const a of document.querySelectorAll<HTMLElement>('.topbar .nav a[data-route], #data-btn, #views-btn')) {
     if (!shipped.nav.includes(a.dataset.route ?? '')) a.dataset.navOff = '';
   }
 }

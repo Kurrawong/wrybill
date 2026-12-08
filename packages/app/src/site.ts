@@ -161,6 +161,7 @@ export function drawSiteBar(site: Site, sqlib: string | undefined) {
   if (right) ro.observe(right);
   document.fonts?.ready.then(fit).catch(() => undefined);
   document.getElementById('data-btn')?.setAttribute('hidden', '');
+  document.getElementById('views-btn')?.setAttribute('hidden', '');
   holdLibraryLinks(bar);
   resolveLibraryLinks(bar, sqlibApi(sqlib));
   // A link that needs a sqlib library shows once the server is known to have it.

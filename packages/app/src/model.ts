@@ -4,7 +4,6 @@ import {
 } from '@wrybill/core';
 import { html, nothing, render } from 'lit-html';
 import { unsafeHTML } from 'lit-html/directives/unsafe-html.js';
-import type { SavedView } from './views.ts';
 import { currentPath, siteHref } from './base.ts';
 
 /**
@@ -12,7 +11,7 @@ import { currentPath, siteHref } from './base.ts';
  * links between them (see @wrybill/core model.ts). Declared reads the source's ontology; In the
  * data samples each class's instances; Both draws the ontology with the differences marked. A
  * class is chosen by clicking it, and the panel beside the diagram describes it and opens its
- * instances. The View menu lists the standard views of the same data and the saved views.
+ * instances.
  */
 
 export interface ModelHooks {
@@ -29,9 +28,6 @@ export interface ModelHooks {
   prefixes(): Record<string, string>;
   /** Opens an item of the source on a page: '/list', '/', '/ontology'. */
   open(item: Item, path: string): void;
-  /** Saved views for this source, and the way to open one. */
-  views(): SavedView[];
-  openView(v: SavedView): void;
 }
 
 
@@ -110,18 +106,6 @@ export function showModel(page: HTMLElement, h: ModelHooks) {
   }
 
   const toolbar = (m: EntityModel | undefined) => html`<div class="model-tools">
-    <details class="menu view-menu">
-      <summary class="btn"><span class="eyebrow">View</span> Entity diagram <svg class="i sm" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-      <div class="menu-pop" role="menu">
-        <span class="menu-h">Standard views</span>
-        <button class="menu-row" type="button" role="menuitem" aria-current="true" disabled>Entity diagram <span class="meta">classes, attributes, links</span></button>
-        ${ontology ? html`<button class="menu-row" type="button" role="menuitem" @click=${() => h.open({ kind: 'ontology', iri: ontology }, '/')}>Class hierarchy <span class="meta">subclasses, on the canvas</span></button>
-          <button class="menu-row" type="button" role="menuitem" @click=${() => h.open({ kind: 'ontology', iri: ontology }, '/ontology')}>Ontology document <span class="meta">one entry per term</span></button>` : nothing}
-        ${(contents?.schemes ?? []).slice(0, 5).map(s => html`<button class="menu-row" type="button" role="menuitem" @click=${() => h.open({ kind: 'scheme', iri: s.iri }, '/')}>Concept scheme <span class="meta">${s.label}</span></button>`)}
-        ${selected && classes.some(c => c.iri === selected) ? html`<button class="menu-row" type="button" role="menuitem" @click=${() => h.open({ kind: 'class', iri: selected }, '/list')}>Instance table <span class="meta">${m?.label(selected) ?? local(selected)}</span></button>` : nothing}
-        ${h.views().length ? html`<div class="menu-sep"></div><span class="menu-h">Saved views</span>${h.views().map(v => html`<button class="menu-row" type="button" role="menuitem" @click=${() => h.openView(v)}>${v.name} <span class="meta">${v.schemeLabel ?? local(v.scheme)}</span></button>`)}` : nothing}
-      </div>
-    </details>
     <div class="seg" role="group" aria-label="What to draw">
       ${modes.map(o => html`<button type="button" aria-pressed=${String(o.mode === mode)} title=${o.tip}
         ?disabled=${o.mode === 'declared' ? !can.declared : o.mode === 'data' ? !can.data : !(can.declared && can.data)}

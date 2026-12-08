@@ -14,13 +14,12 @@ The **Model** link in the top bar shows when the source has an ontology or typed
 
 Both is a quick data quality check: in the Boreholes example it shows that `collarElevation` is used but not declared, that `takenFrom` links samples to intervals without being declared, that nothing has a sample, that Water bore has no instances, and that people and organisations have a `name` although the ontology declares `name` only on Feature.
 
-The **Boreholes with data** example holds the Boreholes ontology and made-up data for it in one document ([examples/boreholes-data.ttl](../examples/boreholes-data.ttl)), so all three readings can be tried in the page. From an endpoint, the ontology must be declared in a named graph, as for the Document page.
+The **Boreholes with data** example holds the Boreholes ontology and made-up data for it in one document ([examples/boreholes-data.ttl](../examples/boreholes-data.ttl)), so all three readings can be tried in the page. From an endpoint, the ontology must be declared in a named graph, as for the Ontology page.
 
 ## The page
 
 - The diagram is laid out by ELK, the same layered layout as the canvas, with superclasses above their subclasses and links routed at right angles. The zoom buttons scale it.
 - Clicking a class selects it. The panel then shows its superclasses, IRI and instance count, each attribute with its range and the share of sampled instances that have it, and its links in both directions, each a link to the class at the other end. **Table of N** opens the class's instances in List; for a scheme, **Open the scheme** opens it on the canvas.
-- The **View** menu lists the standard views of the same source: the entity diagram, the class hierarchy on the canvas, the ontology document, each concept scheme, and an instance table for the selected class. Below them are the views saved for the source.
 - **Export** writes the diagram as an SVG file with its own colours, or as a Mermaid `classDiagram` to paste into documents. In Mermaid, an undeclared attribute is prefixed `+`, an unused one `~`, and an undeclared link is drawn dashed (`..>`).
 
 The models are read once per source and kept while moving between pages. Reading the source again, or opening another one, reads them afresh.

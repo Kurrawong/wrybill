@@ -4,7 +4,7 @@ A form enters or edits one record, and saving it runs one SPARQL update. The for
 
 ## The Form page
 
-**Forms** in the top bar opens `/form`, which lists the forms saved for the current source and makes a new one for a class the source has instances of, or for any class IRI under **Other class…**. A new form starts with a field for each property that at least half of up to 200 sampled instances have, at most twelve, with a kind guessed from the values: IRIs give an IRI field, numeric datatypes a number field, `xsd:date` a date field, and language-tagged text a text field in that language. Labels come from the label cache.
+**Form** in the top bar opens `/form`, which lists the forms saved for the current source and makes a new one for a class the source has instances of, or for any class IRI under **Other class…**. A new form starts with a field for each property that at least half of up to 200 sampled instances have, at most twelve, with a kind guessed from the values: IRIs give an IRI field, numeric datatypes a number field, `xsd:date` a date field, and language-tagged text a text field in that language. Labels come from the label cache.
 
 `/form?id=…` shows a form in use. `&record=<iri>` opens a record to edit; **Records** lists the records the form has written, newest first, and **New record** clears the form. **Save** checks every field, runs the update, and reads the record back. The record's IRI is the form's **Record IRIs** base followed by a UUID.
 

@@ -478,14 +478,25 @@ export interface ViewsPageHooks {
   schemeLabel(v: SavedView): string | undefined;
   /** Puts a resource or search design in use for its source and opens its page. */
   use(v: SavedView): void;
+  /** A sqlib query's page in sqlib's web app, when the deployment names one. */
+  sqlibHref?(id: string): string | undefined;
 }
+
+/** The pages a kind of view draws. */
+const PAGES_OF: Record<string, string> = { scheme: 'Canvas · Stepped · List', resource: 'Resource', search: 'Search', form: 'Form' };
+
+/** A view's queries. A view has one today; the list leaves room for views with several. */
+const queriesOf = (v: SavedView) => [{ text: v.query, sqlibId: v.sqlibQuery }];
+
+/** A query's name: its first comment line, or "Query". */
+const queryName = (text: string) =>
+  text.split('\n').find(l => /^#\s*\S/.test(l) && !l.startsWith('# wrybill-design:'))?.replace(/^#\s*/, '').slice(0, 40) ?? 'Query';
 
 export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: string) {
   const views = loadViews().sort((a, b) => a.name.localeCompare(b.name));
   el.innerHTML = String(html`
     <div class="doc">
       <header class="doc-head">
-        <div class="eyebrow">Saved in this browser</div>
         <h1>Views</h1>
         <div class="meta">${views.length} view${views.length === 1 ? '' : 's'}</div>
       </header>
@@ -496,13 +507,14 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
         ${message && html`<span class="b-msg" role="status">${message}</span>`}
       </div>
       ${views.length ? html`<table class="table">
-        <thead><tr><th>View</th><th>Kind</th><th>Scheme</th><th>Source</th><th>Saved</th><th></th></tr></thead>
-        <tbody>${views.map(v => { const kind = kindOfView(v); return html`<tr>
-          <td class="name">${v.name}<details class="v-query"><summary>Query</summary><pre>${v.query}</pre></details></td>
-          <td><span class="tag">${kind}</span></td>
-          ${kind !== 'scheme' ? html`<td class="muted">—</td>` : (() => { const label = v.schemeLabel ?? hooks.schemeLabel(v); return html`<td class="${label ? '' : 'iri'}" title="${v.scheme}">${label ?? v.scheme}</td>`; })()}
+        <thead><tr><th>View</th><th>Page</th><th>Queries</th><th>Source</th><th></th></tr></thead>
+        <tbody>${views.map(v => { const kind = kindOfView(v); const label = kind === 'scheme' ? v.schemeLabel ?? hooks.schemeLabel(v) ?? v.scheme : undefined; return html`<tr>
+          <td class="name" title="${`Saved ${new Date(v.saved).toLocaleDateString()}`}">${v.name}</td>
+          <td>${PAGES_OF[kind] ?? kind}${label && html`<div class="meta" title="${v.scheme}">${label}</div>`}</td>
+          <td class="v-queries">${queriesOf(v).map(q => { const href = q.sqlibId ? hooks.sqlibHref?.(q.sqlibId) : undefined; return href
+            ? html`<a class="chip" href="${href}" target="_blank" rel="noopener" title="${`Open ${q.sqlibId} in sqlib`}">${queryName(q.text)} <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>`
+            : html`<details class="v-query"><summary class="chip">${queryName(q.text)}</summary><pre>${q.text}</pre></details>`; })}</td>
           ${(() => { const info = sourceInfo(v.endpoint); return html`<td class="via" title="${info.detail}"><span class="tag">${info.via}</span> ${info.name}</td>`; })()}
-          <td class="num">${new Date(v.saved).toLocaleDateString()}</td>
           <td class="acts">
             ${kind === 'scheme' ? html`<button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
             <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
