@@ -82,7 +82,7 @@ async function shareData(payload: object): Promise<string> {
  * a text query as a draft, each with the call's arguments and the deployment's backend. A call
  * whose arguments make the link too long opens a named query without them, and a text query not at all.
  */
-async function sqlibHref(c: Call): Promise<string | undefined> {
+export async function sqlibHref(c: Call): Promise<string | undefined> {
   if (!sqlibUi) return undefined;
   const p = c.params;
   const args = (p?.tables ?? []).map(t => ({
@@ -129,7 +129,7 @@ function cell(v: { type: string; value: string; lang?: string; datatype?: string
  * The arguments of a call: one table per VALUES clause, its variables as the header and one row
  * per binding, as a SELECT result is read; then the LIMIT and OFFSET values.
  */
-function argTables(params: Params, prefixes: Record<string, string>): string {
+export function argTables(params: Params, prefixes: Record<string, string>): string {
   const tables = (params?.tables ?? []).map(t => `<table class="sp-table">
     <thead><tr>${t.vars.map(v => `<th>?${escapeHtml(v)}</th>`).join('')}</tr></thead>
     <tbody>${t.rows.slice(0, ROWS_SHOWN).map(r => `<tr>${t.vars.map(v => cell(r[v], prefixes)).join('')}</tr>`).join('')}${t.rows.length > ROWS_SHOWN ? `<tr><td class="muted" colspan="${t.vars.length}">${t.rows.length - ROWS_SHOWN} more rows</td></tr>` : ''}</tbody>
@@ -199,11 +199,14 @@ function open(btn: HTMLElement) {
   btn.setAttribute('aria-expanded', 'true');
 }
 
-document.addEventListener('click', e => {
-  const t = e.target as Element;
-  const btn = t.closest<HTMLElement>('[data-sparql]');
-  if (btn) { e.preventDefault(); e.stopPropagation(); if (btn === openFor) close(); else open(btn); return; }
-  if (pop && !pop.contains(t)) close();
-}, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) close(); });
-window.addEventListener('popstate', close);
+// The popover's listeners, where there is a document: a test can import the page's modules without one.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    const t = e.target as Element;
+    const btn = t.closest<HTMLElement>('[data-sparql]');
+    if (btn) { e.preventDefault(); e.stopPropagation(); if (btn === openFor) close(); else open(btn); return; }
+    if (pop && !pop.contains(t)) close();
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) close(); });
+  window.addEventListener('popstate', close);
+}

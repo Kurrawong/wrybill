@@ -3,11 +3,13 @@ import {
   cardValuesQuery, cardPathValuesQuery, childOptions, filterTree, labelMatches, type LabelledNode, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
+  searchQueryName, type Parameters, type SparqlSearch,
 } from '@wrybill/core';
 import { parseQuads } from '@wrybill/core/n3';
-import { runnerFor, searchVia } from './runner.ts';
+import { IN_PAGE_SPARQL, onSparqlSearchRun, runnerFor, searchVia, sparqlSearchQueries } from './runner.ts';
+import { argTables, sqlibHref } from './sparql-chip.ts';
 import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
-import { html, resourceHref, type SafeHtml } from '@wrybill/render';
+import { html, resourceHref, unsafe, type SafeHtml } from '@wrybill/render';
 import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
 import { countBar } from './facet-bar.ts';
@@ -136,6 +138,11 @@ const page = {
   refit: true,
   /** The last search's queries: hits first, then facet counts. */
   queries: [] as { label: string; title?: string; text: string }[],
+  /** In the SPARQL scope: the deployment's search queries, and the ones the last search ran, by index and role, with their last arguments. */
+  sparqlQueries: undefined as SparqlSearch | undefined,
+  sparqlRuns: new Map<string, { params: Parameters; n: number }>(),
+  /** In the SPARQL scope: the queries whose text is shown, by name. */
+  sparqlOpen: new Set<string>(),
   /** The field the main search box searches instead of its usual fields, chosen beside it; empty for the usual fields. */
   searchIn: '',
   /** Sort field IRI; empty for relevance. */
@@ -552,6 +559,16 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
   drawBar(el);
   const sort = page.sort ? { field: page.sort, order: page.order } : undefined;
   const t0 = performance.now();
+  if (sparqlScope()) {
+    page.sparqlRuns.clear();
+    onSparqlSearchRun(run => {
+      if (ctl.signal.aborted) return;
+      const k = `${run.index}\u0000${run.role}`;
+      page.sparqlRuns.set(k, { params: run.params, n: (page.sparqlRuns.get(k)?.n ?? 0) + 1 });
+      queueDrawQuery(el);
+    });
+    if (!page.sparqlQueries) void sparqlSearchQueries()?.then(q => { page.sparqlQueries = q; queueDrawQuery(el); });
+  }
   try {
     const r = runner();
     await Promise.all([resolveLookups(ctx.lang), loadBounds()]);
@@ -755,9 +772,11 @@ type QueryLayout = 'off' | 'sides' | 'bottom';
 type QueryPane = 'facets' | 'hits' | 'bottom';
 /** True when the calls are answered in the page, where no SPARQL runs for them. */
 const inPage = () => !!searchVia(page.endpoint);
+/** True when the calls are answered by SPARQL in the page, which lists every query it can run. */
+const sparqlScope = () => searchVia(page.endpoint) === IN_PAGE_SPARQL;
 
 function queryLayout(): QueryLayout {
-  if (inPage()) return 'off';
+  if (inPage() && !sparqlScope()) return 'off';
   const v = get(QUERY_LAYOUT_KEY);
   return v === 'off' || v === 'sides' || v === 'bottom' ? v : 'sides';
 }
@@ -791,11 +810,89 @@ function queryPrefixes(): Record<string, string> {
   return out;
 }
 
+let drawQueued = false;
+/** Draws the query panel once the queries that are running now have all been heard of. */
+function queueDrawQuery(el: HTMLElement) {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(() => { drawQueued = false; if (alive(el)) drawQuery(el); });
+}
+
+/** A query of the SPARQL scope, by name: its text and the arguments of its last run in this search. */
+const sparqlItems = new Map<string, { text: string; params?: Parameters }>();
+
+/**
+ * The SPARQL scope's queries: every query of the deployment's SPARQL search, the current
+ * index's first, each by its name in a query library (searchQueryName). The ones the last
+ * search ran are marked, with how often and their last arguments.
+ */
+function sparqlList(): SafeHtml {
+  const qs = page.sparqlQueries;
+  if (!qs) return html`<p class="meta">Loading</p>`;
+  const prefixes = queryPrefixes();
+  const all = [page.index, ...Object.keys(qs).filter(i => i !== page.index)].filter(i => qs[i]).flatMap(index =>
+    Object.entries(qs[index].queries).map(([role, text]) => ({ name: searchQueryName(index, role), text, run: page.sparqlRuns.get(`${index}\u0000${role}`) })));
+  sparqlItems.clear();
+  for (const q of all) sparqlItems.set(q.name, { text: q.text, params: q.run?.params });
+  return html`<p class="eyebrow q-count">${`${all.filter(q => q.run).length} of ${all.length} ran`}</p>
+    ${all.map(q => html`<details class="${`q-sq${q.run ? ' q-ran' : ''}`}" data-sq="${q.name}"${page.sparqlOpen.has(q.name) && html` open`}>
+      <summary><span class="mono">${q.name}</span>${q.run && html`<span class="q-n" title="Times the last search ran it">${q.run.n > 1 ? `ran ×${q.run.n}` : 'ran'}</span>`}</summary>
+      <div class="q-head"><span class="spacer"></span>
+        <button class="btn sm" type="button" data-copy-sq="${q.name}" title="The template, with its VALUES slots">Copy</button>
+        ${q.run && html`<button class="btn sm" type="button" data-copy-sq="${q.name}" data-with="1" title="The query as it last ran, with these arguments">Copy as run</button>`}
+        <a class="btn sm" data-sqlib-sq="${q.name}" hidden target="_blank" rel="noopener" title="This query in sqlib, with the arguments of its last run">Open in sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>
+      </div>
+      <pre class="sq">${highlightQuery(q.text, prefixes)}</pre>
+      ${q.run && html`<div class="sp-args"><span class="eyebrow">Arguments</span>${unsafe(argTables(q.run.params, prefixes))}</div>`}
+    </details>`)}`;
+}
+
+/** Points each shown query's Open in sqlib link at the query with its last arguments. */
+function linkSparqlItems(panel: HTMLElement) {
+  for (const a of panel.querySelectorAll<HTMLAnchorElement>('details[open] [data-sqlib-sq][hidden]')) {
+    const name = a.dataset.sqlibSq!, item = sparqlItems.get(name);
+    if (item) void sqlibHref({ name, text: item.text, params: item.params }).then(href => { if (href) { a.href = href; a.hidden = false; } });
+  }
+}
+
+/** Draws the SPARQL scope's queries into the left drawer or the bottom pane, keeping where each list was scrolled to. */
+function drawSparqlList(el: HTMLElement, panel: HTMLElement, layout: QueryLayout) {
+  const scrolled = panel.querySelector<HTMLElement>('.q-body, .q-half')?.scrollTop ?? 0;
+  if (!panel.dataset.sqToggle) {
+    panel.dataset.sqToggle = '1';
+    panel.addEventListener('toggle', e => {
+      const d = e.target as HTMLDetailsElement;
+      if (!d.dataset?.sq) return;
+      if (d.open) page.sparqlOpen.add(d.dataset.sq); else page.sparqlOpen.delete(d.dataset.sq);
+      linkSparqlItems(panel);
+    }, true);
+  }
+  if (layout === 'bottom') {
+    const open = queryOpen('bottom');
+    panel.className = open ? 'l-query q-bottom open' : 'l-query q-bottom';
+    panel.innerHTML = String(html`
+      <button class="q-tab" type="button" data-query-open="bottom" aria-expanded="${String(open)}">SPARQL</button>
+      ${open && html`<div class="q-halves"><section class="q-half q-sql" aria-label="SPARQL">${sparqlList()}</section></div>`}`);
+  } else {
+    const open = queryOpen('facets');
+    panel.className = 'l-query q-sides';
+    panel.innerHTML = String(html`<section class="${`q-drawer q-facets${open ? ' open' : ''}`}" aria-label="SPARQL">
+      <button class="q-tab" type="button" data-query-open="facets" aria-expanded="${String(open)}">SPARQL</button>
+      <div class="q-body q-sql">${sparqlList()}</div>
+    </section>`);
+  }
+  const list = panel.querySelector<HTMLElement>('.q-body, .q-half');
+  if (list) list.scrollTop = scrolled;
+  linkSparqlItems(panel);
+  anchorPager(el);
+}
+
 /** Draws the last search's queries into the drawers or the bottom pane (see queryLayout). */
 function drawQuery(el: HTMLElement) {
   const panel = el.querySelector<HTMLElement>('.l-query');
   const layout = queryLayout();
   if (!panel) { anchorPager(el); return; }
+  if (sparqlScope()) { drawSparqlList(el, panel, layout); return; }
   const items = page.queries.map((q, i) => ({ ...q, i }));
   const hits = items.slice(0, 1), facets = items.slice(1);
   const list = (qs: typeof items) => (qs.length ? qs.map(q => html`<div class="q-item">
@@ -1732,7 +1829,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
       ${page.configError && html`<p class="meta error">${page.configError}</p>`}
       ${searchIntro()}
       <div class="ib-tutorials l-head">
-        ${!fixed && !inPage() && html`<select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
+        ${!fixed && (!inPage() || sparqlScope()) && html`<select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
           ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
         </select>`}
         <span class="spacer"></span>
@@ -2050,6 +2147,14 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
         const at = box.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 12;
         if (scroll.scrollTop > at) scroll.scrollTop = at;
       }
+    }
+    else if (d.copySq) {
+      const q = sparqlItems.get(d.copySq);
+      if (!q) return;
+      const label = b.textContent;
+      await navigator.clipboard.writeText(d.with === '1' && q.params ? callText({ text: q.text, params: q.params }) : q.text);
+      b.textContent = 'Copied';
+      setTimeout(() => { b.textContent = label; }, 1200);
     }
     else if (d.copyQuery) {
       const q = page.queries[Number(d.copyQuery)];

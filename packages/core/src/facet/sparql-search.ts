@@ -40,6 +40,24 @@ export interface SparqlSearchIndex {
 /** The SPARQL search of each index, by index id. */
 export type SparqlSearch = Record<string, SparqlSearchIndex>;
 
+/** One query the SPARQL search ran: the index, the query's role and its arguments. */
+export interface SparqlSearchRun {
+  index: string;
+  role: string;
+  params: Parameters;
+}
+
+/**
+ * The name a SPARQL search query is stored under in a query library: `search-<index>-<role>`,
+ * with the field IRI in a role shortened to its local name and `:` written as `-`, such as
+ * `search-birds-facet-region` or `search-birds-sort-mass-desc`.
+ */
+export function searchQueryName(index: string, role: string): string {
+  const m = /^(facet|sort):(.*?)(?::(asc|desc))?$/.exec(role);
+  const local = (iri: string) => /[^#/]*$/.exec(iri)![0];
+  return `search-${index}-${m ? [m[1], local(m[2]), ...(m[3] ? [m[3]] : [])].join('-') : role}`;
+}
+
 const lit = (value: string): Binding => ({ type: 'literal', value });
 const int = (n: number): Binding => ({ type: 'literal', value: String(n), datatype: 'http://www.w3.org/2001/XMLSchema#integer' });
 const uri = (value: string): Binding => ({ type: 'uri', value });
@@ -117,12 +135,25 @@ export class SparqlLucene implements Runner {
   #config: ParsedQuads;
   #search: SparqlSearch;
   #indexes = new Map<string, TextIndexConfig | undefined>();
+  #names = new Map<SparqlSearchIndex, string>();
+  #onRun?: (run: SparqlSearchRun) => void;
 
-  /** `config`: the fields of every index, as luc:config would return them; its paths are not read. */
-  constructor(base: Runner, config: ParsedQuads, search: SparqlSearch) {
+  /**
+   * `config`: the fields of every index, as luc:config would return them; its paths are not read.
+   * `onRun` hears of each query the search runs, before it runs.
+   */
+  constructor(base: Runner, config: ParsedQuads, search: SparqlSearch, onRun?: (run: SparqlSearchRun) => void) {
     this.#base = base;
     this.#config = config;
     this.#search = search;
+    this.#onRun = onRun;
+    for (const [name, ix] of Object.entries(search)) this.#names.set(ix, name);
+  }
+
+  /** Runs the index's query for `role`. */
+  #run(ix: SparqlSearchIndex, role: string, params: Parameters, signal?: AbortSignal): Promise<Row[]> {
+    this.#onRun?.({ index: this.#names.get(ix)!, role, params });
+    return this.#base.selectText(this.#query(ix, role), params, signal);
   }
 
   #of(index: string | undefined): SparqlSearchIndex {
@@ -149,7 +180,7 @@ export class SparqlLucene implements Runner {
   }
 
   async #count(ix: SparqlSearchIndex, tables: TableArgument[], signal?: AbortSignal): Promise<number> {
-    const rows = await this.#base.selectText(this.#query(ix, 'count'), { tables }, signal);
+    const rows = await this.#run(ix, 'count', { tables }, signal);
     return Number(rows[0]?.n?.value ?? 0);
   }
 
@@ -159,7 +190,7 @@ export class SparqlLucene implements Runner {
     const s = sort ? (JSON.parse(sort) as { field: string; order?: string }) : undefined;
     const role = s && ix.queries[`sort:${s.field}:${s.order === 'desc' ? 'desc' : 'asc'}`] ? `sort:${s.field}:${s.order === 'desc' ? 'desc' : 'asc'}` : 'hits';
     const [rows, total] = await Promise.all([
-      this.#base.selectText(this.#query(ix, role), { tables, limits: { 1: limit }, offsets: { 2: offset } }, signal),
+      this.#run(ix, role, { tables, limits: { 1: limit }, offsets: { 2: offset } }, signal),
       this.#count(ix, tables, signal),
     ]);
     // Entities in the order the query gave them, each with its types.
@@ -181,7 +212,7 @@ export class SparqlLucene implements Runner {
     const text = arg(params, 'text')?.trim();
     const found = new Map<string, Row[]>();
     if (matches && text && ix.queries.matches && order.length) {
-      const rows = await this.#base.selectText(ix.queries.matches, { tables: [table('entity', order), table('text', [text], 'literal')] }, signal);
+      const rows = await this.#run(ix, 'matches', { tables: [table('entity', order), table('text', [text], 'literal')] }, signal);
       for (const r of rows) if (r.entity) found.set(r.entity.value, [...(found.get(r.entity.value) ?? []), { matchField: r.field!, matchValue: r.value! }]);
     }
     return order.flatMap((e, i) => {
@@ -202,9 +233,8 @@ export class SparqlLucene implements Runner {
     const out: Row[] = [];
     await Promise.all(requests.map(async req => {
       if (typeof req !== 'string') {
-        const q = ix.queries[`facet:${req.field}`];
-        if (!q) return;
-        const vs = await this.#base.selectText(q, { tables }, signal);
+        if (!ix.queries[`facet:${req.field}`]) return;
+        const vs = await this.#run(ix, `facet:${req.field}`, { tables }, signal);
         for (let i = 0; i + 1 < req.ranges.length; i++) {
           const lo = req.ranges[i], hi = req.ranges[i + 1];
           const n = vs.filter(r => { const v = Number(r.value?.value); return (lo === null || v >= Number(lo)) && (hi === null || v < Number(hi)); }).reduce((a, r) => a + Number(r.count?.value ?? 0), 0);
@@ -221,9 +251,8 @@ export class SparqlLucene implements Runner {
         while (depth < tree.levels.length - 1 && drilled(tree.levels[depth])) depth++;
         field = tree.levels[depth];
       }
-      const q = ix.queries[`facet:${field}`];
-      if (!q) return;
-      const rows = await this.#base.selectText(q, { tables }, signal);
+      if (!ix.queries[`facet:${field}`]) return;
+      const rows = await this.#run(ix, `facet:${field}`, { tables }, signal);
       for (const r of max ? rows.slice(0, max) : rows) if (r.value) out.push({ field: lit(req), value: lit(r.value.value), count: r.count ?? int(0) });
     }));
     return out;
@@ -266,9 +295,8 @@ export class SparqlLucene implements Runner {
     const ix = this.#of(arg(params, 'index'));
     const sort = arg(params, 'sort');
     const field = sort ? (JSON.parse(sort) as { field: string }).field : '';
-    const q = ix.queries[`facet:${field}`];
-    if (!q) return [];
-    const vs = (await this.#base.selectText(q, { tables: this.#params(ix, params) }, signal)).map(r => r.value?.value).filter((v): v is string => v !== undefined);
+    if (!ix.queries[`facet:${field}`]) return [];
+    const vs = (await this.#run(ix, `facet:${field}`, { tables: this.#params(ix, params) }, signal)).map(r => r.value?.value).filter((v): v is string => v !== undefined);
     const num = vs.every(v => !Number.isNaN(Number(v)));
     vs.sort((a, b) => (num ? Number(a) - Number(b) : a < b ? -1 : a > b ? 1 : 0));
     return vs.length ? [{ end: lit('min'), value: lit(vs[0]) }, { end: lit('max'), value: lit(vs[vs.length - 1]) }] : [];

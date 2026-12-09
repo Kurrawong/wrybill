@@ -694,6 +694,13 @@
   .q-item { display: flex; flex-direction: column; gap: var(--wb-space-1-5); }
   .q-item + .q-item { margin-top: var(--wb-space-4); }
   .q-head { display: flex; align-items: center; gap: var(--wb-space-2); }
+  .q-count { margin: 0 0 var(--wb-space-2); }
+  .q-sq { border-left: 3px solid transparent; padding: var(--wb-space-1) 0 var(--wb-space-1) var(--wb-space-2); }
+  .q-sq > summary { cursor: pointer; display: flex; align-items: center; gap: var(--wb-space-2); color: var(--wb-muted); font-size: var(--wb-text-xs); }
+  .q-sq[open] { display: flex; flex-direction: column; gap: var(--wb-space-1-5); }
+  .q-sq.q-ran { border-left-color: var(--wb-accent); background: var(--wb-accent-soft); }
+  .q-sq.q-ran > summary { color: var(--wb-text); font-weight: 600; }
+  .q-n { margin-left: auto; font-weight: 400; font-size: var(--wb-text-2xs); color: var(--wb-accent); }
   .q-tab {
     padding: var(--wb-space-1-5) var(--wb-space-2); cursor: pointer;
     font: var(--wb-weight-medium) var(--wb-text-xs) var(--wb-sans); color: var(--wb-muted);
@@ -1483,10 +1490,10 @@ ul.tour-text li + li { margin-top: var(--wb-space-1); }
   .sparql-pop .sp-head { display: flex; align-items: center; gap: var(--wb-space-2); margin-bottom: var(--wb-space-1); }
   .sparql-pop .sp-head .spacer { flex: 1; }
   .sparql-pop pre { margin: 0; overflow: auto; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); }
-  .sparql-pop .sp-args { margin-top: var(--wb-space-1); }
-  .sparql-pop .sp-args { display: grid; gap: var(--wb-space-1); justify-items: start; }
-  .sparql-pop .sp-table { border-collapse: collapse; font: var(--wb-text-2xs) / 1.45 var(--wb-mono); max-width: 100%; }
-  .sparql-pop .sp-table th, .sparql-pop .sp-table td { padding: 2px 8px; border: 1px solid var(--wb-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  .sparql-pop .sp-table th { background: var(--wb-surface-2, color-mix(in oklab, var(--wb-text) 5%, transparent)); font-weight: 600; }
-  .sparql-pop .sp-nums { margin: 0; color: var(--wb-muted); font-size: var(--wb-text-2xs); }
+  .sp-args { margin-top: var(--wb-space-1); }
+  .sp-args { display: grid; gap: var(--wb-space-1); justify-items: start; }
+  .sp-table { border-collapse: collapse; font: var(--wb-text-2xs) / 1.45 var(--wb-mono); max-width: 100%; }
+  .sp-table th, .sp-table td { padding: 2px 8px; border: 1px solid var(--wb-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .sp-table th { background: var(--wb-surface-2, color-mix(in oklab, var(--wb-text) 5%, transparent)); font-weight: 600; }
+  .sp-nums { margin: 0; color: var(--wb-muted); font-size: var(--wb-text-2xs); }
 }

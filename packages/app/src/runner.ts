@@ -1,4 +1,4 @@
-import { BUNDLE, InPageLucene, RuntimeRunner, SparqlLucene, TripleGraph, type SearchDocuments, type SparqlSearch, STORE_PAGE_SIZE, SqlibRunner, storeSource, type ParsedQuads, type Runner, type StoreDocument, type StoreSource } from '@wrybill/core';
+import { BUNDLE, InPageLucene, RuntimeRunner, SparqlLucene, TripleGraph, type SearchDocuments, type SparqlSearch, type SparqlSearchRun, STORE_PAGE_SIZE, SqlibRunner, storeSource, type ParsedQuads, type Runner, type StoreDocument, type StoreSource } from '@wrybill/core';
 
 /**
  * Where the app's queries go. Every page asks `runnerFor` for the runner of the current source,
@@ -50,10 +50,21 @@ export interface InPageSearch {
 let inPageSearch: InPageSearch | undefined;
 const inPage = new Map<string, Runner>();
 
+let sparqlSearch: Promise<SparqlSearch> | undefined;
+let sparqlRunListener: ((run: SparqlSearchRun) => void) | undefined;
+
 export function setInPageSearch(search: InPageSearch | undefined) {
   inPageSearch = search;
+  sparqlSearch = undefined;
   inPage.clear();
 }
+
+/** The deployment's SPARQL search queries (`lucene.sparql`), read once. */
+export const sparqlSearchQueries = (): Promise<SparqlSearch> | undefined =>
+  inPageSearch?.sparql ? (sparqlSearch ??= inPageSearch.sparql()) : undefined;
+
+/** Hears of each query the SPARQL search runs, such as for listing them on the search page. */
+export const onSparqlSearchRun = (listener: typeof sparqlRunListener) => { sparqlRunListener = listener; };
 
 /** Whether search in the page can be answered the way `via` names. */
 export const inPageSearchReady = (via: string) => (via === IN_PAGE_LUCENE ? !!inPageSearch?.javascript : !!inPageSearch?.sparql);
@@ -154,7 +165,7 @@ function rawRunnerFor(key: string): Runner {
       const ready: Promise<Runner> = !s ? Promise.reject(new Error('No search in the page is configured'))
         : via === IN_PAGE_LUCENE
           ? (s.javascript ? Promise.all([s.config, s.javascript()]).then(([c, docs]) => new InPageLucene(base, c, () => graphOf(sourceKey), docs)) : Promise.reject(new Error('No lucene.javascript')))
-          : (s.sparql ? Promise.all([s.config, s.sparql()]).then(([c, q]) => new SparqlLucene(base, c, q)) : Promise.reject(new Error('No lucene.sparql')));
+          : (s.sparql ? Promise.all([s.config, sparqlSearchQueries()!]).then(([c, q]) => new SparqlLucene(base, c, q, run => sparqlRunListener?.(run))) : Promise.reject(new Error('No lucene.sparql')));
       inPage.set(key, (r = new Deferred(() => ready)));
     }
     return r;
