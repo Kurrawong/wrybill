@@ -775,12 +775,12 @@ function queryPrefixes(): Record<string, string> {
  * Readies the SPARQL buttons for a search. Outside the SPARQL scope the search notes its own
  * calls. In the SPARQL scope each part lists every query of the deployment's SPARQL search that
  * could answer it, the current index's first, and marks the ones this search runs: luc:facet's
- * by the facet queries, luc:query's by the rest.
+ * by the facets query, luc:query's by the rest.
  */
 function recordSearch(signal: AbortSignal) {
   for (const part of [SEARCH_PART, FILTERS_PART]) { resetPart(part); setPartPrefixes(part, queryPrefixes()); }
   if (!sparqlScope()) { onSparqlSearchRun(undefined); return; }
-  const partOf = (role: string) => (role.startsWith('facet:') ? FILTERS_PART : SEARCH_PART);
+  const partOf = (role: string) => (role === 'facets' ? FILTERS_PART : SEARCH_PART);
   onSparqlSearchRun(run => {
     if (!signal.aborted) noteCall(partOf(run.role), { name: searchQueryName(run.index, run.role), text: page.sparqlQueries?.[run.index]?.queries[run.role] ?? '', params: run.params });
   });
@@ -1662,6 +1662,7 @@ function searchIntro(): SafeHtml {
   // A page of this site opens in place; anywhere else, in a new tab.
   const here = docs ? new URL(docs, location.href) : undefined;
   const local = here?.origin === location.origin ? here.pathname + here.search + here.hash : undefined;
+  if (inPage() && !docs) return html``;
   return html`<ul class="ib-intro">
     ${!inPage() && html`<li>Each hit is one Lucene document: one instance of an indexed class.</li>`}
     ${!inPage() && html`<li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>`}

@@ -31,8 +31,9 @@ export interface SparqlSearchIndex {
   params: Record<string, SearchParam>;
   /**
    * Queries by role: `hits` (?entity ?type, with LIMIT 0001 and OFFSET 0002), `count` (?n),
-   * optional `matches` (?entity ?field ?value for VALUES ?entity and ?text), `facet:<field IRI>`
-   * (?value ?count) and `sort:<field IRI>:asc|desc` (as hits).
+   * optional `matches` (?entity ?field ?value for VALUES ?entity and ?text), `facets`
+   * (?field ?value ?count, for the fields in VALUES ?field) and `sort:<field IRI>:asc|desc`
+   * (as hits).
    */
   queries: Record<string, string>;
 }
@@ -222,6 +223,16 @@ export class SparqlLucene implements Runner {
     });
   }
 
+  /** The value counts of `fields` under the filter's tables, from one run of the facets query, by field. */
+  async #counts(ix: SparqlSearchIndex, fields: string[], tables: TableArgument[], signal?: AbortSignal): Promise<Map<string, Row[]>> {
+    const out = new Map<string, Row[]>(fields.map(f => [f, []]));
+    if (!fields.length || !ix.queries.facets) return out;
+    for (const r of await this.#run(ix, 'facets', { tables: [...tables, table('field', fields)] }, signal)) {
+      if (r.field) out.get(r.field.value)?.push(r);
+    }
+    return out;
+  }
+
   async #facets(params: Parameters | undefined, signal?: AbortSignal): Promise<Row[]> {
     const index = arg(params, 'index')!;
     const ix = this.#of(index);
@@ -230,31 +241,30 @@ export class SparqlLucene implements Runner {
     const requests = JSON.parse(arg(params, 'facets') ?? '[]') as (string | { field: string; ranges: (number | string | null)[] })[];
     const max = Number(arg(params, 'maxValues') ?? 0);
     const tables = this.#params(ix, params);
+    // A hierarchy's dimension is counted at the level below those the filter's `=` clauses drill down to.
+    const levelOf = (dimension: string) => {
+      const tree = fields?.hierarchies.find(h => h.dimension === dimension);
+      if (!tree) return dimension;
+      const drilled = (lvl: string) => filter.includes(`{"op":"=","args":[{"property":${JSON.stringify(lvl)}}`);
+      let depth = 0;
+      while (depth < tree.levels.length - 1 && drilled(tree.levels[depth])) depth++;
+      return tree.levels[depth];
+    };
+    const counted = requests.map(req => (typeof req === 'string' ? levelOf(req) : req.field));
+    const counts = await this.#counts(ix, [...new Set(counted)], tables, signal);
     const out: Row[] = [];
-    await Promise.all(requests.map(async req => {
+    requests.forEach((req, k) => {
+      const rows = counts.get(counted[k]) ?? [];
       if (typeof req !== 'string') {
-        if (!ix.queries[`facet:${req.field}`]) return;
-        const vs = await this.#run(ix, `facet:${req.field}`, { tables }, signal);
         for (let i = 0; i + 1 < req.ranges.length; i++) {
           const lo = req.ranges[i], hi = req.ranges[i + 1];
-          const n = vs.filter(r => { const v = Number(r.value?.value); return (lo === null || v >= Number(lo)) && (hi === null || v < Number(hi)); }).reduce((a, r) => a + Number(r.count?.value ?? 0), 0);
+          const n = rows.filter(r => { const v = Number(r.value?.value); return (lo === null || v >= Number(lo)) && (hi === null || v < Number(hi)); }).reduce((a, r) => a + Number(r.count?.value ?? 0), 0);
           out.push({ field: lit(req.field), ...(lo !== null ? { low: lit(String(lo)) } : {}), ...(hi !== null ? { high: lit(String(hi)) } : {}), count: int(n) });
         }
         return;
       }
-      // A hierarchy's dimension: the level below those the filter's `=` clauses drill down to.
-      const tree = fields?.hierarchies.find(h => h.dimension === req);
-      let field = req;
-      if (tree) {
-        const drilled = (lvl: string) => filter.includes(`{"op":"=","args":[{"property":${JSON.stringify(lvl)}}`);
-        let depth = 0;
-        while (depth < tree.levels.length - 1 && drilled(tree.levels[depth])) depth++;
-        field = tree.levels[depth];
-      }
-      if (!ix.queries[`facet:${field}`]) return;
-      const rows = await this.#run(ix, `facet:${field}`, { tables }, signal);
       for (const r of max ? rows.slice(0, max) : rows) if (r.value) out.push({ field: lit(req), value: lit(r.value.value), count: r.count ?? int(0) });
-    }));
+    });
     return out;
   }
 
@@ -295,8 +305,8 @@ export class SparqlLucene implements Runner {
     const ix = this.#of(arg(params, 'index'));
     const sort = arg(params, 'sort');
     const field = sort ? (JSON.parse(sort) as { field: string }).field : '';
-    if (!ix.queries[`facet:${field}`]) return [];
-    const vs = (await this.#run(ix, `facet:${field}`, { tables: this.#params(ix, params) }, signal)).map(r => r.value?.value).filter((v): v is string => v !== undefined);
+    if (!field) return [];
+    const vs = ((await this.#counts(ix, [field], this.#params(ix, params), signal)).get(field) ?? []).map(r => r.value?.value).filter((v): v is string => v !== undefined);
     const num = vs.every(v => !Number.isNaN(Number(v)));
     vs.sort((a, b) => (num ? Number(a) - Number(b) : a < b ? -1 : a > b ? 1 : 0));
     return vs.length ? [{ end: lit('min'), value: lit(vs[0]) }, { end: lit('max'), value: lit(vs[vs.length - 1]) }] : [];

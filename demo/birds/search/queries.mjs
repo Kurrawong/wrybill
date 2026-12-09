@@ -10,8 +10,9 @@
 //   FILTER(!BOUND(?habitat) || EXISTS { ?entity bird:effectiveHabitat ?habitat })
 //
 // With no argument the filter is off. Each ticked value is one row, so values of one list are
-// OR'd, and the filters of different lists are AND'd. A list's counts run the facet query with
-// the list's own argument left out. This script only assembles the text from shared parts; the
+// OR'd, and the filters of different lists are AND'd. One query counts every list; a list with
+// a selection is counted again on its own, without its own argument, so its other values keep
+// their counts. This script only assembles the text from shared parts; the
 // page never builds query text.
 
 import { writeFileSync } from 'node:fs';
@@ -116,15 +117,20 @@ for (const s of SORTS) {
   birds[`sort:${F}${s}:asc`] = page('(!BOUND(?key)) ?key ?entity', FIELD_PATHS[s]);
   birds[`sort:${F}${s}:desc`] = page('(!BOUND(?key)) DESC(?key) ?entity', FIELD_PATHS[s], 'MAX');
 }
-for (const [name, path] of Object.entries(FIELD_PATHS)) {
-  if (SORTS.includes(name) && !['mass', 'year', 'month', 'date'].includes(name)) continue;
-  birds[`facet:${F}${name}`] = `${PREFIXES}
-SELECT ?value (COUNT(DISTINCT ?entity) AS ?count) WHERE {
+const FACETED = Object.keys(FIELD_PATHS).filter(name => !SORTS.includes(name) || ['mass', 'year', 'month', 'date'].includes(name));
+// The counts of every list in one query: one UNION branch per field, each grouped by field and
+// value. ?field names the fields to count, one row each; with no argument all are counted.
+birds.facets = `${PREFIXES}
+SELECT ?field ?value (COUNT(DISTINCT ?entity) AS ?count) WHERE {
+  {
+    SELECT DISTINCT ?entity WHERE {
 ${ENTITIES}
 ${FILTERS}
-  ?entity ${path} ?value .
-} GROUP BY ?value ORDER BY DESC(?count) ?value`;
-}
+    }
+  }
+  VALUES ?field { UNDEF }
+${FACETED.map(name => `  { ?entity ${FIELD_PATHS[name]} ?value . BIND(<${F}${name}> AS ?field) }`).join('\n  UNION\n')}
+} GROUP BY ?field ?value ORDER BY ?field DESC(?count) ?value`;
 
 const VOCAB_FILTERS = `  ?entity a skos:Concept .
   VALUES ?scheme { UNDEF }
