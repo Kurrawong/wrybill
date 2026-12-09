@@ -3,14 +3,13 @@ import {
   cardValuesQuery, cardPathValuesQuery, childOptions, filterTree, labelMatches, type LabelledNode, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
-  searchQueryName, type Parameters, type SparqlSearch,
+  searchQueryName, QUERIES, type QueryCall, type SparqlSearch,
 } from '@wrybill/core';
 import { parseQuads } from '@wrybill/core/n3';
 import { IN_PAGE_SPARQL, onSparqlSearchRun, runnerFor, searchVia, sparqlSearchQueries } from './runner.ts';
-import { argTables, sqlibHref } from './sparql-chip.ts';
+import { noteCall, resetPart, setPartPrefixes, setPartCatalog, sparqlButton } from './sparql-chip.ts';
 import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, unsafe, type SafeHtml } from '@wrybill/render';
-import { formatQuery, highlightQuery } from './sparql-view.ts';
 import { labelsFor } from './labels.ts';
 import { countBar } from './facet-bar.ts';
 import { fixedLucene, shippedDesigner, shippedForm, shippedPageSize } from './deployment.ts';
@@ -80,12 +79,13 @@ export function withDesigner(url: URL, shown: boolean, byDefault: boolean): URL 
  * window without scrolling, from the measured height of the cards; it is worked out again when
  * the card's properties change or the window is resized.
  *
- * The SPARQL of the last search, laid out for reading (see formatQuery), is shown in drawers
- * that slide out from the window's edges or in a pane across the bottom (see queryLayout).
+ * Where the page runs SPARQL, the SPARQL buttons beside the search box and the Filters heading
+ * show the last search's queries: luc:query for the hits and luc:facet for the counts, or in
+ * the SPARQL scope the deployment's queries that answer them (see recordSearch).
  */
 
 const SIZES = [5, 10, 15, 20];
-/** The sizes Fit can choose: the listed ones, and fewer cards when not even the smallest fits, such as with the bottom SPARQL pane open. */
+/** The sizes Fit can choose: the listed ones, and fewer cards when not even the smallest fits. */
 const FIT_SIZES = [1, 2, 3, 4, ...SIZES];
 /** Height kept below the hits for the pager, with its padding and border, in pixels. */
 const PAGER_H = 56;
@@ -136,13 +136,8 @@ const page = {
   chosenSize: undefined as number | undefined,
   /** Set when the fitted size should be worked out again at the next search. */
   refit: true,
-  /** The last search's queries: hits first, then facet counts. */
-  queries: [] as { label: string; title?: string; text: string }[],
-  /** In the SPARQL scope: the deployment's search queries, and the ones the last search ran, by index and role, with their last arguments. */
+  /** In the SPARQL scope: the deployment's search queries. */
   sparqlQueries: undefined as SparqlSearch | undefined,
-  sparqlRuns: new Map<string, { params: Parameters; n: number }>(),
-  /** In the SPARQL scope: the queries whose text is shown, by name. */
-  sparqlOpen: new Set<string>(),
   /** The field the main search box searches instead of its usual fields, chosen beside it; empty for the usual fields. */
   searchIn: '',
   /** Sort field IRI; empty for relevance. */
@@ -210,8 +205,6 @@ let inflight: AbortController | undefined;
 const formKey = () => `wrybill:lucene:${page.endpoint}\n${page.index}${page.reference ? `\n${page.reference}` : ''}`;
 const configKey = (endpoint: string) => `wrybill:lucene-config:${endpoint}`;
 const SIZE_KEY = 'wrybill:lucene-page-size';
-const QUERY_LAYOUT_KEY = 'wrybill:lucene-query-layout';
-const QUERY_OPEN_KEY = 'wrybill:lucene-query-open';
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const put = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
@@ -559,16 +552,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
   drawBar(el);
   const sort = page.sort ? { field: page.sort, order: page.order } : undefined;
   const t0 = performance.now();
-  if (sparqlScope()) {
-    page.sparqlRuns.clear();
-    onSparqlSearchRun(run => {
-      if (ctl.signal.aborted) return;
-      const k = `${run.index}\u0000${run.role}`;
-      page.sparqlRuns.set(k, { params: run.params, n: (page.sparqlRuns.get(k)?.n ?? 0) + 1 });
-      queueDrawQuery(el);
-    });
-    if (!page.sparqlQueries) void sparqlSearchQueries()?.then(q => { page.sparqlQueries = q; queueDrawQuery(el); });
-  }
+  recordSearch(ctl.signal);
   try {
     const r = runner();
     await Promise.all([resolveLookups(ctx.lang), loadBounds()]);
@@ -590,11 +574,18 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
     const facetsFor = (server: boolean) => {
       const groups = formFacetGroups(server);
       const calls = groups.map(g => facetQuery(page.index, page.text, g.filter, g.fields, 0, spec, server ? 'sideways' : undefined));
-      return { calls, labels: calls.map((c, i) => ({ ...facetLabel(groups[i], server), text: callText(c) })) };
+      return { calls, labels: groups.map(g => facetLabel(g, server).label) };
     };
     const facetSet = facetsFor(page.serverSideways);
-    page.queries = [{ label: 'Hits', text: callText(hitsCall) }, ...facetSet.labels];
-    drawQuery(el);
+    const sparqlNamed = !sparqlScope();
+    const noteHits = () => { if (sparqlNamed) { resetPart(SEARCH_PART); noteCall(SEARCH_PART, namedCall(hitsCall)); } };
+    const noteFacets = (s: typeof facetSet) => {
+      if (!sparqlNamed) return;
+      resetPart(FILTERS_PART);
+      s.calls.forEach((c, i) => noteCall(FILTERS_PART, { ...namedCall(c), ...(s.calls.length > 1 ? { label: s.labels[i] } : {}) }));
+    };
+    noteHits();
+    noteFacets(facetSet);
     // An endpoint whose luc:facet takes no count mode, from before sideways counting, refuses the
     // calls: count each selected list in its own call, as the page did before. A search that
     // fails both ways keeps the count mode.
@@ -603,8 +594,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       const alone = facetsFor(false);
       const rows = await Promise.all(alone.calls.map(c => selectCall(r, c, ctl.signal))).catch(() => { throw e; });
       page.serverSideways = false;
-      page.queries = [page.queries[0], ...alone.labels];
-      drawQuery(el);
+      noteFacets(alone);
       return rows;
     });
     // An endpoint whose luc:query has no `after` refuses the cursor-paged query: page by offset.
@@ -615,8 +605,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       const rows = await selectCall(r, byOffset, ctl.signal).catch(() => { throw e; });
       page.cursorPaging = false;
       hitsCall = byOffset;
-      page.queries[0] = { label: 'Hits', text: callText(hitsCall) };
-      drawQuery(el);
+      noteHits();
       return rows;
     });
     const [hits, facets] = await Promise.all([hitsRun, facetsRun]);
@@ -703,18 +692,6 @@ function fitSize(el: HTMLElement, cardHeight?: number): number {
 }
 
 /**
- * The height of the bottom SPARQL pane with its tab: the pane when open, else the tab alone.
- * The page element gives up that much at its bottom, as it gives up a drawer's width at a side,
- * so nothing it shows is covered and it scrolls only when its own content is taller.
- */
-function bottomPaneHeight(el: HTMLElement): number {
-  const pane = el.querySelector<HTMLElement>('.q-bottom');
-  if (!pane) return 0;
-  const tab = pane.querySelector<HTMLElement>('.q-tab')?.offsetHeight ?? 0;
-  return pane.classList.contains('open') ? pane.offsetHeight + tab : tab;
-}
-
-/**
  * The element that scrolls the page: the nearest ancestor that scrolls its overflow, else the
  * document. The page element itself grows with its content, so its own height is no measure of
  * what is visible: the filters column is often taller than the window.
@@ -737,10 +714,9 @@ function resultsRoom(el: HTMLElement, results: HTMLElement): number {
 
 /**
  * Keeps the pager at the bottom of the visible page: the results fill the room down to it, so a
- * short page does not lift it, and it sticks above the bottom SPARQL pane when the page scrolls.
+ * short page does not lift it.
  */
 function anchorPager(el: HTMLElement) {
-  el.style.marginBottom = bottomPaneHeight(el) ? `${bottomPaneHeight(el)}px` : '';
   const results = el.querySelector<HTMLElement>('.s-results');
   if (!results) return;
   // Less the padding under the page's content and under the results panel's, so a page that fits does not scroll.
@@ -761,36 +737,21 @@ function pageNumbers(current: number, count: number): (number | null)[] {
   return out;
 }
 
-// ---------- query panel ----------
+// ---------- SPARQL ----------
 
-/**
- * Where the last search's SPARQL is shown: in two drawers that slide out from the window's
- * edges and narrow the page between them, the facet count queries on the left and the hits
- * query on the right; or in a pane across the bottom, the hits query first.
- */
-type QueryLayout = 'off' | 'sides' | 'bottom';
-type QueryPane = 'facets' | 'hits' | 'bottom';
+/** The parts the SPARQL buttons show: the hits query beside the search box, the count queries beside Filters. */
+const SEARCH_PART = 'lucene-search';
+const FILTERS_PART = 'lucene-filters';
+
 /** True when the calls are answered in the page, where no SPARQL runs for them. */
 const inPage = () => !!searchVia(page.endpoint);
-/** True when the calls are answered by SPARQL in the page, which lists every query it can run. */
+/** True when the calls are answered by SPARQL in the page: by the deployment's search queries. */
 const sparqlScope = () => searchVia(page.endpoint) === IN_PAGE_SPARQL;
+/** True when a search runs SPARQL, so the page has SPARQL buttons. */
+const runsSparql = () => !inPage() || sparqlScope();
 
-function queryLayout(): QueryLayout {
-  if (inPage() && !sparqlScope()) return 'off';
-  const v = get(QUERY_LAYOUT_KEY);
-  return v === 'off' || v === 'sides' || v === 'bottom' ? v : 'sides';
-}
-function queryOpen(pane: QueryPane): boolean {
-  try {
-    const v = (JSON.parse(get(QUERY_OPEN_KEY) ?? '{}') as Partial<Record<QueryPane, boolean>>)[pane];
-    return v ?? pane === 'bottom';
-  } catch { return pane === 'bottom'; }
-}
-function setQueryOpen(pane: QueryPane, open: boolean) {
-  let v: Partial<Record<QueryPane, boolean>> = {};
-  try { v = JSON.parse(get(QUERY_OPEN_KEY) ?? '{}'); } catch { /* unreadable: start again */ }
-  put(QUERY_OPEN_KEY, JSON.stringify({ ...v, [pane]: open }));
-}
+/** A named call as the SPARQL popover lists it: the template and the arguments. Calls on the Lucene endpoint open in sqlib against it. */
+const namedCall = (c: QueryCall) => ('name' in c ? { name: c.name, text: QUERIES[c.name], params: c.params, on: 'lucene' as const } : { text: c.text, params: c.params, on: 'lucene' as const });
 
 /** The jena-facet field namespace: every index field IRI is in it. */
 const FIELD_NS = 'urn:jena:lucene:field#';
@@ -810,132 +771,26 @@ function queryPrefixes(): Record<string, string> {
   return out;
 }
 
-let drawQueued = false;
-/** Draws the query panel once the queries that are running now have all been heard of. */
-function queueDrawQuery(el: HTMLElement) {
-  if (drawQueued) return;
-  drawQueued = true;
-  requestAnimationFrame(() => { drawQueued = false; if (alive(el)) drawQuery(el); });
-}
-
-/** A query of the SPARQL scope, by name: its text and the arguments of its last run in this search. */
-const sparqlItems = new Map<string, { text: string; params?: Parameters }>();
-
 /**
- * The SPARQL scope's queries: every query of the deployment's SPARQL search, the current
- * index's first, each by its name in a query library (searchQueryName). The ones the last
- * search ran are marked, with how often and their last arguments.
+ * Readies the SPARQL buttons for a search. Outside the SPARQL scope the search notes its own
+ * calls. In the SPARQL scope each part lists every query of the deployment's SPARQL search that
+ * could answer it, the current index's first, and marks the ones this search runs: luc:facet's
+ * by the facet queries, luc:query's by the rest.
  */
-function sparqlList(): SafeHtml {
-  const qs = page.sparqlQueries;
-  if (!qs) return html`<p class="meta">Loading</p>`;
-  const prefixes = queryPrefixes();
-  const all = [page.index, ...Object.keys(qs).filter(i => i !== page.index)].filter(i => qs[i]).flatMap(index =>
-    Object.entries(qs[index].queries).map(([role, text]) => ({ name: searchQueryName(index, role), text, run: page.sparqlRuns.get(`${index}\u0000${role}`) })));
-  sparqlItems.clear();
-  for (const q of all) sparqlItems.set(q.name, { text: q.text, params: q.run?.params });
-  return html`<p class="eyebrow q-count">${`${all.filter(q => q.run).length} of ${all.length} ran`}</p>
-    ${all.map(q => html`<details class="${`q-sq${q.run ? ' q-ran' : ''}`}" data-sq="${q.name}"${page.sparqlOpen.has(q.name) && html` open`}>
-      <summary><span class="mono">${q.name}</span>${q.run && html`<span class="q-n" title="Times the last search ran it">${q.run.n > 1 ? `ran ×${q.run.n}` : 'ran'}</span>`}</summary>
-      <div class="q-head"><span class="spacer"></span>
-        <button class="btn sm" type="button" data-copy-sq="${q.name}" title="The template, with its VALUES slots">Copy</button>
-        ${q.run && html`<button class="btn sm" type="button" data-copy-sq="${q.name}" data-with="1" title="The query as it last ran, with these arguments">Copy as run</button>`}
-        <a class="btn sm" data-sqlib-sq="${q.name}" hidden target="_blank" rel="noopener" title="This query in sqlib, with the arguments of its last run">Open in sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>
-      </div>
-      <pre class="sq">${highlightQuery(q.text, prefixes)}</pre>
-      ${q.run && html`<div class="sp-args"><span class="eyebrow">Arguments</span>${unsafe(argTables(q.run.params, prefixes))}</div>`}
-    </details>`)}`;
-}
-
-/** Points each shown query's Open in sqlib link at the query with its last arguments. */
-function linkSparqlItems(panel: HTMLElement) {
-  for (const a of panel.querySelectorAll<HTMLAnchorElement>('details[open] [data-sqlib-sq][hidden]')) {
-    const name = a.dataset.sqlibSq!, item = sparqlItems.get(name);
-    if (item) void sqlibHref({ name, text: item.text, params: item.params }).then(href => { if (href) { a.href = href; a.hidden = false; } });
-  }
-}
-
-/** Draws the SPARQL scope's queries into the left drawer or the bottom pane, keeping where each list was scrolled to. */
-function drawSparqlList(el: HTMLElement, panel: HTMLElement, layout: QueryLayout) {
-  const scrolled = panel.querySelector<HTMLElement>('.q-body, .q-half')?.scrollTop ?? 0;
-  if (!panel.dataset.sqToggle) {
-    panel.dataset.sqToggle = '1';
-    panel.addEventListener('toggle', e => {
-      const d = e.target as HTMLDetailsElement;
-      if (!d.dataset?.sq) return;
-      if (d.open) page.sparqlOpen.add(d.dataset.sq); else page.sparqlOpen.delete(d.dataset.sq);
-      linkSparqlItems(panel);
-    }, true);
-  }
-  if (layout === 'bottom') {
-    const open = queryOpen('bottom');
-    panel.className = open ? 'l-query q-bottom open' : 'l-query q-bottom';
-    panel.innerHTML = String(html`
-      <button class="q-tab" type="button" data-query-open="bottom" aria-expanded="${String(open)}">SPARQL</button>
-      ${open && html`<div class="q-halves"><section class="q-half q-sql" aria-label="SPARQL">${sparqlList()}</section></div>`}`);
-  } else {
-    const open = queryOpen('facets');
-    panel.className = 'l-query q-sides';
-    panel.innerHTML = String(html`<section class="${`q-drawer q-facets${open ? ' open' : ''}`}" aria-label="SPARQL">
-      <button class="q-tab" type="button" data-query-open="facets" aria-expanded="${String(open)}">SPARQL</button>
-      <div class="q-body q-sql">${sparqlList()}</div>
-    </section>`);
-  }
-  const list = panel.querySelector<HTMLElement>('.q-body, .q-half');
-  if (list) list.scrollTop = scrolled;
-  linkSparqlItems(panel);
-  anchorPager(el);
-}
-
-/** Draws the last search's queries into the drawers or the bottom pane (see queryLayout). */
-function drawQuery(el: HTMLElement) {
-  const panel = el.querySelector<HTMLElement>('.l-query');
-  const layout = queryLayout();
-  if (!panel) { anchorPager(el); return; }
-  if (sparqlScope()) { drawSparqlList(el, panel, layout); return; }
-  const items = page.queries.map((q, i) => ({ ...q, i }));
-  const hits = items.slice(0, 1), facets = items.slice(1);
-  const list = (qs: typeof items) => (qs.length ? qs.map(q => html`<div class="q-item">
-      <div class="q-head"><span class="eyebrow" title="${q.title ?? ''}">${q.label}</span><span class="spacer"></span><button class="btn sm" type="button" data-copy-query="${q.i}">Copy</button></div>
-      <pre class="sq">${highlightQuery(q.text, queryPrefixes())}</pre>
-    </div>`) : html`<p class="meta">None</p>`);
-  if (layout === 'bottom') {
-    const open = queryOpen('bottom');
-    panel.className = open ? 'l-query q-bottom open' : 'l-query q-bottom';
-    panel.innerHTML = String(html`
-      <button class="q-tab" type="button" data-query-open="bottom" aria-expanded="${String(open)}">SPARQL</button>
-      ${open && html`<div class="q-halves">
-        <section class="q-half" aria-label="Search SPARQL">${list(hits)}</section>
-        <section class="q-half" aria-label="Facet SPARQL">${list(facets)}</section>
-      </div>`}`);
-    anchorPager(el);
-    return;
-  }
-  const drawer = (pane: 'facets' | 'hits', label: string, qs: typeof items) => {
-    const open = queryOpen(pane);
-    return html`<section class="${`q-drawer q-${pane}${open ? ' open' : ''}`}" aria-label="${label}">
-      <button class="q-tab" type="button" data-query-open="${pane}" aria-expanded="${String(open)}">${label}</button>
-      <div class="q-body">${list(qs)}</div>
-    </section>`;
+function recordSearch(signal: AbortSignal) {
+  for (const part of [SEARCH_PART, FILTERS_PART]) { resetPart(part); setPartPrefixes(part, queryPrefixes()); }
+  if (!sparqlScope()) { onSparqlSearchRun(undefined); return; }
+  const partOf = (role: string) => (role.startsWith('facet:') ? FILTERS_PART : SEARCH_PART);
+  onSparqlSearchRun(run => {
+    if (!signal.aborted) noteCall(partOf(run.role), { name: searchQueryName(run.index, run.role), text: page.sparqlQueries?.[run.index]?.queries[run.role] ?? '', params: run.params });
+  });
+  const catalog = (qs: SparqlSearch) => {
+    const all = [page.index, ...Object.keys(qs).filter(i => i !== page.index)].filter(i => qs[i])
+      .flatMap(index => Object.entries(qs[index].queries).map(([role, text]) => ({ part: partOf(role), call: { name: searchQueryName(index, role), text } })));
+    for (const part of [SEARCH_PART, FILTERS_PART]) setPartCatalog(part, all.filter(q => q.part === part).map(q => q.call));
   };
-  panel.className = 'l-query q-sides';
-  panel.innerHTML = String(html`${drawer('facets', 'Facet SPARQL', facets)}${drawer('hits', 'Search SPARQL', hits)}`);
-  anchorPager(el);
-}
-
-/** After a SPARQL pane opens, closes or moves, the room for cards has changed: fit the page size to it again. */
-function refitAfterLayout(el: HTMLElement, ctx: LuceneContext) {
-  if (page.chosenSize !== undefined) return;
-  page.refit = true;
-  void search(el, ctx);
-}
-
-/** Puts the SPARQL drawers or pane in place for the chosen layout, or removes them. */
-function placeQuery(el: HTMLElement) {
-  el.querySelector('.lucene')?.classList.toggle('q-room', queryLayout() === 'sides');
-  el.querySelector('.l-query')?.remove();
-  if (queryLayout() !== 'off') el.querySelector('.s-body')?.insertAdjacentHTML('afterend', '<div class="l-query" aria-label="SPARQL"></div>');
-  drawQuery(el);
+  if (page.sparqlQueries) catalog(page.sparqlQueries);
+  else void sparqlSearchQueries()?.then(q => { page.sparqlQueries = q; catalog(q); });
 }
 
 // ---------- cards ----------
@@ -1546,7 +1401,7 @@ function blockLabel(id: string): string {
  * opened from the Filters button in the bar. Wider, the tray head and the button are hidden.
  */
 /** A panel's heading: its name, and on the right what acts on the whole panel. */
-const panelHead = (name: string, key: SafeHtml | '') => html`<header class="ib-panel-head s-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2>${name}</h2>${key && html`<span class="ib-key">${key}</span>`}</header>`;
+const panelHead = (name: string, key: SafeHtml | '', after: SafeHtml | '' = '') => html`<header class="ib-panel-head s-panel-head"><span class="ib-dot" aria-hidden="true"></span><h2>${name}</h2>${after}${key && html`<span class="ib-key">${key}</span>`}</header>`;
 
 const trayOpen = (el: HTMLElement) => !!el.querySelector('.lucene.tray-open');
 
@@ -1607,7 +1462,7 @@ async function drawForm(el: HTMLElement, ctx: LuceneContext) {
   if (!alive(el)) return;
   const filtering = page.typed.size || [...page.ticked.values(), ...page.paths.values()].some(s => s.size) || [...page.ranges.values()].some(r => r.from || r.to);
   keepFocus(el, () => {
-    aside.innerHTML = String(html`${trayHead()}${panelHead('Filters', filtering ? html`<button class="link" type="button" data-clear>Clear</button>` : '')}${drawn}`);
+    aside.innerHTML = String(html`${trayHead()}${panelHead('Filters', filtering ? html`<button class="link" type="button" data-clear>Clear</button>` : '', runsSparql() ? unsafe(sparqlButton(FILTERS_PART, sparqlScope() ? 'The SPARQL queries that count the filter values' : 'The luc:facet calls that count the filter values')) : '')}${drawn}`);
   });
   drawSuggest(el);
 }
@@ -1807,12 +1662,9 @@ function searchIntro(): SafeHtml {
   // A page of this site opens in place; anywhere else, in a new tab.
   const here = docs ? new URL(docs, location.href) : undefined;
   const local = here?.origin === location.origin ? here.pathname + here.search + here.hash : undefined;
-  const layout = queryLayout();
   return html`<ul class="ib-intro">
     ${!inPage() && html`<li>Each hit is one Lucene document: one instance of an indexed class.</li>`}
     ${!inPage() && html`<li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>`}
-    ${layout === 'sides' && html`<li class="l-sparql-note">The tabs at the page's edges show the SPARQL each search runs.</li>`}
-    ${layout === 'bottom' && html`<li class="l-sparql-note">The SPARQL tab below shows the queries each search runs.</li>`}
     ${docs && html`<li>${local ? html`<a href="${local}" data-nav>Full documentation</a>` : html`<a href="${docs}" target="_blank" rel="noopener">Full documentation</a>`}</li>`}
   </ul>`;
 }
@@ -1821,7 +1673,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
   const fixed = fixedLucene(ctx.endpoint);
   const names = [page.index, page.reference].filter(Boolean).join(', ');
   el.innerHTML = String(html`
-    <div class="${`doc wide search lucene${queryLayout() === 'sides' ? ' q-room' : ''}`}">
+    <div class="doc wide search lucene">
       <header class="doc-head ib-head">
         <h1>Search</h1>
         ${modeSwitch()}
@@ -1829,15 +1681,13 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
       ${page.configError && html`<p class="meta error">${page.configError}</p>`}
       ${searchIntro()}
       <div class="ib-tutorials l-head">
-        ${!fixed && (!inPage() || sparqlScope()) && html`<select aria-label="SPARQL" title="SPARQL" data-key="query-layout" data-query-layout>
-          ${([['off', 'No SPARQL'], ['sides', 'SPARQL at sides'], ['bottom', 'SPARQL below']] as const).map(([v, l]) => html`<option value="${v}"${queryLayout() === v && html` selected`}>${l}</option>`)}
-        </select>`}
         <span class="spacer"></span>
         <button class="link" type="button" data-config title="The instance and reference indexes: text:indexId, fields and counts">${`Indexes: ${names}`}</button>
       </div>
       <div class="s-box">
         ${searchInSelect()}
         <label class="s-q"><svg class="i sm" aria-hidden="true"><use href="#i-search"/></svg><input class="s-input" type="search" placeholder="Search" aria-label="Search the index" data-key="q" value="${page.text}" autocomplete="off" spellcheck="false"></label>
+        ${runsSparql() && unsafe(sparqlButton(SEARCH_PART, sparqlScope() ? 'The SPARQL queries that find the hits' : 'The luc:query call that finds the hits'))}
       </div>
       <div class="s-body">
         <aside class="s-facets s-panel" id="l-facets" aria-label="Search form" data-part="search-form"></aside>
@@ -1846,7 +1696,6 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
           <div class="s-results" data-part="search-results"></div>
         </section>
       </div>
-      ${queryLayout() !== 'off' && html`<div class="l-query" aria-label="SPARQL"></div>`}
     </div>`);
 }
 
@@ -1910,7 +1759,6 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     drawShell(el, ctx);
     drawBar(el);
     drawResults(el, ctx);
-    drawQuery(el);
     void drawForm(el, ctx);
     void loadBlockLabels(el, ctx);
     void search(el, ctx);
@@ -2019,7 +1867,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
       if (t.checked) set.add(t.value); else set.delete(t.value);
       page.ticked.set(t.dataset.tick, set);
       changed();
-    } else if ('queryLayout' in t.dataset) { put(QUERY_LAYOUT_KEY, t.value); placeQuery(el); refitAfterLayout(el, ctx); }
+    }
     else if ('sort' in t.dataset) { page.sort = t.value; changed(); }
     else if ('searchIn' in t.dataset) { page.searchIn = t.value; changed(); }
     else if ('order' in t.dataset) { page.order = t.value as 'asc' | 'desc'; changed(); }
@@ -2147,26 +1995,6 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
         const at = box.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 12;
         if (scroll.scrollTop > at) scroll.scrollTop = at;
       }
-    }
-    else if (d.copySq) {
-      const q = sparqlItems.get(d.copySq);
-      if (!q) return;
-      const label = b.textContent;
-      await navigator.clipboard.writeText(d.with === '1' && q.params ? callText({ text: q.text, params: q.params }) : q.text);
-      b.textContent = 'Copied';
-      setTimeout(() => { b.textContent = label; }, 1200);
-    }
-    else if (d.copyQuery) {
-      const q = page.queries[Number(d.copyQuery)];
-      if (!q) return;
-      await navigator.clipboard.writeText(formatQuery(q.text, queryPrefixes()));
-      b.textContent = 'Copied';
-      setTimeout(() => { b.textContent = 'Copy'; }, 1200);
-    } else if (d.queryOpen) {
-      const pane = d.queryOpen as QueryPane;
-      setQueryOpen(pane, !queryOpen(pane));
-      drawQuery(el);
-      refitAfterLayout(el, ctx);
     }
     else if (d.open) { page.opened.add(d.open); void drawForm(el, ctx); }
     else if ('clear' in d) { closeSuggest(el); page.paths.clear(); page.typed.clear(); page.ticked.clear(); page.ranges.clear(); page.lookups.clear(); changed(); }

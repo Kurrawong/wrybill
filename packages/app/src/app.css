@@ -577,8 +577,6 @@
     .search.lucene .s-body { grid-template-columns: minmax(0, 1fr); }
     .search.lucene .pager { flex-wrap: wrap; position: static; }
     .search.lucene .s-facets { position: fixed; }
-    /* The side drawers would cover the results; the SPARQL is offered on wider windows. */
-    .search.lucene .l-query, .search.lucene [data-query-layout] { display: none; }
     .search .s-tray-head {
       display: flex; align-items: center; justify-content: space-between; gap: var(--wb-space-2);
       position: sticky; top: calc(-1 * var(--wb-space-4)); z-index: 1; margin: calc(-1 * var(--wb-space-4)) calc(-1 * var(--wb-space-4)) 0;
@@ -671,36 +669,17 @@
   .c-roles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--wb-space-3); }
   .l-matched { display: flex; flex-wrap: wrap; gap: 2px var(--wb-space-2); margin: var(--wb-space-1) 0 0; }
   /*
-   * Lucene SPARQL: drawers at the window's edges (facets left, hits right), or one pane across
-   * the bottom (hits left, facets right). An open drawer narrows the page beside it rather than
-   * covering it, and keeps the page's scrollbar in view.
+   * The index builder's SPARQL drawer at the window's right edge. An open drawer narrows the page
+   * beside it rather than covering it, and keeps the page's scrollbar in view.
    */
   .page { --q-w: min(440px, 30vw); }
   /* The open drawer's tab sits on its inner edge, so the page also gives up the tab's width. */
-  .page:has(.q-facets.open) { margin-left: calc(var(--q-w) + 24px); }
   .page:has(.q-hits.open) { margin-right: calc(var(--q-w) + 24px); }
-  /* A closed drawer's tab sits on the window's edge. The page keeps clear of it from its first
-     render, set with the layout (q-room in lucene.ts), so the drawers' arrival moves nothing. */
-  .doc.lucene.q-room { padding-left: calc(var(--wb-space-5) + 24px); padding-right: calc(var(--wb-space-5) + 24px); }
-  .page:has(.q-facets.open) .doc.lucene.q-room { padding-left: var(--wb-space-5); }
-  .page:has(.q-hits.open) .doc.lucene.q-room { padding-right: var(--wb-space-5); }
-  @media (max-width: 760px) { .doc.lucene.q-room { padding-left: var(--wb-space-5); padding-right: var(--wb-space-5); } }
-  .l-query pre.sq { margin: 0; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); white-space: pre; overflow: auto; }
   .sq-keyword { color: var(--wb-accent); }
   .sq-var { color: var(--wb-fg); font-weight: var(--wb-weight-medium); }
   .sq-iri, .sq-pname, .sq-comment { color: var(--wb-muted); }
   .sq-string { color: var(--wb-warn); }
   .sq-number, .sq-lang { color: var(--wb-danger); }
-  .q-item { display: flex; flex-direction: column; gap: var(--wb-space-1-5); }
-  .q-item + .q-item { margin-top: var(--wb-space-4); }
-  .q-head { display: flex; align-items: center; gap: var(--wb-space-2); }
-  .q-count { margin: 0 0 var(--wb-space-2); }
-  .q-sq { border-left: 3px solid transparent; padding: var(--wb-space-1) 0 var(--wb-space-1) var(--wb-space-2); }
-  .q-sq > summary { cursor: pointer; display: flex; align-items: center; gap: var(--wb-space-2); color: var(--wb-muted); font-size: var(--wb-text-xs); }
-  .q-sq[open] { display: flex; flex-direction: column; gap: var(--wb-space-1-5); }
-  .q-sq.q-ran { border-left-color: var(--wb-accent); background: var(--wb-accent-soft); }
-  .q-sq.q-ran > summary { color: var(--wb-text); font-weight: 600; }
-  .q-n { margin-left: auto; font-weight: 400; font-size: var(--wb-text-2xs); color: var(--wb-accent); }
   .q-tab {
     padding: var(--wb-space-1-5) var(--wb-space-2); cursor: pointer;
     font: var(--wb-weight-medium) var(--wb-text-xs) var(--wb-sans); color: var(--wb-muted);
@@ -712,25 +691,12 @@
     background: var(--wb-surface); transition: transform var(--wb-dur-base) var(--wb-ease);
   }
   .q-drawer.open { transform: none; }
-  .q-facets { left: 0; border-right: 1px solid var(--wb-border); }
   .q-hits { right: 0; border-left: 1px solid var(--wb-border); }
-  .q-facets:not(.open) { transform: translateX(-100%); }
   .q-hits:not(.open) { transform: translateX(100%); }
   .q-body { height: 100%; overflow: auto; padding: var(--wb-space-4); }
   .q-drawer:not(.open) .q-body { visibility: hidden; }
   .q-drawer .q-tab { position: absolute; top: 120px; writing-mode: vertical-rl; }
-  .q-facets .q-tab { left: 100%; border-left: 0; border-radius: 0 var(--wb-radius-sm) var(--wb-radius-sm) 0; }
   .q-hits .q-tab { right: 100%; border-right: 0; border-radius: var(--wb-radius-sm) 0 0 var(--wb-radius-sm); }
-  .q-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; }
-  .q-bottom.open { background: var(--wb-surface); border-top: 1px solid var(--wb-border); box-shadow: var(--wb-shadow-lg); }
-  .q-bottom .q-tab { position: absolute; bottom: 100%; left: var(--wb-space-4); border-bottom: 0; border-radius: var(--wb-radius-sm) var(--wb-radius-sm) 0 0; }
-  .q-bottom:not(.open) .q-tab { bottom: 0; }
-  .q-bottom.open .q-tab { background: var(--wb-surface); }
-  /* The pane is as tall as its longer query, up to 45% of the window; lines wrap rather than scroll sideways. */
-  .q-halves { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .q-half { min-width: 0; max-height: 45vh; overflow-y: auto; padding: var(--wb-space-3) var(--wb-space-4); }
-  .q-bottom pre.sq { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
-  .q-half + .q-half { border-left: 1px solid var(--wb-border); }
   .c-ttl { font: var(--wb-text-2xs) var(--wb-mono); white-space: pre; resize: vertical; width: 100%; }
   .error { color: var(--wb-danger); }
 
@@ -1489,6 +1455,15 @@ ul.tour-text li + li { margin-top: var(--wb-space-1); }
   .sparql-pop { position: fixed; z-index: 60; overflow: auto; padding: var(--wb-space-3); background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: var(--wb-radius); box-shadow: var(--wb-shadow-lg); display: grid; gap: var(--wb-space-3); }
   .sparql-pop .sp-head { display: flex; align-items: center; gap: var(--wb-space-2); margin-bottom: var(--wb-space-1); }
   .sparql-pop .sp-head .spacer { flex: 1; }
+  .sparql-pop .sp-count { margin: 0 0 var(--wb-space-2); }
+  .sparql-pop details.sp-q { border-left: 3px solid transparent; padding: var(--wb-space-1) 0 var(--wb-space-1) var(--wb-space-2); }
+  .sparql-pop details.sp-q > summary { cursor: pointer; margin: 0; }
+  .sparql-pop details.sp-q > summary b { font-weight: 400; color: var(--wb-muted); }
+  .sparql-pop details.sp-q:not([open]) > summary .btn { display: none; }
+  .sparql-pop details.sp-q[open] > summary { margin-bottom: var(--wb-space-1); }
+  .sparql-pop details.sp-ran { border-left-color: var(--wb-accent); background: var(--wb-accent-soft); }
+  .sparql-pop details.sp-ran > summary b { font-weight: 600; color: var(--wb-fg); }
+  .sparql-pop .sp-n { font-size: var(--wb-text-2xs); color: var(--wb-accent); }
   .sparql-pop pre { margin: 0; overflow: auto; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); }
   .sp-args { margin-top: var(--wb-space-1); }
   .sp-args { display: grid; gap: var(--wb-space-1); justify-items: start; }
