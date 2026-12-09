@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds sqlib's web app at <site>/sqlib/, with the API in a Worker in the visitor's browser and a
-# library of wrybill's named queries over the birds data. The SPARQL popover's "Open in sqlib"
-# button opens a query there (wrybill.json `sqlib.ui`).
+# library of wrybill's named queries and the birds search queries over the birds data, with the
+# Birds search query group (group.mjs). The SPARQL popover's "Open in sqlib" button opens a
+# query there (wrybill.json `sqlibUi`).
 #
 # Usage: SQLIB_DIR=<sqlib checkout> build.sh <site-dir>
 #
@@ -26,7 +27,7 @@ mkdir -p "$work/store"
   NODE_ENV=production OTEL_ENABLED=false PORT="$port" FASTIFY_ADDRESS=127.0.0.1 \
   INTERNAL_BACKEND_TYPE=sqlite LIBRARY_STORAGE_DIR="$work/store" ETL_OUTPUT_DIR="$work/etl" \
   SQLIB_READ_ONLY=false SQLIB_AUTH_MODE=disabled DATA_GRAPH_MAX_VERSION_BYTES=4194304 \
-  FEATURE_QUERIES=true FEATURE_DATA_GRAPHS=true FEATURE_BACKENDS=true FEATURE_ARGUMENT_SETS=true \
+  FEATURE_QUERIES=true FEATURE_QUERY_GROUPS=true FEATURE_DATA_GRAPHS=true FEATURE_BACKENDS=true FEATURE_ARGUMENT_SETS=true \
     exec node_modules/.bin/tsx src/index.ts
 ) >"$work/api.log" 2>&1 &
 pid=$!
@@ -37,12 +38,13 @@ for _ in $(seq 120); do
   sleep 1
 done
 node "$sqlib/demo/scripts/seed-library.mjs" --api "http://127.0.0.1:$port" --library "$work/library" \
+  && node "$here/group.mjs" "http://127.0.0.1:$port" \
   || { stop; cat "$work/api.log" >&2; exit 1; }
 stop
 
-# The web app's pages: queries, data graphs, backends and argument sets.
+# The web app's pages: queries, query groups, data graphs, backends and argument sets.
 FEATURE_QUERIES=true FEATURE_DATA_GRAPHS=true FEATURE_BACKENDS=true FEATURE_ARGUMENT_SETS=true \
-FEATURE_QUERY_GROUPS=false FEATURE_RULES_SUITE=false FEATURE_BENCHMARKS=false FEATURE_TESTS=false \
+FEATURE_QUERY_GROUPS=true FEATURE_RULES_SUITE=false FEATURE_BENCHMARKS=false FEATURE_TESTS=false \
 FEATURE_TUPLE_SETS=false FEATURE_NOTEBOOK=false FEATURE_ETL=false FEATURE_SETTINGS=false \
 FEATURE_ASSISTANT=false FEATURE_OGC=false FEATURE_BUILD=false \
 SITE_BASE=/sqlib/ sh "$sqlib/scripts/build-static-site.sh" "$site/sqlib"

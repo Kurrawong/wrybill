@@ -1,6 +1,7 @@
 /**
  * Writes a sqlib library manifest for the birds demo's sqlib site: wrybill's named queries, the
- * birds data as data graphs, and one in-memory Oxigraph backend over them. sqlib's
+ * birds search page's queries (demo/birds/search/queries.json) as `birds-search-<index>-<role>`,
+ * the birds data as data graphs, and one in-memory Oxigraph backend over them. sqlib's
  * demo/scripts/seed-library.mjs reads it.
  *
  * Usage: node manifest.ts <site-dir> <out-dir>
@@ -35,8 +36,20 @@ const queries = Object.entries(QUERIES).map(([name, text]) => {
   return { id: `urn:sqlib:query:${name}`, name, description: `The query wrybill runs as ${name}.`, file, defaultBackend: BACKEND };
 });
 
+/** A search role as a name: `facet:<field IRI>` becomes `facet-<field>`. */
+const roleSlug = (role: string) => role.replace(/https:\/\/example\.org\/birds\/index\/field#/g, '').replace(/:/g, '-');
+const search = JSON.parse(readFileSync(new URL('../search/queries.json', import.meta.url), 'utf8')) as Record<string, { queries: Record<string, string> }>;
+for (const [index, { queries: byRole }] of Object.entries(search)) {
+  for (const [role, text] of Object.entries(byRole)) {
+    const name = `birds-search-${index}-${roleSlug(role)}`;
+    const file = `queries/${name}.rq`;
+    writeFileSync(join(out, file), text);
+    queries.push({ id: `urn:sqlib:query:${name}`, name, description: `The birds search page's ${role.replace(/https:\/\/example\.org\/birds\/index\/field#/, '')} query on the ${index} index, for the SPARQL scope.`, file, defaultBackend: BACKEND });
+  }
+}
+
 const seed = {
-  library: { id: LIBRARY, name: 'wrybill', slug: 'wrybill', publishAll: true, description: 'The named queries wrybill runs, over the birds dataset.', defaultBackend: BACKEND },
+  library: { id: LIBRARY, name: 'wrybill', slug: 'wrybill', publishAll: true, description: 'The named queries wrybill runs, and the birds search page\'s queries, over the birds dataset.', defaultBackend: BACKEND },
   dataGraphs,
   backends: [{
     id: BACKEND,
