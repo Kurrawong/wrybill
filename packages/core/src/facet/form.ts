@@ -553,19 +553,6 @@ export function facetGroups<T>(lists: FacetList<T>[], without: (field?: string) 
  * index configuration; the index and both sort specs are parameters.
  */
 export function boundsQuery(index: string, field: IndexField): QueryCall {
-  // A field only inside idx:nested blocks has no value on the entity's own document, so
-  // luc:query cannot sort by it without a selector, and a selector needs a value to match.
-  // Its bounds are the lowest and highest value at the end of its paths, read from the data.
-  if (field.nested) {
-    return {
-      text: `SELECT ?end ?value WHERE {
-  { SELECT (MIN(?v) AS ?low) (MAX(?v) AS ?high) WHERE { ?entity ${field.paths.join('|')} ?v . } }
-  VALUES ?end { "min" "max" }
-  BIND(IF(?end = "min", ?low, ?high) AS ?value)
-}`,
-      params: { tables: [] },
-    };
-  }
   return {
     text: `PREFIX luc: <${IDX_NS}>
 SELECT ?end ?value WHERE {

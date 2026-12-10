@@ -472,7 +472,9 @@ async function loadBounds() {
   const want = (page.form?.items ?? []).filter(it => !it.hidden && it.control === 'range' && !page.bounds.has(it.field));
   await Promise.all(want.map(async it => {
     const f = fieldOf(it.field);
-    if (!f || !f.facetable || !f.sortable || !f.paths.length) { page.bounds.set(it.field, null); return; }
+    // A field only inside idx:nested blocks: luc:query cannot sort by it without a selector, and
+    // luc:facet counts no ranges on it, so it gets plain from/to inputs and no histogram.
+    if (!f || !f.facetable || !f.sortable || !f.paths.length || f.nested) { page.bounds.set(it.field, null); return; }
     try {
       const rows = await selectCall(runner(), boundsQuery(page.index, f));
       const end = (e: string) => rows.filter(r => r.end?.value === e).map(r => r.value?.value).filter((v): v is string => !!v);
