@@ -35,7 +35,9 @@
  *   scope, and `sparql` (JSON, see SparqlLucene) the SPARQL scope: the same search page,
  *   answered in the page from the data in the page.
  *   With `designer: true` the page opens with the search form's designer shown; `design=0` or
- *   `design=1` in the address overrides that.
+ *   `design=1` in the address overrides that. `link` (`{ label, href }`) puts a link beside the
+ *   index names, such as to a page about the reference data: an app path such as `/canvas` opens
+ *   in place; any other href is a URL relative to the file and opens in a new tab.
  * - `sqlib`: a sqlib server's API, relative to the file. The site's query and tool pages read
  *   its libraries and run their queries by name through it (sqlib-api.ts).
  * - `sqlibUi`: `{ url, backend }`, sqlib's web app, relative to the file, with a library that holds
@@ -126,7 +128,7 @@ export interface Deployment {
   start?: string;
   labelCache?: string;
   nav?: string[];
-  lucene?: { endpoint?: string; instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean; config?: string; javascript?: string; sparql?: string };
+  lucene?: { endpoint?: string; instance: string; reference?: string; form?: unknown; fixed?: boolean; pageSize?: number; designer?: boolean; link?: { label: string; href: string }; config?: string; javascript?: string; sparql?: string };
   indexBuilder?: { bundle: string; config?: string; start?: 'empty'; data?: string[] };
   /** A page tour per app path (tour.ts). */
   tours?: Record<string, TourStep[]>;
@@ -223,6 +225,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
       if (l.pageSize !== undefined) { if (PAGE_SIZES.includes(l.pageSize as number)) out.lucene.pageSize = l.pageSize as number; else problems.push(`lucene.pageSize is not one of ${PAGE_SIZES.join(', ')}`); }
       if (l.fixed !== undefined) { if (typeof l.fixed === 'boolean') out.lucene.fixed = l.fixed; else problems.push('lucene.fixed is not true or false'); }
       if (l.designer !== undefined) { if (typeof l.designer === 'boolean') out.lucene.designer = l.designer; else problems.push('lucene.designer is not true or false'); }
+      if (l.link !== undefined) {
+        const k = l.link as Record<string, unknown>;
+        if (!k || typeof k !== 'object' || typeof k.label !== 'string' || !k.label || typeof k.href !== 'string' || !k.href) problems.push('lucene.link is not { label, href }');
+        else if (k.href.startsWith('/') && !k.href.startsWith('//')) out.lucene.link = { label: k.label, href: k.href };
+        else { const href = url('lucene.link.href', k.href); if (href) out.lucene.link = { label: k.label, href }; }
+      }
       if (l.config !== undefined) { if (typeof l.config === 'string' && l.config) out.lucene.config = url('lucene.config', l.config); else problems.push('lucene.config is not a URL'); }
       for (const k of ['javascript', 'sparql'] as const) {
         if (l[k] === undefined) continue;
@@ -459,6 +467,9 @@ export const shippedPageSize = (endpoint: string, d = current): number | undefin
 
 /** Whether the deployment opens an endpoint's Lucene page with the form's designer shown. */
 export const shippedDesigner = (endpoint: string | undefined, d = current): boolean => sameLucene(endpoint, d) && d?.lucene?.designer === true;
+
+/** The deployment's link beside an endpoint's index names on its Lucene page, when it ships one. */
+export const shippedLink = (endpoint: string | undefined, d = current): { label: string; href: string } | undefined => (sameLucene(endpoint, d) ? d?.lucene?.link : undefined);
 
 /** The routes `nav` may name. */
 export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'index-builder', 'views', 'open', 'styles'];

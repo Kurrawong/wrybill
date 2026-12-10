@@ -12,7 +12,7 @@ import { GUESSES, rolesFor, type Roles } from './lucene-indexes.ts';
 import { html, resourceHref, unsafe, type SafeHtml } from '@wrybill/render';
 import { labelsFor } from './labels.ts';
 import { countBar } from './facet-bar.ts';
-import { fixedLucene, shippedDesigner, shippedForm, shippedPageSize } from './deployment.ts';
+import { fixedLucene, shippedDesigner, shippedForm, shippedLink, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, TYPEAHEAD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 import { docLink, docUrl, type DocKey } from './docs-links.ts';
 
@@ -1703,6 +1703,7 @@ function searchIntro(): SafeHtml {
 function drawShell(el: HTMLElement, ctx: LuceneContext) {
   const fixed = fixedLucene(ctx.endpoint);
   const names = [page.index, page.reference].filter(Boolean).join(', ');
+  const link = shippedLink(ctx.endpoint);
   el.innerHTML = String(html`
     <div class="doc wide search lucene">
       <header class="doc-head ib-head">
@@ -1713,6 +1714,7 @@ function drawShell(el: HTMLElement, ctx: LuceneContext) {
       ${searchIntro()}
       <div class="ib-tutorials l-head">
         <span class="spacer"></span>
+        ${link && (link.href.startsWith('/') ? html`<a href="${link.href}" data-nav>${link.label}</a>` : html`<a href="${link.href}" target="_blank" rel="noopener">${link.label}</a>`)}
         <button class="link" type="button" data-config title="The instance and reference indexes: text:indexId, fields and counts">${`Indexes: ${names}`}</button>
       </div>
       <div class="s-box">

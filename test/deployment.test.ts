@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appPath, baseOf, siteHref } from '../packages/app/src/base.ts';
-import { fixedLucene, parseDeployment, shippedDesigner, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
+import { fixedLucene, parseDeployment, shippedDesigner, shippedLink, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
 
 /** Serving the app under a path, and the settings a deployment ships beside the build. */
 
@@ -116,6 +116,15 @@ describe('wrybill.json', () => {
     expect(fixedLucene(undefined, d)).toBe(false);
     expect(fixedLucene('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
     expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', fixed: 'yes' } }, file)).toThrow('lucene.fixed is not true or false');
+  });
+
+  it('puts a link beside the index names: an app path as it is, any other href resolved', () => {
+    const d = parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'instance', link: { label: 'Reference data', href: '/canvas' } } }, file);
+    expect(shippedLink(d.endpoint, d)).toEqual({ label: 'Reference data', href: '/canvas' });
+    expect(shippedLink('https://other.test/sparql', d)).toBeUndefined();
+    const e = parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'instance', link: { label: 'Vocab', href: 'vocab.html' } } }, file);
+    expect(shippedLink(e.endpoint, e)?.href).toBe(new URL('vocab.html', file).href);
+    expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', link: { href: '/canvas' } } }, file)).toThrow('lucene.link is not { label, href }');
   });
 
   it('opens the search form designer for its own endpoint when told to', () => {
