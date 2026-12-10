@@ -192,6 +192,9 @@ const page = {
   stats: new Map<string, IndexStats | null>(),
   total: 0,
   ms: 0,
+  /** When the hits and the filter counts were ready, in ms from the start of the search. */
+  hitsMs: 0,
+  facetsMs: 0,
   error: '',
   busy: false,
 };
@@ -553,6 +556,7 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
   drawBar(el);
   const sort = page.sort ? { field: page.sort, order: page.order } : undefined;
   const t0 = performance.now();
+  page.hitsMs = page.facetsMs = 0;
   recordSearch(ctl.signal);
   try {
     const r = runner();
@@ -587,17 +591,6 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
     };
     noteHits();
     noteFacets(facetSet);
-    // An endpoint whose luc:facet takes no count mode, from before sideways counting, refuses the
-    // calls: count each selected list in its own call, as the page did before. A search that
-    // fails both ways keeps the count mode.
-    const facetsRun = Promise.all(facetSet.calls.map(c => selectCall(r, c, ctl.signal))).catch(async (e: unknown) => {
-      if (!page.serverSideways || !(e instanceof SparqlError)) throw e;
-      const alone = facetsFor(false);
-      const rows = await Promise.all(alone.calls.map(c => selectCall(r, c, ctl.signal))).catch(() => { throw e; });
-      page.serverSideways = false;
-      noteFacets(alone);
-      return rows;
-    });
     // An endpoint whose luc:query has no `after` refuses the cursor-paged query: page by offset.
     // A search that fails both ways, such as one with a query-syntax error, keeps cursor paging.
     const hitsRun = selectCall(r, hitsCall, ctl.signal).catch(async (e: unknown) => {
@@ -608,7 +601,21 @@ async function search(el: HTMLElement, ctx: LuceneContext) {
       hitsCall = byOffset;
       noteHits();
       return rows;
-    });
+    }).finally(() => { page.hitsMs = performance.now() - t0; });
+    // An endpoint whose luc:facet takes no count mode, from before sideways counting, refuses the
+    // calls: count each selected list in its own call, as the page did before. A search that
+    // fails both ways keeps the count mode.
+    const countFacets = () => Promise.all(facetSet.calls.map(c => selectCall(r, c, ctl.signal))).catch(async (e: unknown) => {
+      if (!page.serverSideways || !(e instanceof SparqlError)) throw e;
+      const alone = facetsFor(false);
+      const rows = await Promise.all(alone.calls.map(c => selectCall(r, c, ctl.signal))).catch(() => { throw e; });
+      page.serverSideways = false;
+      noteFacets(alone);
+      return rows;
+    }).finally(() => { page.facetsMs = performance.now() - t0; });
+    // A store in the page answers one query at a time, so there the counts wait for the hits, which
+    // then are ready first and the tooltip's two times say what each took. An endpoint gets both at once.
+    const facetsRun = inPage() ? hitsRun.then(countFacets, countFacets) : countFacets();
     const [hits, facets] = await Promise.all([hitsRun, facetsRun]);
     const last = hits.reduce<Row | undefined>((a, h) => (h.cursor && (!a || Number(h.rank?.value) > Number(a.rank?.value)) ? h : a), undefined);
     if (last?.cursor) page.cursors.set(pageNo, last.cursor.value);
@@ -1111,7 +1118,7 @@ function drawBar(el: HTMLElement) {
   keepFocus(el, () => {
     bar.innerHTML = String(html`
       <span class="ib-dot" aria-hidden="true"></span><h2>Results</h2>
-      <span class="${page.busy ? 'meta busy' : 'meta'}" aria-live="polite" aria-busy="${String(page.busy)}" title="${`luc:query on ${page.index}`}">${page.busy && !page.ms ? 'Searching…' : `${page.total.toLocaleString('en')} ${page.total === 1 ? 'hit' : 'hits'}${!page.busy && page.ms > 0 ? ` · ${(page.ms / 1000).toFixed(2)} s` : ''}`}</span>
+      <span class="${page.busy ? 'meta busy' : 'meta'}" aria-live="polite" aria-busy="${String(page.busy)}" title="${page.ms > 0 && page.hitsMs > 0 ? `Hits ready at ${(page.hitsMs / 1000).toFixed(2)} s · Filter counts ready at ${(page.facetsMs / 1000).toFixed(2)} s` : `luc:query on ${page.index}`}">${page.busy && !page.ms ? 'Searching…' : `${page.total.toLocaleString('en')} ${page.total === 1 ? 'hit' : 'hits'}${!page.busy && page.ms > 0 ? ` · ${(page.ms / 1000).toFixed(2)} s` : ''}`}</span>
       <button class="btn sm s-filters" type="button" data-tray="open" aria-expanded="${String(trayOpen(el))}" aria-controls="l-facets">${page.editing ? 'Form' : 'Filters'}</button>
       <span class="spacer"></span>
       ${sortable.length > 0 && html`<select aria-label="Sort by" data-key="sort" data-sort>
