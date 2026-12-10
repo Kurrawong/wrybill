@@ -34,9 +34,29 @@ const TEXT = '(bird:account|bird:rangeText|dcterms:description|bird:note)';
 const ENTITIES = `  VALUES ?class { bird:Species bird:Occurrence bird:Site bird:Resighting bird:BandedBird }
   ?entity a ?class .`;
 
+// What the search box searches, by the field picked beside it (?in), as the Lucene index has it:
+// with none, the labels and texts; labelPrefix, the start of a word of a label; sightingNote, the
+// notes of a banded bird's resightings, whole or by the start of a word; bandColours, a banded
+// bird's band description. A word's start is matched after a space, so the text has no regex.
+const NOTE = '^bird:bird/bird:note';
+const WORD_START = `CONTAINS(CONCAT(" ", LCASE(STR(?t))), CONCAT(" ", LCASE(?text)))`;
+const HAS_TEXT = `CONTAINS(LCASE(STR(?t)), LCASE(?text))`;
+/** Each field the search box can search: its path and how the text matches. */
+const SEARCH_IN = [
+  [undefined, `${LABEL}|${TEXT}`, HAS_TEXT],
+  ['labelPrefix', LABEL, WORD_START],
+  ['sightingNote', NOTE, HAS_TEXT],
+  ['sightingNotePrefix', NOTE, WORD_START],
+  ['bandColours', 'rdfs:comment', HAS_TEXT],
+];
+const searchTest = ([f, , test]) => (f ? `?in = <${F}${f}> && ${test}` : `!BOUND(?in) && ${test}`);
+
 /** Every filter of the birds page; `own` is the facet's own, which its counts still take. */
 const FILTERS = `  VALUES ?text { UNDEF }
-  FILTER(!BOUND(?text) || EXISTS { ?entity ${LABEL}|${TEXT} ?t . FILTER(CONTAINS(LCASE(STR(?t)), LCASE(?text))) })
+  VALUES ?in { UNDEF }
+  FILTER(!BOUND(?text) || EXISTS {
+${SEARCH_IN.map(s => `    { ?entity ${s[1]} ?t . FILTER(${searchTest(s)}) }`).join('\n    UNION\n')}
+  })
   VALUES ?place { UNDEF }
   FILTER(!BOUND(?place) || EXISTS { ?entity ${COUNTRY}/skos:broader* ?place })
   VALUES ?taxon { UNDEF }
@@ -106,10 +126,12 @@ ${FILTERS}
 SELECT ?entity ?field ?value WHERE {
   VALUES ?entity { UNDEF }
   VALUES ?text { UNDEF }
-  { ?entity ${LABEL} ?value . BIND(<${F}label> AS ?field) }
+  VALUES ?in { UNDEF }
+  { ?entity ${LABEL} ?t . BIND(<${F}label> AS ?field) FILTER(${searchTest(SEARCH_IN[0])}) }
   UNION
-  { ?entity ${TEXT} ?value . BIND(<${F}text> AS ?field) }
-  FILTER(CONTAINS(LCASE(STR(?value)), LCASE(?text)))
+  { ?entity ${TEXT} ?t . BIND(<${F}text> AS ?field) FILTER(${searchTest(SEARCH_IN[0])}) }
+${SEARCH_IN.slice(1).map(s => `  UNION\n  { ?entity ${s[1]} ?t . BIND(<${F}${s[0]}> AS ?field) FILTER(${searchTest(s)}) }`).join('\n')}
+  BIND(?t AS ?value)
 }`,
 };
 for (const s of SORTS) {
@@ -170,5 +192,5 @@ const params = {
 };
 
 const out = new URL('./queries.json', import.meta.url);
-writeFileSync(out, JSON.stringify({ birds: { params: params.birds, queries: birds }, vocab: { params: params.vocab, queries: vocab } }, null, 2) + '\n');
+writeFileSync(out, JSON.stringify({ birds: { params: params.birds, searchIn: 'in', queries: birds }, vocab: { params: params.vocab, queries: vocab } }, null, 2) + '\n');
 console.log(`${Object.keys(birds).length + Object.keys(vocab).length} queries written to ${out.pathname}`);

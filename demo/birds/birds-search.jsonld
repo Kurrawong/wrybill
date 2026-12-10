@@ -63,6 +63,11 @@
   "@type": "sh:NodeShape",
   "index": "birds",
   "refIndex": "vocab",
+  "searchAlternative": [
+    "https://example.org/birds/index/field#labelPrefix",
+    "https://example.org/birds/index/field#sightingNote",
+    "https://example.org/birds/index/field#sightingNotePrefix"
+  ],
   "property": [
     {
       "order": 1,

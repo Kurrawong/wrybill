@@ -36,6 +36,12 @@ export interface SparqlSearchIndex {
    * (as hits).
    */
   queries: Record<string, string>;
+  /**
+   * The variable that takes the fields the search box searches, when luc:query's field spec names
+   * them (a JSON array of field IRIs). Without it, or with the spec "default", the queries search
+   * their own default fields.
+   */
+  searchIn?: string;
 }
 
 /** The SPARQL search of each index, by index id. */
@@ -177,7 +183,13 @@ export class SparqlLucene implements Runner {
   /** The filter's parameters, with the search text as ?text when there is any. */
   #params(ix: SparqlSearchIndex, params: Parameters | undefined): TableArgument[] {
     const text = (arg(params, 'text') ?? '').replace(/[+\-!(){}[\]^"~*?:\\/]/g, ' ').replace(/\s+/g, ' ').trim();
-    return [...filterParams(ix, arg(params, 'filter') ?? ''), ...(text ? [table('text', [text], 'literal')] : [])];
+    const spec = arg(params, 'fields') ?? 'default';
+    const fields = ix.searchIn && text && spec.startsWith('[') ? (JSON.parse(spec) as string[]) : [];
+    return [
+      ...filterParams(ix, arg(params, 'filter') ?? ''),
+      ...(text ? [table('text', [text], 'literal')] : []),
+      ...(fields.length ? [table(ix.searchIn!, fields)] : []),
+    ];
   }
 
   async #count(ix: SparqlSearchIndex, tables: TableArgument[], signal?: AbortSignal): Promise<number> {
@@ -213,7 +225,7 @@ export class SparqlLucene implements Runner {
     const text = arg(params, 'text')?.trim();
     const found = new Map<string, Row[]>();
     if (matches && text && ix.queries.matches && order.length) {
-      const rows = await this.#run(ix, 'matches', { tables: [table('entity', order), table('text', [text], 'literal')] }, signal);
+      const rows = await this.#run(ix, 'matches', { tables: [table('entity', order), table('text', [text], 'literal'), ...this.#params(ix, params).filter(t => t.vars.includes(ix.searchIn ?? ''))] }, signal);
       for (const r of rows) if (r.entity) found.set(r.entity.value, [...(found.get(r.entity.value) ?? []), { matchField: r.field!, matchValue: r.value! }]);
     }
     return order.flatMap((e, i) => {
