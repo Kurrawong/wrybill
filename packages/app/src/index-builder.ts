@@ -1268,6 +1268,8 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       case 'clear': await emptyIndex('tutorial'); return;
       case 'index': if (!shapeFor(cur(), cls)) await indexAndOpen(cls, 'tutorial'); return;
       case 'open': editClass = cls; select('class', cls, undefined, true); return;
+      // Done on the open class card: closes its property list, so the page shows the cards and fields only.
+      case 'close': editClass = undefined; editing = undefined; draw(); return;
       case 'more': {
         const f = cur()?.fields.find(x => x.name === a.field);
         const d = f && el.querySelector<HTMLDetailsElement>(`.ib-fieldcol [data-field-iri="${CSS.escape(f.iri)}"] .ib-feditor .ix-more`);
