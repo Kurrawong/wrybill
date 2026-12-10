@@ -1261,7 +1261,9 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
   // A tutorial's steps make their edits here: each action is one thing a reader could click.
   setTourHandler('/index-builder', async (a: TourAction) => {
     const cls = typeof a.class === 'string' ? a.class : '';
-    const path: Step[] = Array.isArray(a.path) ? a.path.map(iri => ({ iri: String(iri), inverse: false })) : [];
+    // A step written ^iri is inverse: the resources that point at the instance by iri.
+    const steps = (v: unknown): Step[] => Array.isArray(v) ? v.map(iri => String(iri)).map(s => (s.startsWith('^') ? { iri: s.slice(1), inverse: true } : { iri: s, inverse: false })) : [];
+    const path = steps(a.path);
     switch (a.action) {
       case 'clear': await emptyIndex('tutorial'); return;
       case 'index': if (!shapeFor(cur(), cls)) await indexAndOpen(cls, 'tutorial'); return;
@@ -1323,6 +1325,40 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
         if (!shape || levels.length < 2 || levels.some(l => !l)) throw new Error('Hierarchy levels not found');
         if (shape.hierarchies.some(h => h.levels.join(' ') === levels.join(' '))) return;
         await act(() => putHierarchy(b, shape.iri, levels as string[], typeof a.name === 'string' ? DIMENSION_NS + a.name : undefined), 'tutorial');
+        return;
+      }
+      case 'inverse': {
+        // Opens Linked from ‹: the properties of other resources that point at the class's instances.
+        if (editClass !== cls) { editClass = cls; draw(); }
+        if (!listed('inv').has(cls)) { toggleListed('inv', cls); draw(); }
+        await whenProfiled(cls, 'inv');
+        return;
+      }
+      case 'nest': {
+        // Nest, on a row: the resources the path reaches become nested records of each instance.
+        const shape = shapeFor(cur(), cls);
+        if (!shape || !path.length) throw new Error(`${cls} is not indexed`);
+        if (shape.nested.some(nb => samePath(nb.joinPath, path))) return;
+        await act(() => addNested(b, shape.iri, path), 'tutorial');
+        return;
+      }
+      case 'bind-nested': {
+        // A tick in a nested block: a field fed from each nested record by one property (`property`).
+        // `join` names the block by its join path; `field`, `type` and `flags` as for bind.
+        const join = steps(a.join);
+        const nested = shapeFor(cur(), cls)?.nested.find(nb => samePath(nb.joinPath, join));
+        const prop = typeof a.property === 'string' ? a.property : '';
+        if (!nested || !prop) throw new Error(`No nested block on ${cls} by that join path`);
+        if (nested.occurrences.some(o => o.path.length === 1 && !o.path[0].inverse && o.path[0].iri === prop)) return;
+        const x = (await whenProfiled(cls, pathKey(join))).props.find(pp => pp.property === prop);
+        if (!x) throw new Error(`${prop} not found on the nested records`);
+        const def = cur();
+        const flags = a.flags && typeof a.flags === 'object' ? a.flags as Partial<FieldSpec> : {};
+        const spec: FieldSpec = {
+          ...specFrom(fieldNameFor([prop], def?.fields.map(f => f.name) ?? []), suggestField(x)),
+          ...(typeof a.field === 'string' ? { name: a.field } : {}), ...(typeof a.type === 'string' ? { type: a.type } : {}), ...flags,
+        };
+        await act(() => bindNested(b, nested.iri, [{ iri: prop, inverse: false }], fieldIri(spec.name), spec), 'tutorial');
         return;
       }
       case 'index-view': setParams(p => { if (a.which === 'ref') p.set('idx', 'ref'); else p.delete('idx'); }); unselect(); editing = undefined; draw(); return;
