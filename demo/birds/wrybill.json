@@ -21,7 +21,7 @@
   ],
   "demo": { "label": "Birds" },
   "lucene": {
-    "endpoint": "http://localhost:8180/birds/sparql",
+    "endpoint": "https://jena-lucene-demo-fuseki.wonderfuldesert-623c4343.australiaeast.azurecontainerapps.io/birds/sparql",
     "instance": "birds",
     "reference": "vocab",
     "form": "birds-search.jsonld",

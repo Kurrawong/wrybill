@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-Read [HANDOVER.md](HANDOVER.md) before you start work. It gives the purpose of wrybill, the repo layout, how to run it, and the open work.
-
 ## Git rules
 
 These rules hold until David says otherwise. David is the only contributor. Several of his other repos use wrybill and send changes back to it, through sessions that also follow these rules.

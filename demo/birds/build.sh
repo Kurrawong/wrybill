@@ -7,8 +7,8 @@
 # dataset's Fuseki holds them. The Browser search scope reads the dataset's jena-text
 # configuration (fuseki/config.ttl) and answers its Lucene calls in the page.
 # The Jena-Lucene scope searches a Fuseki endpoint with the birds dataset's Lucene indexes
-# (birds and vocab): lucene.endpoint in demo/birds/wrybill.json, which is the local
-# jena-lucene-demo Fuseki on port 8180 unless edited. LUCENE_ENDPOINT, when set, replaces it.
+# (birds and vocab): lucene.endpoint in demo/birds/wrybill.json, the hosted jena-lucene-demo
+# Fuseki. LUCENE_ENDPOINT, when set, replaces it, for example with a local Fuseki.
 # Both scopes use birds-search.jsonld as the form.
 # BASE, when set, is the path the site is served under, such as /wrybill/ (default /).
 # SQLIB_DIR, when set, is a sqlib checkout: sqlib's web app is built at /sqlib/ with wrybill's
