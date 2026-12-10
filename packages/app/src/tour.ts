@@ -13,6 +13,7 @@
  * its own buttons.
  */
 import type { TourAction, TourStep, Tutorial } from './deployment.ts';
+import { siteKey } from './base.ts';
 
 export type { TourAction, TourStep, Tutorial };
 export type Side = 'left' | 'right' | 'top' | 'bottom' | 'center';
@@ -38,7 +39,7 @@ export function tourFor(tours: Record<string, TourStep[]> | undefined, path: str
 export function tourKey(path: string, steps: TourStep[]): string {
   let h = 0x811c9dc5;
   for (const c of JSON.stringify(steps)) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; }
-  return `wrybill:tour:${path}:${h.toString(16)}`;
+  return siteKey(`wrybill:tour:${path}:${h.toString(16)}`);
 }
 
 /**
@@ -108,7 +109,7 @@ const seen = (key: string) => { try { return localStorage.getItem(key) === '1'; 
  * calls it when the page is reloaded.
  */
 export function forgetTour(path: string) {
-  const prefix = `wrybill:tour:${path.replace(/\/+$/, '') || '/'}:`;
+  const prefix = siteKey(`wrybill:tour:${path.replace(/\/+$/, '') || '/'}:`);
   try { for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k); } catch { /* storage unavailable */ }
 }
 const markSeen = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* storage unavailable: the tour may show again */ } };

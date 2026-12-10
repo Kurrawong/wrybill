@@ -11,6 +11,18 @@
 /** The base without its trailing slash: '' at the site root, else such as '/wrybill'. */
 export const BASE = baseOf(import.meta.env.BASE_URL);
 
+/**
+ * The localStorage key for site data (views, recents, edited configurations, the open source),
+ * scoped to this deployment's base path. Browsers share localStorage across one origin, so two
+ * wrybill sites such as `/wrybill/` and `/jena-lucene-demo/` on one host would otherwise read
+ * and overwrite each other's state. At the site root the key is unchanged, so a root site keeps
+ * the state it stored before. Preferences (theme, palette, page size) are not scoped: a change
+ * on one site applies to the others.
+ */
+export function siteKey(key: string, base = BASE): string {
+  return base ? `${base}:${key}` : key;
+}
+
 export function baseOf(baseUrl: string | undefined): string {
   const b = (baseUrl ?? '/').replace(/\/+$/, '');
   return b === '.' ? '' : b;

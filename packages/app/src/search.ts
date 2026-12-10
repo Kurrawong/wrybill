@@ -9,6 +9,7 @@ import { closeSearchDesigner, type SearchDesignHooks } from './search-designer.t
 import type { SchemeSummary } from '@wrybill/core';
 import { fixedLucene, canvasPath } from './deployment.ts';
 import { kindOf } from './runner.ts';
+import { siteKey } from './base.ts';
 
 const hostOf = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
@@ -136,7 +137,7 @@ export function showSearchPage(el: HTMLElement, ctx: SearchPageContext, q: strin
 const PAGE = 25;
 const SUGGESTIONS = 8;
 const RECENT = 8;
-const RECENT_KEY = 'wrybill:recent-searches';
+const RECENT_KEY = siteKey('wrybill:recent-searches');
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const searches = new WeakMap<Tree, ConceptSearch>();
 

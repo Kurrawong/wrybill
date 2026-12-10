@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appPath, baseOf, siteHref } from '../packages/app/src/base.ts';
+import { appPath, baseOf, siteHref, siteKey } from '../packages/app/src/base.ts';
 import { fixedLucene, parseDeployment, shippedDesigner, shippedLink, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
 
 /** Serving the app under a path, and the settings a deployment ships beside the build. */
@@ -172,5 +172,13 @@ describe('wrybill.json', () => {
     expect(shippedForm('http://localhost:8080/mining/query', 'default', d)).toBeUndefined();
     expect(shippedForm('https://other.example/sparql', 'instance', d)).toBeUndefined();
     expect(shippedRoles('http://localhost:8080/mining/query', undefined)).toBeUndefined();
+  });
+});
+
+describe('siteKey', () => {
+  it('keeps a key unchanged at the site root and scopes it by base path elsewhere', () => {
+    expect(siteKey('wrybill:state', '')).toBe('wrybill:state');
+    expect(siteKey('wrybill:state', '/jena-lucene-demo')).toBe('/jena-lucene-demo:wrybill:state');
+    expect(siteKey('wrybill:state', '/wrybill')).not.toBe(siteKey('wrybill:state', '/jena-lucene-demo'));
   });
 });

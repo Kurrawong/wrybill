@@ -1,4 +1,5 @@
 import type { Item } from '@wrybill/core';
+import { siteKey } from './base.ts';
 
 /**
  * Recently opened data, kept in this browser. An entry names a source the Open screen can load
@@ -22,7 +23,7 @@ export interface Recent {
   at: string;
 }
 
-const KEY = 'wrybill:recent';
+const KEY = siteKey('wrybill:recent');
 const LIMIT = 8;
 const TEXT_LIMIT = 400_000;
 

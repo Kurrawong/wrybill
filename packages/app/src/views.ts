@@ -1,5 +1,6 @@
 
 import { readViewSettings, type DesignKind } from '@wrybill/core';
+import { siteKey } from './base.ts';
 
 /**
  * Saved designs, kept in this browser's localStorage: scheme views, resource queries and search
@@ -36,7 +37,7 @@ export const PAGES_OF_KIND: Record<DesignKind, ViewPage[]> = {
 /** The page a view was saved from; for a view saved before this was recorded, the first page of its kind. */
 export const createdIn = (v: SavedView): ViewPage => v.createdIn ?? PAGES_OF_KIND[kindOfView(v)][0];
 
-const KEY = 'wrybill:views';
+const KEY = siteKey('wrybill:views');
 
 export function loadViews(): SavedView[] {
   try {

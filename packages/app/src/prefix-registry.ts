@@ -1,5 +1,6 @@
 import { html } from '@wrybill/render';
 import { abbreviate, addMappings, conflicts, defaultMappings, effectivePrefixes, normaliseNamespace, validMapping, type PrefixMapping } from '@wrybill/core';
+import { siteKey } from './base.ts';
 
 /**
  * The prefix registry, kept in this browser (`wrybill.prefixes`), and the Abbreviate switch
@@ -9,7 +10,7 @@ import { abbreviate, addMappings, conflicts, defaultMappings, effectivePrefixes,
  * says the registry or the switch changed, so a page can redraw.
  */
 
-const KEY = 'wrybill.prefixes';
+const KEY = siteKey('wrybill.prefixes');
 const ABBR_KEY = 'wrybill.prefixes.abbreviate';
 
 let registry: PrefixMapping[] | undefined;

@@ -34,7 +34,7 @@ import { currentColors, effectiveTheme } from './palette.ts';
 import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelNow, labelsFor, setLabelCache } from './labels.ts';
-import { currentPath, keepLinksUnderBase, siteHref } from './base.ts';
+import { currentPath, keepLinksUnderBase, siteHref, siteKey } from './base.ts';
 import { applyBrand, canvasPath, deployment, fixedLucene, loadDeployment, shippedFiles } from './deployment.ts';
 import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 import { DEV_PAGE, devData, devRouted, loadDev, showDevPage } from './dev.ts';
@@ -88,7 +88,7 @@ interface SchemeMemory {
   expanded?: string[];
 }
 
-const KEY = 'wrybill:state';
+const KEY = siteKey('wrybill:state');
 /** True on a browser that has never saved state: the first visit opens the Open screen. */
 let firstVisit = false;
 const load = (): State => {

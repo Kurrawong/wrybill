@@ -19,6 +19,7 @@ import {
   putHierarchy, rebind, removeHierarchy, removeNested, skipClass, specFrom, unbind, unbindNested,
   type Builder, type FieldSpec,
 } from './index-builder-model.ts';
+import { siteKey } from './base.ts';
 
 /**
  * The index builder (`/index-builder`): a text:shapes index definition built from the data, in two
@@ -60,7 +61,7 @@ export interface BuilderHooks {
   navigate: (path: string) => void;
 }
 
-const STORAGE_KEY = 'wrybill.index-builder';
+const STORAGE_KEY = siteKey('wrybill.index-builder');
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 export const SAMPLE_SIZE = 1000;
 const CLASS_LIMIT = 200;

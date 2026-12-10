@@ -8,6 +8,7 @@
  */
 
 import { fixedLucene, shippedRoles } from './deployment.ts';
+import { siteKey } from './base.ts';
 
 /** Index ids (text:indexId). `reference` is the terminology index; absent when one index holds both. */
 export interface Roles { instance: string; reference?: string }
@@ -15,7 +16,7 @@ export interface Roles { instance: string; reference?: string }
 /** The names tried for an endpoint with none saved, in order, and offered as suggestions. */
 export const GUESSES: Roles[] = [{ instance: 'instance', reference: 'reference' }, { instance: 'default' }];
 
-const key = (endpoint: string) => `wrybill:lucene-indexes:${endpoint}`;
+const key = (endpoint: string) => siteKey(`wrybill:lucene-indexes:${endpoint}`);
 
 /** The index names saved for an endpoint, else those the deployment ships for it, if any. */
 export function rolesFor(endpoint: string): Roles | undefined {

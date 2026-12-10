@@ -15,6 +15,7 @@ import { countBar } from './facet-bar.ts';
 import { fixedLucene, shippedDesigner, shippedForm, shippedLink, shippedPageSize } from './deployment.ts';
 import { REF_FIELD_DOCS, TYPEAHEAD_DOCS, refFieldTitle, sourceMenu } from './value-sources.ts';
 import { docLink, docUrl, type DocKey } from './docs-links.ts';
+import { siteKey } from './base.ts';
 
 /** Whether the form's designer is shown, from `design=0` or `design=1` in a query string, else the default. */
 export const designerShown = (search: string, byDefault: boolean): boolean => {
@@ -205,8 +206,8 @@ let inflight: AbortController | undefined;
 
 // ---------- storage ----------
 
-const formKey = () => `wrybill:lucene:${page.endpoint}\n${page.index}${page.reference ? `\n${page.reference}` : ''}`;
-const configKey = (endpoint: string) => `wrybill:lucene-config:${endpoint}`;
+const formKey = () => siteKey(`wrybill:lucene:${page.endpoint}\n${page.index}${page.reference ? `\n${page.reference}` : ''}`);
+const configKey = (endpoint: string) => siteKey(`wrybill:lucene-config:${endpoint}`);
 const SIZE_KEY = 'wrybill:lucene-page-size';
 
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
