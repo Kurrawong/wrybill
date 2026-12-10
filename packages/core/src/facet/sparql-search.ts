@@ -42,6 +42,34 @@ export interface SparqlSearchIndex {
    * their own default fields.
    */
   searchIn?: string;
+  /** The variable that takes the search text as a regular expression, as `textPattern` writes it. */
+  pattern?: string;
+  /**
+   * The variable that takes a part of the text that every match of the pattern holds, in lower
+   * case (`patternPart`). A query can test it with CONTAINS before REGEX: Oxigraph compiles a
+   * pattern that is a variable again for each value it tests, which costs tens of times more.
+   */
+  part?: string;
+}
+
+/** The longest run of letters and digits in the text, in lower case: every match of `textPattern` holds it. */
+export function patternPart(text: string): string {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).reduce((a, w) => (w.length > a.length ? w : a), '');
+}
+
+/**
+ * The search box's text as a regular expression, for a query to test with REGEX(…, "i"). Each word
+ * matches a whole word; `*` stands for any run of letters or digits, so `kn*` matches words that
+ * start with "kn", `*ed` words that end with "ed" and `*red*` any word with "red" in it; `?` stands
+ * for one. Several words match as a phrase: in order, with only spaces or punctuation between them.
+ * Every other character matches itself.
+ */
+export function textPattern(text: string): string {
+  const words = text.trim().split(/\s+/).filter(w => w.replace(/[*?]/g, ''));
+  return words.map(w => {
+    const body = w.replace(/^\*+|\*+$/g, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '\\w*').replace(/\?/g, '\\w');
+    return `${w.startsWith('*') ? '\\w*' : '\\b'}${body}${w.endsWith('*') ? '\\w*' : '\\b'}`;
+  }).join('\\W+');
 }
 
 /** The SPARQL search of each index, by index id. */
@@ -180,14 +208,18 @@ export class SparqlLucene implements Runner {
     return q;
   }
 
-  /** The filter's parameters, with the search text as ?text when there is any. */
+  /** The filter's parameters, with the search text as ?text, and as a pattern where the index takes one, when there is any. */
   #params(ix: SparqlSearchIndex, params: Parameters | undefined): TableArgument[] {
-    const text = (arg(params, 'text') ?? '').replace(/[+\-!(){}[\]^"~*?:\\/]/g, ' ').replace(/\s+/g, ' ').trim();
+    const typed = arg(params, 'text') ?? '';
+    const text = typed.replace(/[+\-!(){}[\]^"~*?:\\/]/g, ' ').replace(/\s+/g, ' ').trim();
+    const pattern = ix.pattern && text ? textPattern(typed.replace(/[+!(){}[\]^"~:\\/]/g, ' ')) : '';
     const spec = arg(params, 'fields') ?? 'default';
     const fields = ix.searchIn && text && spec.startsWith('[') ? (JSON.parse(spec) as string[]) : [];
     return [
       ...filterParams(ix, arg(params, 'filter') ?? ''),
       ...(text ? [table('text', [text], 'literal')] : []),
+      ...(pattern ? [table(ix.pattern!, [pattern], 'literal')] : []),
+      ...(pattern && ix.part ? [table(ix.part, [patternPart(typed)], 'literal')] : []),
       ...(fields.length ? [table(ix.searchIn!, fields)] : []),
     ];
   }
@@ -225,7 +257,7 @@ export class SparqlLucene implements Runner {
     const text = arg(params, 'text')?.trim();
     const found = new Map<string, Row[]>();
     if (matches && text && ix.queries.matches && order.length) {
-      const rows = await this.#run(ix, 'matches', { tables: [table('entity', order), table('text', [text], 'literal'), ...this.#params(ix, params).filter(t => t.vars.includes(ix.searchIn ?? ''))] }, signal);
+      const rows = await this.#run(ix, 'matches', { tables: [table('entity', order), ...this.#params(ix, params).filter(t => ['text', ix.searchIn, ix.pattern, ix.part].some(v => v && t.vars.includes(v)))] }, signal);
       for (const r of rows) if (r.entity) found.set(r.entity.value, [...(found.get(r.entity.value) ?? []), { matchField: r.field!, matchValue: r.value! }]);
     }
     return order.flatMap((e, i) => {

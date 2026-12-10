@@ -37,13 +37,17 @@ const ENTITIES = `  VALUES ?class { bird:Species bird:Occurrence bird:Site bird:
 // What the search box searches, by the field picked beside it (?in), as the Lucene index has it:
 // with none, the labels and texts; labelPrefix, the start of a word of an entity's own label; sightingNote, the
 // notes of a banded bird's resightings, whole or by the start of a word; bandColours, a banded
-// bird's band description. A word's start is matched after a space, so the text has no regex.
+// bird's band description. ?pattern is the text as a regular expression (textPattern in
+// sparql-search.ts): whole words, with * and ? as wildcards, several words as a phrase. A prefix
+// field matches ?text after a space instead, the start of any word.
 const NOTE = '^bird:bird/bird:note';
 // labelPrefix is on species and concepts only, from their own labels: an occurrence's or a banded
 // bird's species name is not in it.
 const OWN_LABEL = '(skos:prefLabel|skos:altLabel|skos:hiddenLabel)';
 const WORD_START = `CONTAINS(CONCAT(" ", LCASE(STR(?t))), CONCAT(" ", LCASE(?text)))`;
-const HAS_TEXT = `CONTAINS(LCASE(STR(?t)), LCASE(?text))`;
+// ?part, a word of the text, is tested first: a pattern given as a variable is compiled for each
+// value REGEX tests, so a value without ?part skips that.
+const HAS_TEXT = `IF(CONTAINS(LCASE(STR(?t)), ?part), REGEX(STR(?t), ?pattern, "i"), false)`;
 /** Each field the search box can search: its path and how the text matches. */
 const SEARCH_IN = [
   [undefined, `${LABEL}|${TEXT}`, HAS_TEXT],
@@ -56,8 +60,10 @@ const searchTest = ([f, , test]) => (f ? `?in = <${F}${f}> && ${test}` : `!BOUND
 
 /** Every filter of the birds page; `own` is the facet's own, which its counts still take. */
 const FILTERS = `  VALUES ?text { UNDEF }
+  VALUES ?pattern { UNDEF }
+  VALUES ?part { UNDEF }
   VALUES ?in { UNDEF }
-  FILTER(!BOUND(?text) || EXISTS {
+  FILTER((!BOUND(?text) && !BOUND(?pattern)) || EXISTS {
 ${SEARCH_IN.map(s => `    { ?entity ${s[1]} ?t . FILTER(${searchTest(s)}) }`).join('\n    UNION\n')}
   })
   VALUES ?place { UNDEF }
@@ -129,11 +135,18 @@ ${FILTERS}
 SELECT ?entity ?field ?value WHERE {
   VALUES ?entity { UNDEF }
   VALUES ?text { UNDEF }
+  VALUES ?pattern { UNDEF }
+  VALUES ?part { UNDEF }
   VALUES ?in { UNDEF }
-  { ?entity ${LABEL} ?t . BIND(<${F}label> AS ?field) FILTER(${searchTest(SEARCH_IN[0])}) }
+  # The test is outside the UNION, where the parameters are in scope.
+  { ?entity ${LABEL} ?t . BIND(<${F}label> AS ?field) }
   UNION
-  { ?entity ${TEXT} ?t . BIND(<${F}text> AS ?field) FILTER(${searchTest(SEARCH_IN[0])}) }
-${SEARCH_IN.slice(1).map(s => `  UNION\n  { ?entity ${s[1]} ?t . BIND(<${F}${s[0]}> AS ?field) FILTER(${searchTest(s)}) }`).join('\n')}
+  { ?entity ${TEXT} ?t . BIND(<${F}text> AS ?field) }
+${SEARCH_IN.slice(1).map(s => `  UNION\n  { ?entity ${s[1]} ?t . BIND(<${F}${s[0]}> AS ?field) }`).join('\n')}
+  FILTER(
+    (?field IN (<${F}label>, <${F}text>) && ${searchTest(SEARCH_IN[0])})
+${SEARCH_IN.slice(1).map(s => `    || (?field = <${F}${s[0]}> && ${searchTest(s)})`).join('\n')}
+  )
   BIND(?t AS ?value)
 }`,
 };
@@ -195,5 +208,5 @@ const params = {
 };
 
 const out = new URL('./queries.json', import.meta.url);
-writeFileSync(out, JSON.stringify({ birds: { params: params.birds, searchIn: 'in', queries: birds }, vocab: { params: params.vocab, queries: vocab } }, null, 2) + '\n');
+writeFileSync(out, JSON.stringify({ birds: { params: params.birds, searchIn: 'in', pattern: 'pattern', part: 'part', queries: birds }, vocab: { params: params.vocab, queries: vocab } }, null, 2) + '\n');
 console.log(`${Object.keys(birds).length + Object.keys(vocab).length} queries written to ${out.pathname}`);
