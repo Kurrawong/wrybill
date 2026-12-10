@@ -264,7 +264,8 @@ function openIndex() {
 /** Writes the form's filters, order and page into the address, keeping its other parameters. */
 function writeUrl() {
   const ix = currentIndex();
-  if (!ix || new URLSearchParams(location.search).get('scope') !== 'lucene') return;
+  // This page draws the Jena-Lucene scope, and the other scopes when they are answered in the page.
+  if (!ix || (new URLSearchParams(location.search).get('scope') !== 'lucene' && !inPage())) return;
   const u = new URL(location.href);
   writeSearchParams(u.searchParams, { ticked: page.ticked, paths: page.paths, ranges: page.ranges, typed: page.typed, sort: page.sort, order: page.order, searchIn: page.searchIn, page: Math.floor(page.start / page.size) }, ix.fields, PAIR);
   if (u.href !== location.href) history.replaceState(null, '', u);
