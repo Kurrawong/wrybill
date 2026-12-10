@@ -1,7 +1,7 @@
 import '@wrybill/canvas';
 import {
   ALL_CONCEPTS, ONTOLOGY_VIEW, PARTS, ParseError, SparqlError, UNSCHEMED, ancestorsOf, buildClassTree, buildTree, compact, conceptsOf, discover, firstItem, holds, isPathKey, loadItem, prefixesOf,
-  readViewSettings, sameItem, vocabOf, wellKnownPrefixes,
+  sameItem, vocabOf, wellKnownPrefixes,
   type Contents, type Item, type Loaded, type SiblingOrder, type Tree, type View, type ViewResult, type Vocab,
   type SearchDocuments, type SparqlSearch,
 } from '@wrybill/core';
@@ -13,7 +13,7 @@ import { IN_PAGE_LUCENE, IN_PAGE_SPARQL, SQLIB, SQLIB_KEY, declaredFor, inPageSe
 import { closeSchemeDesigner, designedScheme, openSchemeDesigner, schemeDesignerOpen } from './scheme-designer.ts';
 import { decorate } from './decorate.ts';
 import { showBrowse, browseNote } from './browse.ts';
-import { showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
+import { closeQueryPanel, showList, showResource, showStyles, showViews, type Dataset } from './pages.ts';
 import { showOntology } from './ontology.ts';
 import { forgetModel, showModel, type ModelHooks } from './model.ts';
 import { leaveForm, showForm } from './form.ts';
@@ -25,7 +25,7 @@ import { closeResourceDesigner } from './resource-designer.ts';
 import { EXAMPLES } from './examples.ts';
 import { openStatus, showOpen, sourceFor, type OpenHooks, type OpenItem } from './open.ts';
 import { noteRecent, type Recent } from './recent.ts';
-import { designsFor, loadViews, viewsFor, type SavedView } from './views.ts';
+import { createdIn, designsFor, loadViews, membersOf, viewsFor, type SavedView } from './views.ts';
 import '@wrybill/style/tokens.css';
 import '@wrybill/style/base.css';
 import '@wrybill/style/primitives.css';
@@ -143,7 +143,7 @@ export function activeDesign(kind: 'resource' | 'search'): { id: string; query: 
   const id = state.designs[key]?.[kind];
   if (!id) return undefined;
   if (id === 'unsaved') { const query = unsavedDesigns.get(`${key} ${kind}`); return query ? { id, query } : undefined; }
-  const v = designsFor(key, kind).find(d => d.id === id);
+  const v = designsFor(kind).find(d => d.id === id);
   return v ? { id, query: v.query } : undefined;
 }
 
@@ -456,17 +456,17 @@ itemList.addEventListener('click', e => {
 const viewRow = $('view-row'), viewSel = $<HTMLSelectElement>('view-sel');
 
 /** The scheme or class open in the current source, which views apply to. */
-const openViewItem = (): Item | undefined => {
+const openViewItem = (): { kind: 'scheme' | 'class'; iri: string } | undefined => {
   const item = state.open[sourceKey()];
-  return (item?.kind === 'scheme' || item?.kind === 'class') && contentsBy.has(sourceKey()) ? item : undefined;
+  return (item?.kind === 'scheme' || item?.kind === 'class') && contentsBy.has(sourceKey()) ? { kind: item.kind, iri: item.iri } : undefined;
 };
 /** The IRI of the scheme or class open in the current source, which views are saved against. */
 const openScheme = (): string | undefined => openViewItem()?.iri;
 
 function currentQuery(): { query?: string; name?: string } {
   if (state.viewId === 'unsaved' && unsaved) return { query: unsaved, name: 'Unsaved view' };
-  const scheme = openScheme();
-  const v = scheme ? viewsFor(sourceKey(), scheme).find(v => v.id === state.viewId) : undefined;
+  const item = openViewItem();
+  const v = item ? viewsFor(item).find(v => v.id === state.viewId) : undefined;
   return v ? { query: v.query, name: v.name } : {};
 }
 
@@ -477,8 +477,9 @@ function renderViews() {
   const designing = designedScheme();
   if (designing && (designing.source !== sourceKey() || designing.scheme !== scheme)) closeSchemeDesigner();
   drawDesignButtons();
-  if (!scheme) return;
-  const views = viewsFor(sourceKey(), scheme);
+  const item = openViewItem();
+  if (!item) return;
+  const views = viewsFor(item);
   if (state.viewId && state.viewId !== 'unsaved' && !views.some(v => v.id === state.viewId)) state.viewId = undefined;
   viewSel.innerHTML = '<option value="">All properties</option>' +
     (unsaved && state.viewId === 'unsaved' ? '<option value="unsaved">Unsaved view</option>' : '') +
@@ -984,6 +985,7 @@ function openDesign() {
     scheme: item.iri,
     schemeLabel: itemLabel(key, item),
     members: item.kind === 'class' ? 'type' : 'scheme',
+    page: () => (page === 'browse' || page === 'list' ? page : 'canvas'),
     prefixes: () => vocab?.prefixes ?? {},
     inUse: () => ({ id: state.viewId ?? '', ...currentQuery() }),
     async preview(query) {
@@ -1096,6 +1098,7 @@ const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey())
 
 function renderPage() {
   const draw = ++drawn;
+  if (page !== 'views') closeQueryPanel();
   if (page === 'site' && siteNow) {
     const site = deployment()?.site;
     pageEl.oninput = pageEl.onchange = pageEl.onclick = pageEl.onsubmit = pageEl.onkeydown = pageEl.onmousedown = null;
@@ -1214,8 +1217,20 @@ function modelHooks(key: string): ModelHooks {
   };
 }
 
-/** Switches to the source a saved view belongs to, with the view's scheme open in it. */
+/**
+ * Puts a saved scheme or class view in use: on the scheme or class open now when it is of the
+ * view's kind, since the view takes it as a parameter; otherwise on the source and scheme it was
+ * saved from.
+ */
 function useView(v: SavedView) {
+  const open = openViewItem();
+  if (open && (open.kind === 'class') === (membersOf(v) === 'type')) {
+    state.viewId = v.id;
+    unsaved = undefined;
+    save();
+    void openItem(open);
+    return;
+  }
   inflight?.abort();
   const kind = kindOf(v.endpoint);
   if (v.endpoint.startsWith('page:')) {
@@ -1231,7 +1246,7 @@ function useView(v: SavedView) {
     setMode('sparql');
   }
   // A view of a class reads its instances (see view.ts).
-  state.open[v.endpoint] = { kind: readViewSettings(v.query)?.members === 'type' ? 'class' : 'scheme', iri: v.scheme };
+  state.open[v.endpoint] = { kind: membersOf(v) === 'type' ? 'class' : 'scheme', iri: v.scheme };
   state.viewId = v.id;
   unsaved = undefined;
   loadedBy.delete(v.endpoint);
@@ -1243,7 +1258,14 @@ function useView(v: SavedView) {
 const viewHooks = {
   openCanvas(v: SavedView) { useView(v); navigate(canvasPath()); },
   openList(v: SavedView) { useView(v); navigate('/list'); },
-  edit(v: SavedView) { useView(v); wantDesign = true; navigate(canvasPath()); },
+  /** Opens the view with its designer on the page it was saved from. */
+  edit(v: SavedView) {
+    useView(v);
+    wantDesign = true;
+    const from = createdIn(v);
+    navigate(from === 'browse' ? '/browse' : from === 'list' ? '/list' : canvasPath());
+  },
+  current: () => { const item = openViewItem(); return item && { kind: item.kind, label: itemLabel(sourceKey(), item) }; },
   schemeLabel: (v: SavedView) => contentsBy.get(v.endpoint)?.schemes.find(s => s.iri === v.scheme)?.label ?? classLabelsBy.get(v.endpoint)?.get(v.scheme),
   use: useSavedDesign,
   sqlibHref: (id: string) => { const ui = deployment()?.site?.sqlibUi; return ui ? `${ui}/queries/${encodeURIComponent(id)}` : undefined; },
@@ -1435,9 +1457,9 @@ const openHooks: OpenHooks = {
   lang: () => state.lang,
   setLang(l: string) { state.lang = langSel.value = l; apply(); },
   views() {
-    const scheme = openScheme();
-    if (!scheme) return [];
-    const saved = viewsFor(sourceKey(), scheme).map(v => ({ id: v.id, label: v.name }));
+    const item = openViewItem();
+    if (!item) return [];
+    const saved = viewsFor(item).map(v => ({ id: v.id, label: v.name }));
     return [{ id: '', label: 'All properties' }, ...(unsaved && state.viewId === 'unsaved' ? [{ id: 'unsaved', label: 'Unsaved view' }] : []), ...saved];
   },
   view: () => state.viewId ?? '',

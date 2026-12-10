@@ -1,7 +1,8 @@
 import { noteCall, resetPart, sparqlButton } from './sparql-chip.ts';
+import { highlightQuery } from './sparql-view.ts';
 import {
   ConceptSearch, MAPPING_PROPERTIES, QUERIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, pickLiterals,
-  saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan, resourceQuery, DEFAULT_RESOURCE_DESIGN,
+  readViewSettings, saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan, resourceQuery, DEFAULT_RESOURCE_DESIGN,
   type Quad, type RdfTerm, type ShownValue, type SiblingOrder, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
 import { SQLIB, kindOf, runnerFor, sourceInfo } from './runner.ts';
@@ -16,7 +17,7 @@ import { listChoice } from './list-columns.ts';
 import { SKOS, noteUnlabelled, term, RDFS_RESOURCE } from './terms.ts';
 import { RADIUS, SPACE, TEXT } from '@wrybill/style';
 import { currentPalette } from './palette.ts';
-import { exportViews, importViews, kindOfView, loadViews, deleteView, saveView, type SavedView } from './views.ts';
+import { PAGES_OF_KIND, createdIn, exportViews, importViews, kindOfView, loadViews, deleteView, membersOf, saveView, type SavedView, type ViewPage } from './views.ts';
 import { fieldSummary, queryContract } from './view-contract.ts';
 
 /** What the list and concept pages draw from: the scheme currently loaded in the app. */
@@ -477,14 +478,15 @@ export interface ViewsPageHooks {
   edit(v: SavedView): void;
   /** The scheme's label if the app knows it, for views saved without one. */
   schemeLabel(v: SavedView): string | undefined;
+  /** The scheme or class open now, which List, Canvas and Edit open a view of its kind on. */
+  current?(): { kind: 'scheme' | 'class'; label: string } | undefined;
   /** Puts a resource or search design in use for its source and opens its page. */
   use(v: SavedView): void;
   /** A sqlib query's page in sqlib's web app, when the deployment names one. */
   sqlibHref?(id: string): string | undefined;
 }
 
-/** The pages a kind of view draws. */
-const PAGES_OF: Record<string, string> = { scheme: 'Canvas · Stepped · List', resource: 'Resource', search: 'Search', form: 'Form' };
+const PAGE_NAMES: Record<ViewPage, string> = { canvas: 'Canvas', browse: 'Stepped', list: 'List', resource: 'Resource', search: 'Search', form: 'Form' };
 
 /** A view's queries. A view has one today; the list leaves room for views with several. */
 const queriesOf = (v: SavedView) => [{ text: v.query, sqlibId: v.sqlibQuery }];
@@ -494,9 +496,11 @@ const queryName = (text: string) =>
   text.split('\n').find(l => /^#\s*\S/.test(l) && !l.startsWith('# wrybill-design:'))?.replace(/^#\s*/, '').slice(0, 40) ?? 'Query';
 
 export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: string) {
+  closeQueryPanel();
   const views = loadViews().sort((a, b) => a.name.localeCompare(b.name));
+  const current = hooks.current?.();
   el.innerHTML = String(html`
-    <div class="doc">
+    <div class="doc views-doc">
       <header class="doc-head">
         <h1>Views</h1>
         <div class="meta">${views.length} view${views.length === 1 ? '' : 's'}</div>
@@ -507,25 +511,37 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
         <input type="file" accept=".json,application/json" hidden data-import>
         ${message && html`<span class="b-msg" role="status">${message}</span>`}
       </div>
-      ${views.length ? html`<table class="table">
-        <thead><tr><th>View</th><th>Page</th><th>Queries</th><th title="What each query takes and returns, and for a scheme view how its fields are shown">Contract</th><th>Source</th><th></th></tr></thead>
-        <tbody>${views.map(v => { const kind = kindOfView(v); const label = kind === 'scheme' ? v.schemeLabel ?? hooks.schemeLabel(v) ?? v.scheme : undefined; return html`<tr>
-          <td class="name" title="${`Saved ${new Date(v.saved).toLocaleDateString()}`}">${v.name}</td>
-          <td>${PAGES_OF[kind] ?? kind}${label && html`<div class="meta" title="${v.scheme}">${label}</div>`}</td>
-          <td class="v-queries">${queriesOf(v).map(q => { const href = q.sqlibId ? hooks.sqlibHref?.(q.sqlibId) : undefined; return href
-            ? html`<a class="chip" href="${href}" target="_blank" rel="noopener" title="${`Open ${q.sqlibId} in sqlib`}">${queryName(q.text)} <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>`
-            : html`<details class="v-query"><summary class="chip">${queryName(q.text)}</summary><pre>${q.text}</pre></details>`; })}</td>
+      ${views.length ? html`<table class="table views-table">
+        <thead><tr><th>View</th><th>Pages</th><th title="What each query takes and returns, and for a scheme view how its fields are shown">Contract</th><th></th><th></th></tr></thead>
+        <tbody>${views.map(v => {
+          const kind = kindOfView(v);
+          const label = kind === 'scheme' ? v.schemeLabel ?? hooks.schemeLabel(v) ?? v.scheme : undefined;
+          const info = sourceInfo(v.endpoint);
+          const from = createdIn(v);
+          const forClass = kind === 'scheme' && membersOf(v) === 'type';
+          // List, Canvas and Edit open the view on the scheme or class open now when it is of the view's kind.
+          const on = current && kind === 'scheme' && (current.kind === 'class') === forClass ? current.label : label;
+          return html`<tr>
+          <td class="v-name">
+            <div class="name" title="${`Saved ${new Date(v.saved).toLocaleString()}`}">${v.name}</div>
+            <div class="meta" title="${`${info.detail}${kind === 'scheme' ? `\n${v.scheme}` : ''}`}">Saved from ${info.name}${label && html`, ${label}`}</div>
+          </td>
+          <td class="v-pages"><dl class="v-io">
+            <dt>Created in</dt><dd>${PAGE_NAMES[from]}</dd>
+            <dt>Works with</dt><dd>${PAGES_OF_KIND[kind].map(p => PAGE_NAMES[p]).join(' · ')}</dd>
+            ${kind === 'scheme' && html`<dt>For</dt><dd>${forClass ? 'any class' : 'any scheme'}</dd>`}
+          </dl></td>
           <td class="v-contract">${contractCell(v)}</td>
-          ${(() => { const info = sourceInfo(v.endpoint); return html`<td class="via" title="${info.detail}"><span class="tag">${info.via}</span> ${info.name}</td>`; })()}
           <td class="acts">
-            ${kind === 'scheme' ? html`<button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
-            <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
-            <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>`
+            ${kind === 'scheme' ? html`<button class="link" type="button" data-act="list" data-id="${v.id}" title="${`List of ${on}`}">List</button>
+            <button class="link" type="button" data-act="canvas" data-id="${v.id}" title="${`Canvas of ${on}`}">Canvas</button>
+            <button class="link" type="button" data-act="edit" data-id="${v.id}" title="${`Edit in ${PAGE_NAMES[from]}, on ${on}`}">Edit</button>`
               : html`<button class="link" type="button" data-act="use" data-id="${v.id}" title="${kind === 'resource' ? 'Read resource pages with this design' : kind === 'form' ? 'Open the form' : 'Search with this design'}">${kind === 'form' ? 'Open' : 'Use'}</button>`}
             <button class="link" type="button" data-act="definition" data-id="${v.id}" title="Download this view's definition as a views file, which Import reads back">Definition</button>
             ${SQLIB && html`<button class="link" type="button" data-act="sqlib" data-id="${v.id}" title="${v.sqlibQuery ? `Save a new version of ${v.sqlibQuery} in ${SQLIB.library}` : `Save as a query in ${SQLIB.library}`}">${v.sqlibQuery ? 'Update in sqlib' : 'Save to sqlib'}</button>`}
             <button class="link danger" type="button" data-act="delete" data-id="${v.id}">Delete</button>
           </td>
+          <td class="v-sparql"><button class="btn sm" type="button" data-act="query" data-id="${v.id}" aria-expanded="false" title="The view's query">SPARQL</button></td>
         </tr>`; })}</tbody>
       </table>` : html`<p class="empty">No saved views</p>`}
     </div>`);
@@ -541,6 +557,7 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
       case 'list': if (v) hooks.openList(v); break;
       case 'edit': if (v) hooks.edit(v); break;
       case 'use': if (v) hooks.use(v); break;
+      case 'query': if (v) toggleQueryPanel(b, v, hooks); break;
       case 'definition': if (v) downloadJson(exportViews([v]), `${fileName(v.name)}.view.json`); break;
       case 'sqlib': if (v) void saveToSqlib(el, hooks, v); break;
       case 'delete': if (v) { deleteView(v.id); showViews(el, hooks, 'Deleted'); } break;
@@ -553,6 +570,59 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
     try { const n = importViews(JSON.parse(await f.text())); msg = `Imported ${n}`; } catch (e) { msg = (e as Error).message; }
     showViews(el, hooks, msg);
   };
+}
+
+// The query panel: a view's SPARQL, read-only, in a panel at the right edge of the window.
+let queryPanel: HTMLElement | undefined;
+let queryFor: HTMLElement | undefined;
+
+/** Closes the Views page's query panel, if it is open. */
+export function closeQueryPanel() {
+  queryPanel?.remove();
+  queryPanel = undefined;
+  queryFor?.setAttribute('aria-expanded', 'false');
+  queryFor = undefined;
+  document.removeEventListener('keydown', escCloses);
+}
+
+function escCloses(e: KeyboardEvent) {
+  if (e.key === 'Escape') closeQueryPanel();
+}
+
+function toggleQueryPanel(btn: HTMLElement, v: SavedView, hooks: ViewsPageHooks) {
+  const same = queryFor === btn;
+  closeQueryPanel();
+  if (same) return;
+  const prefixes = { ...wellKnownPrefixes(), ...readViewSettings(v.query)?.prefixes };
+  const panel = document.createElement('aside');
+  panel.className = 'query-panel';
+  panel.setAttribute('aria-label', `SPARQL of ${v.name}`);
+  panel.innerHTML = String(html`
+    <header class="qp-head">
+      <b class="qp-title">${v.name}</b>
+      <button class="btn sm icon" type="button" data-qp-close aria-label="Close" title="Close (Esc)">×</button>
+    </header>
+    ${queriesOf(v).map(q => { const href = q.sqlibId ? hooks.sqlibHref?.(q.sqlibId) : undefined; return html`<section class="qp-query">
+      <div class="qp-tools">
+        <span class="mono">${queryName(q.text)}</span><span class="spacer"></span>
+        <button class="btn sm" type="button" data-qp-copy>Copy</button>
+        ${href && html`<a class="btn sm" href="${href}" target="_blank" rel="noopener" title="${`Open ${q.sqlibId} in sqlib`}">Open in sqlib <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>`}
+      </div>
+      <pre class="sq">${highlightQuery(q.text.replace(/^# wrybill-design: .*\n/, ''), prefixes)}</pre>
+    </section>`; })}`);
+  panel.addEventListener('click', e => {
+    const t = e.target as Element;
+    if (t.closest('[data-qp-close]')) { closeQueryPanel(); return; }
+    const copy = t.closest<HTMLButtonElement>('[data-qp-copy]');
+    if (copy) void navigator.clipboard?.writeText(v.query).then(() => { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy'; }, 1200); });
+  });
+  document.body.append(panel);
+  // The panel slides in on the next frame, from its starting place off the right edge.
+  requestAnimationFrame(() => panel.classList.add('open'));
+  document.addEventListener('keydown', escCloses);
+  queryPanel = panel;
+  queryFor = btn;
+  btn.setAttribute('aria-expanded', 'true');
 }
 
 /**
@@ -584,16 +654,22 @@ function downloadJson(data: unknown, name: string) {
  * A view's contract: for each query, the parameters it takes and the variables it returns; for a
  * scheme view, also its field table as parts and surfaces.
  */
+/** How many fields a Contract fields line lists before "and n more"; its tooltip lists them all. */
+const FIELDS_SHOWN = 6;
+
 function contractCell(v: SavedView) {
   const queries = queriesOf(v);
   const fields = kindOfView(v) === 'scheme' ? fieldSummary(v.query) : undefined;
-  const vars = (xs: string[]) => xs.length ? xs.map(x => html`<code>${x}</code>`) : html`<span class="muted">none</span>`;
+  const none = html`<span class="muted">none</span>`;
   return html`${queries.map(q => { const c = queryContract(q.text); return html`<dl class="v-io">
       ${queries.length > 1 && html`<dt class="v-qname">${queryName(q.text)}</dt><dd></dd>`}
-      <dt>Takes</dt><dd>${vars(c.params)}</dd>
-      <dt>Returns</dt><dd>${vars(c.returns)}</dd>
+      <dt title="The VALUES parameters, one tuple per clause">Inputs</dt><dd>${c.inputs.length ? c.inputs.map(t => html`<code class="v-tuple">(${t.join(' ')})</code>`) : none}</dd>
+      ${c.pages.length && html`<dt>Limit / offset</dt><dd>${c.pages.map(p => html`<code>${p}</code>`)}</dd>`}
+      <dt>Outputs</dt><dd>${c.outputs.length ? c.outputs.map(x => html`<code>${x}</code>`) : none}</dd>
     </dl>`; })}
-    ${fields && html`<details class="v-fields"><summary>Fields</summary><dl class="v-io">${fields.map(g => html`<dt>${g.name}</dt><dd>${g.fields.join(', ')}</dd>`)}</dl></details>`}`;
+    ${fields && html`<details class="v-fields"><summary>Contract fields</summary><dl class="v-io">${fields.map(g => html`<dt>${g.name}</dt><dd>${g.code
+      ? html`<code class="v-focus" title="${g.code.full}">${g.fields[0].split(' ').map((w, i) => html`${i ? ' ' : ''}<span>${w}</span>`)}</code>`
+      : html`<span title="${g.full?.join('\n') ?? ''}">${g.fields.length > FIELDS_SHOWN ? `${g.fields.slice(0, FIELDS_SHOWN).join(', ')} and ${g.fields.length - FIELDS_SHOWN} more` : g.fields.join(', ')}</span>`}</dd>`)}</dl></details>`}`;
 }
 
 // ---------- styles ----------

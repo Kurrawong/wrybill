@@ -24,11 +24,11 @@ describe('saved resource designs', () => {
   it('round-trip through readDesign', () => {
     const d: ResourceDesign = { form: 'triples', props: 'except', list: [SKOS + 'hiddenLabel', SKOS + 'related'], depth: 1, inbound: false };
     saveView({ name: 'Lean', kind: 'resource', endpoint: 'page:dairy', scheme: '', query: resourceQuery(d) });
-    const [v] = designsFor('page:dairy', 'resource');
+    const [v] = designsFor('resource');
     expect(kindOfView(v)).toBe('resource');
     expect(readDesign<ResourceDesign>(v.query, 'resource')).toEqual(d);
     expect(resourceDesignOf(v.query)).toEqual({ design: d, edited: false });
-    expect(designsFor('page:dairy', 'search')).toEqual([]);
+    expect(designsFor('search')).toEqual([]);
   });
 
   it('start from Describe by default', () => {

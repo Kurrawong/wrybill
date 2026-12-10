@@ -82,7 +82,7 @@ function startFrom(active: { id: string; query: string } | undefined) {
   const s = resourceDesignOf(active?.query);
   design = s.design;
   editedId = s.edited ? active?.id : undefined;
-  name = active && active.id !== 'unsaved' ? designsFor(ctx!.endpoint, 'resource').find(v => v.id === active.id)?.name ?? '' : '';
+  name = active && active.id !== 'unsaved' ? designsFor('resource').find(v => v.id === active.id)?.name ?? '' : '';
 }
 
 function loadKnown() {
@@ -212,7 +212,7 @@ function makeSpec(): DesignerSpec {
       ];
     },
     prefixes: () => ctx?.prefixes ?? {},
-    saved: () => (ctx ? designsFor(ctx.endpoint, 'resource').map(v => ({ id: v.id, name: v.name })) : []),
+    saved: () => (ctx ? designsFor('resource').map(v => ({ id: v.id, name: v.name })) : []),
     current: () => ctx?.active()?.id,
     name: () => name,
     setName(n) { name = n; },
@@ -230,8 +230,8 @@ function makeSpec(): DesignerSpec {
       if (!n) return 'Name required';
       let query: string;
       try { query = resourceQuery(design); } catch (e) { return (e as Error).message; }
-      const existing = designsFor(c.endpoint, 'resource').find(v => v.name === n);
-      const saved = saveView({ id: existing?.id, name: n, kind: 'resource', endpoint: c.endpoint, scheme: '', query });
+      const existing = designsFor('resource').find(v => v.name === n);
+      const saved = saveView({ id: existing?.id, name: n, kind: 'resource', endpoint: c.endpoint, scheme: '', query, createdIn: 'resource' });
       if (!saved) return 'Storage unavailable';
       c.use(saved.id);
       editedId = undefined;

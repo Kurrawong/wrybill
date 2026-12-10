@@ -45,7 +45,7 @@ export function designTexts(query: string): { hits: string; count?: string; sche
 
 /** The name of the design in use, for the results header. */
 export function designName(source: string, id: string): string {
-  return id === 'unsaved' ? 'Unsaved' : designsFor(source, 'search').find(v => v.id === id)?.name ?? id;
+  return id === 'unsaved' ? 'Unsaved' : designsFor('search').find(v => v.id === id)?.name ?? id;
 }
 
 const KINDS: [MatchKind, string, string][] = [
@@ -215,7 +215,7 @@ function makeSpec(): DesignerSpec {
     title: 'SPARQL search',
     controls,
     queries,
-    saved: () => designsFor(env!.source, 'search').map(v => ({ id: v.id, name: v.name })),
+    saved: () => designsFor('search').map(v => ({ id: v.id, name: v.name })),
     current: () => env!.hooks.active()?.id,
     name: () => name,
     setName: n => { name = n; },
@@ -233,8 +233,8 @@ function makeSpec(): DesignerSpec {
       try { hits = searchQueries(design).hits; } catch (e) { return (e as Error).message; }
       const a = env!.hooks.active();
       // Saving under the name of the design in use replaces it; a design changed outside wrybill is never replaced.
-      const same = a && a.id !== 'unsaved' && !outside ? designsFor(env!.source, 'search').find(v => v.id === a.id && v.name === n) : undefined;
-      const v = saveView({ ...(same ? { id: same.id } : {}), name: n, kind: 'search', scheme: '', endpoint: env!.source, query: hits });
+      const same = a && a.id !== 'unsaved' && !outside ? designsFor('search').find(v => v.id === a.id && v.name === n) : undefined;
+      const v = saveView({ ...(same ? { id: same.id } : {}), name: n, kind: 'search', scheme: '', endpoint: env!.source, query: hits, createdIn: 'search' });
       if (!v) return 'Not saved';
       env!.hooks.use(v.id);
       outside = false;

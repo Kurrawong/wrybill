@@ -25,6 +25,8 @@ export interface SchemeHost {
   schemeLabel: string;
   /** A scheme's members, or a class's instances. */
   members: 'scheme' | 'type';
+  /** The page the designer is open beside, recorded on a view saved from it. */
+  page(): 'canvas' | 'browse' | 'list';
   prefixes(): Record<string, string>;
   /** The view in use: '' for all properties, 'unsaved', or a saved view's id; its query and name. */
   inUse(): { id: string; query?: string; name?: string };
@@ -501,7 +503,7 @@ export function openSchemeDesigner(h: SchemeHost) {
       ];
     },
     prefixes: () => h.prefixes(),
-    saved: () => viewsFor(h.source, h.scheme).map(v => ({ id: v.id, name: v.name })),
+    saved: () => viewsFor({ kind: h.members === 'type' ? 'class' : 'scheme', iri: h.scheme }).map(v => ({ id: v.id, name: v.name })),
     current: () => h.inUse().id,
     name: () => name,
     setName(n) { name = n; },
@@ -518,7 +520,7 @@ export function openSchemeDesigner(h: SchemeHost) {
       if (!n) return 'Name required';
       let q: string;
       try { q = query(); } catch (e) { return (e as Error).message; }
-      const v = saveView({ id: base && base.name === n ? base.id : undefined, name: n, kind: 'scheme', endpoint: h.source, scheme: h.scheme, schemeLabel: h.schemeLabel, query: q });
+      const v = saveView({ id: base && base.name === n ? base.id : undefined, name: n, kind: 'scheme', endpoint: h.source, scheme: h.scheme, schemeLabel: h.schemeLabel, query: q, createdIn: h.page() });
       if (!v) return 'Storage unavailable';
       base = { id: v.id, name: n };
       edited = false;

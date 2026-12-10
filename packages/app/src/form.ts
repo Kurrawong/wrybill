@@ -702,7 +702,7 @@ function saveDesign(): string {
   const empty = s.design.fields.find(f => !f.property) ?? s.design.groups.find(g => !g.property);
   if (empty) return `${empty.label}: property required`;
   if (!s.design.title.trim()) return 'Name required';
-  const v = saveView({ id: s.id, name: s.design.title.trim(), kind: 'form', endpoint: h.source, scheme: s.design.class, schemeLabel: h.classLabel(s.design.class), query: formWriteQuery(s.design), sqlibQuery: s.saved?.sqlibQuery });
+  const v = saveView({ id: s.id, name: s.design.title.trim(), kind: 'form', endpoint: h.source, scheme: s.design.class, schemeLabel: h.classLabel(s.design.class), query: formWriteQuery(s.design), sqlibQuery: s.saved?.sqlibQuery, createdIn: 'form' });
   if (!v) return 'Storage unavailable';
   s.saved = v;
   s.dirty = false;
