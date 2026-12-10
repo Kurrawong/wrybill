@@ -624,7 +624,7 @@ export async function showIndexBuilder(el: HTMLElement, hooks: BuilderHooks): Pr
       ${!!hooks.configUrl && origin !== 'shipped' && !!(snap.def || snap.ref) && html`<span class="tag ib-unserved" title="Edited here. The search page uses the full example, indexed offline; edits change config.ttl only.">Edited</span>`}
       ${!!(snap.def || snap.ref) && html`<button type="button" class="link" data-empty-config title="Start from an index with no classes or fields">Empty</button>`}
       ${!!hooks.configUrl && (hooks.data?.shown ?? 'example') === 'example' && html`<button type="button" class="link" data-reset-config title="Back to the index the search page was built from">Reset</button>`}
-      <label class="link ib-upload" title="Edit a configuration from your computer: its text:TextIndexShacl indexes (text:shapes). Download the result from config.ttl.">Open config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
+      <label class="link ib-upload" title="Import a configuration from your computer and edit it: its text:TextIndexShacl indexes (text:shapes). It replaces the current index. Download the result from config.ttl.">Import config.ttl<input type="file" accept=".ttl,text/turtle" data-upload hidden></label>
     </div>`;
   }
 
