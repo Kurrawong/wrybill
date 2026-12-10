@@ -1693,8 +1693,9 @@ function searchIntro(): SafeHtml {
   const local = here?.origin === location.origin ? here.pathname + here.search + here.hash : undefined;
   if (inPage() && !docs) return html``;
   return html`<ul class="ib-intro">
-    ${!inPage() && html`<li>Each hit is one Lucene document: one instance of an indexed class.</li>`}
-    ${!inPage() && html`<li>The search box runs <code>luc:query</code>. The counts beside each filter come from <code>luc:facet</code>.</li>`}
+    ${!inPage() && html`<li>A hit is one Lucene document.</li>`}
+    ${!inPage() && html`<li>The search box runs <code>luc:query</code>.</li>`}
+    ${!inPage() && html`<li>The facet counts come from <code>luc:facet</code>.</li>`}
     ${docs && html`<li>${local ? html`<a href="${local}" data-nav>Full documentation</a>` : html`<a href="${docs}" target="_blank" rel="noopener">Full documentation</a>`}</li>`}
   </ul>`;
 }
