@@ -1416,10 +1416,15 @@ async function control(it: FormItem, f: IndexField, label: string, n: number, la
   return termRows(it, f, lang);
 }
 
-/** A nested block's label: its join predicate's label, or its name in words. */
+/**
+ * A nested block's label: its join predicate's label, or its name in words. An inverse join
+ * (child records that point at the entity) shows the label after a left arrow, read backwards.
+ */
 function blockLabel(id: string): string {
   const b = currentIndex()?.nested.find(x => x.id === id);
   if (!b) return id;
+  if (b.inverse && b.joinPredicate && !b.name.startsWith('^')) return words(b.name);
+  if (b.inverse && b.joinPredicate) return `\u2190 ${valueLabels.get(b.joinPredicate) || words(b.name.slice(1))}`;
   return (b.joinPredicate && valueLabels.get(b.joinPredicate)) || words(b.name);
 }
 

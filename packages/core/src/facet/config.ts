@@ -56,10 +56,12 @@ export interface IndexField {
  */
 export interface NestedBlock {
   id: string;
-  /** idx:nestedName, or the local name of a one-predicate idx:joinPath. */
+  /** idx:nestedName, or the local name of a one-predicate idx:joinPath (with "^" before it when inverse). */
   name: string;
-  /** The idx:joinPath predicate, when it is a single one. */
+  /** The idx:joinPath predicate, when the path is one predicate or the inverse of one. */
   joinPredicate?: string;
+  /** The idx:joinPath is [ sh:inversePath joinPredicate ]: the child records point at the entity. */
+  inverse?: boolean;
   fields: string[];
 }
 
@@ -198,8 +200,11 @@ function reader(store: Store) {
         const id = nestedName ?? join ?? `nested${blocks.size + 1}`;
         let block = blocks.get(id);
         if (!block) {
-          const joinPredicate = jp?.termType === 'NamedNode' ? jp.value : undefined;
-          blocks.set(id, (block = { id, name: nestedName ?? (joinPredicate ? localName(joinPredicate) : id), ...(joinPredicate ? { joinPredicate } : {}), fields: [] }));
+          const inv = jp?.termType === 'BlankNode' ? one(jp, SH + 'inversePath') : undefined;
+          const inverse = inv?.termType === 'NamedNode';
+          const joinPredicate = jp?.termType === 'NamedNode' ? jp.value : inverse ? inv!.value : undefined;
+          const name = nestedName ?? (joinPredicate ? `${inverse ? '^' : ''}${localName(joinPredicate)}` : id);
+          blocks.set(id, (block = { id, name, ...(joinPredicate ? { joinPredicate } : {}), ...(inverse ? { inverse } : {}), fields: [] }));
         }
         for (const occ of objs(n, IDX + 'property')) occurrence(occ, true, join, block);
         for (const h of objs(n, IDX + 'facetHierarchy')) hierarchy(h, id);

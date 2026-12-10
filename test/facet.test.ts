@@ -90,6 +90,15 @@ describe('luc:config', () => {
     expect(fields.attributionRole.paths).toEqual(['<http://www.w3.org/ns/prov#qualifiedAttribution>/(<http://www.w3.org/ns/prov#hadRole>/<http://www.w3.org/2000/01/rdf-schema#label>)']);
   });
 
+  it('reads an inverse join path as its predicate, marked inverse', () => {
+    const ttl = `@prefix text: <http://jena.apache.org/text#> . @prefix idx: <urn:jena:lucene:index#> . @prefix sh: <http://www.w3.org/ns/shacl#> .
+<urn:x:ix> a text:TextIndexShacl ; text:indexId "x" ; text:shapes ( <urn:x:S> ) .
+<urn:x:f> idx:fieldName "n" ; idx:fieldType idx:IntField .
+<urn:x:S> sh:targetClass <urn:x:C> ; idx:nested [ idx:joinPath [ sh:inversePath <urn:x:species> ] ; idx:property [ idx:field <urn:x:f> ; sh:path <urn:x:n> ] ] .`;
+    const ix = indexFromLucConfig(parseQuads(ttl), 'x')!;
+    expect(ix.nested[0]).toMatchObject({ id: '(^<urn:x:species>)', name: '^species', joinPredicate: 'urn:x:species', inverse: true });
+  });
+
   it('reads facet hierarchies on shapes and nested blocks, and offers their next levels for nesting', () => {
     const inst = parseQuads(readFileSync(new URL('./fixtures/luc-config-mining-instance.ttl', import.meta.url), 'utf8'));
     const ix = indexFromLucConfig(inst, 'instance')!;
