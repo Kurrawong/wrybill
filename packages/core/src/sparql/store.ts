@@ -40,6 +40,8 @@ export interface StoreDocument {
   graph: string;
   /** Base IRI for relative IRIs in the document. */
   baseIri?: string;
+  /** A name for the document, such as its file name, put before its parse errors. */
+  label?: string;
 }
 
 export interface StoreSource {
@@ -88,7 +90,10 @@ export async function storeSource(name: string, documents: StoreDocument[], bund
   for (const d of documents) {
     try {
       store.load(d.content, { format: d.format ?? 'text/turtle', to_graph_name: ox.namedNode(d.graph), ...(d.baseIri ? { base_iri: d.baseIri } : {}) });
-    } catch (e) { throw parseError(e); }
+    } catch (e) {
+      const err = parseError(e);
+      throw d.label ? new ParseError(`${d.label}: ${err.message}`, err.line) : err;
+    }
     Object.assign(prefixes, declaredPrefixes(d.content));
   }
   const union: OxigraphStore = {
