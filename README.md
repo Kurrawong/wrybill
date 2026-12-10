@@ -1,6 +1,6 @@
 # wrybill
 
-wrybill is a first-principles library for rendering and editing RDF on the web. It is a set of TypeScript packages and a web app built from them. The app reads Turtle in the page, a SPARQL endpoint or a sqlib server, and shows:
+wrybill is a library for rendering and editing RDF on the web. It is a set of TypeScript packages and a web app built from them. The app reads Turtle in the page, a SPARQL endpoint or a sqlib server, and shows:
 
 - SKOS concept schemes as nested or tree-shaped cards on a canvas, as columns in Stepped, one level at a time, and as lists
 - OWL ontologies as documents, and the classes in a source as a model diagram
