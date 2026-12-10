@@ -644,6 +644,7 @@
   .h-hit { fill: transparent; }
   .slider { position: relative; height: 18px; margin-top: -4px; }
   .slider::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--wb-border); }
+  .slider .s-fill { position: absolute; top: 7px; height: 4px; border-radius: 2px; background: var(--wb-accent); }
   .slider input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
   .slider input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--wb-surface); border: 2px solid var(--wb-accent); cursor: grab; }
   .slider input::-moz-range-thumb { pointer-events: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--wb-surface); border: 2px solid var(--wb-accent); cursor: grab; }

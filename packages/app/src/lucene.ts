@@ -454,7 +454,8 @@ function formFacetGroups(serverSideways: boolean): FacetGroup<FormItem>[] {
     if (tree) lists.push({ item: it, field: it.field, request: tree.dimension, selected: !!(page.ticked.get(it.field)?.size || page.paths.get(it.field)?.size), sideways: false });
     else if (it.control === 'terms') lists.push({ item: it, field: it.field, request: it.field, selected: !!page.ticked.get(it.field)?.size, sideways: countedSideways(ix, it.field) });
     const b = it.control === 'range' ? page.bounds.get(it.field) : undefined;
-    if (b) { const r = page.ranges.get(it.field); lists.push({ item: it, field: it.field, request: { field: it.field, ranges: b.edges }, selected: !!(r?.from || r?.to), sideways: countedSideways(ix, it.field) }); }
+    // luc:facet counts no ranges on a field only inside idx:nested blocks: it gets a slider without a histogram.
+    if (b && !fieldOf(it.field)?.nested) { const r = page.ranges.get(it.field); lists.push({ item: it, field: it.field, request: { field: it.field, ranges: b.edges }, selected: !!(r?.from || r?.to), sideways: countedSideways(ix, it.field) }); }
   }
   return facetGroups(lists, skip => cqlFilter(criteria(skip)), serverSideways);
 }
@@ -472,9 +473,7 @@ async function loadBounds() {
   const want = (page.form?.items ?? []).filter(it => !it.hidden && it.control === 'range' && !page.bounds.has(it.field));
   await Promise.all(want.map(async it => {
     const f = fieldOf(it.field);
-    // A field only inside idx:nested blocks: luc:query cannot sort by it without a selector, and
-    // luc:facet counts no ranges on it, so it gets plain from/to inputs and no histogram.
-    if (!f || !f.facetable || !f.sortable || !f.paths.length || f.nested) { page.bounds.set(it.field, null); return; }
+    if (!f || !f.facetable || !f.sortable || !f.paths.length) { page.bounds.set(it.field, null); return; }
     try {
       const rows = await selectCall(runner(), boundsQuery(page.index, f));
       const end = (e: string) => rows.filter(r => r.end?.value === e).map(r => r.value?.value).filter((v): v is string => !!v);
@@ -1256,7 +1255,21 @@ function histogram(f: IndexField, b: Bounds, display: 'bars' | 'area' | 'steps',
       <path class="h-in" d="${d}" clip-path="${`url(#hclip-${n})`}"></path>
       ${counts.map((c, k) => html`<rect class="h-hit" x="${k * W}" y="0" width="${W}" height="${H}"><title>${`${bucketLabel(b, k)}: ${c}`}</title></rect>`)}
     </svg>
-    <div class="slider">
+    ${rangeSlider(f, b)}`;
+}
+
+/** Where the selected span between the handles starts and how wide it is, as CSS lengths that allow for the handle's width. */
+const fillStyle = (i: number, j: number, n: number) => `left:calc(7px + (100% - 14px) * ${i / n});width:calc((100% - 14px) * ${(j - i) / n})`;
+
+/**
+ * Two handles over a range field's buckets, snapping to bucket edges, with the span between
+ * them filled. A histogram draws it under its plot; a field with no counts shows it alone.
+ */
+function rangeSlider(f: IndexField, b: Bounds): SafeHtml {
+  const buckets = b.edges.length - 1;
+  const [i, j] = sliderSpan(f, b.edges);
+  return html`<div class="slider">
+      <i class="s-fill" style="${fillStyle(i, j, buckets)}"></i>
       <input type="range" min="0" max="${buckets}" step="1" value="${i}" data-slide="${f.iri}" data-end="from" aria-label="From">
       <input type="range" min="0" max="${buckets}" step="1" value="${j}" data-slide="${f.iri}" data-end="to" aria-label="To">
     </div>`;
@@ -1408,7 +1421,7 @@ async function control(it: FormItem, f: IndexField, label: string, n: number, la
     const r = page.ranges.get(f.iri) ?? { from: '', to: '' };
     const type = f.type === 'TEMPORAL' ? 'date' : 'number';
     const b = page.bounds.get(f.iri);
-    return html`${b && it.display !== 'none' && histogram(f, b, it.display ?? 'bars', n)}
+    return html`${b && it.display !== 'none' && (f.nested ? rangeSlider(f, b) : histogram(f, b, it.display ?? 'bars', n))}
       <div class="t-range">
         <input type="${type}" data-key="${`rf:${f.iri}`}" data-range="${f.iri}" data-end="from" value="${r.from}" aria-label="${`${label} from`}" placeholder="${b ? b.min : 'From'}">
         <input type="${type}" data-key="${`rt:${f.iri}`}" data-range="${f.iri}" data-end="to" value="${r.to}" aria-label="${`${label} to`}" placeholder="${b ? b.max : 'To'}">
@@ -1420,13 +1433,13 @@ async function control(it: FormItem, f: IndexField, label: string, n: number, la
 
 /**
  * A nested block's label: its join predicate's label, or its name in words. An inverse join
- * (child records that point at the entity) shows the label after a left arrow, read backwards.
+ * (child records that point at the entity) shows the label after a heavy left arrow (U+2B05, text style), read backwards.
  */
 function blockLabel(id: string): string {
   const b = currentIndex()?.nested.find(x => x.id === id);
   if (!b) return id;
   if (b.inverse && b.joinPredicate && !b.name.startsWith('^')) return words(b.name);
-  if (b.inverse && b.joinPredicate) return `\u2190 ${valueLabels.get(b.joinPredicate) || words(b.name.slice(1))}`;
+  if (b.inverse && b.joinPredicate) return `\u2B05\uFE0E ${valueLabels.get(b.joinPredicate) || words(b.name.slice(1))}`;
   return (b.joinPredicate && valueLabels.get(b.joinPredicate)) || words(b.name);
 }
 
@@ -1862,6 +1875,7 @@ export function showLucene(el: HTMLElement, ctx: LuceneContext, q: string, setQu
     const n = b.edges.length - 1;
     const from = i === 0 ? '' : String(b.edges[i]), to = j === n ? '' : String(rangeEnd(f, b.edges[j]));
     if (from || to) page.ranges.set(f.iri, { from, to }); else page.ranges.delete(f.iri);
+    box.querySelector<HTMLElement>('.s-fill')?.setAttribute('style', fillStyle(i, j, n));
     const fs = t.closest('.sub, fieldset')!;
     const span = fs.querySelector('.h-span');
     span?.setAttribute('x', String(i * W));
