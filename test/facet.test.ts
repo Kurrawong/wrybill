@@ -340,6 +340,14 @@ describe('Lucene queries', () => {
     }
     expect(callText(bounds)).toContain('VALUES (?end ?sort) { ("min" "{\\"field\\":');
   });
+
+  it('read the bounds of a field only inside nested blocks from the data, not by a luc:query sort', () => {
+    const c = boundsQuery('i', { ...(field as object), nested: true, paths: ['(^<https://example.org/species>)/<https://example.org/month>'] } as never);
+    const text = callText(c);
+    expect(text).toContain('MIN(?v)');
+    expect(text).toContain('?entity (^<https://example.org/species>)/<https://example.org/month> ?v');
+    expect(text).not.toContain('luc:query');
+  });
 });
 
 describe('cursor paging', () => {
