@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sqlib": {
+      "type": "http",
+      "url": "http://localhost:3005/mcp"
+    }
+  }
+}

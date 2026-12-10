@@ -177,6 +177,8 @@ Packages import each other's TypeScript source, so only the CLI and the app have
 
 [docs/architecture.md](docs/architecture.md) records the decisions on where data comes from and how queries run, and which parts of that design are built.
 
+`just mcp` starts a sqlib server with MCP, loaded with wrybill's queries and the birds data, so an MCP client can write and check queries. [docs/mcp.md](docs/mcp.md) describes it.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

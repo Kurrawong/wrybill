@@ -115,3 +115,17 @@ birds-demo:
     docker rm -f wrybill-birds-demo >/dev/null 2>&1 || true
     docker run -d --name wrybill-birds-demo -p 127.0.0.1:5180:8080 wrybill-birds-demo
     @echo "Birds demo: http://localhost:5180"
+
+# Start a sqlib server with MCP at http://localhost:3005/mcp, with wrybill's queries and the
+# birds search queries over the birds data. Needs Docker and a sqlib checkout at SQLIB_DIR
+# (default ../sqlib). See docs/mcp.md.
+mcp:
+    demo/birds/sqlib/mcp.sh
+
+# Stop the sqlib MCP server
+mcp-down:
+    docker rm -f wrybill-sqlib >/dev/null 2>&1 || true
+
+# Stop the sqlib MCP server and delete its store, so the next `just mcp` seeds it again
+mcp-reset: mcp-down
+    docker volume rm -f wrybill-sqlib-store >/dev/null
