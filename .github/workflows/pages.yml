@@ -1,0 +1,76 @@
+# Builds the birds demo (demo/birds/build.sh) and deploys it to GitHub Pages at
+# https://<owner>.github.io/<repo>/. Runs on each push to main and on demand.
+#
+# The repository's Pages source must be "GitHub Actions" (Settings > Pages > Build and deployment).
+# The Jena-Lucene search scope uses lucene.endpoint in demo/birds/wrybill.json. A repository
+# variable LUCENE_ENDPOINT, when set, replaces it at build time. That Fuseki must send CORS headers
+# that allow the Pages origin, and must be served over HTTPS, because the page is.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Pages on a private repository needs a paid plan; the job runs once the repository is public.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      # The pnpm workspace links @sparql-query-lib/runtime and runtime-oxigraph from ../sqlib
+      # (pnpm-workspace.yaml), so both checkouts sit side by side.
+      - uses: actions/checkout@v7
+        with:
+          path: wrybill
+      - uses: actions/checkout@v7
+        with:
+          repository: recalcitrantsupplant/sqlib
+          ref: main
+          path: sqlib
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: wrybill/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build the sqlib runtime packages
+        working-directory: sqlib
+        run: |
+          pnpm install --frozen-lockfile --filter "@sparql-query-lib/runtime-oxigraph..."
+          pnpm --filter "@sparql-query-lib/runtime-oxigraph..." build
+      - name: Install
+        working-directory: wrybill
+        run: pnpm install --frozen-lockfile
+      - name: Build the birds demo
+        working-directory: wrybill
+        env:
+          BASE: /${{ github.event.repository.name }}/
+          LUCENE_ENDPOINT: ${{ vars.LUCENE_ENDPOINT }}
+        run: |
+          demo/birds/build.sh
+          # Pages serves 404.html for a path with no file, so /search and /views load the app.
+          cp demo/birds/site/index.html demo/birds/site/404.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: wrybill/demo/birds/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

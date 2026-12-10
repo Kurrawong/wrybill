@@ -10,6 +10,7 @@
 # (birds and vocab): lucene.endpoint in demo/birds/wrybill.json, which is the local
 # jena-lucene-demo Fuseki on port 8180 unless edited. LUCENE_ENDPOINT, when set, replaces it.
 # Both scopes use birds-search.jsonld as the form.
+# BASE, when set, is the path the site is served under, such as /wrybill/ (default /).
 # SQLIB_DIR, when set, is a sqlib checkout: sqlib's web app is built at /sqlib/ with wrybill's
 # queries over the birds data (sqlib/build.sh), and the SPARQL popover opens queries there.
 set -euo pipefail
@@ -20,7 +21,7 @@ version="${BIRDS_VERSION:-v0.1.0}"
 release="https://github.com/recalcitrantsupplant/birds-dataset/releases/download/$version"
 
 rm -rf "$site"
-(cd "$root" && pnpm --filter @wrybill/app exec vite build --outDir "$site" --emptyOutDir)
+(cd "$root" && pnpm --filter @wrybill/app exec vite build --base "${BASE:-/}" --outDir "$site" --emptyOutDir)
 cp "$here/birds-search.jsonld" "$site/"
 node -e '
   const fs = require("fs");
