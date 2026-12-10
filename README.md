@@ -31,7 +31,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5178. The first visit lands on **Open data** (`/open`). Paste Turtle, open a `.ttl` file, load one from a URL such as a raw file on GitHub, or connect a SPARQL endpoint. The endpoint must allow requests from the page's origin (CORS). https://api.idnau.org//sparql is one that does, and is offered as a suggestion. When a sqlib server is configured, it is a fifth source. The page then lists what the source holds, concept schemes and ontologies, opens the first, and says what it found: SKOS or OWL, how many concepts, the depth and the languages. Choose another item from the list to open it instead. **Open** goes to the canvas. The bundled examples are one click away, and what was opened in this browser before is listed under **Recent**.
+Open http://localhost:5178. The first visit lands on **Open data** (`/open`). Paste Turtle, open a `.ttl` file, load one from a URL such as a raw file on GitHub, or connect a SPARQL endpoint. The endpoint must allow requests from the page's origin (CORS). The [Birds dataset](https://jena-lucene-demo-fuseki.wonderfuldesert-623c4343.australiaeast.azurecontainerapps.io/birds/sparql) endpoint is one that does. When a sqlib server is configured, it is a fifth source. The page then lists what the source holds, concept schemes and ontologies, opens the first, and says what it found: SKOS or OWL, how many concepts, the depth and the languages. Choose another item from the list to open it instead. **Open** goes to the canvas. The bundled examples are one click away, and what was opened in this browser before is listed under **Recent**.
 
 The **Data** button at the top right returns to this page at any time. Pasted Turtle can be edited there and read again, and the label language and, for a scheme, the view are chosen under what was detected. Queries run in one of three ways. **In page** is Turtle held in a SPARQL store in the browser. **Direct** sends queries from the browser to the endpoint. **sqlib** runs them on a sqlib server. The Open page names the one in use under what was detected. [docs/architecture.md](docs/architecture.md) explains the three, and [docs/sparql.md](docs/sparql.md) how to configure a sqlib server. The toolbar switches between three layouts:
 
@@ -125,14 +125,18 @@ node packages/cli/src/cli.ts examples/rock-types.ttl --layout nested --related -
 node packages/cli/src/cli.ts examples/rock-types.ttl --format md --image rock-types.svg -o rock-types.md
 ```
 
-Node 26 runs the TypeScript source directly. `pnpm build` compiles the CLI to `packages/cli/dist/cli.js`, which the `wrybill` command uses; Node does not strip types from files under `node_modules`. The CLI reads a file with the same SPARQL queries as the app, in an Oxigraph store. Without `--scheme` it draws the first scheme by label, else the first ontology. `--list` lists a file's or an endpoint's schemes and ontologies. To read from a SPARQL endpoint instead of a file, list its schemes, then draw one:
+Node 26 runs the TypeScript source directly. `pnpm build` compiles the CLI to `packages/cli/dist/cli.js`, which the `wrybill` command uses; Node does not strip types from files under `node_modules`. The CLI reads a file with the same SPARQL queries as the app, in an Oxigraph store. Without `--scheme` it draws the first scheme by label, else the first ontology. `--list` lists a file's or an endpoint's schemes and ontologies. To read from a SPARQL endpoint instead of a file, list its schemes, then draw one. These commands read the [Birds dataset](https://jena-lucene-demo-fuseki.wonderfuldesert-623c4343.australiaeast.azurecontainerapps.io/birds/sparql) endpoint, set in `ENDPOINT`:
 
 ```bash
-node packages/cli/src/cli.ts --endpoint https://api.idnau.org//sparql --list
+ENDPOINT=https://jena-lucene-demo-fuseki.wonderfuldesert-623c4343.australiaeast.azurecontainerapps.io/birds/sparql
 ```
 
 ```bash
-node packages/cli/src/cli.ts --endpoint https://api.idnau.org//sparql --scheme https://data.idnau.org/pid/vocab/idn-th -o idn-themes.svg
+node packages/cli/src/cli.ts --endpoint "$ENDPOINT" --list
+```
+
+```bash
+node packages/cli/src/cli.ts --endpoint "$ENDPOINT" --scheme https://example.org/birds/vocab/region -o regions.svg
 ```
 
 `node packages/cli/src/cli.ts --help` lists the options: layout, scheme, label language, target aspect ratio, related links and dark colours. The CLI expands every concept.
