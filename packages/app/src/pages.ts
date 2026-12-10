@@ -1,6 +1,6 @@
 import { noteCall, resetPart, sparqlButton } from './sparql-chip.ts';
 import {
-  ConceptSearch, MAPPING_PROPERTIES, QUERIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, exportView, prefixesFor, pickLiterals,
+  ConceptSearch, MAPPING_PROPERTIES, QUERIES, SparqlError, ancestorsOf, compact, conceptParent, conceptsOf, pickLiterals,
   saveSqlibQuery, showValue, table, toTurtle, valuesOf, wellKnownPrefixes, quadsFromRows, resourceRunPlan, resourceQuery, DEFAULT_RESOURCE_DESIGN,
   type Quad, type RdfTerm, type ShownValue, type SiblingOrder, type Tree, type ViewResult, type Vocab,
 } from '@wrybill/core';
@@ -17,6 +17,7 @@ import { SKOS, noteUnlabelled, term, RDFS_RESOURCE } from './terms.ts';
 import { RADIUS, SPACE, TEXT } from '@wrybill/style';
 import { currentPalette } from './palette.ts';
 import { exportViews, importViews, kindOfView, loadViews, deleteView, saveView, type SavedView } from './views.ts';
+import { fieldSummary, queryContract } from './view-contract.ts';
 
 /** What the list and concept pages draw from: the scheme currently loaded in the app. */
 export interface Dataset {
@@ -507,20 +508,21 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
         ${message && html`<span class="b-msg" role="status">${message}</span>`}
       </div>
       ${views.length ? html`<table class="table">
-        <thead><tr><th>View</th><th>Page</th><th>Queries</th><th>Source</th><th></th></tr></thead>
+        <thead><tr><th>View</th><th>Page</th><th>Queries</th><th title="What each query takes and returns, and for a scheme view how its fields are shown">Contract</th><th>Source</th><th></th></tr></thead>
         <tbody>${views.map(v => { const kind = kindOfView(v); const label = kind === 'scheme' ? v.schemeLabel ?? hooks.schemeLabel(v) ?? v.scheme : undefined; return html`<tr>
           <td class="name" title="${`Saved ${new Date(v.saved).toLocaleDateString()}`}">${v.name}</td>
           <td>${PAGES_OF[kind] ?? kind}${label && html`<div class="meta" title="${v.scheme}">${label}</div>`}</td>
           <td class="v-queries">${queriesOf(v).map(q => { const href = q.sqlibId ? hooks.sqlibHref?.(q.sqlibId) : undefined; return href
             ? html`<a class="chip" href="${href}" target="_blank" rel="noopener" title="${`Open ${q.sqlibId} in sqlib`}">${queryName(q.text)} <svg class="i sm" aria-hidden="true"><use href="#i-open"/></svg></a>`
             : html`<details class="v-query"><summary class="chip">${queryName(q.text)}</summary><pre>${q.text}</pre></details>`; })}</td>
+          <td class="v-contract">${contractCell(v)}</td>
           ${(() => { const info = sourceInfo(v.endpoint); return html`<td class="via" title="${info.detail}"><span class="tag">${info.via}</span> ${info.name}</td>`; })()}
           <td class="acts">
             ${kind === 'scheme' ? html`<button class="link" type="button" data-act="canvas" data-id="${v.id}">Canvas</button>
             <button class="link" type="button" data-act="list" data-id="${v.id}">List</button>
-            <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>
-            <button class="link" type="button" data-act="turtle" data-id="${v.id}" title="Download the triples this view selects, as Turtle">Turtle</button>`
+            <button class="link" type="button" data-act="edit" data-id="${v.id}">Edit</button>`
               : html`<button class="link" type="button" data-act="use" data-id="${v.id}" title="${kind === 'resource' ? 'Read resource pages with this design' : kind === 'form' ? 'Open the form' : 'Search with this design'}">${kind === 'form' ? 'Open' : 'Use'}</button>`}
+            <button class="link" type="button" data-act="definition" data-id="${v.id}" title="Download this view's definition as a views file, which Import reads back">Definition</button>
             ${SQLIB && html`<button class="link" type="button" data-act="sqlib" data-id="${v.id}" title="${v.sqlibQuery ? `Save a new version of ${v.sqlibQuery} in ${SQLIB.library}` : `Save as a query in ${SQLIB.library}`}">${v.sqlibQuery ? 'Update in sqlib' : 'Save to sqlib'}</button>`}
             <button class="link danger" type="button" data-act="delete" data-id="${v.id}">Delete</button>
           </td>
@@ -533,19 +535,13 @@ export function showViews(el: HTMLElement, hooks: ViewsPageHooks, message?: stri
     if (!b) return;
     const v = views.find(x => x.id === b.dataset.id);
     switch (b.dataset.act) {
-      case 'export': {
-        const blob = new Blob([JSON.stringify(exportViews(), null, 2)], { type: 'application/json' });
-        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'wrybill-views.json' });
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        break;
-      }
+      case 'export': downloadJson(exportViews(), 'wrybill-views.json'); break;
       case 'import': input.click(); break;
       case 'canvas': if (v) hooks.openCanvas(v); break;
       case 'list': if (v) hooks.openList(v); break;
       case 'edit': if (v) hooks.edit(v); break;
       case 'use': if (v) hooks.use(v); break;
-      case 'turtle': if (v) void downloadTurtle(el, v); break;
+      case 'definition': if (v) downloadJson(exportViews([v]), `${fileName(v.name)}.view.json`); break;
       case 'sqlib': if (v) void saveToSqlib(el, hooks, v); break;
       case 'delete': if (v) { deleteView(v.id); showViews(el, hooks, 'Deleted'); } break;
     }
@@ -574,27 +570,30 @@ async function saveToSqlib(el: HTMLElement, hooks: ViewsPageHooks, v: SavedView)
   }
 }
 
-/** Runs a view's query and downloads the triples it selects as Turtle. */
-async function downloadTurtle(el: HTMLElement, v: SavedView) {
-  const status = (msg: string) => {
-    const s = el.querySelector('.list-tools .b-msg') ?? el.querySelector('.list-tools')!.appendChild(Object.assign(document.createElement('span'), { className: 'b-msg' }));
-    s.setAttribute('role', 'status');
-    s.textContent = msg;
-  };
-  status('Exporting…');
-  let quads: Quad[];
-  try {
-    quads = await exportView(runnerFor(v.endpoint), v.scheme, v.query, { onProgress: n => status(`Exporting… ${n}`) });
-  } catch (e) {
-    status(e instanceof SparqlError ? e.message : String(e));
-    return;
-  }
-  const name = v.name.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'view';
-  const blob = new Blob([toTurtle(quads, prefixesFor(v.scheme, quads)) + '\n'], { type: 'text/turtle' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${name}.ttl` });
+/** A file name from a view's name. */
+const fileName = (name: string) => name.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'view';
+
+function downloadJson(data: unknown, name: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  status(`${quads.length} triples`);
+}
+
+/**
+ * A view's contract: for each query, the parameters it takes and the variables it returns; for a
+ * scheme view, also its field table as parts and surfaces.
+ */
+function contractCell(v: SavedView) {
+  const queries = queriesOf(v);
+  const fields = kindOfView(v) === 'scheme' ? fieldSummary(v.query) : undefined;
+  const vars = (xs: string[]) => xs.length ? xs.map(x => html`<code>${x}</code>`) : html`<span class="muted">none</span>`;
+  return html`${queries.map(q => { const c = queryContract(q.text); return html`<dl class="v-io">
+      ${queries.length > 1 && html`<dt class="v-qname">${queryName(q.text)}</dt><dd></dd>`}
+      <dt>Takes</dt><dd>${vars(c.params)}</dd>
+      <dt>Returns</dt><dd>${vars(c.returns)}</dd>
+    </dl>`; })}
+    ${fields && html`<details class="v-fields"><summary>Fields</summary><dl class="v-io">${fields.map(g => html`<dt>${g.name}</dt><dd>${g.fields.join(', ')}</dd>`)}</dl></details>`}`;
 }
 
 // ---------- styles ----------

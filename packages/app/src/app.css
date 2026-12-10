@@ -202,6 +202,13 @@
   .v-query summary { cursor: pointer; list-style: none; }
   .v-query summary::-webkit-details-marker { display: none; }
   .v-query pre { max-height: 360px; max-width: 70ch; overflow: auto; white-space: pre; }
+  .v-io { display: grid; grid-template-columns: auto 1fr; gap: var(--wb-space-0-5) var(--wb-space-2); margin: 0; font-size: var(--wb-text-xs); }
+  .v-io dt { color: var(--wb-muted); }
+  .v-io dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--wb-space-1); overflow-wrap: anywhere; }
+  .v-io code { font-family: var(--wb-mono); }
+  .v-io .v-qname { grid-column: 1 / -1; font-weight: var(--wb-weight-medium, 500); color: inherit; }
+  .v-fields { margin-top: var(--wb-space-1); font-size: var(--wb-text-xs); }
+  .v-fields summary { cursor: pointer; color: var(--wb-muted); }
 
   /* Document pages: list, concept, views, styles */
   .page { flex: 1; min-height: 0; overflow: auto; }
