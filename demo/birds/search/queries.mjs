@@ -35,16 +35,19 @@ const ENTITIES = `  VALUES ?class { bird:Species bird:Occurrence bird:Site bird:
   ?entity a ?class .`;
 
 // What the search box searches, by the field picked beside it (?in), as the Lucene index has it:
-// with none, the labels and texts; labelPrefix, the start of a word of a label; sightingNote, the
+// with none, the labels and texts; labelPrefix, the start of a word of an entity's own label; sightingNote, the
 // notes of a banded bird's resightings, whole or by the start of a word; bandColours, a banded
 // bird's band description. A word's start is matched after a space, so the text has no regex.
 const NOTE = '^bird:bird/bird:note';
+// labelPrefix is on species and concepts only, from their own labels: an occurrence's or a banded
+// bird's species name is not in it.
+const OWN_LABEL = '(skos:prefLabel|skos:altLabel|skos:hiddenLabel)';
 const WORD_START = `CONTAINS(CONCAT(" ", LCASE(STR(?t))), CONCAT(" ", LCASE(?text)))`;
 const HAS_TEXT = `CONTAINS(LCASE(STR(?t)), LCASE(?text))`;
 /** Each field the search box can search: its path and how the text matches. */
 const SEARCH_IN = [
   [undefined, `${LABEL}|${TEXT}`, HAS_TEXT],
-  ['labelPrefix', LABEL, WORD_START],
+  ['labelPrefix', OWN_LABEL, WORD_START],
   ['sightingNote', NOTE, HAS_TEXT],
   ['sightingNotePrefix', NOTE, WORD_START],
   ['bandColours', 'rdfs:comment', HAS_TEXT],
