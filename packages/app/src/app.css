@@ -197,7 +197,9 @@
 
   /* Saved views */
   .b-msg { font: var(--wb-text-xs) var(--wb-mono); color: var(--wb-muted); }
-  .v-queries { display: flex; flex-wrap: wrap; gap: var(--wb-space-1); align-items: flex-start; }
+  /* The cell stays display: table-cell so it fills the row height and takes the row's hover tint. */
+  .v-queries > * { display: inline-block; vertical-align: top; margin: 0 var(--wb-space-1) var(--wb-space-1) 0; }
+  .v-contract { min-width: 26ch; }
   .v-query { font-weight: var(--wb-weight-regular); }
   .v-query summary { cursor: pointer; list-style: none; }
   .v-query summary::-webkit-details-marker { display: none; }
