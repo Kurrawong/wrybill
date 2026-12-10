@@ -13,7 +13,8 @@ import { escapeHtml } from '@wrybill/render';
  * sqlib, which opens the call in sqlib's web app when the deployment names one (`setSqlibUi`).
  *
  * A part can also have a catalog (`setPartCatalog`): every query that could draw it. The popover
- * then lists the catalog, each query folded, and marks the ones that ran.
+ * then lists the catalog, each query folded, and marks the ones that ran. A query the page ran
+ * more than once under different labels, such as one count per filter list, has a row per run.
  */
 
 type Params = WbParameters | undefined;
@@ -199,13 +200,20 @@ function open(btn: HTMLElement) {
   pop.setAttribute('aria-label', 'SPARQL');
   let calls: Call[];
   if (catalog) {
-    // Every query that could draw the part, each folded; the ones that ran with their arguments.
-    const byName = new Map(ran.map(c => [c.name, c]));
-    const listed = catalog.map(c => ({ ...c, ...byName.get(c.name), ran: byName.get(c.name) }));
+    // Every query that could draw the part, each folded. A query that ran has a row per run that
+    // the page labelled apart, each with its own arguments and label.
+    type Listed = Call & { runLabel?: string; ran?: Call & { n: number } };
+    const listed = catalog.flatMap((c): Listed[] => {
+      const runs = ran.filter(r => r.name === c.name);
+      return runs.length ? runs.map(r => ({ ...c, ...r, label: undefined, runLabel: r.label, ran: r })) : [{ ...c }];
+    });
     calls = listed;
-    pop.innerHTML = `<p class="eyebrow sp-count">${listed.filter(c => c.ran).length} of ${listed.length} ran</p>` + listed.map((c, i) => {
+    const ranCount = catalog.filter(c => ran.some(r => r.name === c.name)).length;
+    pop.innerHTML = `<p class="eyebrow sp-count">${ranCount} of ${catalog.length} ran</p>` + listed.map((c, i) => {
       const e = entry(c, i, prefixes);
-      return `<details class="sp-q${c.ran ? ' sp-ran' : ''}"><summary class="sp-head">${e.head}${c.ran ? `<span class="sp-n" title="Times the last search ran it">${c.ran.n > 1 ? `ran ×${c.ran.n}` : 'ran'}</span>` : ''}</summary>${e.body}</details>`;
+      const n = c.ran ? `<span class="sp-n" title="Times the last search ran it with these arguments">${c.ran.n > 1 ? `ran ×${c.ran.n}` : 'ran'}</span>` : '';
+      const label = c.runLabel ? `<span class="sp-run">${escapeHtml(c.runLabel)}</span>` : '';
+      return `<details class="sp-q${c.ran ? ' sp-ran' : ''}"><summary class="sp-head">${e.head}${label}${n}</summary>${e.body}</details>`;
     }).join('');
   } else {
     calls = ran;

@@ -3,7 +3,7 @@ import {
   cardValuesQuery, cardPathValuesQuery, childOptions, filterTree, labelMatches, type LabelledNode, coverageNodesQuery, coverageNextQuery, hierarchyFor, holdsLabels, searchAlternatives, hitsQuery, indexFromLucConfig, suggestQuery, listSchemes, lookupQuery, lucConfigQuery, lucStatsQuery, parseFacetConfig, parseLucStats, reconcileForm, refValuesQuery, schemeValuesQuery, serviceFor,
   type Binding, type Control, type Criterion, type FormItem, type IndexField, type Row, type SchemeSummary,
   type DateUnit, type IndexStats, type RangeRequest, type SearchForm, type ServiceConfig, type TextIndexConfig, type ValueSource,
-  searchQueryName, QUERIES, type QueryCall, type SparqlSearch,
+  searchQueryName, filterParams, QUERIES, type QueryCall, type SparqlSearch, type SparqlSearchRun,
 } from '@wrybill/core';
 import { parseQuads } from '@wrybill/core/n3';
 import { IN_PAGE_SPARQL, onSparqlSearchRun, runnerFor, searchVia, sparqlSearchQueries } from './runner.ts';
@@ -782,7 +782,9 @@ function recordSearch(signal: AbortSignal) {
   if (!sparqlScope()) { onSparqlSearchRun(undefined); return; }
   const partOf = (role: string) => (role === 'facets' ? FILTERS_PART : SEARCH_PART);
   onSparqlSearchRun(run => {
-    if (!signal.aborted) noteCall(partOf(run.role), { name: searchQueryName(run.index, run.role), text: page.sparqlQueries?.[run.index]?.queries[run.role] ?? '', params: run.params });
+    if (signal.aborted) return;
+    const label = run.role === 'facets' ? facetRunLabel(run) : undefined;
+    noteCall(partOf(run.role), { name: searchQueryName(run.index, run.role), ...(label ? { label } : {}), text: page.sparqlQueries?.[run.index]?.queries[run.role] ?? '', params: run.params });
   });
   const catalog = (qs: SparqlSearch) => {
     const all = [page.index, ...Object.keys(qs).filter(i => i !== page.index)].filter(i => qs[i])
@@ -791,6 +793,25 @@ function recordSearch(signal: AbortSignal) {
   };
   if (page.sparqlQueries) catalog(page.sparqlQueries);
   else void sparqlSearchQueries()?.then(q => { page.sparqlQueries = q; catalog(q); });
+}
+
+/**
+ * What a run of the SPARQL search's facets query counts, for its row in the popover: the lists
+ * whose selection its arguments leave out (counted sideways), or the whole search. A list's
+ * parameters are those of its field and, for a tree, of its hierarchy's levels.
+ */
+function facetRunLabel(run: SparqlSearchRun): string | undefined {
+  const ix = page.sparqlQueries?.[run.index];
+  if (!ix) return undefined;
+  const bound = (tables: { vars: string[]; rows: unknown[] }[]) => new Set(tables.filter(t => t.rows.length).flatMap(t => t.vars));
+  const given = bound(run.params.tables ?? []);
+  const left = [...bound(filterParams(ix, cqlFilter(criteria())))].filter(v => !given.has(v));
+  if (!left.length) return 'Under the whole search';
+  const varsOf = (field: string) => { const p = ix.params[field]; return p === undefined ? [] : typeof p === 'string' ? [p] : 'text' in p ? [p.text] : [p.min, p.max]; };
+  const names = (page.form?.items ?? []).filter(it => !it.hidden)
+    .filter(it => [it.field, ...(treeOf(it)?.levels ?? [])].some(f => varsOf(f).some(v => left.includes(v))))
+    .map(it => itemLabel(it, fieldOf(it.field)));
+  return names.length ? `${names.join(', ')} without its own selection` : undefined;
 }
 
 // ---------- cards ----------

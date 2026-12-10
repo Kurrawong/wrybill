@@ -1465,6 +1465,7 @@ ul.tour-text li + li { margin-top: var(--wb-space-1); }
   .sparql-pop details.sp-ran { border-left-color: var(--wb-accent); background: var(--wb-accent-soft); }
   .sparql-pop details.sp-ran > summary b { font-weight: 600; color: var(--wb-fg); }
   .sparql-pop .sp-n { font-size: var(--wb-text-2xs); color: var(--wb-accent); }
+  .sparql-pop .sp-run { font-size: var(--wb-text-2xs); color: var(--wb-muted); }
   .sparql-pop pre { margin: 0; overflow: auto; font: var(--wb-text-2xs) / 1.55 var(--wb-mono); }
   .sp-args { margin-top: var(--wb-space-1); }
   .sp-args { display: grid; gap: var(--wb-space-1); justify-items: start; }
