@@ -6,8 +6,10 @@
 # The data includes the triples the dataset's rules infer (rules/expected/*.nt), as the
 # dataset's Fuseki holds them. The Browser search scope reads the dataset's jena-text
 # configuration (fuseki/config.ttl) and answers its Lucene calls in the page.
-# LUCENE_ENDPOINT, when set, is a Fuseki endpoint with the birds dataset's Lucene indexes
-# (birds and vocab); the Jena-Lucene scope searches it. Both use birds-search.jsonld as the form.
+# The Jena-Lucene scope searches a Fuseki endpoint with the birds dataset's Lucene indexes
+# (birds and vocab): lucene.endpoint in demo/birds/wrybill.json, which is the local
+# jena-lucene-demo Fuseki on port 8180 unless edited. LUCENE_ENDPOINT, when set, replaces it.
+# Both scopes use birds-search.jsonld as the form.
 # SQLIB_DIR, when set, is a sqlib checkout: sqlib's web app is built at /sqlib/ with wrybill's
 # queries over the birds data (sqlib/build.sh), and the SPARQL popover opens queries there.
 set -euo pipefail
@@ -23,7 +25,6 @@ cp "$here/birds-search.jsonld" "$site/"
 node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(process.argv[1]));
-  d.lucene = { instance: "birds", reference: "vocab", form: "birds-search.jsonld", pageSize: 10, config: "birds/fuseki/config.ttl", javascript: "birds/search/birds.js", sparql: "birds/search/queries.json" };
   if (process.argv[2]) d.lucene.endpoint = process.argv[2];
   if (process.argv[4]) d.sqlibUi = { url: "sqlib/", backend: "urn:sqlib:backend:wrybill-birds" };
   fs.writeFileSync(process.argv[3], JSON.stringify(d, null, 2) + "\n");

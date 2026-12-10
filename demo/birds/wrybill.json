@@ -19,5 +19,15 @@
     "birds/rules/expected/trait-inheritance.nt",
     "birds/rules/expected/trait-inheritance-species.nt"
   ],
-  "demo": { "label": "Birds" }
+  "demo": { "label": "Birds" },
+  "lucene": {
+    "endpoint": "http://localhost:8180/birds/sparql",
+    "instance": "birds",
+    "reference": "vocab",
+    "form": "birds-search.jsonld",
+    "pageSize": 10,
+    "config": "birds/fuseki/config.ttl",
+    "javascript": "birds/search/birds.js",
+    "sparql": "birds/search/queries.json"
+  }
 }

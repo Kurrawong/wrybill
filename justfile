@@ -107,7 +107,7 @@ _clean-volumes:
     docker volume rm -f {{container}}-db {{container}}-lucene {{container}}-lucene-reference {{container}}-taxonomy >/dev/null
 
 # Build the birds demo as a static site and serve it from nginx at http://localhost:5180.
-# Set LUCENE_ENDPOINT to a Fuseki endpoint with the birds Lucene indexes for the Jena-Lucene scope.
+# The Jena-Lucene scope searches lucene.endpoint in demo/birds/wrybill.json; set LUCENE_ENDPOINT to use another Fuseki.
 # Set SQLIB_DIR to a built sqlib checkout to add sqlib's web app at /sqlib/ (demo/birds/sqlib/build.sh).
 birds-demo:
     demo/birds/build.sh
