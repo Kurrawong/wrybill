@@ -18,5 +18,6 @@
     "birds/rules/expected/seasonal-status.nt",
     "birds/rules/expected/trait-inheritance.nt",
     "birds/rules/expected/trait-inheritance-species.nt"
-  ]
+  ],
+  "demo": { "label": "Birds" }
 }

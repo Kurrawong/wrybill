@@ -13,7 +13,7 @@ import type { StoreFacts } from './store-probe.ts';
  * the app's state.
  */
 
-export type Source = 'paste' | 'file' | 'url' | 'endpoint' | 'sqlib';
+export type Source = 'demo' | 'paste' | 'file' | 'url' | 'endpoint' | 'sqlib';
 
 /** One thing the current source holds, as the Open screen lists it. */
 export interface OpenItem {
@@ -64,6 +64,8 @@ export interface OpenHooks {
   openUrl(url: string): void;
   connect(endpoint: string): void;
   endpoint(): string;
+  /** The deployment's demo data, when it names one: its label, its files, and the way to read it again. */
+  demo?: { label: string; files: string[]; open(): void };
   /** The sqlib server, when one is configured. */
   sqlib?: { name: string; detail: string };
   connectSqlib(): void;
@@ -142,6 +144,7 @@ const icon = (name: string) => html`<svg class="i" aria-hidden="true"><use href=
 /** The sources in two groups: data read into a store in this browser, and data that stays on a server. */
 const SOURCES: { group: string; title: string; items: { id: Source; icon: string; label: string; sub: string }[] }[] = [
   { group: 'Browser', title: 'Read into a store in this browser; queries run here', items: [
+    { id: 'demo', icon: 'star', label: 'Demo', sub: '' },
     { id: 'paste', icon: 'paste', label: 'Paste', sub: 'Turtle' },
     { id: 'file', icon: 'file', label: 'File', sub: '.ttl · .nt · .trig' },
     { id: 'url', icon: 'link', label: 'URL', sub: 'raw GitHub, any host' },
@@ -171,6 +174,9 @@ function pane(h: OpenHooks): SafeHtml {
       <form class="row" data-endpoint-form><input type="url" name="endpoint" placeholder="https://example.org/sparql" aria-label="SPARQL endpoint" value="${h.endpoint()}" required><button class="btn primary" type="submit">Connect</button></form>
       ${tryChips(ENDPOINTS, 'endpoint')}
       <div class="foot">${status}</div>`;
+    case 'demo': return html`
+      <div class="row"><output class="sqlib-name" title="${h.demo?.files.join('\n') ?? ''}">${h.demo?.label ?? ''}</output><button class="btn primary" type="button" data-demo>Load</button></div>
+      <div class="foot"><span class="meta">${`${h.demo?.files.length ?? 0} files`}</span>${status}</div>`;
     case 'sqlib': return html`
       <div class="row"><output class="sqlib-name" title="${h.sqlib?.detail ?? ''}">${h.sqlib?.name ?? ''}</output><button class="btn primary" type="button" data-sqlib>Connect</button></div>
       <div class="foot">${status}</div>`;
@@ -248,6 +254,7 @@ function recent(): SafeHtml {
 export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
   page.source ??= initial;
   if (page.source === 'sqlib' && !h.sqlib) page.source = 'paste';
+  if (page.source === 'demo' && !h.demo) page.source = 'paste';
   // The paste pane starts with what is loaded, so it can be edited and read again.
   if (!page.draft) page.draft = h.text();
   const items = h.contents();
@@ -259,8 +266,8 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
       </header>
       <div class="card split" id="open-sources">
         <div class="srclist" role="tablist" aria-label="Source">${SOURCES.map(g => html`
-          <div class="src-group" role="presentation"><span class="src-h" title="${g.title}">${g.group}</span>${g.items.filter(s => s.id !== 'sqlib' || h.sqlib).map(s => html`
-          <button role="tab" type="button" aria-selected="${s.id === page.source}" data-source="${s.id}">${icon(s.icon)}<span>${s.label}<small>${s.sub}</small></span></button>`)}</div>`)}
+          <div class="src-group" role="presentation"><span class="src-h" title="${g.title}">${g.group}</span>${g.items.filter(s => (s.id !== 'sqlib' || h.sqlib) && (s.id !== 'demo' || h.demo)).map(s => html`
+          <button role="tab" type="button" aria-selected="${s.id === page.source}" data-source="${s.id}"${s.id === 'demo' && html` title="${`${h.demo!.files.length} files, read in this browser`}"`}>${icon(s.icon)}<span>${s.id === 'demo' ? h.demo!.label : s.label}<small>${s.id === 'demo' ? 'demo' : s.sub}</small></span></button>`)}</div>`)}
         </div>
         <div class="pane" role="tabpanel">${pane(h)}</div>
       </div>
@@ -285,11 +292,14 @@ export function showOpen(el: HTMLElement, h: OpenHooks, initial: Source) {
 
   const recents = loadRecent();
   el.onclick = e => {
-    const t = (e.target as Element).closest<HTMLElement>('[data-source], [data-read], [data-go], [data-browse], [data-example], [data-recent], [data-forget], [data-try-url], [data-try-endpoint], [data-sqlib], [data-build]');
+    const t = (e.target as Element).closest<HTMLElement>('[data-source], [data-demo], [data-read], [data-go], [data-browse], [data-example], [data-recent], [data-forget], [data-try-url], [data-try-endpoint], [data-sqlib], [data-build]');
     if (!t) return;
     if ('build' in t.dataset) { h.buildView(); return; }
     if ('browse' in t.dataset) { h.goBrowse(); return; }
-    if (t.dataset.source) { page.source = t.dataset.source as Source; showOpen(el, h, page.source); el.querySelector<HTMLElement>('.pane textarea, .pane input')?.focus(); }
+    // Choosing the demo reads it: it has nothing to fill in.
+    if (t.dataset.source === 'demo') { page.source = 'demo'; page.draft = ''; h.demo?.open(); }
+    else if (t.dataset.source) { page.source = t.dataset.source as Source; showOpen(el, h, page.source); el.querySelector<HTMLElement>('.pane textarea, .pane input')?.focus(); }
+    else if ('demo' in t.dataset) { page.draft = ''; h.demo?.open(); }
     else if ('read' in t.dataset) { if (page.draft.trim()) h.openText(page.draft); }
     else if ('go' in t.dataset) h.go();
     else if (t.dataset.example) { page.draft = ''; h.openExample(t.dataset.example); }
@@ -336,6 +346,6 @@ export function openStatus(el: HTMLElement, text: string, error: boolean) {
   s.classList.toggle('error', error);
 }
 
-/** Which source pane the screen shows first, from the app's mode. */
-export const sourceFor = (mode: 'turtle' | 'sparql' | 'url', via: 'direct' | 'sqlib'): Source =>
-  mode === 'sparql' ? (via === 'sqlib' ? 'sqlib' : 'endpoint') : mode === 'url' ? 'url' : 'paste';
+/** Which source pane the screen shows first, from the app's mode; `demo` when the demo's data is what the URL tab holds. */
+export const sourceFor = (mode: 'turtle' | 'sparql' | 'url', via: 'direct' | 'sqlib', demo = false): Source =>
+  mode === 'sparql' ? (via === 'sqlib' ? 'sqlib' : 'endpoint') : mode === 'url' ? (demo ? 'demo' : 'url') : 'paste';

@@ -14,6 +14,9 @@
  * - `data`: Turtle files a first visit reads into the store in the page, each into a named graph
  *   of its own URL, as the URL tab reads one. A URL or a list, relative to the file. The URL tab
  *   shows the first. Ignored when `endpoint` is set.
+ * - `demo`: `{ label }`, which names `data` as a demo: the Data page lists it first under Browser,
+ *   starred, and reads it again when chosen. `lucene` then goes with that data alone: other data
+ *   in the browser has no Jena-Lucene search, and its other scopes are the built-in ones.
  * - `start`: the app path a first visit opens instead of the Open page.
  * - `labelCache`: the label cache asked for IRIs the endpoint has no label for (see labels.ts),
  *   or "" to ask the endpoint only.
@@ -131,6 +134,8 @@ export interface Deployment {
   tutorials?: Record<string, Tutorial[]>;
   /** The top bar's mark: a URL of an image, or false for none. Absent: wrybill's own. */
   brand?: { logo?: string | false };
+  /** Names `data` as a demo on the Data page. */
+  demo?: { label: string };
 }
 
 /** The file's name, beside index.html. */
@@ -187,6 +192,12 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     const urls = list.map((v, i) => url(`data[${i}]`, v));
     if (urls.length && urls.every(u => u)) out.data = urls as string[];
     else if (!urls.length) problems.push('data is an empty list');
+  }
+  if (j.demo !== undefined) {
+    const d = j.demo as Record<string, unknown> | null;
+    if (!d || typeof d !== 'object' || typeof d.label !== 'string' || !d.label.trim()) problems.push('demo is not { label }');
+    else if (j.data === undefined) problems.push('demo needs data');
+    else out.demo = { label: d.label.trim() };
   }
   if (j.start !== undefined) {
     if (typeof j.start === 'string' && j.start.startsWith('/') && !j.start.startsWith('//')) out.start = j.start;
@@ -270,7 +281,7 @@ export function parseDeployment(json: unknown, fileUrl: string): Deployment {
     }
   }
   if (out.site && (out.site.libraries.length || out.site.tools.length || out.site.nav.some(n => n.library)) && !out.sqlib) problems.push('site libraries and tools need sqlib');
-  const known = new Set(['endpoint', 'data', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'sqlibUi', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
+  const known = new Set(['endpoint', 'data', 'demo', 'start', 'labelCache', 'nav', 'lucene', 'sqlib', 'sqlibUi', 'site', 'docs', 'indexBuilder', 'brand', 'tours', 'tutorials']);
   for (const k of Object.keys(j)) if (!known.has(k)) problems.push(`unknown setting ${k}`);
   if (problems.length) throw new Error(problems.join('; '));
   return out;

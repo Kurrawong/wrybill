@@ -57,6 +57,12 @@ describe('wrybill.json', () => {
     expect(() => parseDeployment({ data: 'ftp://x.test/a.ttl' }, 'https://x.test/wrybill.json')).toThrow(/data/);
   });
 
+  it('reads a demo label for the data, and refuses one without data or a label', () => {
+    expect(parseDeployment({ data: 'birds.ttl', demo: { label: ' Birds ' } }, 'https://x.test/wrybill.json').demo).toEqual({ label: 'Birds' });
+    expect(() => parseDeployment({ demo: { label: 'Birds' } }, 'https://x.test/wrybill.json')).toThrow(/demo needs data/);
+    expect(() => parseDeployment({ data: 'birds.ttl', demo: {} }, 'https://x.test/wrybill.json')).toThrow(/demo is not/);
+  });
+
   it('reads the index builder\'s bundle URL, and refuses a setting that is not an object', () => {
     expect(parseDeployment({ indexBuilder: { bundle: 'index-config.bundle.json' } }, 'https://x.test/app/wrybill.json').indexBuilder)
       .toEqual({ bundle: 'https://x.test/app/index-config.bundle.json' });

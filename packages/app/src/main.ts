@@ -1083,8 +1083,16 @@ let lastResource: string | undefined;
 /** The last page other than a resource page, which a resource page links back to. */
 let lastPage: { href: string; label: string } | undefined;
 
-/** What Jena-Lucene searches: the source when the SPARQL tab is in use (an endpoint or the sqlib server), else the deployment's lucene.endpoint. */
-const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey()) || deployment()?.lucene?.endpoint || undefined;
+/** Whether the URL tab holds the deployment's demo data. */
+const demoOpen = () => !!deployment()?.demo && state.mode === 'url' && state.url === deployment()?.data?.[0];
+
+/**
+ * What Jena-Lucene searches: the source when the SPARQL tab is in use (an endpoint or the sqlib
+ * server), else the deployment's lucene.endpoint. A deployment with a demo pairs that endpoint
+ * with the demo's data, so other data in the browser has none.
+ */
+const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey())
+  || (deployment()?.demo && !demoOpen() ? undefined : deployment()?.lucene?.endpoint) || undefined;
 
 function renderPage() {
   const draw = ++drawn;
@@ -1108,7 +1116,7 @@ function renderPage() {
   pageEl.oninput = pageEl.onchange = pageEl.onclick = pageEl.onsubmit = pageEl.onkeydown = pageEl.onmousedown = pageEl.ondragstart = pageEl.ondragover = pageEl.ondrop = pageEl.ondragend = null;
   // The search designer belongs to the SPARQL scope of the Search page.
   if (page !== 'search') closeSearchDesigner();
-  if (page === 'open') showOpen(pageEl, openHooks, sourceFor(state.mode, state.via));
+  if (page === 'open') showOpen(pageEl, openHooks, sourceFor(state.mode, state.via, demoOpen()));
   else if (page === 'list') showList(pageEl, d);
   else if (page === 'ontology') showOntology(pageEl, d);
   else if (page === 'model' && key) showModel(pageEl, modelHooks(key));
@@ -1127,7 +1135,8 @@ function renderPage() {
     const roles = endpoint ? rolesFor(endpoint) ?? GUESSES[0] : GUESSES[0];
     showSearchPage(pageEl, {
       scope, dataset: d, source: key, sourceName: sourceName(), endpoint, lang: state.lang,
-      inPage: key && kindOf(key) === 'page' ? {
+      // The deployment's search page in the browser is written for its demo data, when it names one.
+      inPage: key && kindOf(key) === 'page' && (!deployment()?.demo || demoOpen()) ? {
         ...(inPageSearchReady(IN_PAGE_LUCENE) ? { javascript: IN_PAGE_LUCENE + key } : {}),
         ...(inPageSearchReady(IN_PAGE_SPARQL) ? { sparql: IN_PAGE_SPARQL + key } : {}),
       } : undefined,
@@ -1403,6 +1412,10 @@ const openHooks: OpenHooks = {
   endpoint: () => state.endpoint,
   sqlib: SQLIB ? (({ name, detail }) => ({ name, detail }))(sourceInfo(SQLIB_KEY)) : undefined,
   connectSqlib: useSqlib,
+  get demo() {
+    const d = deployment();
+    return d?.demo && d.data ? { label: d.demo.label, files: d.data, open: () => loadUrl(d.data![0]) } : undefined;
+  },
   openExample(id: string) { openExample(id); navigate(canvasPath()); },
   openRecent(r: Recent) {
     if (r.kind === 'example') { openHooks.openExample(r.ref); return; }
