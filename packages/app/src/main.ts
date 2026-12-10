@@ -35,7 +35,7 @@ import { renderPanel, type PanelOptions } from './panel.ts';
 import { loadTerms, members, nameFields, unlabelledCount, unlabelledReport } from './terms.ts';
 import { labelNow, labelsFor, setLabelCache } from './labels.ts';
 import { currentPath, keepLinksUnderBase, siteHref, siteKey } from './base.ts';
-import { applyBrand, canvasPath, deployment, fixedLucene, loadDeployment, shippedFiles } from './deployment.ts';
+import { applyBrand, canvasPath, deployment, fixedLucene, fixedLuceneEndpoint, loadDeployment, shippedFiles } from './deployment.ts';
 import { drawSiteBar, hideClosedLinks, keepsAppPath, markSiteLink, showNotFound, showSiteRoute, siteRoute, type SiteRoute } from './site.ts';
 import { DEV_PAGE, devData, devRouted, loadDev, showDevPage } from './dev.ts';
 
@@ -1071,7 +1071,7 @@ function onDataChanged() {
 }
 
 const scopeParam = (): Scope => {
-  // A deployment that fixes the Jena-Lucene scope for this source offers no other.
+  // A deployment that fixes the Jena-Lucene scope offers no other.
   if (fixedLucene(luceneEndpoint())) return 'lucene';
   const s = new URLSearchParams(location.search).get('scope');
   return s === 'sparql' || s === 'lucene' ? s : 'browser';
@@ -1089,11 +1089,14 @@ let lastPage: { href: string; label: string } | undefined;
 const demoOpen = () => !!deployment()?.demo && state.mode === 'url' && state.url === deployment()?.data?.[0];
 
 /**
- * What Jena-Lucene searches: the source when the SPARQL tab is in use (an endpoint or the sqlib
- * server), else the deployment's lucene.endpoint. A deployment with a demo pairs that endpoint
- * with the demo's data, so other data in the browser has none.
+ * What Jena-Lucene searches. A deployment that sets lucene.fixed always searches its own endpoint
+ * (lucene.endpoint, else endpoint), whatever source the stored state holds. Otherwise: the source
+ * when the SPARQL tab is in use (an endpoint or the sqlib server), else the deployment's
+ * lucene.endpoint. A deployment with a demo pairs that endpoint with the demo's data, so other
+ * data in the browser has none.
  */
-const luceneEndpoint = () => (state.mode === 'sparql' && sourceKey())
+const luceneEndpoint = () => fixedLuceneEndpoint()
+  || (state.mode === 'sparql' && sourceKey())
   || (deployment()?.demo && !demoOpen() ? undefined : deployment()?.lucene?.endpoint) || undefined;
 
 function renderPage() {

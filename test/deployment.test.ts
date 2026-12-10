@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appPath, baseOf, siteHref, siteKey } from '../packages/app/src/base.ts';
-import { fixedLucene, parseDeployment, shippedDesigner, shippedLink, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
+import { fixedLucene, fixedLuceneEndpoint, parseDeployment, shippedDesigner, shippedLink, shippedPageSize, shippedForm, shippedRoles } from '../packages/app/src/deployment.ts';
 
 /** Serving the app under a path, and the settings a deployment ships beside the build. */
 
@@ -116,6 +116,11 @@ describe('wrybill.json', () => {
     expect(fixedLucene(undefined, d)).toBe(false);
     expect(fixedLucene('http://localhost:8080/mining/query', parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBe(false);
     expect(() => parseDeployment({ endpoint: '/q', lucene: { instance: 'i', fixed: 'yes' } }, file)).toThrow('lucene.fixed is not true or false');
+    // A fixed site searches its own endpoint whatever source is stored: lucene.endpoint, else endpoint.
+    expect(fixedLuceneEndpoint(d)).toBe('http://localhost:8080/mining/query');
+    expect(fixedLucene(fixedLuceneEndpoint(d), d)).toBe(true);
+    expect(fixedLuceneEndpoint(parseDeployment({ endpoint: '../mining/query', lucene: { endpoint: '../other/sparql', instance: 'i', fixed: true } }, file))).toBe('http://localhost:8080/other/sparql');
+    expect(fixedLuceneEndpoint(parseDeployment({ endpoint: '../mining/query', lucene: { instance: 'i' } }, file))).toBeUndefined();
   });
 
   it('puts a link beside the index names: an app path as it is, any other href resolved', () => {

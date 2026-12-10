@@ -474,6 +474,13 @@ export const shippedLink = (endpoint: string | undefined, d = current): { label:
 /** The routes `nav` may name. */
 export const ROUTES = ['canvas', 'browse', 'list', 'resource', 'ontology', 'model', 'search', 'form', 'index-builder', 'views', 'open', 'styles'];
 
+/**
+ * The endpoint a deployment with `lucene.fixed` always searches: `lucene.endpoint`, else
+ * `endpoint`. It does not depend on the source the stored state holds, so a fixed site keeps its
+ * one search after the browser has stored another source.
+ */
+export const fixedLuceneEndpoint = (d = current): string | undefined => (d?.lucene?.fixed === true ? luceneOf(d) : undefined);
+
 /** True when the deployment fixes the Jena-Lucene scope and indexes for this endpoint. */
 export const fixedLucene = (endpoint: string | undefined, d = current): boolean => sameLucene(endpoint, d) && d?.lucene?.fixed === true;
 
